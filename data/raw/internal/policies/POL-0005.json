@@ -1,0 +1,67 @@
+{
+  "document_id": "POL-0005",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Security Monitoring and Incident Management",
+  "description": "Evidence-led review and human decisions.",
+  "version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "valid_to": "2026-12-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator",
+    "Systems Administrator"
+  ],
+  "applicable_entities": [
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0014"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1114"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1214"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0002"
+    }
+  ],
+  "approval_status": "approved",
+  "document_type": "security_policy",
+  "sections": {
+    "purpose": "Maintain defensible classifications that account for monitoring scope and evidence gaps.",
+    "scope": "Applies to Wazuh endpoint and manager-local evidence, observable Servers-segment Suricata evidence, and assessment handoffs.",
+    "responsibilities": [
+      {
+        "role": "Security Administrator",
+        "duty": "Own assessment, source-scope review, evidence protection and escalation recommendations."
+      },
+      {
+        "role": "Systems Administrator",
+        "duty": "Verify endpoint, directory, maintenance and monitoring coverage details."
+      },
+      {
+        "role": "General Manager",
+        "duty": "Approve decisions with material business impact and decide on unresolved urgent escalations."
+      }
+    ],
+    "authorized_activities": [
+      "Review existing evidence with appropriate access. Record relevance, provenance, time and limitations.",
+      "Use the endpoint agent for the observed host, the manager source for manager-local evidence, and the Suricata sensor for observable Servers traffic."
+    ],
+    "restrictions": [
+      "Do not equate missing telemetry with a clean result or a single signal with a confirmed incident.",
+      "Assessment documents authorize evidence review and recommendations only. Operational decisions require human authorization."
+    ],
+    "exceptions": [
+      "Record gaps, handling restrictions, alternative evidence, the responsible reviewer and review deadline. The Security Administrator determines whether the assessment can continue at reduced confidence."
+    ],
+    "escalation_requirements": [
+      "Notify the Security Administrator about credible misuse, critical asset involvement or material coverage gaps. The Security Administrator reviews the classification and refers material business impact to the General Manager."
+    ]
+  }
+}

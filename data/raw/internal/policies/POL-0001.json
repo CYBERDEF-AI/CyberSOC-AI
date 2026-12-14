@@ -1,0 +1,72 @@
+{
+  "document_id": "POL-0001",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Identity and Access Management",
+  "description": "Named identities and resource entitlements for Aster Vale.",
+  "version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "valid_to": "2026-12-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Systems Administrator",
+    "Security Administrator"
+  ],
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0011"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0003"
+    },
+    {
+      "entity_type": "user",
+      "entity_id": "USR-0007"
+    },
+    {
+      "entity_type": "user",
+      "entity_id": "USR-0008"
+    }
+  ],
+  "approval_status": "approved",
+  "document_type": "security_policy",
+  "sections": {
+    "purpose": "Keep access attributable to one employee and limited to documented duties.",
+    "scope": "Applies to employee accounts, workstation sessions, directory access, and host and software grants.",
+    "responsibilities": [
+      {
+        "role": "Systems Administrator",
+        "duty": "Maintain directory and account records and reconcile requests with the approved scope."
+      },
+      {
+        "role": "Security Administrator",
+        "duty": "Review privileged grants and triage identity and access discrepancies."
+      },
+      {
+        "role": "General Manager",
+        "duty": "Approve business need for new or expanded privileged access and time-bound exceptions."
+      }
+    ],
+    "authorized_activities": [
+      "Use a named active account on the assigned workstation with the recorded resource and access level.",
+      "The Systems Administrator may administer the directory, application, and database hosts from Management under the listed grants.",
+      "The Security Administrator may administer the monitoring host and Wazuh Manager under the listed grants."
+    ],
+    "restrictions": [
+      "A privileged flag establishes eligibility for explicit grants. Primary user and service contact fields confer no entitlement.",
+      "Account sharing, access outside the approved level, and assuming a missing grant from a job title are prohibited."
+    ],
+    "exceptions": [
+      "Record the business need, named account, resource, access level and expiration. The General Manager approves the business need and the Security Administrator reviews scope before use."
+    ],
+    "escalation_requirements": [
+      "Send mismatched identities or grants to the Security Administrator for assessment. Involve the Systems Administrator for directory records and notify the General Manager when privileged access or business impact requires a decision."
+    ]
+  }
+}

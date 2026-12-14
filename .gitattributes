@@ -2,3 +2,7 @@
 scripts/create_internal_inventory.py text eol=lf
 data/raw/internal/environment/*.json text eol=lf
 data/manifests/internal-environment-aster-vale-*.json text eol=lf
+scripts/publish_internal_security_documents.py text eol=lf
+data/raw/internal/policies/*.json text eol=lf
+data/raw/internal/playbooks/*.json text eol=lf
+data/manifests/internal-aster-vale-security-*.json text eol=lf

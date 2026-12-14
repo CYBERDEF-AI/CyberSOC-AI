@@ -1,0 +1,88 @@
+{
+  "document_id": "PB-0006",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Incident Classification and Escalation",
+  "description": "Review correlated observations and route a reasoned classification.",
+  "version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "valid_to": "2026-12-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator"
+  ],
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0011"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0013"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0014"
+    }
+  ],
+  "approval_status": "approved",
+  "document_type": "soc_playbook",
+  "alert_categories": [
+    "potential_incident",
+    "authentication_anomaly",
+    "endpoint_security",
+    "network_anomaly",
+    "unauthorized_software"
+  ],
+  "policy_ids": [
+    "POL-0001",
+    "POL-0002",
+    "POL-0003",
+    "POL-0004",
+    "POL-0005"
+  ],
+  "sections": {
+    "required_context": [
+      "Identify affected hosts, business function, criticality, privileged identities, source coverage and applicable policy.",
+      "Separate observed facts from reported information and from inferred scope or effect."
+    ],
+    "evidence_requirements": [
+      "Summarize independent evidence, time sequence, corroborated impact and plausible alternative explanations.",
+      "Record effective host, entitlement and monitoring references plus any authoritative approvals."
+    ],
+    "assessment_criteria": [
+      {
+        "outcome": "expected_activity",
+        "condition": "Corroborating evidence accounts for the signals as scoped and authorized activity."
+      },
+      {
+        "outcome": "requires_review",
+        "condition": "The evidence supports a meaningful discrepancy but scope or impact is unresolved."
+      },
+      {
+        "outcome": "suspected_incident",
+        "condition": "Corroborated unauthorized activity, potential critical-asset impact or confirmed unauthorized effect warrants urgent human review."
+      },
+      {
+        "outcome": "insufficient_evidence",
+        "condition": "Evidence gaps prevent reliable assessment of activity, authorization or impact."
+      }
+    ],
+    "uncertainty_handling": [
+      "Express confidence separately from potential impact. Keep provisional classifications and note what evidence could change each one."
+    ],
+    "escalation_requirements": [
+      "Route suspected incidents, critical infrastructure involvement and material business impact to the Security Administrator. The Security Administrator informs the General Manager when a business decision is required."
+    ],
+    "human_approval_requirements": [
+      "The Security Administrator validates classification and escalation. The General Manager approves business-impacting decisions. Record the named decision-maker and decision time."
+    ],
+    "expected_documentation": [
+      "Record affected entities and time bounds, facts versus inference, sources, impact, confidence, classification, reviewer and handoff."
+    ]
+  }
+}

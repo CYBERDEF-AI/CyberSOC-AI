@@ -15,6 +15,12 @@ from .environment import (
     parse_environment_record,
 )
 from .inventory import CompanyProfile, MonitoringSource
+from .security_documents import (
+    SecurityDocument,
+    SecurityPolicy,
+    SOCPlaybook,
+    parse_security_document,
+)
 
 __all__ = [
     "ENVIRONMENT_RECORD_TYPES",
@@ -30,8 +36,12 @@ __all__ = [
     "MonitoringSource",
     "Network",
     "RecordRef",
+    "SOCPlaybook",
+    "SecurityDocument",
+    "SecurityPolicy",
     "Software",
     "SoftwareInstallation",
     "User",
     "parse_environment_record",
+    "parse_security_document",
 ]

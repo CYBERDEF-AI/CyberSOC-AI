@@ -40,5 +40,19 @@ htmlcov/
 !/data/raw/internal/environment/software_installations.json
 !/data/raw/internal/environment/users.json
 !/data/manifests/internal-environment-aster-vale-2026.2.json
+# Versioned Aster Vale security documents.
+!/data/raw/internal/policies/POL-0001.json
+!/data/raw/internal/policies/POL-0002.json
+!/data/raw/internal/policies/POL-0003.json
+!/data/raw/internal/policies/POL-0004.json
+!/data/raw/internal/policies/POL-0005.json
+!/data/raw/internal/playbooks/PB-0001.json
+!/data/raw/internal/playbooks/PB-0002.json
+!/data/raw/internal/playbooks/PB-0003.json
+!/data/raw/internal/playbooks/PB-0004.json
+!/data/raw/internal/playbooks/PB-0005.json
+!/data/raw/internal/playbooks/PB-0006.json
+!/data/raw/internal/playbooks/PB-0007.json
+!/data/manifests/internal-aster-vale-security-2026.1.json
 /artifacts/
 /outputs/
