@@ -1,0 +1,32 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+/.aws/
+/.agents/
+/.codex/
+
+# Python and local build outputs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local datasets, manifests and derived artifacts
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+!/data/README.md
+/artifacts/
+/outputs/

@@ -1,0 +1,147 @@
+"""Version 1 canonical data contracts."""
+
+from datetime import UTC
+from pathlib import PurePosixPath
+from typing import Annotated, Literal, Self, get_args
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    StringConstraints,
+    model_validator,
+)
+
+Dataset = Literal["external", "internal", "ait"]
+CaseDataset = Literal["internal", "ait"]
+Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Timestamp = Annotated[
+    AwareDatetime, Field(strict=True), AfterValidator(lambda value: value.astimezone(UTC))
+]
+ExternalSource = Literal["mitre_attack", "cve", "cwe", "cisa_kev", "threat_intelligence"]
+RecordKind = Literal[
+    "external_knowledge",
+    "environment",
+    "host",
+    "user",
+    "network",
+    "software",
+    "policy",
+    "alert",
+    "observation",
+    "evidence",
+    "investigation",
+    "conclusion",
+]
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Provenance(Contract):
+    origin: Literal["published", "simulated", "derived"]
+    source: Text
+    source_version: Text
+    recorded_at: Timestamp
+
+
+class DatasetVersion(Contract):
+    dataset: Dataset
+    dataset_version: Identifier
+
+
+class RecordRef(DatasetVersion):
+    """Reference to a knowledge record in a specific dataset release."""
+
+    record_id: Identifier
+
+
+class KnowledgeRecord(RecordRef):
+    schema_version: Literal["1.0.0"]
+    kind: RecordKind
+    provenance: Provenance
+    available_at: Timestamp
+    occurred_at: Timestamp | None = None
+    related_records: list[RecordRef] = Field(default_factory=list)
+    attributes: dict[str, JsonValue] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def check_knowledge(self) -> Self:
+        if self.dataset == "external":
+            if self.kind != "external_knowledge" or (
+                self.provenance.origin != "published"
+                or self.provenance.source not in get_args(ExternalSource)
+            ):
+                raise ValueError("external knowledge requires a recognized published source")
+        elif self.kind == "external_knowledge":
+            raise ValueError("external knowledge belongs in the external dataset")
+        if self.dataset == "internal" and self.provenance.origin != "simulated":
+            raise ValueError("internal knowledge must declare simulated origin")
+        if self.occurred_at is not None and self.occurred_at > self.available_at:
+            raise ValueError("occurred_at must be at or before available_at")
+        allowed = {"external", self.dataset}
+        if any(ref.dataset not in allowed for ref in self.related_records):
+            raise ValueError("knowledge references must stay in the same approach")
+        return self
+
+
+class EvaluationRecord(DatasetVersion):
+    schema_version: Literal["1.0.0"]
+    dataset: CaseDataset
+    evaluation_id: Identifier
+    subject: RecordRef
+    knowledge_cutoff_at: Timestamp
+    expected_outcome: Text
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def check_evaluation(self) -> Self:
+        if self.subject.dataset != self.dataset:
+            raise ValueError("the subject must belong to the evaluation approach")
+        if self.dataset == "internal" and self.provenance.origin != "simulated":
+            raise ValueError("internal evaluation must declare simulated origin")
+        if self.knowledge_cutoff_at > self.provenance.recorded_at:
+            raise ValueError("knowledge_cutoff_at must be at or before recorded_at")
+        return self
+
+
+class DatasetArtifact(Contract):
+    path: Text
+    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    record_count: Annotated[int, Field(strict=True, ge=0)] | None = None
+
+
+class DatasetManifest(DatasetVersion):
+    schema_version: Literal["1.0.0"]
+    partition: Literal["raw", "processed", "evaluation"]
+    provenance: Provenance
+    artifacts: Annotated[list[DatasetArtifact], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def check_manifest(self) -> Self:
+        if self.partition == "evaluation" and self.dataset == "external":
+            raise ValueError("external knowledge has no evaluation partition")
+        if self.dataset == "internal" and self.provenance.origin != "simulated":
+            raise ValueError("internal manifests must declare simulated origin")
+
+        paths = set()
+        root = PurePosixPath("data", self.partition, self.dataset)
+        for artifact in self.artifacts:
+            path = PurePosixPath(artifact.path)
+            if path.as_posix() != artifact.path or ".." in path.parts or root not in path.parents:
+                raise ValueError(f"artifact must have a canonical path beneath {root}")
+            if "\\" in artifact.path:
+                raise ValueError("artifact paths must use forward slashes")
+            if path in paths:
+                raise ValueError(f"duplicate artifact path: {path}")
+            paths.add(path)
+            if self.partition != "raw" and (
+                path.suffix != ".jsonl" or artifact.record_count is None
+            ):
+                raise ValueError("canonical artifacts require JSONL and a record_count")
+        return self

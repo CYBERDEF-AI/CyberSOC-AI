@@ -1,0 +1,4 @@
+services:
+  data:
+    build: .
+    image: cybersoc-ai:local

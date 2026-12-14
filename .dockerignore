@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!README.md
+!requirements/
+!requirements/runtime.txt
+!src/
+!src/**/
+!src/**/*.py
+!configs/
+!configs/data.yaml
