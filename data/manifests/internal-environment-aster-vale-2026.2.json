@@ -1,12 +1,12 @@
 {
   "dataset": "internal",
-  "dataset_version": "aster-vale-2026.1",
+  "dataset_version": "aster-vale-2026.2",
   "schema_version": "1.0.0",
   "partition": "raw",
   "provenance": {
     "origin": "simulated",
     "source": "Aster Vale inventory (scripts/create_internal_inventory.py)",
-    "source_version": "1.0.0",
+    "source_version": "1.1.0+sha256.2ee3dfc8cdc247ed31b8b1de210eb86b19ef204df0f4ed5b71ba070cc8b2ff49",
     "recorded_at": "2026-12-14T00:00:00Z"
   },
   "artifacts": [
@@ -27,12 +27,17 @@
     },
     {
       "path": "data/raw/internal/environment/hosts.json",
-      "sha256": "0f8179f816d587dca903342e76e98f86dcbddaf2da334a078bef7404d2ae1255",
+      "sha256": "9d3abb08d983b06b907b3a60acfc545677698434e125e85f78a54dc33be50049",
       "record_count": 14
     },
     {
       "path": "data/raw/internal/environment/ip_assignments.json",
       "sha256": "3070718a517ad601f518d795bf12a0f0f38b1ec4d3a9d5f6eb3bf99af4a80ab9",
+      "record_count": 15
+    },
+    {
+      "path": "data/raw/internal/environment/monitoring_sources.json",
+      "sha256": "ab4f1783526497a43d2b49880d1e4b2e92f298aef03913f3b1c51568d6e8f49f",
       "record_count": 15
     },
     {
@@ -42,13 +47,13 @@
     },
     {
       "path": "data/raw/internal/environment/software.json",
-      "sha256": "3da45f10a9933ea1f44f0226972fdcc3c250ceedba993d72e628ebbf801019d5",
-      "record_count": 12
+      "sha256": "5e0ad611abfc438168ee5bbfdf65810053448e45ea9dd1c3d17ea5416039d196",
+      "record_count": 13
     },
     {
       "path": "data/raw/internal/environment/software_installations.json",
-      "sha256": "ac9737c60799a3d747f8b26ecbcf117911dce8bc4f4ad7de7ab3d2a07acbb927",
-      "record_count": 49
+      "sha256": "d9e7a64c8b8de163ed6af64d624b5d8dddc27bbefeab6052368421cd6e1e2db3",
+      "record_count": 62
     },
     {
       "path": "data/raw/internal/environment/users.json",

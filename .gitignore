@@ -34,10 +34,11 @@ htmlcov/
 !/data/raw/internal/environment/company_profile.json
 !/data/raw/internal/environment/hosts.json
 !/data/raw/internal/environment/ip_assignments.json
+!/data/raw/internal/environment/monitoring_sources.json
 !/data/raw/internal/environment/networks.json
 !/data/raw/internal/environment/software.json
 !/data/raw/internal/environment/software_installations.json
 !/data/raw/internal/environment/users.json
-!/data/manifests/internal-environment-aster-vale-2026.1.json
+!/data/manifests/internal-environment-aster-vale-2026.2.json
 /artifacts/
 /outputs/

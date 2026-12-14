@@ -8,7 +8,7 @@
     "host_type": "workstation",
     "hostname": "ws-01.astervale.example",
     "mac_address": "02:00:00:00:00:01",
-    "operating_system": "Windows 11 24H2",
+    "operating_system": "Windows 11 Enterprise 24H2",
     "primary_user_id": "USR-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -21,7 +21,7 @@
     "host_type": "workstation",
     "hostname": "ws-02.astervale.example",
     "mac_address": "02:00:00:00:00:02",
-    "operating_system": "Windows 11 24H2",
+    "operating_system": "Windows 11 Enterprise 24H2",
     "primary_user_id": "USR-0002",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -34,7 +34,7 @@
     "host_type": "workstation",
     "hostname": "ws-03.astervale.example",
     "mac_address": "02:00:00:00:00:03",
-    "operating_system": "Windows 11 24H2",
+    "operating_system": "Windows 11 Enterprise 24H2",
     "primary_user_id": "USR-0003",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -112,7 +112,7 @@
     "host_type": "workstation",
     "hostname": "ws-09.astervale.example",
     "mac_address": "02:00:00:00:00:09",
-    "operating_system": "Windows 11 24H2",
+    "operating_system": "Windows 11 Enterprise 24H2",
     "primary_user_id": "USR-0009",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -125,7 +125,7 @@
     "host_type": "workstation",
     "hostname": "ws-10.astervale.example",
     "mac_address": "02:00:00:00:00:0a",
-    "operating_system": "Windows 11 24H2",
+    "operating_system": "Windows 11 Enterprise 24H2",
     "primary_user_id": "USR-0010",
     "valid_from": "2026-01-01T00:00:00Z"
   },

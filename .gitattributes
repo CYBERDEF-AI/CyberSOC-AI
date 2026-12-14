@@ -1,0 +1,4 @@
+# Preserve the bytes used by the inventory release checksums.
+scripts/create_internal_inventory.py text eol=lf
+data/raw/internal/environment/*.json text eol=lf
+data/manifests/internal-environment-aster-vale-*.json text eol=lf

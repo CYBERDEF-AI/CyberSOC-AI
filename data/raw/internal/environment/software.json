@@ -2,6 +2,7 @@
   {
     "category": "operating_system",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:o:microsoft:windows_11_24h2:-:*:*:*:*:*:x64:*",
     "entity_id": "SW-0001",
     "entity_type": "software",
     "name": "Windows 11",
@@ -20,6 +21,7 @@
   {
     "category": "operating_system",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:o:canonical:ubuntu_linux:24.04:*:*:*:lts:*:*:*",
     "entity_id": "SW-0003",
     "entity_type": "software",
     "name": "Ubuntu",
@@ -47,6 +49,7 @@
   {
     "category": "service",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:f5:nginx:1.28.0:*:*:*:*:*:*:*",
     "entity_id": "SW-0006",
     "entity_type": "software",
     "name": "Nginx",
@@ -56,6 +59,7 @@
   {
     "category": "application",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:python:python:3.12.12:*:*:*:*:*:*:*",
     "entity_id": "SW-0007",
     "entity_type": "software",
     "name": "Python",
@@ -65,6 +69,7 @@
   {
     "category": "application",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:git-scm:git:2.43.0:-:*:*:*:*:*:*",
     "entity_id": "SW-0008",
     "entity_type": "software",
     "name": "Git",
@@ -74,6 +79,7 @@
   {
     "category": "application",
     "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:microsoft:office_2024:-:*:*:*:ltsc:-:x64:*",
     "entity_id": "SW-0009",
     "entity_type": "software",
     "name": "Microsoft Office",
@@ -94,7 +100,7 @@
     "company_id": "ORG-0001",
     "entity_id": "SW-0011",
     "entity_type": "software",
-    "name": "Wazuh",
+    "name": "Wazuh Manager",
     "valid_from": "2026-01-01T00:00:00Z",
     "vendor": "Wazuh"
   },
@@ -106,5 +112,14 @@
     "name": "Suricata",
     "valid_from": "2026-01-01T00:00:00Z",
     "vendor": "OISF"
+  },
+  {
+    "category": "security_tool",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0013",
+    "entity_type": "software",
+    "name": "Wazuh Agent",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Wazuh"
   }
 ]

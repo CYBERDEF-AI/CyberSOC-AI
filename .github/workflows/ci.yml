@@ -25,8 +25,8 @@ jobs:
           python -m pip check
       - name: Lint and format
         run: |
-          ruff check src tests
-          ruff format --check src tests
+          ruff check src scripts tests
+          ruff format --check src scripts tests
       - name: Test installed package
         run: |
           python -c 'from cybersoc.data.schemas import DatasetManifest, EvaluationRecord, KnowledgeRecord'

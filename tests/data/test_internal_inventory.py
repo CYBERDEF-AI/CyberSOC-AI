@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -7,17 +8,18 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from pydantic import TypeAdapter
-from scripts.create_internal_inventory import CompanyProfile
+from pydantic import TypeAdapter, ValidationError
 
 from cybersoc.data.schemas import (
     ENVIRONMENT_RECORD_TYPES,
     AccessPermission,
     Company,
+    CompanyProfile,
     DatasetManifest,
     Host,
     IPAssignment,
     KnowledgeRecord,
+    MonitoringSource,
     Network,
     Software,
     SoftwareInstallation,
@@ -27,8 +29,9 @@ from cybersoc.data.schemas import (
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = Path("data/raw/internal/environment")
-MANIFEST = Path("data/manifests/internal-environment-aster-vale-2026.1.json")
+MANIFEST = Path("data/manifests/internal-environment-aster-vale-2026.2.json")
 BASELINE = datetime(2026, 1, 1, tzinfo=UTC)
+GENERATOR = ROOT / "scripts/create_internal_inventory.py"
 MODELS = {
     "companies": Company,
     "company_profile": CompanyProfile,
@@ -36,6 +39,7 @@ MODELS = {
     "users": User,
     "networks": Network,
     "ip_assignments": IPAssignment,
+    "monitoring_sources": MonitoringSource,
     "software": Software,
     "software_installations": SoftwareInstallation,
     "access_permissions": AccessPermission,
@@ -57,10 +61,11 @@ def manifest():
 
 def test_manifest_identifies_the_release_and_checks_every_artifact(manifest, inventory):
     assert manifest.dataset == "internal"
-    assert manifest.dataset_version == "aster-vale-2026.1"
+    assert manifest.dataset_version == "aster-vale-2026.2"
     assert manifest.partition == "raw"
     assert manifest.provenance.origin == "simulated"
-    assert manifest.provenance.source_version == "1.0.0"
+    digest = sha256(GENERATOR.read_bytes()).hexdigest()
+    assert manifest.provenance.source_version == f"1.1.0+sha256.{digest}"
     assert "scripts/create_internal_inventory.py" in manifest.provenance.source
     assert manifest.provenance.recorded_at.date() == date(2026, 12, 14)
     assert {artifact.path for artifact in manifest.artifacts} == {
@@ -76,7 +81,7 @@ def test_release_can_be_recreated_byte_for_byte(tmp_path, manifest):
     subprocess.run(
         [
             sys.executable,
-            str(ROOT / "scripts/create_internal_inventory.py"),
+            str(GENERATOR),
             "--output-root",
             str(tmp_path),
         ],
@@ -119,7 +124,7 @@ def test_profile_roster_and_department_assignments(inventory):
     assert {user.entity_id for user in users if user.is_privileged} == {"USR-0007", "USR-0008"}
 
 
-def test_workstations_and_server_ownership(inventory):
+def test_workstation_assignments_and_server_contacts(inventory):
     hosts = inventory["hosts"]
     users = {user.entity_id: user for user in inventory["users"]}
     assert len(hosts) == len({host.hostname for host in hosts}) == 14
@@ -131,7 +136,7 @@ def test_workstations_and_server_ownership(inventory):
     admins = [host for host in workstations if users[host.primary_user_id].is_privileged]
     assert len(admins) == 2
     assert Counter(host.operating_system for host in workstations if host not in admins) == {
-        "Windows 11 24H2": 5,
+        "Windows 11 Enterprise 24H2": 5,
         "Ubuntu 24.04 LTS": 3,
     }
     assert all(
@@ -234,14 +239,23 @@ def test_software_catalog_and_placement(inventory):
         "Git",
         "Microsoft Office",
         "Firefox",
-        "Wazuh",
+        "Wazuh Agent",
+        "Wazuh Manager",
         "Suricata",
     }
-    assert all(row.cpe is None for row in catalog.values())
+    documented_cpes = {
+        "SW-0001": "cpe:2.3:o:microsoft:windows_11_24h2:-:*:*:*:*:*:x64:*",
+        "SW-0003": "cpe:2.3:o:canonical:ubuntu_linux:24.04:*:*:*:lts:*:*:*",
+        "SW-0006": "cpe:2.3:a:f5:nginx:1.28.0:*:*:*:*:*:*:*",
+        "SW-0007": "cpe:2.3:a:python:python:3.12.12:*:*:*:*:*:*:*",
+        "SW-0008": "cpe:2.3:a:git-scm:git:2.43.0:-:*:*:*:*:*:*",
+        "SW-0009": "cpe:2.3:a:microsoft:office_2024:-:*:*:*:ltsc:-:x64:*",
+    }
+    assert all(catalog[key].cpe == value for key, value in documented_cpes.items())
     installations = inventory["software_installations"]
-    assert len(installations) == 49
-    assert len({row.entity_id for row in installations}) == 47
-    assert len({(row.host_id, row.software_id) for row in installations}) == 47
+    assert len(installations) == 62
+    assert len({row.entity_id for row in installations}) == 60
+    assert len({(row.host_id, row.software_id) for row in installations}) == 60
 
     live = defaultdict(dict)
     for row in installations:
@@ -257,52 +271,178 @@ def test_software_catalog_and_placement(inventory):
     assert live["HOST-0011"]["Active Directory"] == "Windows Server 2025 (inbox)"
     assert live["HOST-0012"]["Nginx"] == "1.28.0"
     assert live["HOST-0013"]["PostgreSQL"] == "17.8"
-    assert {"Suricata", "Wazuh"} <= live["HOST-0014"].keys()
+    assert {"Suricata", "Wazuh Manager"} <= live["HOST-0014"].keys()
 
 
-def test_permissions_are_unique_and_limited_to_employee_responsibilities(inventory):
+def test_permissions_use_workstation_admission_and_explicit_resource_grants(inventory):
     users = {user.entity_id: user for user in inventory["users"]}
     hosts = {host.entity_id: host for host in inventory["hosts"]}
-    networks = {network.entity_id: network for network in inventory["networks"]}
+    workstations = {
+        host.primary_user_id: host for host in hosts.values() if host.host_type == "workstation"
+    }
+    host_networks = defaultdict(set)
+    for assignment in inventory["ip_assignments"]:
+        host_networks[assignment.host_id].add(assignment.network_id)
+
     permissions = inventory["access_permissions"]
     assert len(permissions) == len({p.entity_id for p in permissions}) == 34
     grant_keys = {(p.user_id, p.resource_type, p.resource_id, p.access_level) for p in permissions}
-    assert len(grant_keys) == 34
-    grants = defaultdict(list)
-    for permission in permissions:
-        grants[permission.user_id].append(permission)
-        user = users[permission.user_id]
-        if permission.access_level == "admin":
-            assert user.is_privileged
-        if permission.access_level == "connect" and permission.resource_type == "host":
-            assert hosts[permission.resource_id].primary_user_id == user.entity_id
-        if permission.resource_type == "network":
-            assert networks[permission.resource_id].zone == (
-                "management" if user.is_privileged else "corporate"
-            )
+    assert len(grant_keys) == len(permissions)
 
-    assert set(grants) == set(users)
-    for user_grants in grants.values():
-        assert {p.resource_type for p in user_grants if p.access_level == "connect"} == {
-            "host",
-            "network",
-        }
-    assert {p.resource_id for p in grants["USR-0007"] if p.access_level == "admin"} == {
-        "HOST-0011",
-        "HOST-0012",
-        "HOST-0013",
+    admission = {(p.user_id, p.resource_id) for p in permissions if p.resource_type == "network"}
+    assert all(p.access_level == "connect" for p in permissions if p.resource_type == "network")
+    assert admission == {
+        (user_id, network_id)
+        for user_id, host in workstations.items()
+        for network_id in host_networks[host.entity_id]
     }
-    assert {p.resource_id for p in grants["USR-0008"] if p.access_level == "admin"} == {
-        "HOST-0014",
-        "SW-0011",
+    session_grants = {
+        (p.user_id, p.resource_id)
+        for p in permissions
+        if p.resource_type == "host" and p.access_level == "connect"
     }
+    assert session_grants == {(user_id, host.entity_id) for user_id, host in workstations.items()}
+
+    assert all(users[p.user_id].is_privileged for p in permissions if p.access_level == "admin")
+    assert {
+        (p.user_id, p.resource_id)
+        for p in permissions
+        if p.resource_type == "host" and p.access_level == "admin"
+    } == {
+        ("USR-0007", "HOST-0011"),
+        ("USR-0007", "HOST-0012"),
+        ("USR-0007", "HOST-0013"),
+        ("USR-0008", "HOST-0014"),
+    }
+    assert all(
+        (p.user_id, "NET-0003") in admission for p in permissions if p.access_level == "admin"
+    )
+    assert {
+        (p.user_id, p.resource_id)
+        for p in permissions
+        if p.resource_type == "host" and p.access_level == "read"
+    } == {
+        ("USR-0004", "HOST-0012"),
+        ("USR-0005", "HOST-0012"),
+        ("USR-0006", "HOST-0013"),
+    }
+    assert ("USR-0005", "host", "HOST-0012", "admin") not in grant_keys
+
+
+def test_software_entitlements_match_business_workflows(inventory):
+    software_grants = {
+        (p.user_id, p.resource_id, p.access_level)
+        for p in inventory["access_permissions"]
+        if p.resource_type == "software"
+    }
+    assert software_grants == {
+        ("USR-0001", "SW-0009", "write"),
+        ("USR-0002", "SW-0009", "write"),
+        ("USR-0003", "SW-0009", "write"),
+        ("USR-0009", "SW-0009", "write"),
+        ("USR-0010", "SW-0009", "write"),
+        ("USR-0006", "SW-0005", "read"),
+        ("USR-0008", "SW-0011", "admin"),
+    }
+
+
+def test_installations_do_not_predate_software_availability(inventory):
+    # Vendor releases and distribution assumptions are linked in the company profile.
+    available_since = {
+        ("SW-0001", "Enterprise 24H2"): date(2024, 10, 1),
+        ("SW-0002", "2025"): date(2024, 11, 1),
+        ("SW-0003", "24.04 LTS"): date(2024, 4, 25),
+        ("SW-0004", "Windows Server 2025 (inbox)"): date(2024, 11, 1),
+        ("SW-0005", "17.7"): date(2025, 11, 13),
+        ("SW-0005", "17.8"): date(2026, 2, 12),
+        ("SW-0006", "1.28.0"): date(2025, 4, 23),
+        ("SW-0007", "3.12.12"): date(2025, 10, 9),
+        ("SW-0008", "2.43.0"): date(2024, 4, 25),
+        ("SW-0009", "LTSC 2024"): date(2024, 10, 1),
+        ("SW-0010", "140.6.0 ESR"): date(2025, 12, 9),
+        ("SW-0010", "140.8.0 ESR"): date(2026, 2, 24),
+        ("SW-0011", "4.14.1"): date(2025, 11, 12),
+        ("SW-0012", "8.0.2"): date(2025, 11, 6),
+        ("SW-0013", "4.14.1"): date(2025, 11, 12),
+    }
+    for row in inventory["software_installations"]:
+        assert row.valid_from.date() >= available_since[row.software_id, row.installed_version]
+
+
+def test_monitoring_sources_resolve_to_the_correct_installations_and_scope(inventory):
+    sources = {row.installation_id: row for row in inventory["monitoring_sources"]}
+    monitor_software = {"SW-0011", "SW-0012", "SW-0013"}
+    installations = {
+        row.entity_id: row
+        for row in inventory["software_installations"]
+        if row.software_id in monitor_software
+    }
+    assert len(sources) == len(inventory["monitoring_sources"]) == 15
+    assert set(sources) == set(installations)
+    manager = installations["INST-1114"]
+    sensor = installations["INST-1214"]
+    assert (manager.host_id, manager.software_id) == ("HOST-0014", "SW-0011")
+    assert sources[manager.entity_id].source_type == "wazuh_manager"
+    assert (sensor.host_id, sensor.software_id) == ("HOST-0014", "SW-0012")
+    assert sources[sensor.entity_id].source_type == "suricata_sensor"
+    networks = {row.entity_id: row for row in inventory["networks"]}
+    assert [networks[key].zone for key in sources[sensor.entity_id].observed_network_ids] == [
+        "server"
+    ]
+
+    agents = [source for source in sources.values() if source.source_type == "wazuh_agent"]
+    assert len(agents) == 13
+    assert {installations[source.installation_id].host_id for source in agents} == {
+        row.entity_id for row in inventory["hosts"] if row.entity_id != manager.host_id
+    }
+    assert all(
+        row.valid_from == BASELINE and row.valid_to is None for row in installations.values()
+    )
+    for source in agents:
+        assert source.manager_installation_id == manager.entity_id
+        assert installations[source.installation_id].software_id == "SW-0013"
+        assert installations[source.installation_id].installed_version == manager.installed_version
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"source_type": "wazuh_agent"},
+        {"source_type": "wazuh_agent", "manager_installation_id": "INST-1114"},
+        {"source_type": "wazuh_manager", "observed_network_ids": ["NET-0002"]},
+        {"source_type": "suricata_sensor", "observed_network_ids": ["NET-0002", "NET-0002"]},
+    ],
+)
+def test_monitoring_source_schema_rejects_contradictory_metadata(fields):
+    with pytest.raises(ValidationError):
+        MonitoringSource.model_validate({"installation_id": "INST-1114", **fields})
+
+
+def test_original_permissions_and_installations_keep_their_assigned_ids(inventory):
+    # These fingerprints cover stable identity bindings from release 2026.1.
+    permissions = {
+        (row.entity_id, row.user_id, row.resource_type, row.resource_id, row.access_level)
+        for row in inventory["access_permissions"]
+    }
+    installations = {
+        (row.entity_id, row.host_id, row.software_id)
+        for row in inventory["software_installations"]
+        if row.software_id != "SW-0013"
+    }
+    identities = (
+        (permissions, "31d1da924eff6f9d430d83a93d783f077e83e28f7a35434eb401311d46032afd"),
+        (installations, "7528d3d431662b0bdbb10f2e5f07ade491d9ecffa2808c01cc24ae0fd0cbec8c"),
+    )
+    for rows, expected in identities:
+        serialized = json.dumps(sorted(rows), separators=(",", ":")).encode("utf-8")
+        assert sha256(serialized).hexdigest() == expected
 
 
 def test_revisions_are_non_overlapping_and_canonical_compatible(inventory, manifest):
     revisions = defaultdict(list)
     revision_ids = set()
     for table, rows in inventory.items():
-        if table == "company_profile":
+        if table in {"company_profile", "monitoring_sources"}:
             continue
         for row in rows:
             revisions[row.entity_id].append(row)

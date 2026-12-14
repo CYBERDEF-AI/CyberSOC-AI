@@ -14,17 +14,20 @@ from .environment import (
     User,
     parse_environment_record,
 )
+from .inventory import CompanyProfile, MonitoringSource
 
 __all__ = [
     "ENVIRONMENT_RECORD_TYPES",
     "AccessPermission",
     "Company",
+    "CompanyProfile",
     "DatasetManifest",
     "EnvironmentPayload",
     "EvaluationRecord",
     "Host",
     "IPAssignment",
     "KnowledgeRecord",
+    "MonitoringSource",
     "Network",
     "RecordRef",
     "Software",

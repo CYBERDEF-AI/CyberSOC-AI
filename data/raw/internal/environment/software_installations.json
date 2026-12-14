@@ -4,7 +4,7 @@
     "entity_id": "INST-0101",
     "entity_type": "software_installation",
     "host_id": "HOST-0001",
-    "installed_version": "24H2",
+    "installed_version": "Enterprise 24H2",
     "software_id": "SW-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -13,7 +13,7 @@
     "entity_id": "INST-0102",
     "entity_type": "software_installation",
     "host_id": "HOST-0002",
-    "installed_version": "24H2",
+    "installed_version": "Enterprise 24H2",
     "software_id": "SW-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -22,7 +22,7 @@
     "entity_id": "INST-0103",
     "entity_type": "software_installation",
     "host_id": "HOST-0003",
-    "installed_version": "24H2",
+    "installed_version": "Enterprise 24H2",
     "software_id": "SW-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -31,7 +31,7 @@
     "entity_id": "INST-0109",
     "entity_type": "software_installation",
     "host_id": "HOST-0009",
-    "installed_version": "24H2",
+    "installed_version": "Enterprise 24H2",
     "software_id": "SW-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -40,7 +40,7 @@
     "entity_id": "INST-0110",
     "entity_type": "software_installation",
     "host_id": "HOST-0010",
-    "installed_version": "24H2",
+    "installed_version": "Enterprise 24H2",
     "software_id": "SW-0001",
     "valid_from": "2026-01-01T00:00:00Z"
   },
@@ -440,6 +440,123 @@
     "host_id": "HOST-0014",
     "installed_version": "8.0.2",
     "software_id": "SW-0012",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1301",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0001",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1302",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0002",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1303",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0003",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1304",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0004",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1305",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0005",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1306",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0006",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1307",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0007",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1308",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0008",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1309",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0009",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1310",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0010",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1311",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0011",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1312",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0012",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "company_id": "ORG-0001",
+    "entity_id": "INST-1313",
+    "entity_type": "software_installation",
+    "host_id": "HOST-0013",
+    "installed_version": "4.14.1",
+    "software_id": "SW-0013",
     "valid_from": "2026-01-01T00:00:00Z"
   }
 ]

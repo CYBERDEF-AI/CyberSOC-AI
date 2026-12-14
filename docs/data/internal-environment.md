@@ -101,6 +101,12 @@ attributes through the `EnvironmentPayload` discriminated union. It rejects
 invalid payloads, missing or unsupported discriminators, mismatched kinds, and
 revision IDs inconsistent with the normalized payload.
 
+The raw inventory also uses two supporting schemas. `CompanyProfile` records
+scenario context and employee role titles. `MonitoringSource` links an
+installation ID to its monitoring role, associated manager, or observed network
+scope. Installation IDs provide stable source references across version changes.
+[Aster Vale inventory](company-profile.md)
+
 Cross-record validation will verify entity allocation, same-company reference
 resolution during the relevant periods, revision overlap, network membership,
 and subnet-specific addresses.

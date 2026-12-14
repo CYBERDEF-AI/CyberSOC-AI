@@ -16,8 +16,8 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --constraint requirements/dev.txt '.[dev]'
 python -m pip check
-ruff check src tests
-ruff format --check src tests
+ruff check src scripts tests
+ruff format --check src scripts tests
 python -m pytest
 ```
 
@@ -39,7 +39,7 @@ docker compose run --rm data
 - `src/cybersoc/data/` reserves directories for later data engineering work.
 - `tests/data/` checks the contracts and dataset configuration.
 - `requirements/` pins runtime and development dependency versions.
-- `scripts/` is reserved for future project commands.
+- `scripts/` reproduces the Aster Vale reference inventory.
 
 See the [data layout](data/README.md), [contracts and methodology](docs/data/architecture.md),
 and [contribution guide](CONTRIBUTING.md).
