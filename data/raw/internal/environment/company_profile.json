@@ -1,0 +1,21 @@
+[
+  {
+    "company_id": "ORG-0001",
+    "coverage_from": "2026-01-01",
+    "coverage_through": "2026-11-30",
+    "industry": "IT and business services",
+    "infrastructure": "on_premises",
+    "roles": {
+      "USR-0001": "General Manager",
+      "USR-0002": "Finance Analyst",
+      "USR-0003": "HR Coordinator",
+      "USR-0004": "Platform Engineer",
+      "USR-0005": "Application Engineer",
+      "USR-0006": "Data Engineer",
+      "USR-0007": "Systems Administrator",
+      "USR-0008": "Security Administrator",
+      "USR-0009": "Operations Coordinator",
+      "USR-0010": "Client Services Specialist"
+    }
+  }
+]

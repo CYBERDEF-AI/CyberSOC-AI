@@ -1,0 +1,59 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-2026.1",
+  "schema_version": "1.0.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale inventory (scripts/create_internal_inventory.py)",
+    "source_version": "1.0.0",
+    "recorded_at": "2026-12-14T00:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/environment/access_permissions.json",
+      "sha256": "d6d5d6d11b199088a0282d947f1549ebe48260cc1070277c0ab8a542f7c21690",
+      "record_count": 34
+    },
+    {
+      "path": "data/raw/internal/environment/companies.json",
+      "sha256": "36d3710e6eb72cb0a0204034084eb430fcc6f831a934769c1aa040d2d3dae396",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/environment/company_profile.json",
+      "sha256": "d400616003cea56360c699eed660080bc047498354d107d4edae02ddda7c8caf",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/environment/hosts.json",
+      "sha256": "0f8179f816d587dca903342e76e98f86dcbddaf2da334a078bef7404d2ae1255",
+      "record_count": 14
+    },
+    {
+      "path": "data/raw/internal/environment/ip_assignments.json",
+      "sha256": "3070718a517ad601f518d795bf12a0f0f38b1ec4d3a9d5f6eb3bf99af4a80ab9",
+      "record_count": 15
+    },
+    {
+      "path": "data/raw/internal/environment/networks.json",
+      "sha256": "29c5ea8243a5244242c584e18207f41c3d0f9efc8dde02feec878de3fd149051",
+      "record_count": 3
+    },
+    {
+      "path": "data/raw/internal/environment/software.json",
+      "sha256": "3da45f10a9933ea1f44f0226972fdcc3c250ceedba993d72e628ebbf801019d5",
+      "record_count": 12
+    },
+    {
+      "path": "data/raw/internal/environment/software_installations.json",
+      "sha256": "ac9737c60799a3d747f8b26ecbcf117911dce8bc4f4ad7de7ab3d2a07acbb927",
+      "record_count": 49
+    },
+    {
+      "path": "data/raw/internal/environment/users.json",
+      "sha256": "739b6a9069c5bdb0497403d2fcd293a13faa33b0b324581d6c7c56ae80868f61",
+      "record_count": 10
+    }
+  ]
+}
