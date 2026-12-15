@@ -1,0 +1,334 @@
+"""Resolve a complete, order-independent historical SOC snapshot."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pydantic import TypeAdapter
+
+from cybersoc.data.schemas import (
+    Alert,
+    Company,
+    Conclusion,
+    Evidence,
+    HumanReview,
+    Investigation,
+    KnowledgeRecord,
+    MonitoringSource,
+    Observation,
+    RecordRef,
+    RefinedActivity,
+    SecurityPolicy,
+    SOCRecord,
+    parse_soc_record,
+)
+from cybersoc.data.schemas.contracts import Timestamp
+from cybersoc.data.schemas.soc import ref_key
+
+from .operations import (
+    INVENTORY,
+    INVENTORY_SHA,
+    RELEASE,
+    SECURITY,
+    OperationContext,
+    load_history,
+    pinned,
+)
+
+ASSESSMENT_CUTOFF = datetime(2026, 12, 15, 16, tzinfo=UTC)
+
+
+def effective(row, when):
+    return row.valid_from <= when and (row.valid_to is None or when < row.valid_to)
+
+
+class SOCContext:
+    """Pinned reference catalog. Each validation call uses a fresh case graph."""
+
+    def __init__(self, root: Path, cutoff: datetime = ASSESSMENT_CUTOFF):
+        self.cutoff = TypeAdapter(Timestamp).validate_python(cutoff)
+        self.context = OperationContext(root)
+        _, files = pinned(root, f"environment-{INVENTORY}", INVENTORY, INVENTORY_SHA)
+        if self.cutoff < self.context.inventory_time:
+            raise ValueError("monitoring catalog unavailable at assessment cutoff")
+        self.monitors = {
+            m.installation_id: m
+            for m in TypeAdapter(list[MonitoringSource]).validate_json(files["monitoring_sources"])
+        }
+        self.catalog = {}
+        (company,) = TypeAdapter(list[Company]).validate_json(files["companies"])
+        for row in [company, *self.context.rows]:
+            self.catalog[INVENTORY, row.revision_record_id] = (row, self.context.inventory_time)
+        for policy in self.context.policies.values():
+            self.catalog[SECURITY, policy.revision_record_id] = (policy, self.context.security_time)
+        for work in load_history(root):
+            self.catalog[RELEASE, work.revision_record_id] = (work, work.available_at)
+        self.governance = self.context.policies["POL-0005"].sections.independent_review
+
+    def entity(self, uid, when):
+        matches = [r for r in self.context.rows if r.entity_id == uid and effective(r, when)]
+        if len(matches) != 1:
+            raise ValueError(f"missing or ambiguous effective inventory entity: {uid}")
+        return matches[0]
+
+    def employee(self, uid, when):
+        if self.entity(uid, when).account_status != "active":
+            raise ValueError("inactive employee")
+        return self.context.profile.roles[uid]
+
+    def check_observation(self, obs: Observation):
+        when = obs.occurred_at
+        profile = self.context.profile
+        if not profile.coverage_from <= when.date() <= profile.coverage_through:
+            raise ValueError("observation outside inventory coverage")
+        source = self.monitors.get(obs.monitoring_source_id)
+        if source is None:
+            raise ValueError("unknown monitoring source")
+        installation = self.entity(source.installation_id, when)
+        self.entity(obs.host_id, when)
+        if obs.user_id:
+            self.entity(obs.user_id, when)
+        if obs.network_id:
+            self.entity(obs.network_id, when)
+            if not any(
+                r.entity_type == "ip_assignment"
+                and r.host_id == obs.host_id
+                and r.network_id == obs.network_id
+                and effective(r, when)
+                for r in self.context.rows
+            ):
+                raise ValueError("host lacks effective network assignment")
+        if source.source_type == "suricata_sensor":
+            if (
+                obs.network_id not in source.observed_network_ids
+                or obs.attributes.signal != "network_flow"
+            ):
+                raise ValueError("outside sensor network coverage")
+            if obs.user_id:
+                raise ValueError("passive flow alone cannot establish user identity")
+        elif installation.host_id != obs.host_id:
+            raise ValueError("agent or manager outside local host coverage")
+
+    def validate_history(self, records: list[KnowledgeRecord]) -> list[SOCRecord]:
+        """Validate one revision per stable ID in a self-contained SOC release."""
+        if len({r.dataset_version for r in records}) > 1:
+            raise ValueError("mixed SOC releases")
+        if records and records[0].dataset_version in {INVENTORY, SECURITY, RELEASE}:
+            raise ValueError("SOC release collides with a pinned dependency")
+        graph = _Snapshot(self)
+        for record in records:
+            item = parse_soc_record(record)
+            if item.available_at > self.cutoff:
+                raise ValueError("record unavailable at assessment cutoff")
+            if item.stable_id in graph.ids:
+                raise ValueError("duplicate stable SOC identity")
+            graph.ids.add(item.stable_id)
+            graph.nodes[ref_key(record)] = item
+        order = (Observation, Alert, Evidence, Investigation, Conclusion, HumanReview)
+        for item in sorted(graph.nodes.values(), key=lambda node: order.index(type(node))):
+            graph.check(item)
+        return list(graph.nodes.values())
+
+    def approved_conclusions(self, records: list[KnowledgeRecord]) -> list[Conclusion]:
+        """Return only dispositions approved for their exact revision in this snapshot."""
+        items = self.validate_history(records)
+        approved = {
+            r.conclusion_ref.record_id
+            for r in items
+            if isinstance(r, HumanReview) and r.decision == "approved"
+        }
+        return [c for c in items if isinstance(c, Conclusion) and c.revision_record_id in approved]
+
+
+class _Snapshot:
+    def __init__(self, context: SOCContext):
+        self.ctx = context
+        self.nodes: dict[tuple[str, str], SOCRecord] = {}
+        self.ids: set[str] = set()
+        self.reviewed = set()
+
+    def resolve(self, ref: RecordRef, expected, when):
+        key = ref_key(ref)
+        if key in self.nodes:
+            item = self.nodes[key]
+            available = item.available_at
+        elif key in self.ctx.catalog:
+            item, available = self.ctx.catalog[key]
+        else:
+            raise ValueError(f"unresolved revision: {ref.record_id}")
+        if expected == "inventory":
+            valid = ref.dataset_version == INVENTORY and key in self.ctx.catalog
+        else:
+            valid = isinstance(item, expected)
+        if not valid:
+            raise ValueError("wrong referenced record type")
+        if available > when:
+            raise ValueError("source unavailable at time of use")
+        return item
+
+    def check(self, item):
+        if isinstance(item, Observation):
+            self.ctx.check_observation(item)
+        elif isinstance(item, Alert):
+            observations = [
+                self.resolve(r, Observation, item.detected_at) for r in item.observation_refs
+            ]
+            if any(o.monitoring_source_id != item.monitoring_source_id for o in observations):
+                raise ValueError("alert source mismatch")
+            if sorted(item.affected_host_ids) != sorted({o.host_id for o in observations}):
+                raise ValueError("alert assets disagree with observations")
+        elif isinstance(item, Evidence):
+            self.ctx.employee(item.controller_id, item.collected_at)
+            expected = {
+                "telemetry": Observation,
+                "alert_record": Alert,
+                "inventory": "inventory",
+                "work_order": RefinedActivity,
+                "document": SecurityPolicy,
+            }[item.evidence_type]
+            for r in item.source_refs:
+                self.resolve(r, expected, item.collected_at)
+        elif isinstance(item, Investigation):
+            self.investigation(item)
+        elif isinstance(item, Conclusion):
+            self.conclusion(item)
+        elif isinstance(item, HumanReview):
+            self.review(item)
+
+    def investigation(self, case):
+        when = case.assessed_at
+        roles = self.ctx.governance
+        if self.ctx.employee(case.assessor_id, when) not in (roles.primary_role, roles.backup_role):
+            raise ValueError("unqualified assessor")
+        for uid in case.participant_ids + case.subject_ids:
+            self.ctx.employee(uid, when)
+        alerts = [self.resolve(r, Alert, case.opened_at) for r in case.alert_refs]
+        times = [
+            self.resolve(r, Observation, a.detected_at).occurred_at
+            for a in alerts
+            for r in a.observation_refs
+        ]
+        policies = [self.resolve(r, SecurityPolicy, when) for r in case.policy_refs]
+        if not any(p.document_id == "POL-0005" for p in policies):
+            raise ValueError("missing review policy")
+        for p in policies:
+            if (
+                not p.approval
+                or p.approval.approved_at > when
+                or not all(effective(p, t) for t in times)
+            ):
+                raise ValueError("policy unavailable or ineffective")
+        for r in case.inventory_refs:
+            if not any(effective(self.resolve(r, "inventory", when), t) for t in times):
+                raise ValueError("inventory revision ineffective for observations")
+        for r in case.operation_refs:
+            self.resolve(r, RefinedActivity, when)
+        for r in case.evidence_refs:
+            evidence = self.resolve(r, Evidence, when)
+            for source in evidence.source_refs:
+                if evidence.evidence_type == "inventory":
+                    row = self.resolve(source, "inventory", when)
+                    if not any(effective(row, t) for t in times):
+                        raise ValueError("inventory evidence ineffective for observations")
+                if evidence.evidence_type == "document":
+                    policy = self.resolve(source, SecurityPolicy, when)
+                    if not all(effective(policy, t) for t in times):
+                        raise ValueError("ineffective documentary evidence")
+
+    def conclusion(self, decision):
+        case = self.resolve(decision.investigation_ref, Investigation, decision.concluded_at)
+        if case.status != "assessed":
+            raise ValueError("pending investigation cannot receive a disposition")
+        known = {ref_key(r) for r in case.evidence_refs}
+        for ref in decision.supporting_evidence_refs + decision.contradictory_evidence_refs:
+            self.resolve(ref, Evidence, decision.concluded_at)
+            if ref_key(ref) not in known:
+                raise ValueError("evidence outside investigation")
+        if decision.confidence == "high":
+            origins = set()
+            reliable_count = 0
+            for ref in decision.supporting_evidence_refs:
+                ev = self.resolve(ref, Evidence, decision.concluded_at)
+                if ev.reliability == "low":
+                    continue
+                reliable_count += 1
+                for source in ev.source_refs:
+                    if ev.evidence_type in ("telemetry", "alert_record"):
+                        origins.add(self.nodes[ref_key(source)].monitoring_source_id)
+                    else:
+                        origins.add(source.dataset_version)
+            if reliable_count < 2 or len(origins) < 2:
+                raise ValueError("high confidence requires distinct reliable sources")
+
+    def conflicts(self, case):
+        excluded = {case.assessor_id, *case.subject_ids, *case.participant_ids}
+        work = list(case.operation_refs)
+        sources = list(case.alert_refs)
+        for ref in case.evidence_refs:
+            ev = self.resolve(ref, Evidence, case.assessed_at)
+            excluded.add(ev.controller_id)
+            if ev.evidence_type == "work_order":
+                work.extend(ev.source_refs)
+            if ev.evidence_type in ("telemetry", "alert_record"):
+                sources.extend(ev.source_refs)
+        for ref in work:
+            op = self.resolve(ref, RefinedActivity, case.assessed_at)
+            excluded.update(
+                [
+                    op.executor_id,
+                    op.account_id,
+                    op.workload_contact_id,
+                    op.authorization.reviewer_id,
+                    op.authorization.approver_id,
+                    *op.roster_subject_ids,
+                ]
+            )
+        for ref in sources:
+            source = self.resolve(ref, (Alert, Observation), case.assessed_at)
+            if isinstance(source, Alert):
+                for obs in source.observation_refs:
+                    excluded.add(self.resolve(obs, Observation, case.assessed_at).user_id)
+            else:
+                excluded.add(source.user_id)
+        return excluded
+
+    def review(self, review):
+        when = review.reviewed_at
+        decision = self.resolve(review.conclusion_ref, Conclusion, when)
+        case = self.resolve(decision.investigation_ref, Investigation, decision.concluded_at)
+        if case.stable_id in self.reviewed:
+            raise ValueError("multiple review decisions for one case snapshot")
+        self.reviewed.add(case.stable_id)
+        rules = self.ctx.governance
+        roles = self.ctx.context.profile.roles
+        primary, backup = [
+            next(uid for uid, role in roles.items() if role == name)
+            for name in (rules.primary_role, rules.backup_role)
+        ]
+        candidates = {primary, backup}
+        if review.reviewer_id not in candidates:
+            raise ValueError("review requires a qualified administrator")
+        for uid in candidates:
+            self.ctx.employee(uid, when)
+        declared = set(review.recused_ids + review.unavailable_ids)
+        if not declared <= candidates:
+            raise ValueError("invalid reviewer exclusion")
+        conflicts = self.conflicts(case) & candidates
+        excluded = declared | conflicts
+        if review.reviewer_id in conflicts and (review.independent or review.decision != "pending"):
+            raise ValueError("reviewer involved in case or evidence")
+        if review.reviewer_id == backup and primary not in declared:
+            raise ValueError("backup requires documented primary recusal or unavailability")
+        if primary in conflicts and primary not in review.recused_ids:
+            raise ValueError("primary conflict requires recusal")
+        if (
+            review.referral_id
+            and self.ctx.employee(review.referral_id, when) != rules.referral_role
+        ):
+            raise ValueError("incorrect referral role")
+        if excluded == candidates:
+            if (
+                not conflicts <= set(review.recused_ids)
+                or not review.referral_id
+                or review.decision != "pending"
+            ):
+                raise ValueError("no independent reviewer: record recusals and pending referral")

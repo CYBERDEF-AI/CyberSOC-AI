@@ -58,8 +58,13 @@ counts, and split isolation across investigation or scenario groups.
 ## Initial retrospective benchmark
 
 [IK-03b](internal-operational-history.md) uses schema 1.1.0 for its internal
-operation records and raw manifest. Other datasets and the earlier operational
+operation records and raw manifest. Existing non-SOC datasets and the earlier operational
 archive retain 1.0.0. The initial assessment cutoff is 2026-12-15T16:00:00Z
 inclusive. Apply availability at assessment time and validity at activity time.
 Retrospective references cannot demonstrate contemporaneous knowledge. Future
 evaluation answers must stay outside the retrieval corpus and all indexes.
+
+[Historical SOC contracts](internal-soc-history.md) use schema 1.2.0 for
+typed internal knowledge. Observations and alerts retain factual content.
+A proposed conclusion and its independent human review have separate revision
+identities. Existing sealed releases retain their original schemas.
