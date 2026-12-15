@@ -1,67 +1,97 @@
 # Aster Vale internal security documents
 
-IK-02 defines an offline reference release for Aster Vale. The five security
-policies describe scenario rules and responsibilities. The seven SOC playbooks
-describe defensive assessment and human review. Their organizational context
-comes from `aster-vale-2026.2`. The documents' status and approvals describe
-the simulated scenario.
-[Company profile and inventory](company-profile.md)
+The IK-02b release `aster-vale-security-2026.2` contains five security policies
+and seven defensive assessment playbooks. It uses inventory
+`aster-vale-2026.2`. The archived IK-02 documents and their original manifest
+remain in the repository at their original paths.
+[Company profile](company-profile.md) ·
+[Archived manifest](../../data/manifests/internal-aster-vale-security-2026.1.json)
 
-## Document relationships
+## Scope and policy relationships
 
-| Policy | Primary subject | Related playbooks |
-| --- | --- | --- |
-| `POL-0001` | Named identities and scoped access | `PB-0001`, `PB-0003`, `PB-0006` |
-| `POL-0002` | Software placement and use | `PB-0002`, `PB-0004`, `PB-0005`, `PB-0006` |
-| `POL-0003` | Source-zone admission and destination entitlements | `PB-0001`, `PB-0003`, `PB-0005`, `PB-0006`, `PB-0007` |
-| `POL-0004` | Maintenance authorization and change evidence | `PB-0002`, `PB-0004`, `PB-0005`, `PB-0006` |
-| `POL-0005` | Monitoring scope, assessment and escalation | `PB-0001` through `PB-0007` |
+`scope_level` records whether the document is company-wide or targeted.
+A company-wide document explicitly references its company. Other
+`applicable_entities` identify durable assets, roles' accounts, networks or
+monitoring sources that provide context. Those references can guide lookup
+without restricting the document to listed assets or conferring an entitlement.
+A targeted document lists its bounded set. Generic playbooks omit references
+to particular installation revisions and leases.
 
-Each JSON document has a stable `document_id`, an immutable semantic
-`version`, a document type, responsible department and role titles, approval
-status, and typed sections. Issue a new version when text, references, or terms
-change. The inclusive effective date is `valid_from`, with an exclusive
-`valid_to`. This release applies from January 1 through November 30, 2026 UTC,
-matching the inventory's scenario coverage. The publication timestamp describes
-the artifact release separately.
+Policies identify related policies through `related_policies`. A
+`requires` link identifies a governing prerequisite. A `complements` link
+identifies additional guidance. Each playbook lists its governing policies
+and identifies POL-0005 through `review_policy_id`. Resolve those links
+against the selected document release and effective revision. Use the pinned
+inventory to resolve entity identity. For operational evidence, check that
+the relevant inventory state is available for the time under assessment.
 
-Each `applicable_entities` entry links an inventory entity type and stable
-entity ID within the document's `inventory_version`. Monitoring references
-use the installation ID in the inventory's monitoring-source catalog. Playbook
-`policy_ids` refer to stable policy IDs. Resolve the applicable approved policy
-version at the assessment time. The primary-user field and source-zone admission
-inform review. Explicit grants establish the authorized activity on a destination.
-Accessible evidence is evaluated within its source scope.
+## Review and precedence
 
-A playbook lists evidence needs, conditions for proposed outcomes, uncertainty
-handling, escalation, human approval, and documentation. Assessment outcomes
-describe review dispositions. Human reviewers decide closure, escalation, and
-any consequential response. The playbooks contain prose and structured links.
+POL-0005 defines qualified independent review, required recusal, backup
+review and referral. The Security Administrator is the primary reviewer
+when eligible. The Systems Administrator is the backup when eligible.
+The General Manager arranges an independent review when needed and makes
+business decisions. A case stays pending if no qualified independent
+reviewer is available, including when closure with limitations is proposed.
 
-## Canonical representation and publication
+POL-0005 also defines four severity levels with initial review targets of
+1, 4, 24 and 48 elapsed hours, and three confidence levels. Critical routing
+is immediate. Severity reflects plausible impact, while confidence reflects
+evidence quality. Evidence preservation and uncertainty rules apply to all
+playbooks.
 
-The authoritative inputs are individual JSON objects under
-`data/raw/internal/policies/` and `data/raw/internal/playbooks/`. To represent
-either type as a canonical `KnowledgeRecord`, use dataset `internal`, kind
-`policy`, and the document's JSON-mode model output as `attributes`.
-`document_type` dispatches to `SecurityPolicy` or `SOCPlaybook`. Set `record_id`
-to `<document_id>:<version>`. Use simulated provenance and set `available_at`
-to when that version became known in the intended experiment.
-`parse_security_document` checks the envelope and validates the typed payload.
-Canonical revision references are distinct from stable policy and inventory
-entity references.
+Use the lowest `precedence` number among applicable playbooks. Route
+credible urgent risk through PB-0006 promptly. Use PB-0007 when gaps block
+classification, including alongside urgent routing. For specialized
+assessment, prefer authentication, network and software scopes over the
+general endpoint playbook when their criteria apply. Maintenance verification
+supports the assessment and cannot clear discrepancies outside an approved
+change's scope. Document the primary playbook, any supplemental playbooks,
+and reviewer rationale.
+
+## Effective time, approval and canonical records
+
+`valid_from` is inclusive and `valid_to` is exclusive. Omission of
+`valid_to` leaves the current policy or playbook effective until a successor
+takes effect or retirement supplies an end date. Select the successor known
+at the requested time. The November inventory coverage boundary constrains
+evidence lookup and has no effect on document validity.
+
+The release's approval metadata identifies the simulated document approver
+and time of approval. It describes the release approval rather than any
+investigation. Canonical `available_at` is the first time the exact approved
+revision was available in the consuming knowledge system. Use the release
+timestamp or a later availability time for this release. A retroactive
+effective date alone never permits using this revision in an earlier
+point-in-time evaluation. The parser rejects availability before approval.
+
+The shared internal `policy` kind covers entitlements, policies and
+playbooks. `parse_policy_record` dispatches entitlement payloads by
+`entity_type` and document payloads by `document_type`. For current
+documents, construct `record_id` from the stable `document_id` and the
+SHA-256 of the normalized full payload, using the shared inventory digest
+convention. Text, approval, status and validity all contribute. The archive
+retains its original manifest, content and earlier revision convention.
+`supersedes_version` links each current document to its archived predecessor
+under the same stable ID.
 [Shared data contracts](architecture.md)
 
-The publisher validates and deterministically serializes the authoritative JSON
-documents. It writes the raw partition manifest with the release version,
-simulated origin, fixed publication time, SHA-256 of the publisher and inventory
-manifest, plus artifact hashes and document counts.
-[Release manifest](../../data/manifests/internal-aster-vale-security-2026.1.json)
+## Publication and reproduction
 
-From the repository root with the Python 3.11 project installed, publish in place
-with the following command. Set `--output-root <directory>` to verify the
-published bytes separately.
+The publisher verifies the pinned inventory and prior release manifests
+and artifact hashes. It checks scope links, role and approval references,
+policy validity and playbook precedence before writing. The checked-in
+manifest and independent content seal bind the release identity to its exact
+normalized artifact paths and bytes. Reproduction permits byte-identical
+files or a new output directory. A changed release requires a new release
+identity, a new manifest and a separately reviewed content seal. The manifest
+tracks the SHA-256 of the publisher, the inventory manifest and the predecessor
+manifest.
+[Current manifest](../../data/manifests/internal-aster-vale-security-2026.2.json)
+
+With the Python 3.11 project installed, reproduce the sealed release from the
+repository root.
 
 ```sh
-python scripts/publish_internal_security_documents.py
+python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale-security
 ```

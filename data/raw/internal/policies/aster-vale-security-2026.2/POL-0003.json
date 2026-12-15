@@ -1,0 +1,97 @@
+{
+  "document_id": "POL-0003",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Network Access and Segmentation",
+  "description": "Source-zone admission and separate destination permissions.",
+  "version": "1.1.0",
+  "supersedes_version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Systems Administrator",
+    "Security Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0007"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0008"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1214"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0001"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0002"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0003"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T00:00:00Z"
+  },
+  "document_type": "security_policy",
+  "related_policies": [
+    {
+      "policy_id": "POL-0001",
+      "relationship": "requires"
+    },
+    {
+      "policy_id": "POL-0005",
+      "relationship": "complements"
+    }
+  ],
+  "sections": {
+    "purpose": "Keep access assessments aligned with the Corporate, Servers and Management zones.",
+    "scope": "Applies to workstation source-zone admission, server destination entitlements and network evidence.",
+    "responsibilities": [
+      {
+        "role": "Systems Administrator",
+        "duty": "Maintain zone and address inventory and review requested access changes."
+      },
+      {
+        "role": "Security Administrator",
+        "duty": "Assess access discrepancies and document monitoring visibility."
+      },
+      {
+        "role": "General Manager",
+        "duty": "Approve business need for time-bound deviations from the normal zone allocation."
+      }
+    ],
+    "authorized_activities": [
+      "Employees may enter their authorized source zone through the assigned workstation and its effective IP assignment.",
+      "Use explicit host or software grants for actions involving server destinations.",
+      "Use Suricata evidence only for traffic observable on the Servers segment at its documented scope."
+    ],
+    "restrictions": [
+      "Network connect grants source-zone admission. It grants no destination authorization, elevation or unrestricted movement.",
+      "Do not infer identity from an IP address alone. Resolve the effective lease and corroborate identity separately.",
+      "Suricata silence alone cannot clear traffic outside its observable Servers scope."
+    ],
+    "exceptions": [
+      "Document any proposed scope change with its business need, affected source and destination, expiry, and relevant grants. Require General Manager approval and review by both administrators."
+    ],
+    "escalation_requirements": [
+      "Route source-zone or destination-grant mismatches to the Security Administrator. Engage the Systems Administrator to reconcile address, host and network records."
+    ]
+  }
+}

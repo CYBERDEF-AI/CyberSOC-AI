@@ -19,6 +19,7 @@ from .security_documents import (
     SecurityDocument,
     SecurityPolicy,
     SOCPlaybook,
+    parse_policy_record,
     parse_security_document,
 )
 
@@ -43,5 +44,6 @@ __all__ = [
     "SoftwareInstallation",
     "User",
     "parse_environment_record",
+    "parse_policy_record",
     "parse_security_document",
 ]

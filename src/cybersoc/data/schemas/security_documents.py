@@ -5,8 +5,9 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, TypeAdapter, model_validator
 
-from .contracts import Contract, Identifier, KnowledgeRecord, Text, Timestamp
+from .contracts import Contract, Identifier, KnowledgeRecord, Text, Timestamp, content_revision_id
 from .environment import (
+    AccessPermission,
     CompanyId,
     HostId,
     InstallationId,
@@ -15,6 +16,7 @@ from .environment import (
     PermissionId,
     SoftwareId,
     UserId,
+    parse_environment_record,
 )
 
 PolicyId = Annotated[Identifier, StringConstraints(pattern=r"^POL-[0-9]{4}$")]
@@ -77,6 +79,76 @@ class Responsibility(Contract):
     duty: Text
 
 
+class DocumentApproval(Contract):
+    approver_id: UserId
+    approver_role: Text
+    approved_at: Timestamp
+
+
+class IndependentReview(Contract):
+    primary_role: Text
+    backup_role: Text
+    referral_role: Text
+    disqualifying_involvement: Annotated[
+        list[
+            Literal[
+                "subject", "participant", "assessor", "evidence_controller", "personal_interest"
+            ]
+        ],
+        Field(min_length=5, max_length=5),
+    ]
+    no_eligible_reviewer: Literal["pending"]
+    rules: NonEmptyTextList
+
+    @model_validator(mode="after")
+    def check_roles(self) -> Self:
+        if len({self.primary_role, self.backup_role, self.referral_role}) != 3:
+            raise ValueError("independent review roles must be distinct")
+        if len(set(self.disqualifying_involvement)) != 5:
+            raise ValueError("independent review must cover every disqualifying involvement")
+        return self
+
+
+class SeverityStandard(Contract):
+    criteria: Text
+    review_target_hours: Annotated[int, Field(strict=True, gt=0)]
+
+
+class SeverityStandards(Contract):
+    critical: SeverityStandard
+    high: SeverityStandard
+    medium: SeverityStandard
+    low: SeverityStandard
+
+    @model_validator(mode="after")
+    def check_review_targets(self) -> Self:
+        targets = [
+            level.review_target_hours for level in (self.critical, self.high, self.medium, self.low)
+        ]
+        if any(earlier >= later for earlier, later in zip(targets, targets[1:], strict=False)):
+            raise ValueError("higher severity must have a shorter review target")
+        return self
+
+
+class ConfidenceStandards(Contract):
+    high: Text
+    medium: Text
+    low: Text
+
+
+class AssessmentStandards(Contract):
+    severity: SeverityStandards
+    confidence: ConfidenceStandards
+    escalation: NonEmptyTextList
+    evidence_preservation: NonEmptyTextList
+    uncertainty: NonEmptyTextList
+
+
+class PolicyRelationship(Contract):
+    policy_id: PolicyId
+    relationship: Literal["requires", "complements"]
+
+
 class PolicySections(Contract):
     purpose: Text
     scope: Text
@@ -85,6 +157,8 @@ class PolicySections(Contract):
     restrictions: NonEmptyTextList
     exceptions: NonEmptyTextList
     escalation_requirements: NonEmptyTextList
+    independent_review: IndependentReview | None = None
+    assessment_standards: AssessmentStandards | None = None
 
 
 class AssessmentCriterion(Contract):
@@ -109,34 +183,59 @@ class _SecurityDocument(Contract):
     title: Text
     description: Text
     version: DocumentVersion
+    supersedes_version: DocumentVersion
     valid_from: Timestamp
     valid_to: Timestamp | None = None
     responsible_department: Text
     responsible_roles: NonEmptyTextList
+    scope_level: Literal["company_wide", "targeted"]
     applicable_entities: Annotated[list[InventoryReference], Field(min_length=1)]
     approval_status: Literal["draft", "approved", "retired"]
+    approval: DocumentApproval | None = None
 
     @model_validator(mode="after")
     def check_document(self) -> Self:
         if self.valid_to is not None and self.valid_to <= self.valid_from:
             raise ValueError("valid_to must be later than valid_from")
+        if self.approval_status in {"approved", "retired"} and self.approval is None:
+            raise ValueError("approved or retired documents require approval metadata")
+        if self.approval_status == "draft" and self.approval is not None:
+            raise ValueError("draft documents cannot carry approval metadata")
+        if self.approval_status == "retired" and self.valid_to is None:
+            raise ValueError("retired documents require valid_to")
+        if tuple(map(int, self.version.split("."))) <= tuple(
+            map(int, self.supersedes_version.split("."))
+        ):
+            raise ValueError("version must advance beyond supersedes_version")
         if len(set(self.responsible_roles)) != len(self.responsible_roles):
             raise ValueError("responsible roles must be unique")
         references = {(ref.entity_type, ref.entity_id) for ref in self.applicable_entities}
         if len(references) != len(self.applicable_entities):
             raise ValueError("applicable entities must be unique")
+        company_refs = {key for kind, key in references if kind == "company"}
+        expected_company_refs = {self.company_id} if self.scope_level == "company_wide" else set()
+        if company_refs != expected_company_refs:
+            raise ValueError("company references must match scope_level and company_id")
         return self
 
     @property
     def revision_record_id(self) -> str:
-        """Use the immutable document version to identify this revision."""
-        return f"{self.document_id}:{self.version}"
+        """Identify this normalized document content."""
+        return content_revision_id(self.document_id, self.model_dump(mode="json"))
 
 
 class SecurityPolicy(_SecurityDocument):
     document_type: Literal["security_policy"]
     document_id: PolicyId
+    related_policies: Annotated[list[PolicyRelationship], Field(min_length=1)]
     sections: PolicySections
+
+    @model_validator(mode="after")
+    def check_policy_relationships(self) -> Self:
+        targets = {link.policy_id for link in self.related_policies}
+        if self.document_id in targets or len(targets) != len(self.related_policies):
+            raise ValueError("policy relationships must be unique and cannot reference themselves")
+        return self
 
 
 class SOCPlaybook(_SecurityDocument):
@@ -144,6 +243,8 @@ class SOCPlaybook(_SecurityDocument):
     document_id: PlaybookId
     alert_categories: Annotated[list[AlertCategory], Field(min_length=1)]
     policy_ids: Annotated[list[PolicyId], Field(min_length=1)]
+    review_policy_id: PolicyId
+    precedence: Annotated[int, Field(strict=True, gt=0)]
     sections: PlaybookSections
 
     @model_validator(mode="after")
@@ -152,6 +253,8 @@ class SOCPlaybook(_SecurityDocument):
             raise ValueError("alert categories must be unique")
         if len(set(self.policy_ids)) != len(self.policy_ids):
             raise ValueError("policy IDs must be unique")
+        if self.review_policy_id not in self.policy_ids:
+            raise ValueError("review policy must appear in policy_ids")
         return self
 
 
@@ -165,5 +268,16 @@ def parse_security_document(record: KnowledgeRecord) -> SecurityDocument:
         raise ValueError("security documents require the internal dataset and policy kind")
     document = _DOCUMENT_ADAPTER.validate_json(json.dumps(record.attributes, allow_nan=False))
     if record.record_id != document.revision_record_id:
-        raise ValueError("record_id must match the document ID and version")
+        raise ValueError("record_id must match the normalized document revision")
+    if document.approval is not None and record.available_at < document.approval.approved_at:
+        raise ValueError("available_at cannot precede document approval")
     return document
+
+
+def parse_policy_record(record: KnowledgeRecord) -> SecurityDocument | AccessPermission:
+    """Route the shared internal policy kind to an entitlement or a document."""
+    if record.dataset != "internal" or record.kind != "policy":
+        raise ValueError("policy records require the internal dataset and policy kind")
+    if record.attributes.get("entity_type") == "access_permission":
+        return parse_environment_record(record)
+    return parse_security_document(record)

@@ -39,7 +39,15 @@ docker compose run --rm data
 - `src/cybersoc/data/` reserves directories for later data engineering work.
 - `tests/data/` checks the contracts and dataset configuration.
 - `requirements/` pins runtime and development dependency versions.
-- `scripts/` reproduces the Aster Vale reference inventory.
+- `scripts/` reproduces the Aster Vale inventory and sealed security documents.
 
 See the [data layout](data/README.md), [contracts and methodology](docs/data/architecture.md),
 and [contribution guide](CONTRIBUTING.md).
+
+## Aster Vale security documents
+
+Release `aster-vale-security-2026.2` contains the policies and SOC playbooks.
+To reproduce the sealed release after installing the project, run
+`python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale-security`.
+The publisher validates the inventory, references and immutable release hashes.
+[Review rules and publication guide](docs/data/internal-security-documents.md)

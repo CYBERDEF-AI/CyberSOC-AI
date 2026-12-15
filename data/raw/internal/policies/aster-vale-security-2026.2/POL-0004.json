@@ -1,0 +1,115 @@
+{
+  "document_id": "POL-0004",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Maintenance and Change Management",
+  "description": "Review of authorization, scope and evidence for changes.",
+  "version": "1.1.0",
+  "supersedes_version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Systems Administrator",
+    "Security Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0011"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0012"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0013"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0014"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0001"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0002"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0003"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0005"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0010"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T00:00:00Z"
+  },
+  "document_type": "security_policy",
+  "related_policies": [
+    {
+      "policy_id": "POL-0001",
+      "relationship": "requires"
+    },
+    {
+      "policy_id": "POL-0005",
+      "relationship": "complements"
+    }
+  ],
+  "sections": {
+    "purpose": "Distinguish planned and approved work from unexplained inventory differences.",
+    "scope": "Applies to production, development, software updates, address changes and monitoring-impacting work.",
+    "responsibilities": [
+      {
+        "role": "Systems Administrator",
+        "duty": "Document proposed scope, time window, executor, expected state and evidence references."
+      },
+      {
+        "role": "Application Engineer",
+        "duty": "Confirm expected business impact for application workload changes."
+      },
+      {
+        "role": "Data Engineer",
+        "duty": "Confirm expected business impact for database workload changes."
+      },
+      {
+        "role": "Security Administrator",
+        "duty": "Review monitoring or security impact and assess unexplained deviations."
+      },
+      {
+        "role": "General Manager",
+        "duty": "Approve production maintenance and emergency exceptions within the recorded scope."
+      }
+    ],
+    "authorized_activities": [
+      "Perform only approved work within its documented window and entitlement. Record the observed result and any deviations.",
+      "Keep workload contacts informed and maintain the before and after inventory references for later review."
+    ],
+    "restrictions": [
+      "A version change, a familiar executor or a matching time window alone is insufficient authorization.",
+      "An approved window does not authorize activity involving different actors, hosts or changes."
+    ],
+    "exceptions": [
+      "For urgent work, record urgency, approver, accountable executor, bounds and expiry. Obtain General Manager approval and notify the Security Administrator when monitoring or security exposure is affected."
+    ],
+    "escalation_requirements": [
+      "Escalate missing evidence or deviations to the Security Administrator and the relevant workload contact. Ask the General Manager to decide on unresolved production impact."
+    ]
+  }
+}

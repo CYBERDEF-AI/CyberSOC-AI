@@ -2,7 +2,6 @@
 
 import json
 import re
-from hashlib import sha256
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 from types import MappingProxyType
 from typing import Annotated, Literal, Self
@@ -19,7 +18,15 @@ from pydantic import (
     model_validator,
 )
 
-from .contracts import Contract, Identifier, KnowledgeRecord, RecordKind, Text, Timestamp
+from .contracts import (
+    Contract,
+    Identifier,
+    KnowledgeRecord,
+    RecordKind,
+    Text,
+    Timestamp,
+    content_revision_id,
+)
 
 CompanyId = Annotated[Identifier, StringConstraints(pattern=r"^ORG-[0-9]{4}$")]
 HostId = Annotated[Identifier, StringConstraints(pattern=r"^HOST-[0-9]{4}$")]
@@ -143,14 +150,7 @@ class _InventoryState(Contract):
     @property
     def revision_record_id(self) -> str:
         """Return the canonical record ID for this normalized inventory revision."""
-        payload = json.dumps(
-            self.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
-        return f"{self.entity_id}:{sha256(payload.encode('utf-8')).hexdigest()}"
+        return content_revision_id(self.entity_id, self.model_dump(mode="json"))
 
 
 class _CompanyInventoryState(_InventoryState):

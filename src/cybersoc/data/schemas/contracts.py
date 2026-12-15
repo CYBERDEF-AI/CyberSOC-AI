@@ -1,6 +1,8 @@
 """Version 1 canonical data contracts."""
 
+import json
 from datetime import UTC
+from hashlib import sha256
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self, get_args
 
@@ -22,6 +24,16 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Timestamp = Annotated[
     AwareDatetime, Field(strict=True), AfterValidator(lambda value: value.astimezone(UTC))
 ]
+
+
+def content_revision_id(entity_id: str, payload: dict[str, JsonValue]) -> str:
+    """Hash a normalized JSON payload using the shared revision convention."""
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+    )
+    return f"{entity_id}:{sha256(canonical.encode('utf-8')).hexdigest()}"
+
+
 ExternalSource = Literal["mitre_attack", "cve", "cwe", "cisa_kev", "threat_intelligence"]
 RecordKind = Literal[
     "external_knowledge",

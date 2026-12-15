@@ -54,5 +54,8 @@ htmlcov/
 !/data/raw/internal/playbooks/PB-0006.json
 !/data/raw/internal/playbooks/PB-0007.json
 !/data/manifests/internal-aster-vale-security-2026.1.json
+!/data/raw/internal/policies/aster-vale-security-2026.2/POL-000[1-5].json
+!/data/raw/internal/playbooks/aster-vale-security-2026.2/PB-000[1-7].json
+!/data/manifests/internal-aster-vale-security-2026.2.json
 /artifacts/
 /outputs/

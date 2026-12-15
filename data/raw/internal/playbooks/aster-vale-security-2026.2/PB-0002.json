@@ -1,0 +1,101 @@
+{
+  "document_id": "PB-0002",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Endpoint Security Alert Assessment",
+  "description": "Assess endpoint evidence with host, installation and source context.",
+  "version": "1.1.0",
+  "supersedes_version": "1.0.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0013"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0014"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1114"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0011"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0013"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T00:00:00Z"
+  },
+  "document_type": "soc_playbook",
+  "alert_categories": [
+    "endpoint_security"
+  ],
+  "policy_ids": [
+    "POL-0002",
+    "POL-0004",
+    "POL-0005"
+  ],
+  "review_policy_id": "POL-0005",
+  "precedence": 60,
+  "sections": {
+    "required_context": [
+      "Resolve the host, criticality, workload contact and effective installations. Match its endpoint agent, or use the manager source for manager-local evidence.",
+      "Check the relevant maintenance window and any authorized software exception."
+    ],
+    "evidence_requirements": [
+      "Record the source installation ID, observed host, timestamp, detection summary and available corroborating endpoint evidence.",
+      "Compare the observed product or activity with approved records and record which pieces of evidence support that comparison."
+    ],
+    "assessment_criteria": [
+      {
+        "outcome": "expected_activity",
+        "condition": "Corroborated observation matches an authorized activity or change with no material unexplained differences."
+      },
+      {
+        "outcome": "requires_review",
+        "condition": "An observation has a plausible explanation but one or more attributes differ from the documented scope."
+      },
+      {
+        "outcome": "suspected_incident",
+        "condition": "Independent evidence supports unauthorized activity or material endpoint impact."
+      },
+      {
+        "outcome": "insufficient_evidence",
+        "condition": "The source, host or key observation cannot be reliably attributed."
+      }
+    ],
+    "uncertainty_handling": [
+      "Record unavailable or stale telemetry and alternative explanations. Keep any assessment provisional when host or source attribution is disputed.",
+      "Apply the severity, confidence, evidence preservation and escalation standards in POL-0005. Route material evidence gaps to PB-0007 without delaying urgent escalation under PB-0006."
+    ],
+    "escalation_requirements": [
+      "Escalate critical-host cases or corroborated unauthorized activity to the Security Administrator and consult the Systems Administrator and workload contact."
+    ],
+    "human_approval_requirements": [
+      "Apply POL-0005 independent review and recusal before approval or closure. The assessor, subject, participants and controllers of material evidence are ineligible. Route to an eligible qualified backup or the General Manager for referral. Keep the case pending if no qualified independent reviewer is available.",
+      "The General Manager decides business-impacting actions within governance authority. That decision does not substitute for independent assessment approval."
+    ],
+    "expected_documentation": [
+      "Record the host revision, monitoring source, evidence time window, maintenance comparison, disposition, supporting references and unresolved questions.",
+      "Record severity, confidence, review deadline, assessor and reviewer identities, conflict disclosures, any recusal or referral, and the approval or pending decision."
+    ]
+  }
+}
