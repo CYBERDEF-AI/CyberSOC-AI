@@ -76,7 +76,7 @@ class RecordRef(DatasetVersion):
 
 
 class KnowledgeRecord(RecordRef):
-    schema_version: Literal["1.0.0", "1.1.0", "1.2.0"]
+    schema_version: Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0"]
     kind: RecordKind
     provenance: Provenance
     available_at: Timestamp
@@ -86,7 +86,7 @@ class KnowledgeRecord(RecordRef):
 
     @model_validator(mode="after")
     def check_knowledge(self) -> Self:
-        if self.schema_version == "1.2.0":
+        if self.schema_version in {"1.2.0", "1.3.0"}:
             if self.dataset != "internal" or self.kind not in {
                 "observation",
                 "alert",
@@ -95,9 +95,9 @@ class KnowledgeRecord(RecordRef):
                 "conclusion",
                 "human_review",
             }:
-                raise ValueError("schema 1.2.0 requires internal SOC history")
+                raise ValueError("SOC schema requires internal SOC history")
         elif self.kind == "human_review":
-            raise ValueError("human review requires schema 1.2.0")
+            raise ValueError("human review requires a SOC schema")
         if self.schema_version == "1.1.0" and self.kind != "operation":
             raise ValueError("schema 1.1.0 is reserved for operational history")
         if self.kind == "operation" and self.dataset != "internal":
@@ -147,17 +147,17 @@ class DatasetArtifact(Contract):
 
 
 class DatasetManifest(DatasetVersion):
-    schema_version: Literal["1.0.0", "1.1.0", "1.2.0"]
+    schema_version: Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0"]
     partition: Literal["raw", "processed", "evaluation"]
     provenance: Provenance
     artifacts: Annotated[list[DatasetArtifact], Field(min_length=1)]
 
     @model_validator(mode="after")
     def check_manifest(self) -> Self:
-        if self.schema_version == "1.2.0" and (
+        if self.schema_version in {"1.2.0", "1.3.0"} and (
             self.dataset != "internal" or self.partition == "evaluation"
         ):
-            raise ValueError("schema 1.2.0 requires internal knowledge")
+            raise ValueError("SOC schema requires internal knowledge")
         if self.schema_version == "1.1.0" and (self.dataset, self.partition) != ("internal", "raw"):
             raise ValueError("schema 1.1.0 requires raw internal history")
         if self.partition == "evaluation" and self.dataset == "external":

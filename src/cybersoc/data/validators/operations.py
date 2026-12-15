@@ -10,12 +10,15 @@ from pydantic import TypeAdapter
 
 from cybersoc.data.schemas import (
     ENVIRONMENT_RECORD_TYPES,
+    Company,
     CompanyProfile,
     DatasetManifest,
     KnowledgeRecord,
+    MonitoringSource,
     RecordRef,
     RefinedActivity,
     SecurityPolicy,
+    SOCPlaybook,
     parse_operation_record,
 )
 from cybersoc.data.schemas.operations import RefinedWorkOrder
@@ -66,6 +69,16 @@ class OperationContext:
             for k, v in docs.items()
             if k.startswith("POL-")
         }
+        self.playbooks = {
+            k: SOCPlaybook.model_validate_json(v) for k, v in docs.items() if k.startswith("PB-")
+        }
+        self.monitors = {
+            m.installation_id: m
+            for m in TypeAdapter(list[MonitoringSource]).validate_json(
+                inventory["monitoring_sources"]
+            )
+        }
+        (self.company,) = TypeAdapter(list[Company]).validate_json(inventory["companies"])
         (self.profile,) = TypeAdapter(list[CompanyProfile]).validate_json(
             inventory["company_profile"]
         )
@@ -266,8 +279,7 @@ class OperationContext:
         return activities
 
 
-def load_history(root: Path) -> list[RefinedActivity]:
-    """Load a verified IK-03b snapshot from a repository or exported dataset root."""
+def _read_history(root: Path) -> list[KnowledgeRecord]:
     raw = (root / MANIFEST).read_bytes()
     if sha256(raw).hexdigest() != MANIFEST_SHA:
         raise ValueError("operational manifest checksum mismatch")
@@ -279,4 +291,10 @@ def load_history(root: Path) -> list[RefinedActivity]:
     records = TypeAdapter(list[KnowledgeRecord]).validate_json(data)
     if manifest.provenance.recorded_at != PUBLICATION or entry.record_count != len(records):
         raise ValueError("incorrect operational manifest metadata")
+    return records
+
+
+def load_history(root: Path) -> list[RefinedActivity]:
+    """Load a verified IK-03b snapshot from a repository or exported dataset root."""
+    records = _read_history(root)
     return OperationContext(root).validate_history(records)

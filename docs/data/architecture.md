@@ -64,7 +64,7 @@ inclusive. Apply availability at assessment time and validity at activity time.
 Retrospective references cannot demonstrate contemporaneous knowledge. Future
 evaluation answers must stay outside the retrieval corpus and all indexes.
 
-[Historical SOC contracts](internal-soc-history.md) use schema 1.2.0 for
+[Historical SOC contracts](internal-soc-history.md) use schema 1.3.0 for
 typed internal knowledge. Observations and alerts retain factual content.
 A proposed conclusion and its independent human review have separate revision
 identities. Existing sealed releases retain their original schemas.

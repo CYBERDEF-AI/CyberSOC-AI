@@ -1,6 +1,6 @@
 # Historical SOC contracts
 
-IK-04 defines typed, offline records for retrospective assessment. The only
+IK-04b defines typed, offline records for retrospective assessment. The only
 examples are [small fictional test fixtures](../../tests/data/test_soc_history.py).
 There is no SOC release, live collection or evaluation dataset in this change.
 
@@ -16,7 +16,7 @@ at most one revision of a stable identity.
 | Alert | ALT | `detected_at` | Initial severity and detection category tied to observations from one source and their affected hosts |
 | Evidence | EVD | `collected_at` | Factual description, reliability, limitations, controller and exact source revisions |
 | Investigation | INV | `assessed_at` | Opening time, assessor, subjects, participants, alerts, evidence, context, findings, hypotheses and open questions |
-| Conclusion | CON | `concluded_at` | Proposed classification for an assessed investigation, supporting and contradictory evidence, rationale, confidence and limitations |
+| Conclusion | CON | `concluded_at` | Named proposer and classification for an assessed investigation, supporting and contradictory evidence, rationale, confidence and limitations |
 | HumanReview | REV | `reviewed_at` | Named reviewer and decision on one exact conclusion revision, rationale, independence, exclusions and follow-up |
 
 `ObservationAttributes` accepts a signal, positive integer count and a result
@@ -27,7 +27,7 @@ or alert text. Extra fields are rejected. Free text still needs editorial review
 
 `Evidence.source_refs` must match its type. Telemetry cites observations,
 alert records cite alerts, inventory cites effective inventory states, work
-orders cite operations and documents cite security policies. Use separate
+orders cite operations and documents cite security policies or playbooks. Use separate
 evidence items for different source types. A finding or hypothesis is an
 `AssessmentStatement` with support drawn from the investigation's own links.
 Use `pending` or `in_progress` for unfinished assessments. Missing evidence
@@ -36,11 +36,10 @@ a conclusion or review.
 
 ## Envelope and validation
 
-Schema `1.2.0` covers the six internal knowledge kinds, including the new
-`human_review` kind, and raw or processed internal manifests. The default
-1.0.0 and operational 1.1.0 contracts remain readable. Earlier untyped SOC
-envelopes require explicit conversion before typed validation. Evaluation
-contracts remain at 1.0.0.
+Schema `1.3.0` covers the six internal SOC kinds and raw or processed internal
+manifests. Evaluation retains 1.0.0. Generic envelope parsing still supports
+earlier versions for archival use. It does not validate the meaning of
+`attributes`. The current typed parser accepts only 1.3.0.
 
 1. Call `payload.to_record(dataset_version)` to produce a `KnowledgeRecord`.
    Its ID combines the stable identity and SHA-256 of the full normalized
@@ -64,8 +63,50 @@ approved = context.approved_conclusions(records)
 
 The second method validates again and returns only dispositions carrying an
 independent approval for the exact revision. A rejected, unreviewed or pending
-proposal cannot enter that result. The snapshot supports one review decision
-per investigation. Represent later decisions in a successor snapshot.
+proposal cannot enter that result. Each snapshot permits at most one conclusion and one review per investigation,
+including rejected or pending decisions. A successor snapshot can keep stable
+IDs while revising content and all dependent links.
+
+### Ingestion for future retrieval
+
+Use the installed entry point on a nonempty JSON array of canonical envelopes
+after selecting the knowledge split. The dependency root must include the
+pinned releases. A new SOC release ID must be distinct from all existing
+manifest versions, including the archived security and operations releases.
+
+```python
+from cybersoc.data.validators import ingest_soc_history
+
+payloads = ingest_soc_history(root, snapshot_bytes)
+```
+
+The function parses and validates the entire snapshot before returning any
+typed payload. A bad envelope, legacy SOC version, unsupported field, missing
+dependency or contextual failure aborts the batch. Preserve the release ID
+with the returned payloads. Only approved conclusions and their approvals
+pass the disposition filter. Other valid records, including open investigations,
+remain available subject to split isolation. Do not fall back to indexing raw
+attributes or generic envelopes after an error.
+
+### Revision identity and migration
+
+Use the schema and release that produced each revision. Inventory 2026.2,
+security 2026.2, both operations releases and typed SOC payloads use the
+stable ID followed by a colon and the SHA-256 of the normalized full payload.
+Archived security 2026.1 used document ID and document version instead.
+For SOC, serialize the version's Pydantic model in JSON mode with defaults
+and nulls, UTC timestamps, sorted keys, compact separators, ASCII escaping
+and preserved list order. The envelope omits null attributes. Hashing those
+bytes directly would give a different result. The schema number and outer
+release ID are separate from the digest. Nested reference versions are part
+of the payload.
+
+No SOC dataset was sealed under 1.2.0. To migrate earlier examples, establish
+the actual proposer from the historical record, reassess severity, rebuild
+the typed payloads in dependency order, recompute revision IDs and replace
+all downstream references in a fresh release. Obtain fresh review of changed
+conclusions. Changing the schema tag alone cannot migrate a snapshot. Retain
+all previous sealed inputs unchanged.
 
 ## Sources, clocks and assessment
 
@@ -98,26 +139,40 @@ The validator verifies the manifests and artifact checksums of
 
 ## Dispositions and human authority
 
-POL-0005 is required for investigations. Severity (low, medium, high, critical)
-describes impact. Confidence (low, medium, high) describes the supporting
+POL-0005 is required for investigations. Alert `initial_severity` is triage
+priority. Conclusion `severity` describes assessed impact and is required
+for confirmed incidents and policy violations (low, medium, high or critical).
+Omit it for benign activity, false positives and insufficient evidence.
+A critical alert can therefore resolve as benign without asserting any
+confirmed incident impact. Confidence (low, medium, high) describes the supporting
 evidence. Classifications are `confirmed_incident`, `benign_activity`,
 `false_positive`, `policy_violation` and `insufficient_evidence`. The last
 requires documented limitations and low or medium confidence. Other proposals
 require positive support. A revision cannot simultaneously support and
 contradict the same proposal.
 
-High confidence requires at least two evidence items of medium or high
-reliability and at least two source origins. An alert and its observations
-share a monitoring installation. Each documentary release counts as one
-origin. These are minimum checks. Human reviewers judge actual independence,
-contradictions, relevance and the strength of the rationale. Authorization
-alone cannot establish benign activity.
+High confidence requires two medium- or high-reliability evidence items
+from disjoint monitoring installations. Trace alerts back to their observations.
+One sample must underlie a case alert and another must agree on host, network,
+signal, count and known result within five minutes. Named users must agree
+when both are present. The five-minute window is a conservative matching
+choice for these offline fixtures. A host inventory entry, policy or work
+order can explain context but cannot corroborate occurrence. Reviewers still
+judge actual independence, relevance, attribution and contradictions.
+
+The `proposer_id` must identify an active administrator who assessed the
+investigation or appears in its participant list. The proposer cannot approve
+the proposal. The validator also checks directly cited inventory and inventory
+evidence for named accounts, grant holders, primary host users and contacts
+linked through installations or address assignments. Observed hosts and
+work-order hosts contribute their primary users to the conflict check.
 
 The Security Administrator is primary and the Systems Administrator is backup.
 An assessor, subject, participant, evidence controller or person with a
 declared personal interest must recuse. The validator also follows linked
 observations and work orders for involvement. Record primary recusal or
-unavailability before using the backup. If neither qualifies, record exclusions,
+unavailability before using the backup. Referral is prohibited while an
+eligible reviewer remains. If neither qualifies, record exclusions,
 a pending review, the next review time and referral to the General Manager.
 The named reviewer on this pending entry records the handoff. The manager
 arranges independent review and cannot approve by virtue of the referral.
@@ -131,3 +186,18 @@ scenarios outside knowledge records, retrieval indexes and fit-time inputs.
 Split by scenario before selecting historical knowledge. Even approved historical
 dispositions are eligible only in the knowledge split. No classification here
 serves as evaluation ground truth.
+
+
+Exclude the evaluation subject itself, all revisions of that subject and its
+linked scenario records, including derived conclusions and reviews, before
+retrieval. Enforce this across releases and at query time as well as during
+corpus construction. A time cutoff or a different record ID cannot establish
+isolation. The ingestion API has no split metadata and cannot enforce this
+future selection step.
+
+## Regression verification
+
+Run `python scripts/check_soc_mutations.py` in the development environment.
+It first checks the twelve targeted tests, then disables each guard separately
+in a temporary package copy. Each corresponding test must fail because its
+expected exception disappeared. An unrelated error fails the check.

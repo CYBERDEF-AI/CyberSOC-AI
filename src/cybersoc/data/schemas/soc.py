@@ -82,7 +82,7 @@ class SOCRecord(Contract):
             dataset="internal",
             dataset_version=dataset_version,
             record_id=self.revision_record_id,
-            schema_version="1.2.0",
+            schema_version="1.3.0",
             kind=self.kind,
             provenance=self.provenance,
             occurred_at=self.event_time,
@@ -191,9 +191,10 @@ class Conclusion(SOCRecord):
     time_field = "concluded_at"
     conclusion_id: Annotated[Identifier, Field(pattern=r"^CON-[0-9]{4,}$")]
     investigation_ref: RecordRef
+    proposer_id: UserId
     concluded_at: Timestamp
     classification: Classification
-    severity: Severity
+    severity: Severity | None = None
     confidence: Confidence
     supporting_evidence_refs: list[RecordRef] = Field(default_factory=list)
     contradictory_evidence_refs: list[RecordRef] = Field(default_factory=list)
@@ -203,6 +204,9 @@ class Conclusion(SOCRecord):
 
     @model_validator(mode="after")
     def check_support(self) -> Self:
+        assessed_impact = self.classification in {"confirmed_incident", "policy_violation"}
+        if assessed_impact != (self.severity is not None):
+            raise ValueError("assessed severity applies only to incidents and policy violations")
         if self.classification == "insufficient_evidence":
             if not self.limitations or self.confidence == "high":
                 raise ValueError("insufficient evidence requires limitations and lower confidence")
@@ -251,8 +255,8 @@ SOC_TYPES = {
 
 def parse_soc_record(record: KnowledgeRecord) -> SOCRecord:
     """Dispatch a canonical envelope and verify its normalized payload binding."""
-    if record.schema_version != "1.2.0" or record.kind not in SOC_TYPES:
-        raise ValueError("expected schema 1.2.0 SOC record")
+    if record.schema_version != "1.3.0" or record.kind not in SOC_TYPES:
+        raise ValueError("expected schema 1.3.0 SOC record")
     payload = SOC_TYPES[record.kind].model_validate_json(
         json.dumps(record.attributes, allow_nan=False)
     )

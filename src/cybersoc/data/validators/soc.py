@@ -1,23 +1,23 @@
 """Resolve a complete, order-independent historical SOC snapshot."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from pydantic import TypeAdapter
 
 from cybersoc.data.schemas import (
     Alert,
-    Company,
     Conclusion,
+    DatasetManifest,
     Evidence,
     HumanReview,
     Investigation,
     KnowledgeRecord,
-    MonitoringSource,
     Observation,
     RecordRef,
     RefinedActivity,
     SecurityPolicy,
+    SOCPlaybook,
     SOCRecord,
     parse_soc_record,
 )
@@ -26,12 +26,12 @@ from cybersoc.data.schemas.soc import ref_key
 
 from .operations import (
     INVENTORY,
-    INVENTORY_SHA,
+    MANIFEST,
+    PREVIOUS,
     RELEASE,
     SECURITY,
     OperationContext,
-    load_history,
-    pinned,
+    _read_history,
 )
 
 ASSESSMENT_CUTOFF = datetime(2026, 12, 15, 16, tzinfo=UTC)
@@ -41,26 +41,49 @@ def effective(row, when):
     return row.valid_from <= when and (row.valid_to is None or when < row.valid_to)
 
 
+def same_event(left: Observation, right: Observation) -> bool:
+    return (
+        left.host_id == right.host_id
+        and left.attributes == right.attributes
+        and left.attributes.result != "unknown"
+        and left.network_id == right.network_id
+        and (not left.user_id or not right.user_id or left.user_id == right.user_id)
+        and abs(left.occurred_at - right.occurred_at) <= timedelta(minutes=5)
+    )
+
+
 class SOCContext:
     """Pinned reference catalog. Each validation call uses a fresh case graph."""
 
     def __init__(self, root: Path, cutoff: datetime = ASSESSMENT_CUTOFF):
         self.cutoff = TypeAdapter(Timestamp).validate_python(cutoff)
         self.context = OperationContext(root)
-        _, files = pinned(root, f"environment-{INVENTORY}", INVENTORY, INVENTORY_SHA)
         if self.cutoff < self.context.inventory_time:
             raise ValueError("monitoring catalog unavailable at assessment cutoff")
-        self.monitors = {
-            m.installation_id: m
-            for m in TypeAdapter(list[MonitoringSource]).validate_json(files["monitoring_sources"])
+        self.monitors = self.context.monitors
+        self.reserved_versions = {
+            INVENTORY,
+            SECURITY,
+            RELEASE,
+            PREVIOUS,
+            "aster-vale-security-2026.1",
         }
+        known = {
+            root / MANIFEST,
+            root / f"data/manifests/internal-environment-{INVENTORY}.json",
+            root / f"data/manifests/internal-{SECURITY}.json",
+        }
+        for path in (root / "data/manifests").glob("*.json"):
+            if path not in known:
+                self.reserved_versions.add(
+                    DatasetManifest.model_validate_json(path.read_bytes()).dataset_version
+                )
         self.catalog = {}
-        (company,) = TypeAdapter(list[Company]).validate_json(files["companies"])
-        for row in [company, *self.context.rows]:
+        for row in [self.context.company, *self.context.rows]:
             self.catalog[INVENTORY, row.revision_record_id] = (row, self.context.inventory_time)
-        for policy in self.context.policies.values():
+        for policy in (*self.context.policies.values(), *self.context.playbooks.values()):
             self.catalog[SECURITY, policy.revision_record_id] = (policy, self.context.security_time)
-        for work in load_history(root):
+        for work in self.context.validate_history(_read_history(root)):
             self.catalog[RELEASE, work.revision_record_id] = (work, work.available_at)
         self.governance = self.context.policies["POL-0005"].sections.independent_review
 
@@ -112,8 +135,8 @@ class SOCContext:
         """Validate one revision per stable ID in a self-contained SOC release."""
         if len({r.dataset_version for r in records}) > 1:
             raise ValueError("mixed SOC releases")
-        if records and records[0].dataset_version in {INVENTORY, SECURITY, RELEASE}:
-            raise ValueError("SOC release collides with a pinned dependency")
+        if records and records[0].dataset_version in self.reserved_versions:
+            raise ValueError("SOC release collides with an existing release")
         graph = _Snapshot(self)
         for record in records:
             item = parse_soc_record(record)
@@ -131,11 +154,7 @@ class SOCContext:
     def approved_conclusions(self, records: list[KnowledgeRecord]) -> list[Conclusion]:
         """Return only dispositions approved for their exact revision in this snapshot."""
         items = self.validate_history(records)
-        approved = {
-            r.conclusion_ref.record_id
-            for r in items
-            if isinstance(r, HumanReview) and r.decision == "approved"
-        }
+        approved = _approved_ids(items)
         return [c for c in items if isinstance(c, Conclusion) and c.revision_record_id in approved]
 
 
@@ -145,6 +164,7 @@ class _Snapshot:
         self.nodes: dict[tuple[str, str], SOCRecord] = {}
         self.ids: set[str] = set()
         self.reviewed = set()
+        self.concluded = set()
 
     def resolve(self, ref: RecordRef, expected, when):
         key = ref_key(ref)
@@ -183,10 +203,14 @@ class _Snapshot:
                 "alert_record": Alert,
                 "inventory": "inventory",
                 "work_order": RefinedActivity,
-                "document": SecurityPolicy,
+                "document": (SecurityPolicy, SOCPlaybook),
             }[item.evidence_type]
             for r in item.source_refs:
-                self.resolve(r, expected, item.collected_at)
+                source = self.resolve(r, expected, item.collected_at)
+                if item.evidence_type == "document" and (
+                    not source.approval or source.approval.approved_at > item.collected_at
+                ):
+                    raise ValueError("document unavailable at collection")
         elif isinstance(item, Investigation):
             self.investigation(item)
         elif isinstance(item, Conclusion):
@@ -230,12 +254,22 @@ class _Snapshot:
                     if not any(effective(row, t) for t in times):
                         raise ValueError("inventory evidence ineffective for observations")
                 if evidence.evidence_type == "document":
-                    policy = self.resolve(source, SecurityPolicy, when)
+                    policy = self.resolve(source, (SecurityPolicy, SOCPlaybook), when)
                     if not all(effective(policy, t) for t in times):
                         raise ValueError("ineffective documentary evidence")
 
     def conclusion(self, decision):
         case = self.resolve(decision.investigation_ref, Investigation, decision.concluded_at)
+        if case.stable_id in self.concluded:
+            raise ValueError("multiple conclusions for one case snapshot")
+        self.concluded.add(case.stable_id)
+        rules = self.ctx.governance
+        role = self.ctx.employee(decision.proposer_id, decision.concluded_at)
+        if decision.proposer_id not in {case.assessor_id, *case.participant_ids} or role not in {
+            rules.primary_role,
+            rules.backup_role,
+        }:
+            raise ValueError("proposer must be an authorized investigation participant")
         if case.status != "assessed":
             raise ValueError("pending investigation cannot receive a disposition")
         known = {ref_key(r) for r in case.evidence_refs}
@@ -243,37 +277,69 @@ class _Snapshot:
             self.resolve(ref, Evidence, decision.concluded_at)
             if ref_key(ref) not in known:
                 raise ValueError("evidence outside investigation")
-        if decision.confidence == "high":
-            origins = set()
-            reliable_count = 0
-            for ref in decision.supporting_evidence_refs:
-                ev = self.resolve(ref, Evidence, decision.concluded_at)
-                if ev.reliability == "low":
-                    continue
-                reliable_count += 1
-                for source in ev.source_refs:
-                    if ev.evidence_type in ("telemetry", "alert_record"):
-                        origins.add(self.nodes[ref_key(source)].monitoring_source_id)
-                    else:
-                        origins.add(source.dataset_version)
-            if reliable_count < 2 or len(origins) < 2:
-                raise ValueError("high confidence requires distinct reliable sources")
+        if decision.confidence == "high" and not self.corroborated(case, decision):
+            raise ValueError(
+                "high confidence requires distinct reliable sources for the same event"
+            )
 
-    def conflicts(self, case):
-        excluded = {case.assessor_id, *case.subject_ids, *case.participant_ids}
+    def observations(self, ref):
+        source = self.nodes[ref_key(ref)]
+        if isinstance(source, Alert):
+            return [self.nodes[ref_key(r)] for r in source.observation_refs]
+        return [source]
+
+    def corroborated(self, case, decision):
+        """Compare independent event observations. Context alone cannot attest occurrence."""
+        anchors = {obs.stable_id for ref in case.alert_refs for obs in self.observations(ref)}
+        groups = []
+        for ref in decision.supporting_evidence_refs:
+            ev = self.nodes[ref_key(ref)]
+            if ev.reliability == "low" or ev.evidence_type not in {"telemetry", "alert_record"}:
+                continue
+            samples = [obs for source in ev.source_refs for obs in self.observations(source)]
+            groups.append(({obs.monitoring_source_id for obs in samples}, samples))
+        for origins, samples in groups:
+            for other_origins, others in groups:
+                if origins.isdisjoint(other_origins) and any(
+                    obs.stable_id in anchors and same_event(obs, other)
+                    for obs in samples
+                    for other in others
+                ):
+                    return True
+        return False
+
+    def owners(self, row):
+        if row.entity_type == "user":
+            return {row.entity_id}
+        if row.entity_type == "access_permission":
+            return {row.user_id}
+        if row.entity_type in {"ip_assignment", "software_installation"}:
+            row = self.ctx.entity(row.host_id, row.valid_from)
+        if row.entity_type == "host":
+            return {row.primary_user_id}
+        return set()
+
+    def conflicts(self, case, proposer_id):
+        excluded = {case.assessor_id, proposer_id, *case.subject_ids, *case.participant_ids}
+        inventory = list(case.inventory_refs)
         work = list(case.operation_refs)
         sources = list(case.alert_refs)
         for ref in case.evidence_refs:
             ev = self.resolve(ref, Evidence, case.assessed_at)
             excluded.add(ev.controller_id)
+            if ev.evidence_type == "inventory":
+                inventory.extend(ev.source_refs)
             if ev.evidence_type == "work_order":
                 work.extend(ev.source_refs)
             if ev.evidence_type in ("telemetry", "alert_record"):
                 sources.extend(ev.source_refs)
+        for ref in inventory:
+            excluded.update(self.owners(self.resolve(ref, "inventory", case.assessed_at)))
         for ref in work:
             op = self.resolve(ref, RefinedActivity, case.assessed_at)
             excluded.update(
                 [
+                    self.ctx.entity(op.host_id, op.planned.start).primary_user_id,
                     op.executor_id,
                     op.account_id,
                     op.workload_contact_id,
@@ -283,12 +349,9 @@ class _Snapshot:
                 ]
             )
         for ref in sources:
-            source = self.resolve(ref, (Alert, Observation), case.assessed_at)
-            if isinstance(source, Alert):
-                for obs in source.observation_refs:
-                    excluded.add(self.resolve(obs, Observation, case.assessed_at).user_id)
-            else:
-                excluded.add(source.user_id)
+            for obs in self.observations(ref):
+                excluded.add(obs.user_id)
+                excluded.add(self.ctx.entity(obs.host_id, obs.occurred_at).primary_user_id)
         return excluded
 
     def review(self, review):
@@ -312,7 +375,7 @@ class _Snapshot:
         declared = set(review.recused_ids + review.unavailable_ids)
         if not declared <= candidates:
             raise ValueError("invalid reviewer exclusion")
-        conflicts = self.conflicts(case) & candidates
+        conflicts = self.conflicts(case, decision.proposer_id) & candidates
         excluded = declared | conflicts
         if review.reviewer_id in conflicts and (review.independent or review.decision != "pending"):
             raise ValueError("reviewer involved in case or evidence")
@@ -325,6 +388,8 @@ class _Snapshot:
             and self.ctx.employee(review.referral_id, when) != rules.referral_role
         ):
             raise ValueError("incorrect referral role")
+        if review.referral_id and excluded != candidates:
+            raise ValueError("management referral requires exhausted reviewer options")
         if excluded == candidates:
             if (
                 not conflicts <= set(review.recused_ids)
@@ -332,3 +397,28 @@ class _Snapshot:
                 or review.decision != "pending"
             ):
                 raise ValueError("no independent reviewer: record recusals and pending referral")
+
+
+def _approved_ids(items: list[SOCRecord]) -> set[str]:
+    return {
+        r.conclusion_ref.record_id
+        for r in items
+        if isinstance(r, HumanReview) and r.decision == "approved"
+    }
+
+
+def ingest_soc_history(
+    root: Path, data: bytes | str, *, cutoff: datetime = ASSESSMENT_CUTOFF
+) -> list[SOCRecord]:
+    """Validate a whole JSON array before admitting any historical knowledge."""
+    records = TypeAdapter(list[KnowledgeRecord]).validate_json(data)
+    if not records:
+        raise ValueError("empty SOC snapshot")
+    items = SOCContext(root, cutoff).validate_history(records)
+    approved = _approved_ids(items)
+    return [
+        item
+        for item in items
+        if (not isinstance(item, Conclusion) or item.revision_record_id in approved)
+        and (not isinstance(item, HumanReview) or item.decision == "approved")
+    ]
