@@ -8,3 +8,7 @@ data/raw/internal/playbooks/*.json text eol=lf
 data/manifests/internal-aster-vale-security-*.json text eol=lf
 data/raw/internal/policies/aster-vale-security-2026.2/*.json text eol=lf
 data/raw/internal/playbooks/aster-vale-security-2026.2/*.json text eol=lf
+scripts/publish_internal_soc.py text eol=lf
+scripts/soc_events.txt text eol=lf
+data/raw/internal/soc/aster-vale-soc-2026.1/*.json text eol=lf
+data/manifests/internal-aster-vale-soc-*.json text eol=lf

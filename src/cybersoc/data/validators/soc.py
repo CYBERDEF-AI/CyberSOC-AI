@@ -1,6 +1,7 @@
 """Resolve a complete, order-independent historical SOC snapshot."""
 
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -35,6 +36,9 @@ from .operations import (
 )
 
 ASSESSMENT_CUTOFF = datetime(2026, 12, 15, 16, tzinfo=UTC)
+SOC_RELEASE = "aster-vale-soc-2026.1"
+SOC_MANIFEST = Path(f"data/manifests/internal-{SOC_RELEASE}.json")
+SOC_MANIFEST_SHA = "41f0fef43b62ab0468c7dee480429c3d3db72481b65890ddf9b1ab9fe656ac4c"
 
 
 def effective(row, when):
@@ -68,7 +72,9 @@ class SOCContext:
             PREVIOUS,
             "aster-vale-security-2026.1",
         }
+        self.soc_manifest = root / SOC_MANIFEST
         known = {
+            self.soc_manifest,
             root / MANIFEST,
             root / f"data/manifests/internal-environment-{INVENTORY}.json",
             root / f"data/manifests/internal-{SECURITY}.json",
@@ -131,6 +137,21 @@ class SOCContext:
         elif installation.host_id != obs.host_id:
             raise ValueError("agent or manager outside local host coverage")
 
+    def _check_release(self, records):
+        # The manifest reserves this version for one complete snapshot. Recreate
+        # publisher order from typed payloads so input order and whitespace are free.
+        raw = self.soc_manifest.read_bytes()
+        if sha256(raw).hexdigest() != SOC_MANIFEST_SHA:
+            raise ValueError("pinned SOC manifest checksum mismatch")
+        (artifact,) = DatasetManifest.model_validate_json(raw).artifacts
+        canonical = [item.to_record(SOC_RELEASE) for item in records]
+        data = TypeAdapter(list[KnowledgeRecord]).dump_json(canonical, indent=2, exclude_none=True)
+        if (
+            len(canonical) != artifact.record_count
+            or sha256(data + b"\n").hexdigest() != artifact.sha256
+        ):
+            raise ValueError("sealed SOC snapshot mismatch")
+
     def validate_history(self, records: list[KnowledgeRecord]) -> list[SOCRecord]:
         """Validate one revision per stable ID in a self-contained SOC release."""
         if len({r.dataset_version for r in records}) > 1:
@@ -149,6 +170,12 @@ class SOCContext:
         order = (Observation, Alert, Evidence, Investigation, Conclusion, HumanReview)
         for item in sorted(graph.nodes.values(), key=lambda node: order.index(type(node))):
             graph.check(item)
+        if records and records[0].dataset_version == SOC_RELEASE:
+            self._check_release(
+                sorted(
+                    graph.nodes.values(), key=lambda item: (order.index(type(item)), item.stable_id)
+                )
+            )
         return list(graph.nodes.values())
 
     def approved_conclusions(self, records: list[KnowledgeRecord]) -> list[Conclusion]:

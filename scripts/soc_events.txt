@@ -1,0 +1,95 @@
+# UTC month-day and time | host number | severity | title | samples in time order
+# Samples start with result and optional count. A question mark introduces a limitation.
+[authentication_anomaly]
+01-06 07:48|2|medium|Payroll desktop unlock retries|failure 5 Five rejected unlocks in 90 seconds|success The console unlocked|present The prior session identifier persisted
+01-23 21:17|7|high|Late session renewals|failure 8 Eight renewals rejected after 21 UTC|failure The next renewal also failed?Client clock missing
+02-03 11:21|10|low|Two sign-ins on one desktop|success A console sign-in completed|success A second session opened under the same account|absent No sign-out between session starts
+02-21 05:42|3|medium|Early sign-in followed by denials|success Interactive sign-in recorded before 06 UTC|failure 4 Four session validations rejected|unknown Final session state blank?End of journal missing
+03-12 14:36|6|high|Account lock during report hours|failure 12 Twelve consecutive sign-in denials|present Account lock flag set|failure Session request returned a lock notice|absent No successful sign-in in the retained interval
+03-29 19:16|1|medium|Weekend console activity|success Console opened on Sunday evening|present Session remained active at the second poll
+04-06 08:02|9|low|Morning validation delay|unknown First request has no response code?Partial login export|failure Validation timed out|success Next validation completed
+04-28 12:52|8|critical|Repeated access denials on admin desktop|failure 34 Thirty-four denials in three minutes|present Local lock indicator displayed|success New session accepted under a distinct session number|present Interactive session still listed
+05-11 16:23|4|medium|Overlapping desktop sessions|success Local session accepted|present 2 Two sessions listed for the same user|absent Neither session has a close entry in this interval
+05-30 03:38|5|high|Pre-dawn sign-in failures|failure 9 Nine failed interactive requests before 04 UTC?No terminal label retained
+06-09 13:07|3|medium|Rapid session turnover|success 3 Three sign-ins within two minutes|present 2 Two matching close events|failure The next unlock was denied
+06-24 17:45|10|low|Session renewal after close|present Sign-out marker recorded|failure Renewal rejected for the closed session
+07-11 23:54|6|high|Late console reopen|success Session accepted just before midnight|absent No prior lock entry in this extract|failure 3 Three later unlock attempts rejected
+08-04 06:23|2|medium|Repeated timeouts before login|failure 6 Six request timeouts|unknown One response has a blank status?No duration in summary|success First completed sign-in of the morning
+08-27 10:16|1|medium|Alternating lock results|failure Unlock rejected on first entry|success Desktop resumed|failure 2 Two subsequent validations failed|success Session check returned success
+09-12 14:27|9|low|Saturday session continuation|present Existing console session listed on Saturday|success Renewal accepted without a new session
+10-13 02:12|8|high|Overnight admin session starts|success 4 Four session starts in one interval|absent No corresponding session ends?Only opening records retained
+11-25 09:29|7|high|Denials following a successful unlock|success Morning unlock accepted|failure 17 Seventeen failed validations for that user|present Lock status returned by the final check
+
+[endpoint_security]
+01-17 14:37|4|medium|Project folder ownership change|changed 6 Six project files show new owner metadata|present Content digests match the earlier sample|absent No editor field in the file journal
+02-11 09:18|11|high|Directory index permissions changed|changed The index access list differs from yesterday|changed 2 Two inherited entries now have explicit flags|service_state:present The directory service reports running
+02-28 15:32|1|low|Document template size drift|changed Default template grew by 12 KiB|present Modification date still shows Friday
+03-17 08:46|12|high|Application settings digest change|changed Settings file digest differs from the noon baseline of March 16|present File owner unchanged|changed Stored size fell by 216 bytes|unknown Revision tag unreadable?Header truncated
+04-14 12:11|5|medium|Build directory file removals|absent 23 Twenty-three previously listed build files missing|present Parent directory remains listed|changed Last write time advanced by seven minutes
+04-30 19:09|8|high|Local audit folder access flags|changed Group access flags changed on the audit folder|unknown Owner field is empty?Numeric ownership omitted
+05-15 11:34|13|high|Report archive timestamp reversal|changed Report archive date moved back two days|present Archive length unchanged|changed 3 Three index entries have later modification dates
+06-01 10:17|2|low|Spreadsheet recovery copy appeared|present New recovery copy beside the workbook|changed Workbook length increased by 8 KiB|absent Recovery copy missing in the next listing
+06-18 16:28|7|medium|Admin profile metadata differences|changed Profile modification time advanced during idle interval|changed Group identifier differs from the earlier scan|present File mode still read-only
+07-08 07:26|10|medium|Client folder rename sequence|changed 8 Eight folder names changed in one journal batch|present 8 All eight object identifiers retained
+07-28 18:52|6|low|Notebook output directory growth|present 42 Forty-two new output entries|changed Directory size rose by 31 MiB|unknown Per-file digest column blank?Summary only
+08-16 11:57|3|medium|Weekend export file replacement|absent Previous export identifier absent|present New identifier with the same display name|changed Creation date now falls on Sunday
+09-07 13:04|12|critical|Application service state and configuration change|service_state:changed Service state moved from running to stopped|changed Configuration timestamp advanced|service_state:absent Service absent from running list|service_state:unknown Restart status missing?Last service record incomplete
+10-02 09:54|9|low|Shared document attributes|changed 3 Three document read-only flags cleared|present Original owner retained on each entry
+10-29 17:19|11|high|Directory export digest mismatch|changed Export digest differs from morning copy|present File length and owner match|absent Daily signature field absent from local listing
+11-16 08:49|4|medium|Development workspace mode changes|changed 11 Eleven entries now have different access modes|present Parent mode unchanged|changed 2 Two subdirectories also have new timestamps
+
+[network_anomaly]
+01-09 15:17|12|medium|Brief application connection peak|present 68 Sixty-eight inbound flows in one minute|present 5 Five inbound flows in the next minute|absent No further inbound flows in the last sample
+01-30 22:46|13|high|Late database transfer volume|present Outbound counter reached 820 MiB in five minutes|present Return traffic measured 14 MiB|unknown Final byte counter blank?Capture ended mid-flow
+02-15 08:21|11|medium|Short directory exchanges|present 93 Ninety-three flows shorter than one second|absent No response bytes on the next complete flow
+03-04 07:28|14|low|Morning monitoring traffic pause|absent No outbound records in the first minute|present 7 Seven outbound records in the next minute|present 12 Twelve further flows before 07:35
+03-27 16:42|12|high|Application connections without replies|present 36 Thirty-six inbound records|absent 31 Thirty-one records have zero return bytes|unknown Last duration missing?Closing packet outside sample
+04-19 13:16|13|medium|Long Sunday transfer|present One outbound flow active for 46 minutes|changed Cumulative bytes advanced by 92 MiB|present Same flow open at the next poll
+05-08 12:24|11|high|Directory traffic fan-out|present 54 Fifty-four outbound flows within one minute|present 16 Sixteen distinct destination labels|present 3 Three destinations in the following sample
+06-14 18:54|12|medium|Evening inbound volume change|changed Input volume rose from 4 to 48 MiB per minute|present 2 Two flows account for 43 MiB|absent No further input in the last interval
+07-21 11:31|14|medium|Monitoring host receive gap|absent No inbound flow visible in the minute ending 11:31 UTC|present Outbound records continued|present 8 Eight inbound flows in a later minute
+08-09 01:42|13|high|Overnight bursts from database host|present 28 Twenty-eight outbound flows in 20 seconds|absent No outbound records during the following minute|present 27 Twenty-seven flows in a second burst
+09-16 10:09|11|low|Short-lived directory flow increase|present 41 Forty-one new inbound flows|present 39 Thirty-nine closed in under two seconds
+10-09 16:34|12|high|Application output counters diverge|present Sensor reports 96 MiB sent in minute ending 16:34 UTC|present One flow contributed 90 MiB|unknown Direction missing for the final record?Incomplete flow footer
+11-02 06:43|14|medium|Early monitoring connection turnover|present 74 Seventy-four flow starts in a minute|present 72 Seventy-two closes in that minute|changed Mean duration fell below one second
+11-29 20:51|13|medium|Sparse database replies|present 19 Nineteen incoming exchanges|absent 15 Fifteen exchanges with no reply bytes|present Replies recorded on the next complete exchange
+
+[evidence_gap]
+01-15 09:46|9|low|Delayed desktop heartbeat|absent 2 Two heartbeat slots empty|present Next heartbeat arrived 87 seconds late
+02-07 12:13|14|high|Manager queue discontinuity|changed Queue sequence advanced by 213 positions|absent Intermediate entries missing from local index|present Ingest counter continued to advance|unknown Drop counter blank?Counter reset time omitted
+03-01 15:22|6|medium|Local event buffer at capacity|present Buffer occupancy reached 100 percent|absent No dispatch acknowledgement in the next interval|changed Occupancy fell to 64 percent
+04-03 10:38|11|high|Directory journal export cut short|unknown Last page has no end marker?Page count unavailable|absent Expected continuation block missing
+04-25 19:34|2|low|Desktop clock offset|changed Agent offset increased to 83 seconds|present Time source field still populated|changed Reported offset returned to four seconds
+05-18 13:59|12|critical|Application telemetry interruption|absent 18 Eighteen local delivery receipts missing|present Send queue held 740 entries|unknown Oldest entry has no time?Queue header incomplete|absent No receipt at the next poll
+06-29 08:07|5|medium|Lease log sequence gap|absent 3 Three lease journal sequence numbers missing|present Next entry lists address {address}|unknown Previous address field unavailable?Journal starts after renewal
+07-14 16:03|8|medium|Unreported agent build|unknown Heartbeat has a blank build field?No build in cached status either|present Agent process listed|present Version field populated on next heartbeat
+08-22 11:48|13|high|Database host spool delay|present Oldest queued sample 42 minutes old|changed Queue length rose from 110 to 186|absent No delivery confirmation in the retained slice
+09-29 07:25|14|medium|Manager summary missing an interval|absent Hourly rollup excludes the 07:10 interval|present Raw local counters include entries for that interval
+10-18 18:16|1|low|Incomplete workstation health entry|unknown Health summary ends before the status field?Only one fragment retained
+11-13 12:04|7|medium|Duplicate sequence values in status feed|present 2 Two status frames share a sequence number|changed Frame times differ by 19 seconds|absent No intervening reset marker
+
+# Software rows identify installations. Version comes from the effective revision.
+[unauthorized_software]
+01-20 10:12|1004|medium|Browser package missing from quick scan|absent Firefox absent from the quick list|present Detailed package view shows Firefox {version}|unknown Publisher field empty?No signature data in this view
+02-23 14:25|0513|low|Database build field truncated|unknown Database version ends at the major number?Minor digits clipped|present Package listing includes PostgreSQL {version}
+03-16 06:54|0513|high|Different database versions in local reports|present Cached summary lists PostgreSQL 17.7|present Current package entry reads PostgreSQL {version}|absent Cache refresh timestamp missing
+03-23 09:26|1004|medium|Browser release string changed|changed Browser entry now reports Firefox {version}|present Older export still shows 140.6.0 ESR|unknown Package author field unreadable?Inventory footer missing
+05-04 15:48|0903|low|Office edition omitted|present Office application group listed|absent Edition absent in summary view|present Detailed edition reads {version}
+06-22 10:19|0807|medium|Two Git package entries|present 2 Two Git display entries on the same workstation|present Both entries show {version}|absent Second entry lacks an installation date
+07-30 13:50|0706|medium|Python package origin field changed|changed Python source label changed to local|present Interpreter version reported as {version}
+08-31 08:56|0612|high|Web server absent from package summary|absent Summary contains no Nginx entry|service_state:present Service banner lists Nginx {version}|unknown Package owner field blank?Partial package export
+10-26 12:37|1009|low|Browser edition mismatch across views|present Application panel lists Firefox {version}|absent ESR suffix missing in the short name
+11-21 16:14|0712|medium|Interpreter inventory count changed|changed Python display count rose from one to two|present Package database lists one Python {version} entry|unknown Second path not recorded?No path data in summary
+
+# Work order number, priority, title and samples. Start two minutes into actual work.
+[maintenance_activity]
+1|low|Directory volume scan activity|present Storage report opened on directory host|present 2 Free space counter sampled twice|service_state:present Directory service remained listed
+4|high|Recovery index entry missing|present Recovery catalog read recorded|absent Signed point field empty in selected entry|absent No completion marker in local log?Rehearsal log ends here
+6|medium|Database reporting status transition|service_state:changed Reporting state changed from paused to active|software_inventory:present Local database version reads {version}|service_state:present First report completion marker recorded
+7|low|Browser package reconciliation activity|software_inventory:present Firefox version {version} in workstation export|changed Package report timestamp advanced
+8|medium|Working copy removal burst|absent 38 Thirty-eight working copies missing from listing|changed Temporary volume use fell by 740 MiB|service_state:present Application service reported active
+13|low|Workstation lease report refresh|present Interface report lists {address}|changed Lease export modification time advanced|present Same address in subsequent interface sample
+14|medium|Address change in workstation history|changed Interface history now ends with {address}|present Prior entry ends in .15|unknown Change initiator field empty?Lease history lacks operator data
+27|medium|Manager capacity sampling increase|monitoring_health:present 12 Twelve capacity samples in one minute|service_state:present Manager status remained active|monitoring_health:changed Sampling returned to one reading per minute
+18|medium|Application recovery catalog reads|present 14 Fourteen configuration entries read|absent No file writes in the interval|present Recovery index timestamp unchanged
+22|high|Directory service check timeout|service_state:failure First local status request timed out|service_state:present Directory service listed as running|service_state:success Next status request completed

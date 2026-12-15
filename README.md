@@ -51,3 +51,9 @@ To reproduce the sealed release after installing the project, run
 `python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale-security`.
 The publisher validates the inventory, references and immutable release hashes.
 [Review rules and publication guide](docs/data/internal-security-documents.md)
+
+## Historical SOC alerts and evidence
+
+[IK-05 publication and methodology](docs/data/internal-soc-history.md) covers
+the offline January–November 2026 snapshot. Reproduce the sealed files with
+`python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc`.

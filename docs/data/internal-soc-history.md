@@ -1,8 +1,86 @@
 # Historical SOC contracts
 
-IK-04b defines typed, offline records for retrospective assessment. The only
-examples are [small fictional test fixtures](../../tests/data/test_soc_history.py).
-There is no SOC release, live collection or evaluation dataset in this change.
+IK-05 publishes [aster-vale-soc-2026.1](../../data/manifests/internal-aster-vale-soc-2026.1.json)
+using the IK-04b contracts. The [raw array](../../data/raw/internal/soc/aster-vale-soc-2026.1/history.json)
+contains 481 simulated records. Only observations, alerts and evidence are included.
+The later assessment types described below remain contract definitions.
+
+## Reproducing IK-05
+
+From the repository root in the Python 3.11 development environment, run
+
+```sh
+python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc
+pytest -q tests/data/test_internal_soc.py
+```
+
+Omitting the output root targets the checkout. The publisher compares the new
+manifest against a pinned digest and refuses to overwrite different content.
+The output contains the SOC artifact and its manifest. Keep the repository as
+the ingestion root for access to the sealed dependencies. The manifest records
+their version IDs and manifest hashes. Its source version hashes the publisher
+bytes followed by the UTF-8 event schedule bytes. Preserve LF endings. Changes
+to either input require a new release.
+
+The [event schedule](../../scripts/soc_events.txt) contains individually written
+sequences grouped by playbook category. Each pipe-separated row gives the UTC
+start and host number (installation number for software), priority, title and
+ordered samples. Maintenance rows instead start with the executed order number.
+A sample gives an optional signal override, result, optional count, factual
+text and an optional limitation after a question mark. Counts describe entries
+in one sample, not the number of observations. The generator resolves the
+effective host, assignment, installation and local monitoring source. It uses
+the workstation primary account as the simulated named account for sign-ins.
+Activity on an account does not establish who was present.
+
+The schedule is sorted by event time before ID assignment. Samples are spaced
+one to three minutes apart. Each is recorded after 5–16 seconds and becomes
+available after a further two recording delays. Detection follows availability
+of the last contributing sample by 10–49 seconds. The alert register records
+the alert 15 seconds later and releases it after another 30 seconds. These
+synthetic delays model ordering only.
+
+| Playbook category | Alerts |
+| --- | ---: |
+| authentication_anomaly | 18 |
+| endpoint_security | 16 |
+| network_anomaly | 14 |
+| unauthorized_software | 10 |
+| maintenance_activity | 10 |
+| evidence_gap | 12 |
+
+The software category routes inventory discrepancies for review. It makes no
+finding about authorization. Alert counts from January through November are
+8, 8, 10, 8, 6, 8, 7, 7, 5, 7 and 6. Initial priorities are 19 low, 35 medium,
+23 high and 3 critical. Two alerts cite one observation, 18 cite two, 53 cite
+three and seven cite four. The 225 direct observations and four additional
+local network samples cover all 14 hosts and 15 monitoring installations.
+
+Each of the 229 observations appears in one of 147 telemetry extracts.
+Longer sequences and some partial exports preserve the last reading separately.
+Collection follows the last available sample in each extract by five minutes.
+Extracts with documented gaps receive low reliability, complete single samples
+medium and complete groups high. This measures extract completeness only.
+Multiple readings from one installation do not establish independence.
+Four passive windows have separate local readings. For example, on July 21
+the sensor reports no inbound flows where the host counts six. On October 9
+the two byte counters disagree. The snapshot leaves those differences open.
+
+Fifteen inventory extracts use the register available on December 14, including
+both sides of the PostgreSQL, Firefox and workstation lease changes. Ten
+maintenance sequences start two minutes into executed work. Their work logs
+enter evidence retrospectively at 16:00 UTC on December 15, with collection,
+recording and availability coincident at that inclusive cutoff. The SOC
+manifest publication time is the same cutoff. Work logs carry medium
+reliability and register extracts high reliability for their recorded state.
+Overall evidence reliability is 26 low, 62 medium and 84 high. The Security
+Administrator controls the evidence register. No policy or work order is
+cited by a historical alert. The playbooks supply retrospective vocabulary.
+
+This is a curated sample without continuous background data or raw packet
+contents. Counts and priorities cannot estimate real prevalence. Evidence
+identifies exact source revisions. Inventory and work logs can be associated
+by asset and time, with no asserted causal link or case membership.
 
 ## Records and dependencies
 
@@ -73,6 +151,9 @@ Use the installed entry point on a nonempty JSON array of canonical envelopes
 after selecting the knowledge split. The dependency root must include the
 pinned releases. A new SOC release ID must be distinct from all existing
 manifest versions, including the archived security and operations releases.
+The sealed IK-05 identity accepts only the complete published snapshot. The
+validator rebuilds canonical publisher order and verifies the manifest pin,
+record count and artifact digest even when input order differs.
 
 ```python
 from cybersoc.data.validators import ingest_soc_history
