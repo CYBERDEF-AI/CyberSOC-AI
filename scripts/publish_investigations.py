@@ -8,7 +8,10 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from expand_soc import HISTORICAL, SCENARIOS, expand_history
+from publish_internal_security_documents import write_immutable
 from pydantic import TypeAdapter
+from render_soc_sources import render_sources
 
 from cybersoc.data.schemas import (
     Alert,
@@ -22,16 +25,20 @@ from cybersoc.data.schemas import (
     RecordRef,
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
+from cybersoc.data.schemas.soc import SOC_SCHEMA
 from cybersoc.data.validators import SOCContext, ingest_soc_history
 from cybersoc.data.validators.operations import INVENTORY, RELEASE, SECURITY
 from cybersoc.data.validators.soc import (
     ASSESSMENT_CUTOFF,
+    ASSESSMENT_SECURITY,
+    ASSESSMENT_SECURITY_SHA,
     REVIEW_CUTOFF,
     REVIEW_MANIFEST,
     REVIEW_MANIFEST_SHA,
     REVIEW_RELEASE,
     SOC_MANIFEST_SHA,
     SOC_RELEASE,
+    _Snapshot,
     effective,
 )
 
@@ -51,6 +58,9 @@ PLAYBOOK = dict(
 )
 # Related preparation or feasibility work outside the alert interval.
 BACKGROUND = {20: 5, 78: 24}
+# Preserve competing readings as distinct evidence where the original register
+# used the same supporting list for every reading.
+HISTORICAL_COUNTERS = {"20 21": {"243"}, "23 24": {"250"}, "53": {"377"}, "69": {"379"}}
 
 
 def ref(item, version=REVIEW_RELEASE):
@@ -84,19 +94,19 @@ def rebind(items):
     return {item.stable_id: item for item in current.values()}
 
 
-def guidance(ctx, items, assessor, numbers):
+def guidance(ctx, docs, items, assessor, numbers):
     """Keep read-only playbook excerpts separate from occurrence evidence."""
     policies = set()
     links = []
     for number in sorted(numbers):
-        book = ctx.context.playbooks[f"PB-{number:04}"]
+        book = docs[f"PB-{number:04}"]
         policies.update(book.policy_ids)
         key = f"EVD-{assessor}{number:03}"
         if key not in items:
             items[key] = Evidence(
                 evidence_id=key,
                 evidence_type="document",
-                source_refs=[ref(book, SECURITY)],
+                source_refs=[ref(book, ASSESSMENT_SECURITY)],
                 description=book.description,
                 controller_id=f"USR-{assessor:04}",
                 reliability="high",
@@ -105,10 +115,13 @@ def guidance(ctx, items, assessor, numbers):
                 **stamp(ASSESSMENT_CUTOFF, f"desk copy of {book.document_id} description"),
             )
         links.append(ref(items[key]))
-    return links, [ref(ctx.context.policies[p], SECURITY) for p in sorted(policies)]
+    return links, [
+        ref(docs[p], ASSESSMENT_SECURITY) if p in docs else ref(ctx.context.policies[p], SECURITY)
+        for p in sorted(policies)
+    ]
 
 
-def assess(ctx, items, row, opened):
+def assess(ctx, docs, items, row, opened):
     numbers = list(map(int, row["alerts"].split()))
     first = numbers[0]
     if f"INV-{first:04}" in items:
@@ -166,7 +179,7 @@ def assess(ctx, items, row, opened):
         books.add(6)
     if operations:
         books.add(5)
-    documents, policies = guidance(ctx, items, assessor, books)
+    documents, policies = guidance(ctx, docs, items, assessor, books)
     material = [ref(e) for e in facts]
     assessed = opened + 5 * MINUTE
     # Schedule follow-up relative to each case, after the retrospective batch.
@@ -182,7 +195,7 @@ def assess(ctx, items, row, opened):
         policy_refs=policies,
         opened_at=opened,
         assessed_at=assessed,
-        status="assessed" if row["classification"] else "in_progress",
+        status="assessed",
         findings=[AssessmentStatement(statement=row["finding"], supporting_refs=material)],
         hypotheses=[AssessmentStatement(statement=row["hypothesis"], supporting_refs=material)],
         uncertainties=[row["question"]],
@@ -192,10 +205,6 @@ def assess(ctx, items, row, opened):
         **stamp(assessed, "case register"),
     )
     items[case.stable_id] = case
-    if not row["classification"]:
-        if any(row[k] for k in ("confidence", "rationale", "reviewer", "decision", "review")):
-            raise ValueError("unexpected decision on unfinished case")
-        return
     proposed = assessed + MINUTE
     proposal = Conclusion(
         conclusion_id=f"CON-{first:04}",
@@ -203,6 +212,7 @@ def assess(ctx, items, row, opened):
         proposer_id=owner,
         concluded_at=proposed,
         classification=row["classification"],
+        severity=row.get("severity"),
         confidence=row["confidence"],
         supporting_evidence_refs=[ref(e) for e in support],
         contradictory_evidence_refs=[ref(e) for e in contrary],
@@ -211,64 +221,142 @@ def assess(ctx, items, row, opened):
         **stamp(proposed, "proposal register"),
     )
     items[proposal.stable_id] = proposal
-    pending = row["decision"] == "pending"
-    reviewed = proposed + 2 * MINUTE
-    review = HumanReview(
-        human_review_id=f"REV-{first:04}",
+    return case, proposal, followup
+
+
+def queue_review(graph, case, proposal, followup):
+    roles = graph.ctx.governance
+    primary, backup = [
+        next(uid for uid, role in graph.ctx.context.profile.roles.items() if role == candidate)
+        for candidate in (roles.primary_role, roles.backup_role)
+    ]
+    candidates = {primary, backup}
+    conflicts = graph.conflicts(case, proposal.proposer_id) & candidates
+    exhausted = conflicts == candidates
+    reviewer = backup if primary in conflicts and not exhausted else primary
+    reviewed = proposal.concluded_at + 2 * MINUTE
+    return HumanReview(
+        human_review_id=proposal.conclusion_id.replace("CON-", "REV-", 1),
         conclusion_ref=ref(proposal),
-        reviewer_id=f"USR-{int(row['reviewer']):04}",
+        reviewer_id=reviewer,
         reviewed_at=reviewed,
-        decision=row["decision"],
-        independent=not pending,
-        recused_ids=["USR-0007", "USR-0008"] if pending else [owner],
-        referral_id="USR-0001" if pending else None,
-        next_review_at=followup if pending else None,
-        rationale=row["review"],
-        **stamp(reviewed, "review register"),
+        decision="pending",
+        independent=reviewer not in conflicts,
+        recused_ids=sorted(conflicts),
+        referral_id=(
+            next(
+                uid
+                for uid, role in graph.ctx.context.profile.roles.items()
+                if role == roles.referral_role
+            )
+            if exhausted
+            else None
+        ),
+        next_review_at=followup,
+        rationale=(
+            "Both rostered reviewers have material involvement. Refer the proposal to the "
+            "General Manager to arrange independent review."
+            if exhausted
+            else "An eligible roster reviewer is available. The revised proposal awaits a decision."
+        ),
+        **stamp(reviewed, "independent review queue"),
     )
-    items[review.stable_id] = review
+
+
+def read_rows(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream, delimiter="|"))
+
+
+def carry_assessments():
+    for row in read_rows(NOTES):
+        classification = row["classification"]
+        counters = HISTORICAL_COUNTERS.get(row["alerts"], set())
+        support = row["support"].split()
+        if not counters <= set(support):
+            raise ValueError("historical counterevidence missing from assessment")
+        yield row | {
+            "support": " ".join(n for n in support if n not in counters),
+            "contrary": " ".join([row["contrary"], *sorted(counters)]).strip(),
+            "classification": classification or "undetermined",
+            "confidence": row["confidence"] if classification else "low",
+            "rationale": row["rationale"]
+            if classification
+            else (
+                f"{row['finding']} The retained record leaves this question unresolved. "
+                f"{row['question']}"
+            ),
+        }
 
 
 def render_release():
     source = (ROOT / SOC / SOC_RELEASE / "history.json").read_bytes()
-    original = ingest_soc_history(ROOT, source, cutoff=ASSESSMENT_CUTOFF)
-    if (
-        RECORDS.dump_json([i.to_record(SOC_RELEASE) for i in original], indent=2, exclude_none=True)
-        + b"\n"
-        != source
-    ):
-        raise ValueError("noncanonical source artifact")
-    items = rebind(original)
+    history = SOCContext(ROOT, ASSESSMENT_CUTOFF).validate_history(RECORDS.validate_json(source))
+    items = rebind(history)
     ctx = SOCContext(ROOT, REVIEW_CUTOFF)
-    with NOTES.open(encoding="utf-8", newline="") as stream:
-        for index, row in enumerate(csv.DictReader(stream, delimiter="|")):
-            assess(ctx, items, row, ASSESSMENT_CUTOFF + index * 9 * MINUTE)
+    docs = ctx.load_assessment_documents()
+    carried = list(carry_assessments())
+    rows = carried + expand_history(
+        ctx, items, carried, read_rows(SCENARIOS), read_rows(HISTORICAL)
+    )
+    graph = _Snapshot(ctx)
+    graph.nodes = {(REVIEW_RELEASE, i.revision_record_id): i for i in items.values()}
+    for index, row in enumerate(rows):
+        case, proposal, followup = assess(
+            ctx, docs, items, row, ASSESSMENT_CUTOFF + index * 2 * MINUTE
+        )
+        for link in case.evidence_refs:
+            graph.nodes[REVIEW_RELEASE, link.record_id] = items[link.record_id.split(":")[0]]
+        review = queue_review(graph, case, proposal, followup)
+        items[review.stable_id] = review
     order = ("observation", "alert", "evidence", "investigation", "conclusion", "human_review")
     records = [
         i.to_record(REVIEW_RELEASE)
         for i in sorted(items.values(), key=lambda x: (order.index(x.kind), x.stable_id))
     ]
     data = RECORDS.dump_json(records, indent=2, exclude_none=True) + b"\n"
-    digest = sha256(Path(__file__).read_bytes() + NOTES.read_bytes()).hexdigest()
+    native = render_sources(ctx, items, ARTIFACT.parent)
+    digest = sha256(
+        b"".join(
+            path.read_bytes()
+            for path in (
+                Path(__file__),
+                NOTES,
+                SCENARIOS,
+                HISTORICAL,
+                NOTES.with_name("expand_soc.py"),
+                NOTES.with_name("render_soc_sources.py"),
+            )
+        )
+    ).hexdigest()
     manifest = DatasetManifest(
         dataset="internal",
         dataset_version=REVIEW_RELEASE,
-        schema_version="1.3.0",
+        schema_version=SOC_SCHEMA,
         partition="raw",
         provenance=Provenance(
             origin="simulated",
             recorded_at=REVIEW_CUTOFF,
             source=f"Aster Vale assessment register. {SOC_RELEASE} manifest SHA-256 "
-            f"{SOC_MANIFEST_SHA}. Source history SHA-256 {sha256(source).hexdigest()}.",
+            f"{SOC_MANIFEST_SHA}. Source history SHA-256 {sha256(source).hexdigest()}. "
+            f"{ASSESSMENT_SECURITY} manifest SHA-256 {ASSESSMENT_SECURITY_SHA}.",
             source_version=f"1.0.0+sha256.{digest}",
         ),
         artifacts=[
             DatasetArtifact(
                 path=ARTIFACT.as_posix(), sha256=sha256(data).hexdigest(), record_count=len(records)
-            )
+            ),
+            *(
+                DatasetArtifact(path=path.as_posix(), sha256=sha256(content).hexdigest())
+                for path, content in native.items()
+            ),
         ],
     )
-    return {ARTIFACT: data, REVIEW_MANIFEST: (manifest.model_dump_json(indent=2) + "\n").encode()}
+    return {
+        ARTIFACT: data,
+        **native,
+        REVIEW_MANIFEST: (manifest.model_dump_json(indent=2) + "\n").encode(),
+    }
 
 
 def publish_release(output_root):
@@ -278,7 +366,7 @@ def publish_release(output_root):
     # Validate the proposed seal in isolation, even on a first publication.
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        for name in (f"environment-{INVENTORY}", SECURITY, RELEASE):
+        for name in (f"environment-{INVENTORY}", SECURITY, RELEASE, ASSESSMENT_SECURITY):
             path = Path(f"data/manifests/internal-{name}.json")
             (stage / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, stage / path)
@@ -287,21 +375,9 @@ def publish_release(output_root):
                 dest = stage / artifact.path
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / artifact.path, dest)
-        (stage / REVIEW_MANIFEST).write_bytes(files[REVIEW_MANIFEST])
+        write_immutable(stage, files)
         ingest_soc_history(stage, files[ARTIFACT])
-    for path, data in files.items():
-        dest = output_root / path
-        if dest.exists() and dest.read_bytes() != data:
-            raise ValueError(f"immutable artifact: {path}")
-    for path, data in files.items():
-        dest = output_root / path
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with dest.open("xb") as stream:
-                stream.write(data)
-        except FileExistsError:
-            if dest.read_bytes() != data:
-                raise ValueError(f"immutable artifact: {path}")
+    write_immutable(output_root, files)
 
 
 if __name__ == "__main__":

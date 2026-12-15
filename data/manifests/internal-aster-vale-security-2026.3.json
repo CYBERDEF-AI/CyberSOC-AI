@@ -1,0 +1,54 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-security-2026.3",
+  "schema_version": "1.0.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale retrospective policy and playbook revisions of aster-vale-security-2026.2",
+    "source_version": "1.2.0+sha256.e4ff1f17144d355c37363698ac266c728ef6a97f25d81d07ff82748e048fc5c5",
+    "recorded_at": "2026-12-15T16:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/policies/aster-vale-security-2026.3/POL-0005.json",
+      "sha256": "fd0154fd285d653b03bf91bfa47610d8d252d88f84199be99c9e9741e88828d0",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0001.json",
+      "sha256": "d8d904bb08e09cf4e3412e10196c217515f3b619b7bc2ff058d576ab1ef1ac06",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0002.json",
+      "sha256": "08668600a9927d8e17230bf108e8f466214832839a5e7e6adb4232598d8986de",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0003.json",
+      "sha256": "9085df94490056e167235ca90e19fd63358fbb5f7ccdcc643544eff6706e52d9",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0004.json",
+      "sha256": "01cb8f0ff34806e717b9cecc3f778f1c5941f0ab52828bc1aaa3c6a3d89ecf93",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0005.json",
+      "sha256": "cc90d0b0dfcbdfd7cfe5c00e6080e6dbbd51ef7c1bb5dc346330593f2185eb0e",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0006.json",
+      "sha256": "71d5d5f41863d46e0b450d203cd54454b2d99d3132be7ae9f161f2cfaadc52a0",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.3/PB-0007.json",
+      "sha256": "347ab89292ad9bb782d1c509502865260eb07eb7b4a07a9103d3b8196dffcc68",
+      "record_count": 1
+    }
+  ]
+}

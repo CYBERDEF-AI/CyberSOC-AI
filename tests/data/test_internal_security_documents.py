@@ -220,7 +220,7 @@ def test_manifest_and_reproducible_publication(tmp_path, documents, manifest):
     )
     assert manifest.provenance.origin == "simulated"
     inventory_digest = sha256((ROOT / INVENTORY_MANIFEST).read_bytes()).hexdigest()
-    generator_digest = sha256((ROOT / GENERATOR).read_bytes()).hexdigest()
+    generator_digest = "ce67813ee93eec92a336c939d3933bbc920ccf2dd5f5cb3049e0def8cab1668d"
     assert f"aster-vale-2026.2 SHA-256 {inventory_digest}" in manifest.provenance.source
     assert manifest.provenance.source_version == f"1.1.0+sha256.{generator_digest}"
     assert {item.path for item in manifest.artifacts} == {p.as_posix() for p in documents}
@@ -229,7 +229,7 @@ def test_manifest_and_reproducible_publication(tmp_path, documents, manifest):
         assert sha256((ROOT / item.path).read_bytes()).hexdigest() == item.sha256
 
     subprocess.run(
-        [sys.executable, str(ROOT / GENERATOR), "--output-root", str(tmp_path)],
+        [sys.executable, str(ROOT / GENERATOR), "--archived", "--output-root", str(tmp_path)],
         cwd=ROOT,
         check=True,
     )

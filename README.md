@@ -44,23 +44,18 @@ docker compose run --rm data
 See the [data layout](data/README.md), [contracts and methodology](docs/data/architecture.md),
 and [contribution guide](CONTRIBUTING.md).
 
-## Aster Vale security documents
+## Aster Vale SOC history
 
-Release `aster-vale-security-2026.2` contains the policies and SOC playbooks.
-To reproduce the sealed release after installing the project, run
-`python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale-security`.
-The publisher validates the inventory, references and immutable release hashes.
-[Review rules and publication guide](docs/data/internal-security-documents.md)
+Release `aster-vale-soc-2026.4` is the authoritative offline SOC snapshot for
+January–November 2026. It uses the retrospective policy and playbook
+revisions in `aster-vale-security-2026.3`. The SOC manifest seals the canonical
+history, fictional Wazuh and Suricata exports, and their revision index.
 
-## Historical SOC alerts and evidence
+```sh
+python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale
+python scripts/publish_investigations.py --output-root /tmp/aster-vale
+```
 
-[IK-05 publication and methodology](docs/data/internal-soc-history.md) covers
-the offline January–November 2026 snapshot. Reproduce the sealed files with
-`python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc`.
-
-## Historical investigations and conclusions
-
-[IK-06 assessment register](docs/data/internal-soc-history.md#ik-06-retrospective-assessments)
-extends the sealed source history with simulated investigations and review decisions.
-Reproduce it with `python scripts/publish_investigations.py --output-root /tmp/aster-vale-review`.
-Use `ingest_soc_history` for the approved projection. The raw file includes audit-only cases.
+Use `ingest_soc_history` for the retrieval-eligible projection. The complete
+history includes pending assessments and their review records.
+[Publication, source mappings and methodology](docs/data/internal-soc-history.md)

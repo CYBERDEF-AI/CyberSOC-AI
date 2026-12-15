@@ -52,6 +52,13 @@ htmlcov/
 # Sealed IK-05 SOC history.
 !/data/raw/internal/soc/aster-vale-soc-2026.2/history.json
 !/data/manifests/internal-aster-vale-soc-2026.2.json
-# Sealed IK-06 SOC history.
-!/data/raw/internal/soc/aster-vale-soc-2026.3/history.json
-!/data/manifests/internal-aster-vale-soc-2026.3.json
+# Current retrospective assessment policy and SOC snapshot.
+!/data/raw/internal/policies/aster-vale-security-2026.3/POL-0005.json
+!/data/raw/internal/playbooks/aster-vale-security-2026.3/PB-000[1-7].json
+!/data/manifests/internal-aster-vale-security-2026.3.json
+!/data/raw/internal/soc/aster-vale-soc-2026.4/history.json
+!/data/raw/internal/soc/aster-vale-soc-2026.4/alerts.json
+!/data/raw/internal/soc/aster-vale-soc-2026.4/archives.json
+!/data/raw/internal/soc/aster-vale-soc-2026.4/eve.json
+!/data/raw/internal/soc/aster-vale-soc-2026.4/source-index.jsonl
+!/data/manifests/internal-aster-vale-soc-2026.4.json

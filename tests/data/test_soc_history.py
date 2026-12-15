@@ -135,7 +135,7 @@ def example(*, obs=None, alert=None, evidence=None, case=None, conclusion=None, 
                 conclusion_id="CON-0001",
                 investigation_ref=ref(assessed),
                 concluded_at=ASSESS + 5 * MIN,
-                classification="insufficient_evidence",
+                classification="undetermined",
                 proposer_id=assessed.assessor_id,
                 confidence="low",
                 supporting_evidence_refs=[ref(collected)],
@@ -172,18 +172,18 @@ def test_round_trip(context):
     assert len(payloads) == 6
     for record in records:
         parsed = parse_soc_record(KnowledgeRecord.model_validate_json(record.model_dump_json()))
-        assert record.schema_version == "1.3.0"
+        assert record.schema_version == "1.4.0"
         assert parsed.to_record(VERSION) == record
         raw = json.dumps(parsed.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
         assert record.record_id == f"{parsed.stable_id}:{sha256(raw.encode()).hexdigest()}"
-    assert yaml.safe_load((ROOT / "configs/data.yaml").read_text())["soc_schema_version"] == "1.3.0"
+    assert yaml.safe_load((ROOT / "configs/data.yaml").read_text())["soc_schema_version"] == "1.4.0"
 
 
 def test_compatibility():
     record = example()[0]
     legacy = record.model_copy(update={"schema_version": "1.0.0"})
     KnowledgeRecord.model_validate_json(legacy.model_dump_json())
-    with pytest.raises(ValueError, match="1.3.0"):
+    with pytest.raises(ValueError, match="1.4.0"):
         parse_soc_record(legacy)
     for record, changes in [
         (record, dict(schema_version="1.1.0")),
@@ -199,7 +199,7 @@ def test_compatibility():
     ("field", "value"),
     [
         ("expected_outcome", "test"),
-        ("classification", "benign_activity"),
+        ("classification", "benign_positive"),
         ("conclusion_ref", {}),
         ("evaluation_id", "test"),
     ],
@@ -601,9 +601,7 @@ def test_work_order_and_alert_evidence(context):
     context.validate_history(records[:4])
 
 
-@pytest.mark.parametrize(
-    "classification", ["benign_activity", "false_positive", "insufficient_evidence"]
-)
+@pytest.mark.parametrize("classification", ["benign_positive", "false_positive", "undetermined"])
 def test_no_assessed_impact(context, classification):
     records = example(
         alert=dict(initial_severity="critical"), conclusion=dict(classification=classification)
@@ -614,13 +612,19 @@ def test_no_assessed_impact(context, classification):
         example(conclusion=dict(classification=classification, severity="critical"))
 
 
-@pytest.mark.parametrize("classification", ["confirmed_incident", "policy_violation"])
-def test_assessed_impact(context, classification):
-    with pytest.raises(ValidationError, match="assessed severity"):
-        example(conclusion=dict(classification=classification))
-    records = example(conclusion=dict(classification=classification, severity="medium"))
+@pytest.mark.parametrize("severity", [None, "medium"])
+def test_true_positive_can_keep_impact_unresolved(context, severity):
+    records = example(conclusion=dict(classification="true_positive", severity=severity))
     (approved,) = context.approved_conclusions(records)
-    assert approved.severity == "medium"
+    assert approved.severity == severity
+
+
+@pytest.mark.parametrize(
+    "classification", ["confirmed_incident", "policy_violation", "insufficient_evidence"]
+)
+def test_retired_classification_rejected(classification):
+    with pytest.raises(ValidationError, match="classification"):
+        example(conclusion=dict(classification=classification))
 
 
 def test_competing_conclusions(context):
@@ -712,7 +716,7 @@ def flow_records(**changes):
         evidence=dict(description=description),
         case=dict(evidence_refs=links, unresolved_questions=[], findings=[]),
         conclusion=dict(
-            classification="benign_activity",
+            classification="benign_positive",
             confidence="high",
             supporting_evidence_refs=links,
             rationale="Both samples agree.",
@@ -757,7 +761,7 @@ def test_ingest():
     with pytest.raises(ValueError, match="sealed SOC"):
         ingest_soc_history(ROOT, json.dumps(data))
     for version in ("1.0.0", "1.2.0"):
-        with pytest.raises(ValueError, match="1.3.0"):
+        with pytest.raises(ValueError, match="1.4.0"):
             ingest_soc_history(ROOT, json.dumps([data[0] | dict(schema_version=version)]))
     with pytest.raises(ValueError, match="unresolved revision"):
         ingest_soc_history(ROOT, json.dumps(data[1:]))

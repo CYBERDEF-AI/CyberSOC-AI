@@ -20,13 +20,9 @@ from .security_documents import AlertCategory
 
 Severity = Literal["low", "medium", "high", "critical"]
 Confidence = Literal["low", "medium", "high"]
-Classification = Literal[
-    "confirmed_incident",
-    "benign_activity",
-    "false_positive",
-    "policy_violation",
-    "insufficient_evidence",
-]
+Classification = Literal["true_positive", "benign_positive", "false_positive", "undetermined"]
+SOC_SCHEMA = "1.4.0"
+ARCHIVED_SOURCE = "aster-vale-soc-2026.2"
 References = Annotated[list[RecordRef], Field(min_length=1)]
 Notes = Annotated[list[Text], Field(min_length=1)]
 
@@ -82,7 +78,7 @@ class SOCRecord(Contract):
             dataset="internal",
             dataset_version=dataset_version,
             record_id=self.revision_record_id,
-            schema_version="1.3.0",
+            schema_version="1.3.0" if dataset_version == ARCHIVED_SOURCE else SOC_SCHEMA,
             kind=self.kind,
             provenance=self.provenance,
             occurred_at=self.event_time,
@@ -204,12 +200,13 @@ class Conclusion(SOCRecord):
 
     @model_validator(mode="after")
     def check_support(self) -> Self:
-        assessed_impact = self.classification in {"confirmed_incident", "policy_violation"}
-        if assessed_impact != (self.severity is not None):
-            raise ValueError("assessed severity applies only to incidents and policy violations")
-        if self.classification == "insufficient_evidence":
+        if self.severity is not None and self.classification != "true_positive":
+            raise ValueError("assessed severity applies only to true positives")
+        if self.classification == "undetermined":
             if not self.limitations or self.confidence == "high":
-                raise ValueError("insufficient evidence requires limitations and lower confidence")
+                raise ValueError(
+                    "undetermined classification requires limitations and lower confidence"
+                )
         elif not self.supporting_evidence_refs:
             raise ValueError("substantive disposition requires supporting evidence")
         if self.confidence == "high" and len(self.supporting_evidence_refs) < 2:
@@ -255,8 +252,14 @@ SOC_TYPES = {
 
 def parse_soc_record(record: KnowledgeRecord) -> SOCRecord:
     """Dispatch a canonical envelope and verify its normalized payload binding."""
-    if record.schema_version != "1.3.0" or record.kind not in SOC_TYPES:
-        raise ValueError("expected schema 1.3.0 SOC record")
+    archive = record.dataset_version == ARCHIVED_SOURCE
+    expected = "1.3.0" if archive else SOC_SCHEMA
+    if (
+        record.schema_version != expected
+        or record.kind not in SOC_TYPES
+        or (archive and record.kind not in {"observation", "alert", "evidence"})
+    ):
+        raise ValueError(f"expected schema {expected} SOC record")
     payload = SOC_TYPES[record.kind].model_validate_json(
         json.dumps(record.attributes, allow_nan=False)
     )

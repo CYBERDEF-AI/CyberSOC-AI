@@ -1,0 +1,98 @@
+{
+  "document_id": "PB-0001",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Authentication Anomaly Assessment",
+  "description": "Assess unusual named-account activity against identity and access context.",
+  "version": "1.2.0",
+  "supersedes_version": "1.1.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0011"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1311"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0001"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0003"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T16:00:00Z"
+  },
+  "document_type": "soc_playbook",
+  "alert_categories": [
+    "authentication_anomaly"
+  ],
+  "policy_ids": [
+    "POL-0001",
+    "POL-0003",
+    "POL-0005"
+  ],
+  "review_policy_id": "POL-0005",
+  "precedence": 30,
+  "sections": {
+    "required_context": [
+      "Resolve the account, status, assigned workstation, active resource grants and relevant source-zone admission at the reported time.",
+      "Establish whether directory evidence applies to the account and target. INST-1311 is the agent on the domain controller."
+    ],
+    "evidence_requirements": [
+      "Record authentication result, UTC time window, stated identity, source and target from available records.",
+      "Cross-check the time-matched IP assignment and named grant. Seek independent evidence or confirmation from the Systems Administrator where available."
+    ],
+    "assessment_criteria": [
+      {
+        "outcome": "expected_activity",
+        "condition": "Identity, assigned source, target and activity agree with a verified entitlement and the available evidence."
+      },
+      {
+        "outcome": "requires_review",
+        "condition": "An anomaly persists but the actor or intent remains ambiguous."
+      },
+      {
+        "outcome": "suspected_incident",
+        "condition": "Corroborated successful activity conflicts with the named entitlement or account status."
+      },
+      {
+        "outcome": "insufficient_evidence",
+        "condition": "Identity, successful activity or the applicable authorization cannot be established."
+      }
+    ],
+    "uncertainty_handling": [
+      "Separate unsuccessful attempts from verified successful access. Record conflicting attribution and any time or source gaps.",
+      "Apply the severity, confidence, evidence preservation and escalation standards in POL-0005. Route material evidence gaps to PB-0007 without delaying urgent escalation under PB-0006."
+    ],
+    "escalation_requirements": [
+      "Refer privileged, critical-directory or corroborated unauthorized activity to the Security Administrator. Ask the Systems Administrator to verify directory assertions."
+    ],
+    "human_approval_requirements": [
+      "Apply POL-0005 independent review and recusal before approval or closure. The assessor, subject, participants and controllers of material evidence are ineligible. Route to an eligible qualified backup or the General Manager for referral. Keep the case pending if no qualified independent reviewer is available.",
+      "The General Manager decides business-impacting actions within governance authority. That decision does not substitute for independent assessment approval.",
+      "Apply the four classifications in POL-0005 to the final assessment. Document the evidence for the classification and any unresolved impact."
+    ],
+    "expected_documentation": [
+      "Record evidence references, effective grants, point-in-time source attribution, classification rationale, confidence, gaps and reviewer.",
+      "Record severity, confidence, review deadline, assessor and reviewer identities, conflict disclosures, any recusal or referral, and the approval or pending decision."
+    ]
+  }
+}

@@ -1,8 +1,11 @@
 # Aster Vale internal security documents
 
-The IK-02 release `aster-vale-security-2026.2` contains five security policies
-and seven defensive assessment playbooks. It uses inventory
-`aster-vale-2026.2`. See the [company profile](company-profile.md).
+IK-02 uses the five baseline policies and seven playbooks in
+`aster-vale-security-2026.2` with inventory `aster-vale-2026.2`. The retrospective
+release `aster-vale-security-2026.3` publishes POL-0005 and all seven playbooks
+at document version 1.2.0. The four other policies retain their baseline
+revisions. Operations keeps its original security dependency.
+[Company profile](company-profile.md)
 
 ## Scope and policy relationships
 
@@ -28,8 +31,9 @@ POL-0005 defines qualified independent review, required recusal, backup
 review and referral. The Security Administrator is the primary reviewer
 when eligible. The Systems Administrator is the backup when eligible.
 The General Manager arranges an independent review when needed and makes
-business decisions. A case stays pending if no qualified independent
+business decisions. The review stays pending if no qualified independent
 reviewer is available, including when closure with limitations is proposed.
+An investigation can finish assessment while its conclusion awaits review.
 
 POL-0005 also defines four severity levels with initial review targets of
 1, 4, 24 and 48 elapsed hours, and three confidence levels. Critical routing
@@ -45,6 +49,13 @@ general endpoint playbook when their criteria apply. Maintenance verification
 supports the assessment and cannot clear discrepancies outside an approved
 change's scope. Document the primary playbook, any supplemental playbooks,
 and reviewer rationale.
+
+The retrospective revisions adopt `true_positive`, `benign_positive`,
+`false_positive` and `undetermined` for conclusion classifications.
+Escalation signals still guide triage while evidence is gathered. Record
+policy violations in findings or rationale. A true positive can cover
+verified suspicious activity stopped before compromise.
+[Classification and review details](internal-soc-history.md#classifications-and-review)
 
 ## Effective time, approval and canonical records
 
@@ -81,11 +92,13 @@ normalized artifact paths and bytes. Reproduction permits byte-identical
 files or a new output directory. A changed release requires a new release
 identity, a new manifest and a separately reviewed content seal. The manifest
 tracks the SHA-256 of the publisher and the inventory manifest.
-[Current manifest](../../data/manifests/internal-aster-vale-security-2026.2.json)
+[Baseline manifest](../../data/manifests/internal-aster-vale-security-2026.2.json) ·
+[Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.3.json)
 
 With the Python 3.11 project installed, reproduce the sealed release from the
 repository root.
 
 ```sh
 python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale-security
+python scripts/publish_internal_security_documents.py --archived --output-root /tmp/aster-vale-security
 ```

@@ -1,0 +1,14 @@
+alert|classification|rationale
+3|benign_positive|The storage report and space counters fall inside ACT-0001's directory storage check. The service remained listed and the assessment covers the check activity only.
+13|undetermined|The rehearsal records targeted recovery checks. An empty signed point and missing completion marker leave the selected recovery point unverified.
+17|true_positive|The buffer reading and missing acknowledgement support an actual queue interruption. Partial drain narrows the duration without accounting for every event.
+29|benign_positive|The volume decrease and missing working copies coincide with application storage housekeeping. The active service reading bounds the observed condition and does not establish file-by-file authorization.
+33|true_positive|Thirty-four recorded denials, a lock indication and subsequent acceptance under a distinct session number warrant a suspicious-activity assessment. The identity and purpose of the later session remain unverified.
+46|benign_positive|The journal records a sign-out and rejection of the renewal against that closed session. The control operated as expected for the observed attempt.
+52|false_positive|The package record names the installed agent version and the process was listed during the blank heartbeat field. The next report restores the field. The omission does not establish an absent or changed installation.
+58|benign_positive|The observed sampling burst and return to the previous interval fit the manager capacity sampling record. Manager status remained active.
+60|true_positive|The rising queue age and size, missing delivery confirmation and host timeout support an actual delivery impairment. The available slice cannot establish final loss.
+63|benign_positive|The recorded reads fit the recovery checklist, and the file and index summaries show no corresponding writes in this interval.
+65|benign_positive|The existing console session and accepted renewal support session continuation. The summary contains no new session in the retained interval.
+72|benign_positive|The timeout and successful retry occurred during the recorded service health window. The service continued to appear in the local state report.
+79|true_positive|The burst of failed validations and returned lock state support a genuine access anomaly. The preceding accepted console unlock gives no attribution for the later requests.

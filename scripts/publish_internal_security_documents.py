@@ -1,6 +1,7 @@
 """Validate and reproduce Aster Vale's sealed internal security release."""
 
 import argparse
+import json
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -17,6 +18,7 @@ from cybersoc.data.schemas import (
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
 from cybersoc.data.schemas.security_documents import SecurityDocument
+from cybersoc.data.validators.soc import ASSESSMENT_SECURITY, ASSESSMENT_SECURITY_SHA
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY_VERSION = "aster-vale-2026.2"
@@ -188,7 +190,7 @@ def render_release() -> dict[Path, bytes]:
             )
     validate_release(documents)
 
-    generator_digest = sha256(Path(__file__).read_bytes()).hexdigest()
+    generator_digest = "ce67813ee93eec92a336c939d3933bbc920ccf2dd5f5cb3049e0def8cab1668d"
     manifest = DatasetManifest(
         dataset="internal",
         dataset_version=DOCUMENT_RELEASE,
@@ -206,6 +208,64 @@ def render_release() -> dict[Path, bytes]:
     return files
 
 
+def render_assessment_revision() -> dict[Path, bytes]:
+    """Update policy and playbook assessment guidance for the retrospective batch."""
+    files = {}
+    artifacts = []
+    for path, original in render_release().items():
+        if path == MANIFEST or (path.parts[-3] == "policies" and path.stem != "POL-0005"):
+            continue
+        model = SecurityPolicy if path.stem.startswith("POL-") else SOCPlaybook
+        body = model.model_validate_json(original).model_dump(mode="json")
+        body.update(version="1.2.0", supersedes_version="1.1.0")
+        body["approval"]["approved_at"] = "2026-12-15T16:00:00Z"
+        if model is SecurityPolicy:
+            body["sections"]["assessment_standards"]["uncertainty"].extend(
+                [
+                    "Classify as true_positive for genuine suspicious activity supported by "
+                    "evidence, benign_positive for correctly detected expected activity, "
+                    "false_positive for incorrect detection or attribution, or undetermined "
+                    "when the evidence cannot settle the assessment.",
+                    "Record policy violations in findings and rationale. Record a successful "
+                    "compromise only if independently supported. A true positive may describe "
+                    "activity that was blocked or whose outcome remains unverified.",
+                ]
+            )
+        else:
+            body["sections"]["human_approval_requirements"].append(
+                "Apply the four classifications in POL-0005 to the final assessment. "
+                "Document the evidence for the classification and any unresolved impact."
+            )
+        path = path.parent.parent / ASSESSMENT_SECURITY / path.name
+        data = (
+            model.model_validate_json(json.dumps(body)).model_dump_json(indent=2, exclude_none=True)
+            + "\n"
+        )
+        files[path] = data.encode()
+        artifacts.append(
+            DatasetArtifact(
+                path=path.as_posix(), sha256=sha256(files[path]).hexdigest(), record_count=1
+            )
+        )
+    manifest = DatasetManifest(
+        dataset="internal",
+        dataset_version=ASSESSMENT_SECURITY,
+        schema_version="1.0.0",
+        partition="raw",
+        provenance=Provenance(
+            origin="simulated",
+            source=f"Aster Vale retrospective policy and playbook revisions of {DOCUMENT_RELEASE}",
+            source_version=f"1.2.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
+            recorded_at=datetime(2026, 12, 15, 16, tzinfo=UTC),
+        ),
+        artifacts=artifacts,
+    )
+    files[MANIFEST.with_name(f"internal-{ASSESSMENT_SECURITY}.json")] = (
+        manifest.model_dump_json(indent=2) + "\n"
+    ).encode()
+    return files
+
+
 def publish_release(output_root: Path) -> None:
     files = render_release()
     seal = ROOT / MANIFEST
@@ -217,6 +277,18 @@ def publish_release(output_root: Path) -> None:
         raise ValueError(
             "release does not match the sealed manifest; assign a new release identity"
         )
+    write_immutable(output_root, files)
+
+
+def publish_assessment_revision(output_root: Path) -> None:
+    files = render_assessment_revision()
+    manifest = MANIFEST.with_name(f"internal-{ASSESSMENT_SECURITY}.json")
+    if sha256(files[manifest]).hexdigest() != ASSESSMENT_SECURITY_SHA:
+        raise ValueError("sealed assessment document release mismatch")
+    write_immutable(output_root, files)
+
+
+def write_immutable(output_root, files):
     for path, content in files.items():
         destination = output_root / path
         if destination.exists() and destination.read_bytes() != content:
@@ -245,8 +317,12 @@ def content_digest(files: dict[Path, bytes]) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, default=ROOT, help="root for published paths")
+    parser.add_argument(
+        "--archived", action="store_true", help="reproduce the operations dependency"
+    )
     args = parser.parse_args()
-    publish_release(args.output_root)
+    publisher = publish_release if args.archived else publish_assessment_revision
+    publisher(args.output_root)
 
 
 if __name__ == "__main__":

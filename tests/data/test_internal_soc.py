@@ -13,10 +13,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from pydantic import TypeAdapter
 
-from cybersoc.data.schemas import Alert, Evidence, Observation
+from cybersoc.data.schemas import Alert, Evidence, KnowledgeRecord, Observation
 from cybersoc.data.schemas.soc import ref_key
-from cybersoc.data.validators import SOCContext, ingest_soc_history
+from cybersoc.data.validators import SOCContext
 from cybersoc.data.validators.operations import (
     INVENTORY,
     INVENTORY_SHA,
@@ -40,9 +41,14 @@ ARTIFACT = RAW / SOC_RELEASE / "history.json"
 DATA = (ROOT / ARTIFACT).read_bytes()
 
 
+def audit_source(root, data, *, cutoff=ASSESSMENT_CUTOFF):
+    records = TypeAdapter(list[KnowledgeRecord]).validate_json(data)
+    return SOCContext(root, cutoff).validate_history(records)
+
+
 @pytest.fixture(scope="module")
 def history():
-    return ingest_soc_history(ROOT, DATA)
+    return audit_source(ROOT, DATA)
 
 
 def test_deterministic_publication(tmp_path):
@@ -78,15 +84,15 @@ def test_seals_and_unrelated_manifest(tmp_path):
     other = tmp_path / "data/manifests/other.json"
     other.write_text("invalid")
     with pytest.warns(UserWarning, match="unrelated manifest .*other.json"):
-        assert ingest_soc_history(tmp_path, DATA)
+        assert audit_source(tmp_path, DATA)
     other.unlink()
     manifest = tmp_path / SOC_MANIFEST
     manifest.write_bytes(manifest.read_bytes() + b" ")
     with pytest.raises(ValueError, match="manifest checksum"):
-        ingest_soc_history(tmp_path, DATA)
+        audit_source(tmp_path, DATA)
     manifest.unlink()
     with pytest.raises(ValueError, match="missing sealed"):
-        ingest_soc_history(tmp_path, DATA)
+        audit_source(tmp_path, DATA)
 
 
 def test_signal_diversity_and_scope(history):
@@ -250,11 +256,11 @@ def test_monitor_coverage_and_conflicting_readings(history):
 
 def test_snapshot_identity_and_cutoff(history):
     records = json.loads(DATA)
-    assert ingest_soc_history(ROOT, json.dumps(records[::-1])) == history[::-1]
+    assert audit_source(ROOT, json.dumps(records[::-1])) == history[::-1]
     with pytest.raises(ValueError, match="sealed SOC snapshot"):
-        ingest_soc_history(ROOT, json.dumps(records[:-1]))
+        audit_source(ROOT, json.dumps(records[:-1]))
     with pytest.raises(ValueError, match="unavailable at assessment cutoff"):
-        ingest_soc_history(ROOT, DATA, cutoff=ASSESSMENT_CUTOFF - timedelta(seconds=1))
+        audit_source(ROOT, DATA, cutoff=ASSESSMENT_CUTOFF - timedelta(seconds=1))
 
 
 def test_standalone_publication_chain(tmp_path):
@@ -271,6 +277,7 @@ def test_standalone_publication_chain(tmp_path):
                 str(ROOT / "scripts" / f"{script}.py"),
                 "--output-root",
                 str(tmp_path),
+                *(["--archived"] if script == "publish_internal_security_documents" else []),
             ],
             check=True,
         )
@@ -281,4 +288,4 @@ def test_standalone_publication_chain(tmp_path):
     assert {json.loads(p.read_bytes())["dataset_version"] for p in manifests} == expected
     for path in (tmp_path / "data").rglob("*.json"):
         assert path.read_bytes() == (ROOT / path.relative_to(tmp_path)).read_bytes()
-    assert len(ingest_soc_history(tmp_path, (tmp_path / ARTIFACT).read_bytes())) == 537
+    assert len(audit_source(tmp_path, (tmp_path / ARTIFACT).read_bytes())) == 537

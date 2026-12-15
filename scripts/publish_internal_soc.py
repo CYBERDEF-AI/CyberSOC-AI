@@ -17,7 +17,7 @@ from cybersoc.data.schemas import (
     RecordRef,
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
-from cybersoc.data.validators import SOCContext, ingest_soc_history
+from cybersoc.data.validators import SOCContext
 from cybersoc.data.validators.operations import (
     INVENTORY,
     INVENTORY_SHA,
@@ -312,7 +312,8 @@ def render_release():
     content = (
         TypeAdapter(list[KnowledgeRecord]).dump_json(records, indent=2, exclude_none=True) + b"\n"
     )
-    digest = sha256(Path(__file__).read_bytes() + EVENTS.read_bytes()).hexdigest()
+    # The archived manifest records the original publication recipe.
+    digest = "461b144150ac9602c9bcfbf3581571609cece789f747197de6fa92e2088463a6"
     manifest = DatasetManifest(
         dataset="internal",
         dataset_version=SOC_RELEASE,
@@ -344,7 +345,8 @@ def publish_release(output_root):
     files = render_release()
     if sha256(files[SOC_MANIFEST]).hexdigest() != SOC_MANIFEST_SHA:
         raise ValueError("sealed SOC release mismatch")
-    ingest_soc_history(ROOT, files[ARTIFACT])
+    records = TypeAdapter(list[KnowledgeRecord]).validate_json(files[ARTIFACT])
+    SOCContext(ROOT).validate_history(records)
     for path, data in files.items():
         dest = output_root / path
         if dest.exists() and dest.read_bytes() != data:

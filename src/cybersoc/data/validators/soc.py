@@ -24,7 +24,7 @@ from cybersoc.data.schemas import (
     parse_soc_record,
 )
 from cybersoc.data.schemas.contracts import Timestamp
-from cybersoc.data.schemas.soc import ref_key
+from cybersoc.data.schemas.soc import ARCHIVED_SOURCE, ref_key
 
 from .operations import (
     INVENTORY,
@@ -33,18 +33,21 @@ from .operations import (
     SECURITY,
     OperationContext,
     _read_history,
+    pinned,
 )
 
 ASSESSMENT_CUTOFF = datetime(2026, 12, 15, 16, tzinfo=UTC)
-SOC_RELEASE = "aster-vale-soc-2026.2"
+SOC_RELEASE = ARCHIVED_SOURCE
 SOC_MANIFEST = Path(f"data/manifests/internal-{SOC_RELEASE}.json")
 SOC_MANIFEST_SHA = "3479c196e281d96b89e8469fed7cb81f95b30261a326a1595a88ba5123a12c0a"
 
 
 REVIEW_CUTOFF = datetime(2026, 12, 15, 22, tzinfo=UTC)
-REVIEW_RELEASE = "aster-vale-soc-2026.3"
+REVIEW_RELEASE = "aster-vale-soc-2026.4"
 REVIEW_MANIFEST = Path(f"data/manifests/internal-{REVIEW_RELEASE}.json")
-REVIEW_MANIFEST_SHA = "fe136e0518aedd1c69ff0dd1ff9780cfdcdc3c0d2b71e18bc00428aca95d1b1c"
+REVIEW_MANIFEST_SHA = "a850cb0359236a0415e360ed76209b887b2ee4fa0e3e51f14e6c749ce8eddcff"
+ASSESSMENT_SECURITY = "aster-vale-security-2026.3"
+ASSESSMENT_SECURITY_SHA = "7346c67cf74c1503f3a965ebea3a93667d05d18f16d18e86252db9cb367669a0"
 SEALED_RELEASES = {
     SOC_RELEASE: (SOC_MANIFEST, SOC_MANIFEST_SHA),
     REVIEW_RELEASE: (REVIEW_MANIFEST, REVIEW_MANIFEST_SHA),
@@ -82,11 +85,13 @@ class SOCContext:
             "aster-vale-security-2026.1",
             "aster-vale-operations-2026.1",
             "aster-vale-soc-2026.1",
+            "aster-vale-soc-2026.3",
         }
         self.root = root
         known = {
             *(root / path for path, _ in SEALED_RELEASES.values()),
             root / MANIFEST,
+            root / f"data/manifests/internal-{ASSESSMENT_SECURITY}.json",
             root / f"data/manifests/internal-environment-{INVENTORY}.json",
             root / f"data/manifests/internal-{SECURITY}.json",
         }
@@ -106,6 +111,20 @@ class SOCContext:
         for work in self.context.validate_history(_read_history(root)):
             self.catalog[RELEASE, work.revision_record_id] = (work, work.available_at)
         self.governance = self.context.policies["POL-0005"].sections.independent_review
+
+    def load_assessment_documents(self):
+        published, files = pinned(
+            self.root, ASSESSMENT_SECURITY, ASSESSMENT_SECURITY, ASSESSMENT_SECURITY_SHA
+        )
+        docs = {
+            key: (SecurityPolicy if key.startswith("POL-") else SOCPlaybook).model_validate_json(
+                data
+            )
+            for key, data in files.items()
+        }
+        for doc in docs.values():
+            self.catalog[ASSESSMENT_SECURITY, doc.revision_record_id] = (doc, published)
+        return docs
 
     def entity(self, uid, when):
         matches = [r for r in self.context.rows if r.entity_id == uid and effective(r, when)]
@@ -164,7 +183,8 @@ class SOCContext:
         manifest = DatasetManifest.model_validate_json(raw)
         if manifest.dataset_version != version or manifest.provenance.recorded_at > self.cutoff:
             raise ValueError("SOC manifest unavailable at assessment cutoff")
-        (artifact,) = manifest.artifacts
+        history = f"data/raw/internal/soc/{version}/history.json"
+        (artifact,) = [entry for entry in manifest.artifacts if entry.path == history]
         canonical = [item.to_record(version) for item in records]
         data = TypeAdapter(list[KnowledgeRecord]).dump_json(canonical, indent=2, exclude_none=True)
         if (
@@ -172,6 +192,10 @@ class SOCContext:
             or sha256(data + b"\n").hexdigest() != artifact.sha256
         ):
             raise ValueError("sealed SOC snapshot mismatch")
+        if version == REVIEW_RELEASE:
+            from .soc_sources import validate_sources
+
+            validate_sources(self, manifest, records)
 
     def validate_history(self, records: list[KnowledgeRecord]) -> list[SOCRecord]:
         """Validate one revision per stable ID in a self-contained SOC release."""
@@ -179,6 +203,8 @@ class SOCContext:
             raise ValueError("mixed SOC releases")
         if records and records[0].dataset_version in self.reserved_versions:
             raise ValueError("SOC release collides with an existing release")
+        if records and records[0].dataset_version == REVIEW_RELEASE:
+            self.load_assessment_documents()
         graph = _Snapshot(self)
         for record in records:
             item = parse_soc_record(record)
@@ -281,6 +307,11 @@ class _Snapshot:
             for r in a.observation_refs
         ]
         policies = [self.resolve(r, SecurityPolicy, when) for r in case.policy_refs]
+        if case.alert_refs[0].dataset_version == REVIEW_RELEASE and not any(
+            ref.dataset_version == ASSESSMENT_SECURITY and p.document_id == "POL-0005"
+            for ref, p in zip(case.policy_refs, policies, strict=True)
+        ):
+            raise ValueError("current SOC snapshot requires revised review policy")
         if not any(p.document_id == "POL-0005" for p in policies):
             raise ValueError("missing review policy")
         for p in policies:
@@ -464,7 +495,7 @@ def ingest_soc_history(
     if not records:
         raise ValueError("empty SOC snapshot")
     items = SOCContext(root, cutoff).validate_history(records)
-    if records[0].dataset_version not in SEALED_RELEASES:
+    if records[0].dataset_version != REVIEW_RELEASE:
         raise ValueError("production ingestion requires a sealed SOC release")
     return _retrieval_items(items)
 
