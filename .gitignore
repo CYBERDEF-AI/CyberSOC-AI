@@ -67,3 +67,5 @@ htmlcov/
 # Sealed IK-05 SOC history.
 !/data/raw/internal/soc/aster-vale-soc-2026.1/history.json
 !/data/manifests/internal-aster-vale-soc-2026.1.json
+!/data/raw/internal/soc/aster-vale-soc-2026.2/history.json
+!/data/manifests/internal-aster-vale-soc-2026.2.json

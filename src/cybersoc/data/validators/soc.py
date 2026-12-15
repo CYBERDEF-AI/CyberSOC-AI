@@ -1,10 +1,11 @@
 """Resolve a complete, order-independent historical SOC snapshot."""
 
+import warnings
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from cybersoc.data.schemas import (
     Alert,
@@ -40,6 +41,14 @@ SOC_RELEASE = "aster-vale-soc-2026.1"
 SOC_MANIFEST = Path(f"data/manifests/internal-{SOC_RELEASE}.json")
 SOC_MANIFEST_SHA = "41f0fef43b62ab0468c7dee480429c3d3db72481b65890ddf9b1ab9fe656ac4c"
 
+REFINED_RELEASE = "aster-vale-soc-2026.2"
+REFINED_MANIFEST = Path(f"data/manifests/internal-{REFINED_RELEASE}.json")
+REFINED_SHA = "e0f51663539f230da2c1d2d0d090a8beb5ef6064f1ecea718b0e09e370694a2d"
+SEALED = {
+    SOC_RELEASE: (SOC_MANIFEST, SOC_MANIFEST_SHA),
+    REFINED_RELEASE: (REFINED_MANIFEST, REFINED_SHA),
+}
+
 
 def effective(row, when):
     return row.valid_from <= when and (row.valid_to is None or when < row.valid_to)
@@ -72,18 +81,21 @@ class SOCContext:
             PREVIOUS,
             "aster-vale-security-2026.1",
         }
-        self.soc_manifest = root / SOC_MANIFEST
+        self.root = root
         known = {
-            self.soc_manifest,
+            *(root / path for path, _ in SEALED.values()),
             root / MANIFEST,
             root / f"data/manifests/internal-environment-{INVENTORY}.json",
             root / f"data/manifests/internal-{SECURITY}.json",
         }
         for path in (root / "data/manifests").glob("*.json"):
             if path not in known:
-                self.reserved_versions.add(
-                    DatasetManifest.model_validate_json(path.read_bytes()).dataset_version
-                )
+                try:
+                    manifest = DatasetManifest.model_validate_json(path.read_bytes())
+                except (ValidationError, OSError) as exc:
+                    warnings.warn(f"Cannot validate unrelated manifest {path}: {exc}", stacklevel=2)
+                    continue
+                self.reserved_versions.add(manifest.dataset_version)
         self.catalog = {}
         for row in [self.context.company, *self.context.rows]:
             self.catalog[INVENTORY, row.revision_record_id] = (row, self.context.inventory_time)
@@ -137,14 +149,21 @@ class SOCContext:
         elif installation.host_id != obs.host_id:
             raise ValueError("agent or manager outside local host coverage")
 
-    def _check_release(self, records):
+    def _check_release(self, version, records):
         # The manifest reserves this version for one complete snapshot. Recreate
         # publisher order from typed payloads so input order and whitespace are free.
-        raw = self.soc_manifest.read_bytes()
-        if sha256(raw).hexdigest() != SOC_MANIFEST_SHA:
+        path, digest = SEALED[version]
+        try:
+            raw = (self.root / path).read_bytes()
+        except OSError as exc:
+            raise ValueError(f"missing sealed SOC manifest: {path}") from exc
+        if sha256(raw).hexdigest() != digest:
             raise ValueError("pinned SOC manifest checksum mismatch")
-        (artifact,) = DatasetManifest.model_validate_json(raw).artifacts
-        canonical = [item.to_record(SOC_RELEASE) for item in records]
+        manifest = DatasetManifest.model_validate_json(raw)
+        if manifest.dataset_version != version or manifest.provenance.recorded_at > self.cutoff:
+            raise ValueError("SOC manifest unavailable at assessment cutoff")
+        (artifact,) = manifest.artifacts
+        canonical = [item.to_record(version) for item in records]
         data = TypeAdapter(list[KnowledgeRecord]).dump_json(canonical, indent=2, exclude_none=True)
         if (
             len(canonical) != artifact.record_count
@@ -170,11 +189,12 @@ class SOCContext:
         order = (Observation, Alert, Evidence, Investigation, Conclusion, HumanReview)
         for item in sorted(graph.nodes.values(), key=lambda node: order.index(type(node))):
             graph.check(item)
-        if records and records[0].dataset_version == SOC_RELEASE:
+        if records and records[0].dataset_version in SEALED:
             self._check_release(
+                records[0].dataset_version,
                 sorted(
                     graph.nodes.values(), key=lambda item: (order.index(type(item)), item.stable_id)
-                )
+                ),
             )
         return list(graph.nodes.values())
 
@@ -442,10 +462,23 @@ def ingest_soc_history(
     if not records:
         raise ValueError("empty SOC snapshot")
     items = SOCContext(root, cutoff).validate_history(records)
+    if records[0].dataset_version not in SEALED:
+        raise ValueError("production ingestion requires a sealed SOC release")
+    return _retrieval_items(items)
+
+
+def _retrieval_items(items: list[SOCRecord]) -> list[SOCRecord]:
+    """Project a validated graph. Keep case text only along an exact approval chain."""
     approved = _approved_ids(items)
+    cases = {
+        item.investigation_ref.record_id
+        for item in items
+        if isinstance(item, Conclusion) and item.revision_record_id in approved
+    }
     return [
         item
         for item in items
         if (not isinstance(item, Conclusion) or item.revision_record_id in approved)
+        and (not isinstance(item, Investigation) or item.revision_record_id in cases)
         and (not isinstance(item, HumanReview) or item.decision == "approved")
     ]

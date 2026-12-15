@@ -1,5 +1,84 @@
 # Historical SOC contracts
 
+## IK-05b historical snapshot
+
+[aster-vale-soc-2026.2](../../data/manifests/internal-aster-vale-soc-2026.2.json)
+contains [537 simulated records](../../data/raw/internal/soc/aster-vale-soc-2026.2/history.json)
+under schema 1.3.0. Select one snapshot per run. Both snapshots represent the
+same fictional January–November history at the December 15, 16:00 UTC cutoff.
+Combining them would count shared events twice.
+
+```sh
+python scripts/refine_internal_soc.py --output-root /tmp/aster-vale-soc-refined
+pytest -q tests/data/test_refined_soc.py
+```
+
+The publisher checks the original SOC release, inventory, policies and work
+orders against their pins. The new manifest records those four hashes and
+the SHA-256 of the refinement script. It leaves the original publisher,
+schedule, manifest and data intact. Publication refuses conflicting files.
+The output root receives the SOC files only. Use the checkout as dependency
+root for ingestion.
+
+| Category | Alerts | Alerts with multiple signal types |
+| --- | ---: | ---: |
+| Authentication | 19 | 10 |
+| Endpoint | 17 | 7 |
+| Network | 15 | 1 |
+| Software | 11 | 9 |
+| Maintenance | 12 | 7 |
+| Evidence gaps | 12 | 6 |
+| Total | 86 | 40 |
+
+Priorities comprise 21 low, 38 medium, 24 high and 3 critical alerts. All
+229 original observations retain their content revisions and provenance.
+The refinement adds 28 surrounding readings and 15 observations across six
+new alerts for a total of 272. Original alerts keep stable IDs. Earlier
+readings retain the existing detection time. A later reading moves detection
+to 25 seconds after its availability. New sequences use that same delay.
+New observations have a ten-second recording delay followed by twenty seconds
+to availability. Alert recording and availability delays follow IK-05.
+
+The 179 evidence records are new extracts with fresh identities. Each sample
+appears in one of 134 telemetry extracts. Adjacent samples share an extract
+when they have the same health versus local journal context and gap status.
+Collection follows availability by five minutes. Missing fields and unknown
+results lower reliability. Absence readings and passive flows without attribution
+receive medium reliability unless a documented gap warrants low. Complete
+positive records can be high reliability without independent corroboration.
+The 31 inventory extracts describe effective register entries. Fourteen work
+logs describe executed windows. Open questions reduce the reliability of those
+logs for attribution. Overall reliability is 98 high, 51 medium and 30 low.
+
+Inventory extracts follow register publication on December 14. Telemetry and
+inventory extracts are recorded 20 seconds after collection and become available
+40 seconds later. Work evidence is collected, recorded and released at the
+inclusive cutoff. Four non-maintenance alerts overlap work on the same host
+(ALT-0081 through ALT-0084). Timing alone cannot establish cause. ALT-0085 and
+ALT-0086 retain incomplete local authorization documentation. No work order
+is inferred from either entry. Context records are matched by entity and time,
+without a case link. Passive capture remains flow-only by design.
+
+### Custody and independent review
+
+Custody describes control of the source extract. Following the duties in
+POL-0001 through POL-0005, Systems maintains directory, host, software and
+address records. The simulation assigns local administrative journal extracts
+to Systems and reserves agent health, manager and sensor extracts for Security.
+This models source custody separately from central monitoring access. It grants
+no additional access to either administrator. The recorded executor controls
+the work log. Systems controls 132 extracts and Security controls 47.
+
+The reviewer rules still exclude controllers, assessors, subjects, asset
+contacts and involved staff. For example, with only directly linked telemetry,
+ALT-0001 permits a Security review after Systems assessment. ALT-0008 allows
+a Systems review after Security assessment with documented primary recusal.
+ALT-0007 involves both administrators. Additional evidence or interests can
+remove eligibility. These are checks of role availability only. Neither
+release contains investigations, decisions, reviews or evaluation answers.
+
+## Original IK-05 snapshot
+
 IK-05 publishes [aster-vale-soc-2026.1](../../data/manifests/internal-aster-vale-soc-2026.1.json)
 using the IK-04b contracts. The [raw array](../../data/raw/internal/soc/aster-vale-soc-2026.1/history.json)
 contains 481 simulated records. Only observations, alerts and evidence are included.
@@ -151,7 +230,7 @@ Use the installed entry point on a nonempty JSON array of canonical envelopes
 after selecting the knowledge split. The dependency root must include the
 pinned releases. A new SOC release ID must be distinct from all existing
 manifest versions, including the archived security and operations releases.
-The sealed IK-05 identity accepts only the complete published snapshot. The
+Production ingestion accepts only complete IK-05 or IK-05b snapshots. The
 validator rebuilds canonical publisher order and verifies the manifest pin,
 record count and artifact digest even when input order differs.
 
@@ -164,10 +243,24 @@ payloads = ingest_soc_history(root, snapshot_bytes)
 The function parses and validates the entire snapshot before returning any
 typed payload. A bad envelope, legacy SOC version, unsupported field, missing
 dependency or contextual failure aborts the batch. Preserve the release ID
-with the returned payloads. Only approved conclusions and their approvals
-pass the disposition filter. Other valid records, including open investigations,
-remain available subject to split isolation. Do not fall back to indexing raw
-attributes or generic envelopes after an error.
+with the returned payloads. Unknown release IDs, missing or altered pins and
+publication beyond the cutoff fail closed. A malformed or unreadable unrelated
+manifest produces a warning naming its path. Valid unrelated versions remain
+reserved. An unrelated file cannot authorize ingestion.
+
+Observations, alerts and evidence remain subject to split isolation. An
+investigation, including every finding and hypothesis, enters retrieval only
+through its exact conclusion revision and validated independent approval.
+Pending, rejected and missing reviews exclude the entire assessment chain.
+For audit and workflow, retain the original array separately and call
+`SOCContext.validate_history(records)` to obtain the complete validated graph.
+This method also accepts unsealed drafts. Never index its output directly or
+fall back to raw attributes after an ingestion failure.
+
+IK-07 will separate provenance metadata from default model-facing retrieval
+content. Preserve the simulated source, source version, recording time and
+revision references in storage and audit views. The current release retains
+all provenance and performs no model-facing transformation.
 
 ### Revision identity and migration
 

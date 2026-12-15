@@ -747,8 +747,8 @@ def test_asset_is_not_corroboration(context):
 
 def test_ingest():
     data = [r.model_dump(mode="json") for r in example()]
-    assert len(ingest_soc_history(ROOT, json.dumps(data))) == 6
-    assert len(ingest_soc_history(ROOT, json.dumps(data[:-1]))) == 4
+    with pytest.raises(ValueError, match="sealed SOC"):
+        ingest_soc_history(ROOT, json.dumps(data))
     for version in ("1.0.0", "1.2.0"):
         with pytest.raises(ValueError, match="1.3.0"):
             ingest_soc_history(ROOT, json.dumps([data[0] | dict(schema_version=version)]))
@@ -772,18 +772,40 @@ def test_future_reserved_release(tmp_path):
         SOCContext(tmp_path).validate_history([observation().to_record("another-release")])
 
 
-def test_ingestion_requires_context_and_approval():
-    for decision in ("rejected", "pending"):
-        review = dict(decision=decision)
-        if decision == "pending":
-            review["next_review_at"] = ASSESS + 60 * MIN
-        data = json.dumps([r.model_dump(mode="json") for r in example(review=review)])
-        assert [a.kind for a in ingest_soc_history(ROOT, data)] == [
-            "observation",
-            "alert",
-            "evidence",
-            "investigation",
+@pytest.mark.parametrize("decision", ["approved", "rejected", "pending", None, "open"])
+def test_retrieval_approval_chain(context, decision):
+    from cybersoc.data.validators.soc import _retrieval_items
+
+    review = dict(decision=decision or "pending")
+    if decision in (None, "open", "pending"):
+        review = dict(decision="pending", next_review_at=ASSESS + 60 * MIN)
+    case = dict(
+        hypotheses=[
+            dict(
+                statement="Timing remains uncertain.",
+                supporting_refs=[
+                    example()[1].model_dump(include={"dataset", "dataset_version", "record_id"})
+                ],
+            )
         ]
+    )
+    if decision == "open":
+        case["status"] = "pending"
+    records = example(review=review, case=case)
+    if decision is None or decision == "open":
+        records = records[: -1 if decision is None else -2]
+    audit = context.validate_history(records[::-1])
+    investigation = next(row for row in audit if isinstance(row, Investigation))
+    assert investigation.findings and investigation.hypotheses
+    eligible = _retrieval_items(audit)
+    if decision == "approved":
+        assert eligible == audit
+    else:
+        assert {row.kind for row in eligible} == {"observation", "alert", "evidence"}
+    assert investigation in audit
+
+
+def test_ingestion_requires_context_and_approval():
     invalid = example(review=dict(reviewer_id=BACKUP))
     with pytest.raises(ValueError, match="reviewer involved"):
         ingest_soc_history(ROOT, json.dumps([r.model_dump(mode="json") for r in invalid]))

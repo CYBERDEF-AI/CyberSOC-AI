@@ -54,6 +54,6 @@ The publisher validates the inventory, references and immutable release hashes.
 
 ## Historical SOC alerts and evidence
 
-[IK-05 publication and methodology](docs/data/internal-soc-history.md) covers
+[IK-05b publication and methodology](docs/data/internal-soc-history.md) covers
 the offline January–November 2026 snapshot. Reproduce the sealed files with
-`python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc`.
+`python scripts/refine_internal_soc.py --output-root /tmp/aster-vale-soc-refined`.

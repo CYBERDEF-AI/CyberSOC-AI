@@ -12,3 +12,5 @@ scripts/publish_internal_soc.py text eol=lf
 scripts/soc_events.txt text eol=lf
 data/raw/internal/soc/aster-vale-soc-2026.1/*.json text eol=lf
 data/manifests/internal-aster-vale-soc-*.json text eol=lf
+scripts/refine_internal_soc.py text eol=lf
+data/raw/internal/soc/aster-vale-soc-2026.2/*.json text eol=lf
