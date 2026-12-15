@@ -46,17 +46,22 @@ and [contribution guide](CONTRIBUTING.md).
 
 ## Aster Vale SOC history
 
+**IK-04, IK-05 and IK-06 are complete.** Independent acceptance review passed
+with no blocking defects. IK-06 is frozen at the [accepted release](data/manifests/internal-aster-vale-soc-2026.6.json).
+IK-07 remains unimplemented.
+
 Release `aster-vale-soc-2026.6` is the authoritative offline SOC snapshot for
 January–November 2026. It uses the retrospective policy and playbook
 revisions in `aster-vale-security-2026.5`. The SOC manifest seals the canonical
 history, fictional Wazuh and Suricata exports, their revision index, and the
 scenario-family map.
 
-```sh
-python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale
-python scripts/publish_investigations.py --output-root /tmp/aster-vale
-```
+The 2,190 sealed records include 240 alerts, 900 observations, 600 evidence
+extracts and 150 each of investigations, conclusions and reviews. All cases
+were assessed. Reviewers approved 146 proposals and rejected four. The default
+retrieval projection contains 2,135 records before evaluation exclusions.
 
 Use `ingest_soc_history` for the retrieval-eligible projection. The complete
 history includes rejected proposals and their review records for audit.
-[Publication, source mappings and methodology](docs/data/internal-soc-history.md)
+See the [freeze and verification record](docs/data/internal-soc-history.md)
+and [evaluation safeguards](docs/data/architecture.md#classification-shortcuts-and-isolation).

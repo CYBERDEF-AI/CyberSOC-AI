@@ -42,12 +42,49 @@ release. For AIT-ADS, record the upstream release and identify any derived
 annotation version. Pin external source versions and the shared external snapshot
 used in each run.
 
-Split knowledge and evaluation by investigation or scenario group before an
-experiment. Keep labels, expected conclusions, and label-bearing evidence for
-held-out investigations in the evaluation partition. Historical SOC conclusions
-are eligible as knowledge for the knowledge split only. Restrict each run to its
-configured knowledge partitions and knowledge cutoff. Keep evaluation payloads
-outside all knowledge indexes and fit-time inputs.
+### Classification shortcuts and isolation
+
+The accepted snapshot contains correlations that could let a classifier predict
+an outcome without interpreting the event. For example, the provenance marker
+`Simulated replacement episode` appears on the first alert in 32 investigations.
+These include 11 true, 12 benign, nine false and zero undetermined proposals.
+All 35 undetermined proposals fall outside that subset. Storage maintenance
+also has only benign outcomes. These associations describe this fixture.
+They do not establish how well a model reasons about evidence.
+
+Subsequent phases must apply the following controls before fitting or indexing.
+
+1. **Separate lineage from content.** Preserve full provenance, exact identifiers,
+   checksums, source paths, generator versions, sample ordering and scenario
+   metadata in the audit view. Exclude provenance at every nesting level,
+   replacement markers, synthetic IDs, revision hashes, family and pattern keys,
+   file positions and generator metadata from model inputs, prompts, embeddings,
+   search text, ranking features and training examples. Use internal keys for
+   joins and citations. Retain relevant observed facts, product semantics and
+   source time uncertainty. Enforce cutoffs outside the model.
+2. **Group related cases before assigning partitions.** Start with the sealed
+   [dependency index](../../data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json).
+   Keep each investigation, all linked alerts, observations, extracts, native
+   representations, conclusions, reviews and revisions together. Connect cases
+   sharing scenario families, repeated source patterns or event-specific sources,
+   including a work order cited through different extracts. Assign each connected
+   group as a unit. Inspect background orders and shared inventory revisions for
+   event-specific information. General company policies, playbooks and reusable
+   inventory facts alone do not link otherwise independent incidents.
+3. **Isolate evaluation subjects.** Withhold the entire evaluation group and its
+   derivatives from training, demonstrations, retrieval indexes, caches and
+   tuning. Supply only the task's permitted observations and evidence available
+   by the decision cutoff. Keep labels, analyst rationales, evidence role
+   assignments, later findings and reviews out of the evaluation input.
+   Approval determines historical retrieval eligibility before split filtering.
+   It never overrides a holdout or time boundary.
+4. **Verify isolation.** Check exact source revisions and duplicate content across
+   partitions, including alternate renderings. Test whether template wording,
+   source types, counts or missing fields predict labels on their own. Report
+   residual correlations and grouped coverage alongside evaluation results.
+
+These are requirements for future work. No evaluation partitions or indexes
+have been built from the frozen SOC release.
 
 The models check record shape, permitted dataset references, timestamp ordering
 within records, and manifest layout. Before releasing a dataset, the future

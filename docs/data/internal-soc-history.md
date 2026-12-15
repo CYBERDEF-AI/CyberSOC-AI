@@ -7,6 +7,29 @@ It applies the revised retrospective review policy and roster from
 Infrastructure inventory and operations retain their pinned 2026.2 releases.
 The preceding SOC snapshots and review decisions remain traceable in Git history.
 
+## Acceptance and freeze
+
+Independent acceptance review passed with no blocking defects. **IK-04, IK-05
+and IK-06 are complete.** The accepted repository baseline is `5bfdff6`.
+
+| Milestone | Completed scope |
+| --- | --- |
+| IK-04 | Typed SOC contracts, revision bindings and validation |
+| IK-05 | Historical observations, alerts and evidence |
+| IK-06 | Investigations, proposed classifications, independent reviews and approved retrieval |
+
+SOC 2026.6 (schema 1.5.0) and security 2026.5 are frozen. Preserve the original
+bytes, manifests, revision IDs and checksums. The 2026.2 SOC input remains
+pinned for traceability. Future derived records must remain separate from
+the sealed sources. IK-07 has not started.
+
+The remaining limitations are non-blocking. Five more cases than targeted
+remain undetermined. The scenarios are simulated, some families are small or
+concentrated, and provenance can reveal classification shortcuts. Source clocks
+and missing evidence still limit attribution. The native exports cover selected
+fields without vendor-engine replay. Follow the [evaluation safeguards](architecture.md#classification-shortcuts-and-isolation)
+before using any of the 2,135 retrieval-eligible records in an experiment.
+
 | Canonical record | Count |
 | --- | ---: |
 | Alerts | 240 |
@@ -295,7 +318,23 @@ requires relevant matching evidence from distinct reliable monitoring
 installations. Simulated release publication is 15 December at 22:00 UTC.
 Case clocks express retrospective workflow order.
 
-## Reproduction and retrieval
+## Checkout integrity and retrieval
+
+[Git attributes](../../.gitattributes) disable line-ending conversion for all
+raw internal artifacts and manifests, including nested security documents,
+reviewer files and the JSONL source index. Publisher code and fixture inputs
+use LF because their bytes contribute to provenance digests.
+
+At freeze, the Linux worktree and an isolated Linux clone using
+`core.autocrlf=true` matched the accepted Git blobs for all six manifests,
+40 referenced artifacts and 14 script and fixture files. Ordinary Markdown
+checked out as CRLF in the clone. All artifact SHA-256 values and the ordered
+revision IDs of the 2,190 active and 537 archival records matched. This
+exercised Git's Windows-style conversion on Linux. Native Windows execution
+was not tested.
+
+Verify the accepted data in place with the public ingestion call below.
+Run any reproduction tests against disposable output directories only.
 
 ```sh
 python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale

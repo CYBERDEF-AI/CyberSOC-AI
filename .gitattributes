@@ -1,18 +1,10 @@
-# Preserve the bytes used by the inventory release checksums.
-scripts/create_internal_inventory.py text eol=lf
-data/raw/internal/environment/*.json text eol=lf
-data/manifests/internal-environment-aster-vale-*.json text eol=lf
-scripts/publish_internal_security_documents.py text eol=lf
-data/manifests/internal-aster-vale-security-*.json text eol=lf
-data/raw/internal/policies/aster-vale-security-2026.2/*.json text eol=lf
-data/raw/internal/playbooks/aster-vale-security-2026.2/*.json text eol=lf
-scripts/publish_internal_soc.py text eol=lf
-scripts/soc_events.txt text eol=lf
-data/manifests/internal-aster-vale-soc-*.json text eol=lf
-data/raw/internal/soc/aster-vale-soc-2026.2/*.json text eol=lf
-scripts/publish_internal_operations.py text eol=lf
-data/raw/internal/operations/aster-vale-operations-2026.2/*.json text eol=lf
-data/manifests/internal-aster-vale-operations-*.json text eol=lf
-scripts/publish_investigations.py text eol=lf
-scripts/soc_assessments.psv text eol=lf
-data/raw/internal/soc/aster-vale-soc-2026.3/*.json text eol=lf
+# Preserve exact Git blob bytes for sealed manifests and raw release artifacts.
+# Recursive rules also cover nested reviewer records, native JSONL and sidecars.
+/data/manifests/** -text
+/data/raw/internal/** -text
+
+# Publishers hash their own source and fixture inputs. Keep those bytes LF on
+# every checkout, including when core.autocrlf=true.
+/scripts/*.py text eol=lf
+/scripts/*.psv text eol=lf
+/scripts/*.txt text eol=lf
