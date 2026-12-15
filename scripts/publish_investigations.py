@@ -1,0 +1,310 @@
+"""Publish the simulated IK-06 retrospective assessment register."""
+
+import argparse
+import csv
+import shutil
+from datetime import timedelta
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pydantic import TypeAdapter
+
+from cybersoc.data.schemas import (
+    Alert,
+    AssessmentStatement,
+    Conclusion,
+    DatasetManifest,
+    Evidence,
+    HumanReview,
+    Investigation,
+    KnowledgeRecord,
+    RecordRef,
+)
+from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
+from cybersoc.data.validators import SOCContext, ingest_soc_history
+from cybersoc.data.validators.operations import INVENTORY, RELEASE, SECURITY
+from cybersoc.data.validators.soc import (
+    ASSESSMENT_CUTOFF,
+    REVIEW_CUTOFF,
+    REVIEW_MANIFEST,
+    REVIEW_MANIFEST_SHA,
+    REVIEW_RELEASE,
+    SOC_MANIFEST_SHA,
+    SOC_RELEASE,
+    effective,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+NOTES = Path(__file__).with_name("soc_assessments.psv")
+SOC = Path("data/raw/internal/soc")
+ARTIFACT = SOC / REVIEW_RELEASE / "history.json"
+MINUTE = timedelta(minutes=1)
+RECORDS = TypeAdapter(list[KnowledgeRecord])
+PLAYBOOK = dict(
+    authentication_anomaly=1,
+    endpoint_security=2,
+    network_anomaly=3,
+    unauthorized_software=4,
+    maintenance_activity=5,
+    evidence_gap=7,
+)
+# Related preparation or feasibility work outside the alert interval.
+BACKGROUND = {20: 5, 78: 24}
+
+
+def ref(item, version=REVIEW_RELEASE):
+    return RecordRef(dataset="internal", dataset_version=version, record_id=item.revision_record_id)
+
+
+def stamp(when, source):
+    return dict(
+        available_at=when,
+        provenance=Provenance(
+            origin="simulated",
+            source=f"Aster Vale retrospective {source}",
+            source_version="1.0.0",
+            recorded_at=when,
+        ),
+    )
+
+
+def rebind(items):
+    """Carry source facts forward, replacing only links within the SOC snapshot."""
+    current = {}
+    for item in items:
+        if isinstance(item, (Alert, Evidence)):
+            field = "observation_refs" if isinstance(item, Alert) else "source_refs"
+            links = [
+                ref(current[r.record_id]) if r.dataset_version == SOC_RELEASE else r
+                for r in getattr(item, field)
+            ]
+            item = item.model_copy(update={field: links})
+        current[item.revision_record_id] = item
+    return {item.stable_id: item for item in current.values()}
+
+
+def guidance(ctx, items, assessor, numbers):
+    """Keep read-only playbook excerpts separate from occurrence evidence."""
+    policies = set()
+    links = []
+    for number in sorted(numbers):
+        book = ctx.context.playbooks[f"PB-{number:04}"]
+        policies.update(book.policy_ids)
+        key = f"EVD-{assessor}{number:03}"
+        if key not in items:
+            items[key] = Evidence(
+                evidence_id=key,
+                evidence_type="document",
+                source_refs=[ref(book, SECURITY)],
+                description=book.description,
+                controller_id=f"USR-{assessor:04}",
+                reliability="high",
+                limitations=["Assessment guidance only. No event or authorization attestation."],
+                collected_at=ASSESSMENT_CUTOFF,
+                **stamp(ASSESSMENT_CUTOFF, f"desk copy of {book.document_id} description"),
+            )
+        links.append(ref(items[key]))
+    return links, [ref(ctx.context.policies[p], SECURITY) for p in sorted(policies)]
+
+
+def assess(ctx, items, row, opened):
+    numbers = list(map(int, row["alerts"].split()))
+    first = numbers[0]
+    if f"INV-{first:04}" in items:
+        raise ValueError("duplicate investigation")
+    alerts = [items[f"ALT-{n:04}"] for n in numbers]
+    observations = [items[r.record_id.split(":")[0]] for a in alerts for r in a.observation_refs]
+    subjects = sorted({o.user_id for o in observations if o.user_id})
+    assessor = int(row["assessor"])
+    owner = f"USR-{assessor:04}"
+    support, contrary = [
+        [items[f"EVD-{int(n):04}"] for n in row[field].split()] for field in ("support", "contrary")
+    ]
+    facts = support + contrary
+    readings = {r.record_id for e in facts for r in e.source_refs}
+    if any(o.revision_record_id not in readings for o in observations):
+        raise ValueError("incomplete telemetry for case")
+    inventory = {}
+    for o in observations:
+        for uid in (o.host_id, o.network_id, o.monitoring_source_id, o.user_id):
+            if uid:
+                entity = ctx.entity(uid, o.occurred_at)
+                inventory[entity.revision_record_id] = ref(entity, INVENTORY)
+        for entity in ctx.context.rows:
+            if not effective(entity, o.occurred_at):
+                continue
+            if (
+                entity.entity_type == "access_permission"
+                and entity.user_id == o.user_id
+                or entity.entity_type == "ip_assignment"
+                and entity.host_id == o.host_id
+                or entity.entity_type == "software_installation"
+                and entity.host_id == o.host_id
+                and o.attributes.signal == "software_inventory"
+            ):
+                inventory[entity.revision_record_id] = ref(entity, INVENTORY)
+    operations = []
+    for e in facts:
+        for link in e.source_refs:
+            if link.dataset_version == INVENTORY:
+                inventory[link.record_id] = link
+            elif link.dataset_version == RELEASE:
+                operations.append(link)
+    if first in BACKGROUND:
+        operations.append(
+            next(
+                RecordRef(dataset="internal", dataset_version=v, record_id=k)
+                for v, k in ctx.catalog
+                if v == RELEASE and k.startswith(f"ACT-{BACKGROUND[first]:04}:")
+            )
+        )
+    books = {PLAYBOOK[a.category] for a in alerts} | {7}
+    if any(a.initial_severity in ("high", "critical") for a in alerts) or any(
+        ctx.entity(o.host_id, o.occurred_at).criticality == "critical" for o in observations
+    ):
+        books.add(6)
+    if operations:
+        books.add(5)
+    documents, policies = guidance(ctx, items, assessor, books)
+    material = [ref(e) for e in facts]
+    assessed = opened + 5 * MINUTE
+    # Schedule follow-up relative to each case, after the retrospective batch.
+    followup = max(REVIEW_CUTOFF + MINUTE, assessed + 60 * MINUTE)
+    case = Investigation(
+        investigation_id=f"INV-{first:04}",
+        assessor_id=owner,
+        subject_ids=subjects,
+        alert_refs=[ref(a) for a in alerts],
+        evidence_refs=material + documents,
+        inventory_refs=[inventory[k] for k in sorted(inventory)],
+        operation_refs=operations,
+        policy_refs=policies,
+        opened_at=opened,
+        assessed_at=assessed,
+        status="assessed" if row["classification"] else "in_progress",
+        findings=[AssessmentStatement(statement=row["finding"], supporting_refs=material)],
+        hypotheses=[AssessmentStatement(statement=row["hypothesis"], supporting_refs=material)],
+        uncertainties=[row["question"]],
+        unresolved_questions=[
+            f"{owner} to revisit by {followup:%Y-%m-%d %H:%M} UTC. " + row["question"]
+        ],
+        **stamp(assessed, "case register"),
+    )
+    items[case.stable_id] = case
+    if not row["classification"]:
+        if any(row[k] for k in ("confidence", "rationale", "reviewer", "decision", "review")):
+            raise ValueError("unexpected decision on unfinished case")
+        return
+    proposed = assessed + MINUTE
+    proposal = Conclusion(
+        conclusion_id=f"CON-{first:04}",
+        investigation_ref=ref(case),
+        proposer_id=owner,
+        concluded_at=proposed,
+        classification=row["classification"],
+        confidence=row["confidence"],
+        supporting_evidence_refs=[ref(e) for e in support],
+        contradictory_evidence_refs=[ref(e) for e in contrary],
+        rationale=row["rationale"],
+        limitations=case.uncertainties,
+        **stamp(proposed, "proposal register"),
+    )
+    items[proposal.stable_id] = proposal
+    pending = row["decision"] == "pending"
+    reviewed = proposed + 2 * MINUTE
+    review = HumanReview(
+        human_review_id=f"REV-{first:04}",
+        conclusion_ref=ref(proposal),
+        reviewer_id=f"USR-{int(row['reviewer']):04}",
+        reviewed_at=reviewed,
+        decision=row["decision"],
+        independent=not pending,
+        recused_ids=["USR-0007", "USR-0008"] if pending else [owner],
+        referral_id="USR-0001" if pending else None,
+        next_review_at=followup if pending else None,
+        rationale=row["review"],
+        **stamp(reviewed, "review register"),
+    )
+    items[review.stable_id] = review
+
+
+def render_release():
+    source = (ROOT / SOC / SOC_RELEASE / "history.json").read_bytes()
+    original = ingest_soc_history(ROOT, source, cutoff=ASSESSMENT_CUTOFF)
+    if (
+        RECORDS.dump_json([i.to_record(SOC_RELEASE) for i in original], indent=2, exclude_none=True)
+        + b"\n"
+        != source
+    ):
+        raise ValueError("noncanonical source artifact")
+    items = rebind(original)
+    ctx = SOCContext(ROOT, REVIEW_CUTOFF)
+    with NOTES.open(encoding="utf-8", newline="") as stream:
+        for index, row in enumerate(csv.DictReader(stream, delimiter="|")):
+            assess(ctx, items, row, ASSESSMENT_CUTOFF + index * 9 * MINUTE)
+    order = ("observation", "alert", "evidence", "investigation", "conclusion", "human_review")
+    records = [
+        i.to_record(REVIEW_RELEASE)
+        for i in sorted(items.values(), key=lambda x: (order.index(x.kind), x.stable_id))
+    ]
+    data = RECORDS.dump_json(records, indent=2, exclude_none=True) + b"\n"
+    digest = sha256(Path(__file__).read_bytes() + NOTES.read_bytes()).hexdigest()
+    manifest = DatasetManifest(
+        dataset="internal",
+        dataset_version=REVIEW_RELEASE,
+        schema_version="1.3.0",
+        partition="raw",
+        provenance=Provenance(
+            origin="simulated",
+            recorded_at=REVIEW_CUTOFF,
+            source=f"Aster Vale assessment register. {SOC_RELEASE} manifest SHA-256 "
+            f"{SOC_MANIFEST_SHA}. Source history SHA-256 {sha256(source).hexdigest()}.",
+            source_version=f"1.0.0+sha256.{digest}",
+        ),
+        artifacts=[
+            DatasetArtifact(
+                path=ARTIFACT.as_posix(), sha256=sha256(data).hexdigest(), record_count=len(records)
+            )
+        ],
+    )
+    return {ARTIFACT: data, REVIEW_MANIFEST: (manifest.model_dump_json(indent=2) + "\n").encode()}
+
+
+def publish_release(output_root):
+    files = render_release()
+    if sha256(files[REVIEW_MANIFEST]).hexdigest() != REVIEW_MANIFEST_SHA:
+        raise ValueError("sealed assessment release mismatch")
+    # Validate the proposed seal in isolation, even on a first publication.
+    with TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        for name in (f"environment-{INVENTORY}", SECURITY, RELEASE):
+            path = Path(f"data/manifests/internal-{name}.json")
+            (stage / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, stage / path)
+            manifest = DatasetManifest.model_validate_json((stage / path).read_bytes())
+            for artifact in manifest.artifacts:
+                dest = stage / artifact.path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / artifact.path, dest)
+        (stage / REVIEW_MANIFEST).write_bytes(files[REVIEW_MANIFEST])
+        ingest_soc_history(stage, files[ARTIFACT])
+    for path, data in files.items():
+        dest = output_root / path
+        if dest.exists() and dest.read_bytes() != data:
+            raise ValueError(f"immutable artifact: {path}")
+    for path, data in files.items():
+        dest = output_root / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with dest.open("xb") as stream:
+                stream.write(data)
+        except FileExistsError:
+            if dest.read_bytes() != data:
+                raise ValueError(f"immutable artifact: {path}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", type=Path, default=ROOT)
+    publish_release(parser.parse_args().output_root)

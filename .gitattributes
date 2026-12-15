@@ -13,3 +13,6 @@ data/raw/internal/soc/aster-vale-soc-2026.2/*.json text eol=lf
 scripts/publish_internal_operations.py text eol=lf
 data/raw/internal/operations/aster-vale-operations-2026.2/*.json text eol=lf
 data/manifests/internal-aster-vale-operations-*.json text eol=lf
+scripts/publish_investigations.py text eol=lf
+scripts/soc_assessments.psv text eol=lf
+data/raw/internal/soc/aster-vale-soc-2026.3/*.json text eol=lf

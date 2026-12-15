@@ -86,6 +86,95 @@ ALT-0007 involves both administrators. Additional evidence or interests can
 remove eligibility. These are checks of role availability only. The
 release contains no investigations, decisions, reviews or evaluation answers.
 
+## IK-06 retrospective assessments
+
+[aster-vale-soc-2026.3](../../data/manifests/internal-aster-vale-soc-2026.3.json)
+is a new schema 1.3.0 snapshot. Its [raw register](../../data/raw/internal/soc/aster-vale-soc-2026.3/history.json)
+contains 659 simulated records. Use this snapshot alone for the extended history.
+Combining both SOC snapshots would count the source events twice.
+
+| Classification | Proposed | Approved | Rejected | Pending |
+| --- | ---: | ---: | ---: | ---: |
+| Insufficient evidence | 23 | 16 | 0 | 7 |
+| Benign activity | 7 | 5 | 1 | 1 |
+| False positive | 6 | 5 | 1 | 0 |
+| Policy violation | 0 | 0 | 0 | 0 |
+| Confirmed incident | 0 | 0 | 0 | 0 |
+| Total | 36 | 26 | 2 | 8 |
+
+Four more investigations remain in progress. The 40 cases cover 44 alerts.
+These are selected examples, with one case each for related database, browser
+and lease sequences. The remaining alerts have no implied disposition. Neither
+unapproved change nor confirmed harm could be established from the selected
+evidence. No proposal carries assessed severity. Confidence is medium for 22 and
+low for 14. Even the matching inbound counts in INV-0002 cannot establish purpose.
+INV-0053 and INV-0069 preserve both conflicting readings as support for uncertainty.
+An extract weakening a proposed explanation is cited separately when available.
+Conflicting facts within a single extract remain together.
+
+The [assessment register](../../scripts/soc_assessments.psv) records editorial
+judgments in this fictional organization. Each row names the alert numbers,
+support and counterevidence numbers, assessor, case notes and any proposal and
+review. Numeric identities expand to the corresponding prefixed IDs. The first
+alert supplies the stable case suffix. The assessor proposes any conclusion.
+Reviewers and outcomes are explicit in the register. All decisions simulate
+human roles and provide no real-world sign-off on the dataset.
+
+The publisher ingests the sealed source, retains all 272 observations, 86 alerts
+and 179 evidence extracts, and rebinds internal references to the new version.
+Ten additional document extracts reproduce playbook descriptions under the
+custody of the administrator using each copy. These cite approved document
+revisions and provide guidance only. No proposal counts them as corroboration.
+Inventory links resolve at observation time. Work logs and linked preparation
+or feasibility records inform scope. For example, ACT-0024 assessed compatibility
+and leaves the second interpreter path in INV-0078 unexplained.
+
+The retrospective desk review begins at the initial cutoff after release of
+the work logs. The register allocates nine minutes per row in file order,
+with assessment at minute five, proposal at six and review at eight when
+applicable. These simulated clocks express ordering and make no claim about
+response times during January–November. The new cutoff is December 15 at
+22:00 UTC. Follow-up is scheduled an hour after assessment or one minute after
+publication, whichever is later. A pending reviewer records the referral to
+USR-0001 after both administrators recuse. No external decision is assumed.
+REV-0037 rejects the link between loopback traffic and the second session.
+REV-0062 rejects package identification based on a banner and incomplete export.
+
+### Reproduction and audit
+
+Run from the checkout with the four pinned 2026.2 inputs available.
+
+```sh
+python scripts/publish_investigations.py --output-root /tmp/aster-vale-review
+pytest -q tests/data/test_investigations.py
+```
+
+The manifest pins the original SOC manifest and history hashes. Its source
+version hashes the publisher bytes followed by the UTF-8 register bytes in LF
+form. The publisher validates the new seal against staged dependencies before
+writing and refuses conflicting output files. To inspect the checked-in release
+with the installed API, use the explicit later cutoff for the audit context.
+
+```python
+from pathlib import Path
+from pydantic import TypeAdapter
+from cybersoc.data.schemas import KnowledgeRecord
+from cybersoc.data.validators import SOCContext, ingest_soc_history
+from cybersoc.data.validators.soc import REVIEW_CUTOFF, REVIEW_RELEASE
+
+root = Path.cwd()
+raw = (root / "data/raw/internal/soc" / REVIEW_RELEASE / "history.json").read_bytes()
+records = TypeAdapter(list[KnowledgeRecord]).validate_json(raw)
+audit = SOCContext(root, cutoff=REVIEW_CUTOFF).validate_history(records)
+eligible = ingest_soc_history(root, raw)
+```
+
+The approved projection has 625 records, including 26 complete assessment chains.
+Approval of insufficient evidence preserves a bounded finding of uncertainty.
+Open cases and rejected or pending chains remain audit-only. The projection
+still needs scenario isolation before use with any future evaluation split.
+No held-out subjects, reference answers or retrieval index are published here.
+
 ## Records and dependencies
 
 Import these models from `cybersoc.data.schemas`. The stable ID uses the prefix
@@ -155,7 +244,9 @@ Use the installed entry point on a nonempty JSON array of canonical envelopes
 after selecting the knowledge split. The dependency root must include the
 pinned releases. A new SOC release ID must be distinct from all existing
 manifest versions. Retired identifiers remain reserved.
-Production ingestion accepts only the complete IK-05 snapshot. The
+Production ingestion accepts the complete IK-05 or IK-06 snapshot, one at a time.
+The public ingestion default includes the IK-06 publication time. Supply an earlier
+cutoff explicitly when reconstructing the initial assessment. The
 validator rebuilds canonical publisher order and verifies the manifest pin,
 record count and artifact digest even when input order differs.
 
