@@ -45,6 +45,7 @@ RecordKind = Literal[
     "policy",
     "alert",
     "observation",
+    "operation",
     "evidence",
     "investigation",
     "conclusion",
@@ -84,6 +85,8 @@ class KnowledgeRecord(RecordRef):
 
     @model_validator(mode="after")
     def check_knowledge(self) -> Self:
+        if self.kind == "operation" and self.dataset != "internal":
+            raise ValueError("operations belong in the internal dataset")
         if self.dataset == "external":
             if self.kind != "external_knowledge" or (
                 self.provenance.origin != "published"
