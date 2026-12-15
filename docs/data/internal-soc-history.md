@@ -1,10 +1,11 @@
 # Aster Vale SOC history
 
-[aster-vale-soc-2026.4](../../data/manifests/internal-aster-vale-soc-2026.4.json)
+[aster-vale-soc-2026.5](../../data/manifests/internal-aster-vale-soc-2026.5.json)
 is the authoritative January–November 2026 snapshot for IK-04 through IK-06.
-It extends the sealed IK-05 source material with new fictional records, and
-applies the retrospective [IK-02 review policy](internal-security-documents.md).
-The company inventory and operational register remain at 2026.2.
+It applies the revised retrospective review policy and roster from
+[aster-vale-security-2026.4](../../data/manifests/internal-aster-vale-security-2026.4.json).
+Infrastructure inventory and operations retain their pinned 2026.2 releases.
+The preceding SOC snapshots and review decisions remain traceable in Git history.
 
 | Canonical record | Count |
 | --- | ---: |
@@ -25,45 +26,87 @@ The company inventory and operational register remain at 2026.2.
 | Maintenance activity | `maintenance_activity` | 30 |
 | Monitoring and telemetry gaps | `evidence_gap` | 25 |
 
-The snapshot covers 14 hosts and 10 employees. All cases have reached assessment.
-Forty cases link multiple alerts, 41 cite operational context, and 25 record
-separate contradictory evidence. Of 240 alerts, 164 (68.3%) cite more than one
-canonical monitoring signal directly. The category table uses the existing playbook
-identifiers to maintain compatibility. Every analytical category contains all
-four classifications. Initial severity covers all four levels, and conclusion
-confidence and evidence reliability cover all three levels.
+The snapshot covers all 14 hosts and 10 employees across three network segments.
+All 150 cases reached assessment and 40 link multiple alerts. Of the 240 alerts,
+164 cite multiple monitoring signals. Six analytical categories each contain
+all four outcome classes. Evidence includes 515 telemetry extracts, 41
+work-order extracts, 31 inventory extracts and 13 playbook excerpts. Case
+evidence spans four combinations of these record types.
 
 ## Classifications and review
 
-| Classification | Definition | Proposed | Target | Approved |
+| Classification | Meaning | Proposed | Target | Approved |
 | --- | --- | ---: | ---: | ---: |
-| `true_positive` | Evidence supports genuine suspicious or malicious activity | 32 | 45 | 0 |
-| `benign_positive` | An accurate detection of legitimate or expected activity | 32 | 40 | 0 |
-| `false_positive` | An incorrect detection or attribution | 25 | 35 | 0 |
-| `undetermined` | Insufficient evidence for a definitive assessment | 61 | 30 | 0 |
+| `true_positive` | Evidence supports genuine suspicious activity or the adverse condition reported by the detector | 34 | 45 | 34 |
+| `benign_positive` | Accurate detection of expected or legitimate activity | 28 | 40 | 28 |
+| `false_positive` | Incorrect detection or attribution | 25 | 35 | 25 |
+| `undetermined` | Insufficient or conflicting evidence for a definitive assessment | 63 | 30 | 59 |
+| Total | | 150 | 150 | 146 |
 
-The previous conclusions and review decisions remain in the 2026.3 snapshot
-in Git history. This release preserves the historical case findings and
-source evidence, and binds each proposal to the current schema, policy and
-exact evidence revisions. Reassessment leaves 61 conclusions undetermined,
-including historical alerts with incomplete source visibility. The four
-classification targets are planning targets for evidence collection.
-The project combines Sentinel's incorrect logic and incorrect data options
-under `false_positive`. Discuss policy violations in findings and rationale.
-A blocked attempt can support a true positive. A successful compromise
-requires separate affirmative evidence. Optional assessed severity applies to
-true positives when impact can be assessed, independently of alert priority.
-[Microsoft Sentinel incident classification](https://learn.microsoft.com/en-us/azure/sentinel/incident-navigate-triage)
+The proposed deviations are −11, −12, −10 and +33. Historical summaries
+frequently lack session boundaries, exact package identities, application
+receipts, or evidence of authority for a change. The assessment combines
+Sentinel's incorrect logic and incorrect data options under `false_positive`.
+A blocked attempt can substantiate suspicious activity. Successful
+compromise requires affirmative evidence. Record policy violations in the
+findings and rationale. [Microsoft Sentinel incident classification](https://learn.microsoft.com/en-us/azure/sentinel/incident-navigate-triage)
 
-All 150 review records are pending against the revised conclusions. The
-simulated roster permits independent review of 76 proposals. The other 74
-have documented recusals and management referrals. Approval requires a
-separate decision on the exact revision, so the forecast of 130–150 approvals
-depends on additional qualified reviewers and completed reviews. POL-0005
-requires the proposer to be an authorized case participant and the reviewer
-to be independent of the assessor, participants, subjects, material evidence
-custody and linked interests. The primary is Security, the backup is Systems,
-and the General Manager arranges an eligible reviewer when both must recuse.
+The register contains 146 approvals, four rejections and zero pending reviews.
+Security approved 70, Systems approved 19, and the External SOC Analyst
+approved 57 and rejected four. The reassessment covered all 26 cases approved
+in 2026.3 and all 76 cases reviewable under the previous roster. These are
+fictional historical review decisions.
+
+POL-0005 requires reviewers to be qualified, authorized and independent of
+the assessor, subjects, participants, evidence custody, assets and linked
+work. The review records name the recused identities and their conflicts.
+Security and Systems remain the first two options. Rowan Quinn of External
+Security Services can review and decide when those internal reviewers cannot
+act. Quinn has read-only access to the assigned investigation record and
+evidence. The General Manager receives referrals when the roster is exhausted.
+
+## Work-order review
+
+The review covers 27 distinct work orders and 43 uses across 41 cases.
+Seventeen unrelated links were removed, 12 were retained as supporting records
+within their documented scope, 12 were marked contrary, and two earlier
+orders were retained as background. Supporting orders require an actual
+execution window on the case host. The recorded outcome still determines
+which claims the order can support. Policies and playbooks approved in
+December guide the retrospective workflow and cannot establish authorization
+for an earlier event. [Work-order audit](../../scripts/soc_work_order_review.psv)
+
+| Conclusion | Reconciled records |
+| --- | --- |
+| `CON-0194` | The revision receipt is unresolved against the cancelled Nginx window in `ACT-0016`. |
+| `CON-0210` | `ACT-0001` verifies directory storage capacity and gives no authority for the reported service revision. |
+| `CON-0215` | `ACT-0011` documents a signed recovery point and no live restore. The configuration revision needs its own authority record. |
+| `CON-0233` | A local audit attributes a visibility gap to a collection-setting change. `ACT-0027` records capacity sampling and unchanged configuration. |
+
+Each of these four proposals documents the conflicting sources, leaves the
+classification undetermined and was rejected for closure. Thirty-seven
+conclusions cite contrary evidence across all outcome classes (5 true
+positive, 1 benign positive, 20 false positive and 11 undetermined).
+
+## Scenario families and future splits
+
+The manifest seals 11 scenario families in `scenario-families.json`, keyed by
+exact investigation revision. The family names persist across revisions of the
+same scenario. They are excluded from model-facing records and the public
+ingestion result. The largest family has 30 cases. There are 154 distinct
+alert descriptions across 240 alerts. Within a multi-alert investigation,
+repeated sample descriptions reflect the shared case. At a Jaccard threshold
+of 0.65, normalized word trigrams detect zero near-duplicate pairs among the
+150 conclusion rationales and among the first alert descriptions for those
+150 cases. Normalization ignores case, formatted identifiers, hostnames and
+numbers. Some simulated source extracts still share patterns.
+
+Assign the whole family to one split for future evaluations. Keep all linked
+alerts, source observations, evidence, conclusions, reviews and their
+revisions together. When records connect multiple families, assign the full
+connected group to one split. Exclude evaluation subjects and family-linked
+records from the historical retrieval input before indexing. The current
+snapshot contains historical judgments with no held-out ground truth.
 
 ## Native source files
 
@@ -77,36 +120,39 @@ their references. The four native artifacts add zero canonical records.
 
 | Artifact | Coverage | Adopted subset |
 | --- | ---: | --- |
-| Wazuh 4.14.1 `alerts.json` | 196 alerts | UTC timestamp, managed agent or manager-local identity, manager, source location, decoder, event ID, rule ID, level, groups, fired count, mail flag, and decoded journal data |
-| Wazuh 4.14.1 `archives.json` | 830 observations | The source event and decoded journal data without alert rule metadata |
-| Suricata 8.0.2 `eve.json` | 30 alerts and 30 flow observations | UTC timestamp, flow ID, TCP endpoint pair, alert signature and priority, or directional flow counts, state and timing |
+| Wazuh 4.14.1 `alerts.json` | 196 alerts | Manager receipt time, agent and manager identities, location, decoder, event ID, local rule metadata and decoded journal fields |
+| Wazuh 4.14.1 `archives.json` | 830 observations | Input readings, including rule metadata on the 196 events associated with an alert |
+| Suricata 8.0.2 `eve.json` | 30 alerts and 30 flows | Packet and timeout timestamps, flow ID, TCP endpoints, signature priority, directional counts and state |
 
-Wazuh uses fictional local decoder, location and rule metadata. The fixture
-maps canonical initial priorities to native rule levels 4, 7, 10 and 13.
-Wazuh's real level scale spans 0–16, and the documented default alert threshold
-is 3. The native rule groups describe the local journal and the input signal.
-An archive line represents an underlying input reading. Earlier Wazuh source
-summaries are translated from the sealed simulated journal.
-[Wazuh 4.14 alert management](https://documentation.wazuh.com/4.14/user-manual/manager/alert-management.html),
-[Wazuh 4.14 event logging](https://documentation.wazuh.com/4.14/user-manual/manager/event-logging.html),
-[Wazuh 4.14 rule levels](https://documentation.wazuh.com/4.14/user-manual/ruleset/rules/rules-classification.html),
-[Wazuh 4.14.1 release source](https://github.com/wazuh/wazuh/tree/v4.14.1)
+Wazuh 4.14.1 uses the same event serializer for both files. Archive output
+forces the full log and retains a matched rule when present. The fixture
+assumes JSON event archiving is enabled, JSON alerts use the default minimum
+level of 3, the local rules allow full logs and counters, and cluster metadata
+is omitted. The producer is the configured manager. The monitored host
+supplies agent context, with agent `000` reserved for manager-local events.
+Decoded user fields use the effective account name. The four fixture alert
+levels are 4, 7, 10 and 13. The validator matches source time, payload and
+rule between each alert and its archive line. The index binds the two views
+independently because the engine's writer IDs are not cross-file correlation
+keys. [Wazuh 4.14 event logging](https://documentation.wazuh.com/4.14/user-manual/manager/event-logging.html),
+[Wazuh 4.14.1 JSON writer](https://github.com/wazuh/wazuh/blob/v4.14.1/src/analysisd/output/jsonout.c),
+[Wazuh 4.14.1 event serializer](https://github.com/wazuh/wazuh/blob/v4.14.1/src/analysisd/format/to_json.c)
 
-EVE uses a fictional local signature with native priority 2 and passive
-`allowed` action. The alert timestamp is the observed packet time. The flow
-record carries that time as `flow.start` and a later timeout timestamp.
-Canonical `detected_at` reflects completion of SOC alert processing.
-The sensor can describe its visible segment and endpoints. User attribution
-requires separate evidence. The 14 historical Suricata alerts and 40
-historical flow observations remain canonical summaries because the aggregates
-lack individual flow identifiers and tuples. Source-format tests validate
-the documented subset and the exact bindings. All 60 EVE records also passed
-a JSON Schema check against the tagged 8.0.2 schema. The schema used for the
-check had SHA-256
-`3599653bf0826f36df6d44b1a4a624bfd9cf5d3eb06bc76030bfa30cd280b61f`.
+Suricata EVE uses a fictional local signature with native priority 2 and
+passive `allowed` action. EVE severity is the signature priority and is
+independent of canonical triage priority. The configured subset models alert
+and flow records without optional alert metadata, application-layer details
+or payloads. The alert timestamp is the observed packet time. A single
+forward-direction packet gives the same `flow.start` and `flow.end`.
+The fixture records the timeout 60 seconds later. The `allowed` action
+describes the sensor decision. A local service firewall denial can still
+occur. The 14 historical Suricata alerts and 40 historical flow observations
+remain canonical summaries because the aggregates lack individual tuples and
+flow identifiers. All 60 EVE records passed the official 8.0.2 JSON Schema
+check (SHA-256 `3599653bf0826f36df6d44b1a4a624bfd9cf5d3eb06bc76030bfa30cd280b61f`).
 Vendor engine replay remains unverified.
-[Suricata 8.0.2 EVE format](https://docs.suricata.io/en/suricata-8.0.2/output/eve/eve-json-format.html),
-[Suricata 8.0.2 EVE field index](https://docs.suricata.io/en/suricata-8.0.2/_generated/eve-index.html),
+[Suricata 8.0.2 EVE output](https://docs.suricata.io/en/suricata-8.0.2/output/eve/eve-json-output.html),
+[Suricata 8.0.2 alert serializer](https://github.com/OISF/suricata/blob/suricata-8.0.2/src/output-json-alert.c),
 [Suricata 8.0.2 upstream schema](https://raw.githubusercontent.com/OISF/suricata/suricata-8.0.2/etc/schema.json)
 
 ## Contracts, provenance and IK-07 mapping
@@ -154,6 +200,7 @@ ruff check src scripts tests
 ruff format --check src scripts tests
 python -m pip check
 python scripts/check_soc_mutations.py
+python scripts/check_soc_mutations.py --native
 docker compose config --quiet
 docker compose build
 docker compose run --rm data
@@ -177,11 +224,10 @@ raw = (root / "data/raw/internal/soc" / REVIEW_RELEASE / "history.json").read_by
 eligible = ingest_soc_history(root, raw)
 ```
 
-Public ingestion admits 1,740 base records. It verifies the entire active seal,
-including the native source files, before returning results. It admits a case,
-its conclusion and review only through an exact approved revision chain.
-Use `SOCContext.validate_history` for audit with the release cutoff. Retain
-the original raw array for audit. Select the knowledge split before ingestion.
-Future evaluation isolation must exclude the evaluation subject, all its
-revisions and its linked scenario records across releases. The current
-release contains historical assessment proposals and no held-out answer set.
+Public ingestion returns 2,178 records after verifying the active seal and its
+native and scenario artifacts. This includes the 1,740 base records and 146
+each of investigations, conclusions and reviews along exact approval chains.
+The four rejected chains and their reasons are available through audit with
+`SOCContext.validate_history` at the release cutoff. The six SOC record
+envelopes remain schema 1.4.0. The governance documents advance to version
+1.3.0 to describe the external reviewer and effective review access.

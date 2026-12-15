@@ -4,8 +4,8 @@
   "inventory_version": "aster-vale-2026.2",
   "title": "Security Monitoring and Incident Management",
   "description": "Evidence-led review and human decisions.",
-  "version": "1.2.0",
-  "supersedes_version": "1.1.0",
+  "version": "1.3.0",
+  "supersedes_version": "1.2.0",
   "valid_from": "2026-01-01T00:00:00Z",
   "responsible_department": "IT and Security",
   "responsible_roles": [
@@ -79,15 +79,23 @@
       {
         "role": "General Manager",
         "duty": "Record referral and arrange a qualified independent reviewer when both administrators are ineligible or unavailable. Own business decisions without substituting for independent assessment approval."
+      },
+      {
+        "role": "External SOC Analyst",
+        "duty": "Independently assess the evidence and approve or reject conclusions when eligible."
       }
     ],
     "authorized_activities": [
       "Review existing evidence with appropriate access. Record relevance, provenance, time and limitations.",
-      "Use the endpoint agent for the observed host, the manager source for manager-local evidence, and the Suricata sensor for observable Servers traffic."
+      "Use the endpoint agent for the observed host, the manager source for manager-local evidence, and the Suricata sensor for observable Servers traffic.",
+      "External Security Services may read case-relevant investigation records and evidence under the review assignment."
     ],
     "restrictions": [
       "Do not equate missing telemetry with a clean result or a single signal with a confirmed incident.",
-      "Assessment documents authorize evidence review and recommendations only. Operational decisions require human authorization."
+      "Assessment documents authorize evidence review and recommendations only. Operational decisions require human authorization.",
+      "The external reviewer has no infrastructure administration or evidence modification privileges.",
+      "Retrospective policy and playbook references guide assessment. They cannot attest an event or establish contemporaneous authorization.",
+      "Assess actual work-order status, asset, scope, window and outcome. A cancelled window cannot establish authorization for completed work."
     ],
     "exceptions": [
       "Record evidence gaps, alternative sources, limitations and next review time. Only a qualified independent reviewer may approve a disposition with limitations. Review independence cannot be waived."
@@ -99,6 +107,7 @@
       "primary_role": "Security Administrator",
       "backup_role": "Systems Administrator",
       "referral_role": "General Manager",
+      "external_role": "External SOC Analyst",
       "disqualifying_involvement": [
         "subject",
         "participant",
@@ -110,9 +119,9 @@
       "rules": [
         "Use a named reviewer who has suitable SOC assessment competence and is independent of the assessment, the subjects, the activity and control of the material evidence.",
         "Both administrators must recuse when their own activity, prior assessment, personal interest or material evidence they control is in scope. A reviewer cannot approve their own assessment or investigate and approve the same case.",
-        "Record the conflict and recusal in the review record. Route to the named backup if qualified and independent. An unavailable or conflicted backup refers the case to the General Manager for appointment of an independent qualified reviewer.",
+        "Document all conflicts and recusals. Consider the primary and backup internal reviewers in order. When neither can act, assign the qualified External SOC Analyst if authorized and independent. Refer to the General Manager when the external reviewer is also ineligible or unavailable.",
         "The General Manager arranges independent review and decides business impact. The referral role alone cannot approve a case and does not waive qualifications or recusal.",
-        "Keep the case pending when no eligible reviewer is available. Record the owner, next review time and referrals. Preserve evidence and continue urgency escalation while pending. Closure, including closure with limitations, requires named independent approval."
+        "Keep review pending when no eligible reviewer is available. Record the referral, owner and deadline. An eligible reviewer may approve an undetermined conclusion when its limits are accurately documented or reject a conclusion whose claims exceed the evidence."
       ]
     },
     "assessment_standards": {

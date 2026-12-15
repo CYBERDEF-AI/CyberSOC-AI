@@ -46,10 +46,11 @@ and [contribution guide](CONTRIBUTING.md).
 
 ## Aster Vale SOC history
 
-Release `aster-vale-soc-2026.4` is the authoritative offline SOC snapshot for
+Release `aster-vale-soc-2026.5` is the authoritative offline SOC snapshot for
 January–November 2026. It uses the retrospective policy and playbook
-revisions in `aster-vale-security-2026.3`. The SOC manifest seals the canonical
-history, fictional Wazuh and Suricata exports, and their revision index.
+revisions in `aster-vale-security-2026.4`. The SOC manifest seals the canonical
+history, fictional Wazuh and Suricata exports, their revision index, and the
+scenario-family map.
 
 ```sh
 python scripts/publish_internal_security_documents.py --output-root /tmp/aster-vale
@@ -57,5 +58,5 @@ python scripts/publish_investigations.py --output-root /tmp/aster-vale
 ```
 
 Use `ingest_soc_history` for the retrieval-eligible projection. The complete
-history includes pending assessments and their review records.
+history includes rejected proposals and their review records for audit.
 [Publication, source mappings and methodology](docs/data/internal-soc-history.md)

@@ -183,6 +183,7 @@ class User(_CompanyInventoryState):
     display_name: Text
     account_type: Literal["employee", "contractor", "service", "shared"]
     department: Text | None = None
+    organization: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     account_status: Literal["active", "disabled", "locked", "pending"]
     is_privileged: StrictBool
     email: Annotated[Text, AfterValidator(_normalize_email)] | None = None
@@ -233,13 +234,20 @@ class AccessPermission(_CompanyInventoryState):
     entity_type: Literal["access_permission"] = "access_permission"
     entity_id: PermissionId
     user_id: UserId
-    resource_type: Literal["host", "network", "software"]
-    resource_id: HostId | NetworkId | SoftwareId
+    resource_type: Literal["host", "network", "software", "soc_review_records"]
+    resource_id: HostId | NetworkId | SoftwareId | CompanyId
     access_level: Literal["read", "write", "connect", "admin"]
 
     @model_validator(mode="after")
     def check_resource_identifier(self) -> Self:
-        prefix = {"host": "HOST-", "network": "NET-", "software": "SW-"}[self.resource_type]
+        prefix = {
+            "host": "HOST-",
+            "network": "NET-",
+            "software": "SW-",
+            "soc_review_records": "ORG-",
+        }[self.resource_type]
+        if self.resource_type == "soc_review_records" and self.access_level != "read":
+            raise ValueError("SOC review records require read-only access")
         if not self.resource_id.startswith(prefix):
             raise ValueError("resource_id must match resource_type")
         return self

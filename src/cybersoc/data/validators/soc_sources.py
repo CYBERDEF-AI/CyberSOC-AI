@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from ipaddress import ip_address, ip_network
 from pathlib import PurePosixPath
@@ -19,6 +19,46 @@ SOURCE_FILES = (WAZUH_ALERTS, WAZUH_ARCHIVES, SURICATA_EVE, SOURCE_INDEX)
 WAZUH_VERSION = "4.14.1"
 SURICATA_VERSION = "8.0.2"
 FLOW_SAMPLE_VERSION = "2.0.0"
+WAZUH_LEVELS = {"low": 4, "medium": 7, "high": 10, "critical": 13}
+WAZUH_SIGNALS = (
+    "service_state",
+    "authentication",
+    "software_inventory",
+    "network_flow",
+    "file_metadata",
+    "monitoring_health",
+)
+EVE_SIGNATURE_ID = 9000101
+EVE_PRIORITY = 2
+EVE_TIMEOUT = timedelta(seconds=60)
+
+
+def wazuh_rule_id(signal, level):
+    return str(110000 + WAZUH_SIGNALS.index(signal) * 20 + level)
+
+
+def wazuh_source_fields(ctx, anchor):
+    host = ctx.entity(anchor.host_id, anchor.occurred_at)
+    monitor = ctx.monitors[anchor.monitoring_source_id]
+    manager = ctx.entity(
+        monitor.manager_installation_id or monitor.installation_id, anchor.occurred_at
+    )
+    manager_host = ctx.entity(manager.host_id, anchor.occurred_at)
+    agent_id = f"{int(anchor.host_id[-4:]):03}" if monitor.source_type == "wazuh_agent" else "000"
+    data = anchor.attributes.model_dump()
+    data["count"] = str(data["count"])
+    if anchor.user_id:
+        user = ctx.entity(anchor.user_id, anchor.occurred_at)
+        field = "dstuser" if anchor.attributes.signal == "authentication" else "subject"
+        data[field] = user.username
+    return {
+        "manager": {"name": manager_host.hostname},
+        "agent": {"id": agent_id, "name": host.hostname},
+        "location": "aster-vale-journal",
+        "decoder": {"name": "aster-vale-journal"},
+        "full_log": anchor.observed_facts[0],
+        "data": data,
+    }
 
 
 def line_json(data):
@@ -66,7 +106,7 @@ def validate_sources(ctx, manifest, records):
     files = {}
     for artifact in manifest.artifacts:
         entry = PurePosixPath(artifact.path)
-        if entry.name == "history.json":
+        if entry.name in {"history.json", "scenario-families.json"}:
             continue
         if (
             entry.parent.as_posix() != base
@@ -98,6 +138,8 @@ def validate_sources(ctx, manifest, records):
                 expected[item.revision_record_id] = (item, anchor, name)
     locators = set()
     native_ids = set()
+    wazuh_archives = {}
+    wazuh_alerts = {}
     flow_records = {}
     flow_alerts = []
     for link in files[SOURCE_INDEX]:
@@ -136,13 +178,34 @@ def validate_sources(ctx, manifest, records):
                     raise ValueError("duplicate EVE flow identifier")
                 flow_records[native["flow_id"]] = (native, anchor)
         else:
+            is_alert = isinstance(item, Alert)
             _check_wazuh(ctx, item, anchor, native)
-            if native["id"] in native_ids:
+            native_id = name, native["id"]
+            if native_id in native_ids:
                 raise ValueError("duplicate Wazuh event identifier")
-            native_ids.add(native["id"])
+            native_ids.add(native_id)
+            destination = wazuh_alerts if is_alert else wazuh_archives
+            if anchor.revision_record_id in destination:
+                raise ValueError("duplicate Wazuh alert or archive anchor")
+            destination[anchor.revision_record_id] = native
     counts = Counter(name for name, _ in locators)
     if expected or any(counts[name] != len(files[name]) for name in SOURCE_FILES[:-1]):
         raise ValueError("incomplete native source bindings")
+    counts_by_rule = Counter()
+    for native in files[WAZUH_ALERTS]:
+        rule = native["rule"]
+        scope = native["manager"]["name"], rule["id"]
+        counts_by_rule[scope] += 1
+        if rule["firedtimes"] != counts_by_rule[scope]:
+            raise ValueError("inconsistent Wazuh rule counter")
+    for anchor, archive in wazuh_archives.items():
+        alert = wazuh_alerts.get(anchor)
+        if alert is None and "rule" in archive:
+            raise ValueError("unexpected Wazuh archived rule")
+        if alert and any(archive.get(key) != value for key, value in alert.items() if key != "id"):
+            raise ValueError("Wazuh alert and archive disagree on event or matched rule")
+    if not wazuh_alerts.keys() <= wazuh_archives.keys():
+        raise ValueError("Wazuh alert is missing its archive")
     for native, anchor in flow_alerts:
         flow, flow_anchor = flow_records.get(native["flow_id"], ({}, None))
         if flow_anchor != anchor or any(
@@ -154,56 +217,39 @@ def validate_sources(ctx, manifest, records):
 
 def _check_wazuh(ctx, item, anchor, native):
     alert = isinstance(item, Alert)
-    expected_keys = {
-        "timestamp",
-        "id",
-        "agent",
-        "manager",
-        "location",
-        "decoder",
-        "full_log",
-        "data",
-    }
-    if alert:
+    source = wazuh_source_fields(ctx, anchor)
+    expected_keys = set(source) | {"timestamp", "id"}
+    if alert or "rule" in native:
         expected_keys.add("rule")
-    host = ctx.entity(anchor.host_id, anchor.occurred_at)
-    monitor = ctx.monitors[item.monitoring_source_id]
-    manager = ctx.entity(
-        monitor.manager_installation_id or monitor.installation_id, anchor.occurred_at
-    )
-    manager_host = ctx.entity(manager.host_id, anchor.occurred_at)
-    agent_id = f"{int(anchor.host_id[-4:]):03}" if monitor.source_type == "wazuh_agent" else "000"
-    data = anchor.attributes.model_dump()
-    data["count"] = str(data["count"])
-    if anchor.user_id:
-        data["dstuser"] = anchor.user_id
+    received = anchor.provenance.recorded_at
     if (
         set(native) != expected_keys
-        or datetime.fromisoformat(native["timestamp"]) != item.event_time
-        or native["manager"] != {"name": manager_host.hostname}
-        or native["agent"] != {"id": agent_id, "name": host.hostname}
-        or native["location"] != "aster-vale-journal"
-        or native["decoder"] != {"name": "aster-vale-journal"}
-        or native["full_log"] != anchor.observed_facts[0]
-        or native["data"] != data
+        or datetime.fromisoformat(native["timestamp"]) != received
+        or any(native[key] != value for key, value in source.items())
     ):
         raise ValueError("invalid Wazuh record or source mismatch")
     epoch, dot, counter = native["id"].partition(".")
-    if dot != "." or epoch != str(int(item.event_time.timestamp())) or not counter.isdecimal():
+    if (
+        dot != "."
+        or epoch != str(int(received.timestamp()))
+        or not counter.isascii()
+        or not counter.isdecimal()
+    ):
         raise ValueError("invalid Wazuh event identifier")
-    if alert:
+    if "rule" in native:
         rule = native["rule"]
+        signal = anchor.attributes.signal
         if (
             set(rule) != {"id", "level", "description", "groups", "firedtimes", "mail"}
-            or not rule["id"].isdecimal()
             or type(rule["level"]) is not int
-            or not 3 <= rule["level"] <= 16
-            or rule["groups"] != ["aster_vale_journal", anchor.attributes.signal]
+            or rule["level"] not in WAZUH_LEVELS.values()
+            or (alert and rule["level"] != WAZUH_LEVELS[item.initial_severity])
+            or rule["id"] != wazuh_rule_id(signal, rule["level"])
+            or rule["groups"] != ["aster_vale_journal", signal]
             or type(rule["firedtimes"]) is not int
             or rule["firedtimes"] < 1
             or rule["mail"] is not False
-            or rule["description"]
-            != f"Aster Vale journal: {anchor.attributes.signal.replace('_', ' ')}"
+            or rule["description"] != f"Aster Vale journal: {signal.replace('_', ' ')}"
         ):
             raise ValueError("incompatible Wazuh detection metadata")
 
@@ -248,12 +294,14 @@ def _check_eve(ctx, item, anchor, native):
             or set(signature)
             != {"action", "gid", "signature_id", "rev", "signature", "category", "severity"}
             or signature["action"] != "allowed"
+            or type(signature["gid"]) is not int
             or signature["gid"] != 1
+            or type(signature["rev"]) is not int
             or signature["rev"] != 1
             or type(signature["signature_id"]) is not int
-            or signature["signature_id"] <= 0
+            or signature["signature_id"] != EVE_SIGNATURE_ID
             or type(signature["severity"]) is not int
-            or signature["severity"] not in (1, 2, 3, 4)
+            or signature["severity"] != EVE_PRIORITY
             or signature["signature"] != "ASTER VALE observed service connection attempt"
             or signature["category"] != "Potentially Bad Traffic"
         ):
@@ -284,14 +332,18 @@ def _check_eve(ctx, item, anchor, native):
                     "age",
                 )
             )
-            or flow["pkts_toserver"] < 1
+            or flow["pkts_toserver"] != anchor.attributes.count
+            or flow["pkts_toclient"] != 0
+            or flow["bytes_toserver"] != 60 * flow["pkts_toserver"]
+            or flow["bytes_toclient"] != 0
+            or flow["age"] != 0
             or flow["state"] != "new"
             or flow["reason"] != "timeout"
             or flow["alerted"] is not True
             or not anchor.occurred_at
             == datetime.fromisoformat(flow["start"])
-            <= datetime.fromisoformat(flow["end"])
-            <= occurred
-            <= anchor.provenance.recorded_at
+            == datetime.fromisoformat(flow["end"])
+            or occurred != anchor.occurred_at + EVE_TIMEOUT
+            or occurred > anchor.provenance.recorded_at
         ):
             raise ValueError("incompatible EVE flow metadata")

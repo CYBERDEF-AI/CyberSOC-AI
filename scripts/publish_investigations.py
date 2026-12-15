@@ -2,13 +2,15 @@
 
 import argparse
 import csv
+import json
 import shutil
+from collections import defaultdict
 from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from expand_soc import HISTORICAL, SCENARIOS, expand_history
+from expand_soc import SCENARIOS, expand_history
 from publish_internal_security_documents import write_immutable
 from pydantic import TypeAdapter
 from render_soc_sources import render_sources
@@ -44,6 +46,8 @@ from cybersoc.data.validators.soc import (
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTES = Path(__file__).with_name("soc_assessments.psv")
+REVIEW_NOTES = NOTES.with_name("soc_case_reviews.psv")
+WORK_ORDER_NOTES = NOTES.with_name("soc_work_order_review.psv")
 SOC = Path("data/raw/internal/soc")
 ARTIFACT = SOC / REVIEW_RELEASE / "history.json"
 MINUTE = timedelta(minutes=1)
@@ -56,8 +60,6 @@ PLAYBOOK = dict(
     maintenance_activity=5,
     evidence_gap=7,
 )
-# Related preparation or feasibility work outside the alert interval.
-BACKGROUND = {20: 5, 78: 24}
 # Preserve competing readings as distinct evidence where the original register
 # used the same supporting list for every reading.
 HISTORICAL_COUNTERS = {"20 21": {"243"}, "23 24": {"250"}, "53": {"377"}, "69": {"379"}}
@@ -121,7 +123,48 @@ def guidance(ctx, docs, items, assessor, numbers):
     ]
 
 
-def assess(ctx, docs, items, row, opened):
+def work_order_evidence(ctx, notes, observed, support, contrary):
+    """Apply the scope decisions recorded against each exact source order."""
+    operations = {}
+    by_order = {note["order"]: note for note in notes}
+    extracts = [
+        (records, extract)
+        for records in (support, contrary)
+        for extract in records
+        if extract.evidence_type == "work_order"
+    ]
+    for records, extract in extracts:
+        (link,) = extract.source_refs
+        order, _ = ctx.catalog[link.dataset_version, link.record_id]
+        note = by_order.pop(order.activity_id[4:])
+        records.remove(extract)
+        if note["use"] != "remove":
+            operations[order.activity_id] = link
+            target = support if note["use"] == "support" else contrary
+            target.append(extract)
+            if note["use"] == "support" and not (
+                order.status in {"completed", "failed"}
+                and order.actual
+                and any(
+                    order.actual.start <= o.occurred_at <= order.actual.end
+                    and o.host_id == order.host_id
+                    for o in observed
+                )
+            ):
+                raise ValueError("documented work outcome missing from observation window")
+    for number, note in by_order.items():
+        if note["use"] != "background":
+            raise ValueError("work-order review missing its evidence extract")
+        (link,) = [
+            RecordRef(dataset="internal", dataset_version=version, record_id=key)
+            for version, key in ctx.catalog
+            if version == RELEASE and key.startswith(f"ACT-{number}:")
+        ]
+        operations[f"ACT-{number}"] = link
+    return list(operations.values())
+
+
+def assess(ctx, docs, items, row, judgment, order_notes, opened):
     numbers = list(map(int, row["alerts"].split()))
     first = numbers[0]
     if f"INV-{first:04}" in items:
@@ -134,6 +177,7 @@ def assess(ctx, docs, items, row, opened):
     support, contrary = [
         [items[f"EVD-{int(n):04}"] for n in row[field].split()] for field in ("support", "contrary")
     ]
+    operations = work_order_evidence(ctx, order_notes, observations, support, contrary)
     facts = support + contrary
     readings = {r.record_id for e in facts for r in e.source_refs}
     if any(o.revision_record_id not in readings for o in observations):
@@ -157,21 +201,10 @@ def assess(ctx, docs, items, row, opened):
                 and o.attributes.signal == "software_inventory"
             ):
                 inventory[entity.revision_record_id] = ref(entity, INVENTORY)
-    operations = []
     for e in facts:
         for link in e.source_refs:
             if link.dataset_version == INVENTORY:
                 inventory[link.record_id] = link
-            elif link.dataset_version == RELEASE:
-                operations.append(link)
-    if first in BACKGROUND:
-        operations.append(
-            next(
-                RecordRef(dataset="internal", dataset_version=v, record_id=k)
-                for v, k in ctx.catalog
-                if v == RELEASE and k.startswith(f"ACT-{BACKGROUND[first]:04}:")
-            )
-        )
     books = {PLAYBOOK[a.category] for a in alerts} | {7}
     if any(a.initial_severity in ("high", "critical") for a in alerts) or any(
         ctx.entity(o.host_id, o.occurred_at).criticality == "critical" for o in observations
@@ -184,6 +217,8 @@ def assess(ctx, docs, items, row, opened):
     assessed = opened + 5 * MINUTE
     # Schedule follow-up relative to each case, after the retrospective batch.
     followup = max(REVIEW_CUTOFF + MINUTE, assessed + 60 * MINUTE)
+    rationale = judgment["rationale"]
+    classification = judgment["classification"]
     case = Investigation(
         investigation_id=f"INV-{first:04}",
         assessor_id=owner,
@@ -196,7 +231,14 @@ def assess(ctx, docs, items, row, opened):
         opened_at=opened,
         assessed_at=assessed,
         status="assessed",
-        findings=[AssessmentStatement(statement=row["finding"], supporting_refs=material)],
+        findings=[
+            AssessmentStatement(statement=rationale, supporting_refs=material),
+            *(
+                AssessmentStatement(statement=note["finding"], supporting_refs=material)
+                for note in order_notes
+                if note["use"] in {"contrary", "background"}
+            ),
+        ],
         hypotheses=[AssessmentStatement(statement=row["hypothesis"], supporting_refs=material)],
         uncertainties=[row["question"]],
         unresolved_questions=[
@@ -211,12 +253,12 @@ def assess(ctx, docs, items, row, opened):
         investigation_ref=ref(case),
         proposer_id=owner,
         concluded_at=proposed,
-        classification=row["classification"],
-        severity=row.get("severity"),
-        confidence=row["confidence"],
+        classification=classification,
+        severity=row.get("severity") if classification == "true_positive" else None,
+        confidence=judgment["confidence"],
         supporting_evidence_refs=[ref(e) for e in support],
         contradictory_evidence_refs=[ref(e) for e in contrary],
-        rationale=row["rationale"],
+        rationale=rationale,
         limitations=case.uncertainties,
         **stamp(proposed, "proposal register"),
     )
@@ -224,42 +266,43 @@ def assess(ctx, docs, items, row, opened):
     return case, proposal, followup
 
 
-def queue_review(graph, case, proposal, followup):
-    roles = graph.ctx.governance
-    primary, backup = [
-        next(uid for uid, role in graph.ctx.context.profile.roles.items() if role == candidate)
-        for candidate in (roles.primary_role, roles.backup_role)
+def record_review(graph, case, proposal, followup, judgment):
+    reviewed = proposal.concluded_at + 30 * MINUTE
+    roster, unavailable = graph.ctx.review_roster(case, reviewed)
+    details = graph.conflict_details(case, proposal.proposer_id)
+    conflicts = details.keys() & set(roster)
+    eligible = [uid for uid in roster if uid not in conflicts | unavailable]
+    reviewer = eligible[0] if eligible else roster[0]
+    referral = None
+    decision = judgment["decision"]
+    rationale = judgment["review"]
+    if not eligible:
+        referral = next(
+            uid
+            for uid, role in graph.ctx.context.profile.roles.items()
+            if role == graph.ctx.governance.referral_role
+        )
+        decision = "pending"
+        rationale = (
+            "The review roster is exhausted. Management must assign an eligible independent "
+            "reviewer."
+        )
+    disclosures = [
+        f"{uid} recused ({', '.join(sorted(details[uid]))})." for uid in sorted(conflicts)
     ]
-    candidates = {primary, backup}
-    conflicts = graph.conflicts(case, proposal.proposer_id) & candidates
-    exhausted = conflicts == candidates
-    reviewer = backup if primary in conflicts and not exhausted else primary
-    reviewed = proposal.concluded_at + 2 * MINUTE
     return HumanReview(
         human_review_id=proposal.conclusion_id.replace("CON-", "REV-", 1),
         conclusion_ref=ref(proposal),
         reviewer_id=reviewer,
         reviewed_at=reviewed,
-        decision="pending",
+        decision=decision,
         independent=reviewer not in conflicts,
         recused_ids=sorted(conflicts),
-        referral_id=(
-            next(
-                uid
-                for uid, role in graph.ctx.context.profile.roles.items()
-                if role == roles.referral_role
-            )
-            if exhausted
-            else None
-        ),
-        next_review_at=followup,
-        rationale=(
-            "Both rostered reviewers have material involvement. Refer the proposal to the "
-            "General Manager to arrange independent review."
-            if exhausted
-            else "An eligible roster reviewer is available. The revised proposal awaits a decision."
-        ),
-        **stamp(reviewed, "independent review queue"),
+        unavailable_ids=sorted(unavailable - conflicts),
+        referral_id=referral,
+        next_review_at=followup if decision == "pending" else None,
+        rationale=" ".join([rationale, *disclosures]),
+        **stamp(reviewed, "fictional independent review decision"),
     )
 
 
@@ -270,7 +313,6 @@ def read_rows(path):
 
 def carry_assessments():
     for row in read_rows(NOTES):
-        classification = row["classification"]
         counters = HISTORICAL_COUNTERS.get(row["alerts"], set())
         support = row["support"].split()
         if not counters <= set(support):
@@ -278,14 +320,6 @@ def carry_assessments():
         yield row | {
             "support": " ".join(n for n in support if n not in counters),
             "contrary": " ".join([row["contrary"], *sorted(counters)]).strip(),
-            "classification": classification or "undetermined",
-            "confidence": row["confidence"] if classification else "low",
-            "rationale": row["rationale"]
-            if classification
-            else (
-                f"{row['finding']} The retained record leaves this question unresolved. "
-                f"{row['question']}"
-            ),
         }
 
 
@@ -296,18 +330,32 @@ def render_release():
     ctx = SOCContext(ROOT, REVIEW_CUTOFF)
     docs = ctx.load_assessment_documents()
     carried = list(carry_assessments())
-    rows = carried + expand_history(
-        ctx, items, carried, read_rows(SCENARIOS), read_rows(HISTORICAL)
-    )
+    judgments = {row["case"]: row for row in read_rows(REVIEW_NOTES)}
+    order_notes = defaultdict(list)
+    for note in read_rows(WORK_ORDER_NOTES):
+        order_notes[note["case"]].append(note)
+    rows = carried + expand_history(ctx, items, carried, read_rows(SCENARIOS), judgments)
+    case_keys = [f"{int(row['alerts'].split()[0]):04}" for row in rows]
+    if set(case_keys) != set(judgments) or not order_notes.keys() <= judgments.keys():
+        raise ValueError("case review register does not match publication")
+    families = {}
     graph = _Snapshot(ctx)
     graph.nodes = {(REVIEW_RELEASE, i.revision_record_id): i for i in items.values()}
-    for index, row in enumerate(rows):
+    for index, (case_key, row) in enumerate(zip(case_keys, rows, strict=True)):
+        judgment = judgments[case_key]
         case, proposal, followup = assess(
-            ctx, docs, items, row, ASSESSMENT_CUTOFF + index * 2 * MINUTE
+            ctx,
+            docs,
+            items,
+            row,
+            judgment,
+            order_notes[case_key],
+            ASSESSMENT_CUTOFF + index * 2 * MINUTE,
         )
+        families[case.revision_record_id] = judgment["family"]
         for link in case.evidence_refs:
             graph.nodes[REVIEW_RELEASE, link.record_id] = items[link.record_id.split(":")[0]]
-        review = queue_review(graph, case, proposal, followup)
+        review = record_review(graph, case, proposal, followup, judgment)
         items[review.stable_id] = review
     order = ("observation", "alert", "evidence", "investigation", "conclusion", "human_review")
     records = [
@@ -316,14 +364,17 @@ def render_release():
     ]
     data = RECORDS.dump_json(records, indent=2, exclude_none=True) + b"\n"
     native = render_sources(ctx, items, ARTIFACT.parent)
+    family_data = (json.dumps(families, indent=2, sort_keys=True) + "\n").encode()
+    metadata = {ARTIFACT.with_name("scenario-families.json"): family_data}
     digest = sha256(
         b"".join(
             path.read_bytes()
             for path in (
                 Path(__file__),
                 NOTES,
+                REVIEW_NOTES,
+                WORK_ORDER_NOTES,
                 SCENARIOS,
-                HISTORICAL,
                 NOTES.with_name("expand_soc.py"),
                 NOTES.with_name("render_soc_sources.py"),
             )
@@ -348,13 +399,14 @@ def render_release():
             ),
             *(
                 DatasetArtifact(path=path.as_posix(), sha256=sha256(content).hexdigest())
-                for path, content in native.items()
+                for path, content in (native | metadata).items()
             ),
         ],
     )
     return {
         ARTIFACT: data,
         **native,
+        **metadata,
         REVIEW_MANIFEST: (manifest.model_dump_json(indent=2) + "\n").encode(),
     }
 

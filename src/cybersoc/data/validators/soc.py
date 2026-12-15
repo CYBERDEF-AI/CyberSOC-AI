@@ -1,6 +1,8 @@
 """Resolve a complete, order-independent historical SOC snapshot."""
 
+import re
 import warnings
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -8,6 +10,7 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from cybersoc.data.schemas import (
+    AccessPermission,
     Alert,
     Conclusion,
     DatasetManifest,
@@ -21,6 +24,7 @@ from cybersoc.data.schemas import (
     SecurityPolicy,
     SOCPlaybook,
     SOCRecord,
+    User,
     parse_soc_record,
 )
 from cybersoc.data.schemas.contracts import Timestamp
@@ -43,11 +47,12 @@ SOC_MANIFEST_SHA = "3479c196e281d96b89e8469fed7cb81f95b30261a326a1595a88ba5123a1
 
 
 REVIEW_CUTOFF = datetime(2026, 12, 15, 22, tzinfo=UTC)
-REVIEW_RELEASE = "aster-vale-soc-2026.4"
+REVIEW_RELEASE = "aster-vale-soc-2026.5"
 REVIEW_MANIFEST = Path(f"data/manifests/internal-{REVIEW_RELEASE}.json")
-REVIEW_MANIFEST_SHA = "a850cb0359236a0415e360ed76209b887b2ee4fa0e3e51f14e6c749ce8eddcff"
-ASSESSMENT_SECURITY = "aster-vale-security-2026.3"
-ASSESSMENT_SECURITY_SHA = "7346c67cf74c1503f3a965ebea3a93667d05d18f16d18e86252db9cb367669a0"
+REVIEW_MANIFEST_SHA = "5e0f7c11e9c92b9dae7fda65b8466f2c36833d746c146b936ed18c3d020f17fe"
+ASSESSMENT_SECURITY = "aster-vale-security-2026.4"
+EXTERNAL_REVIEWER = "USR-0011"
+ASSESSMENT_SECURITY_SHA = "71102a47d5abb85d5d678f933ba487cde38fe0f4b677f8d029309d1a2c3374d5"
 SEALED_RELEASES = {
     SOC_RELEASE: (SOC_MANIFEST, SOC_MANIFEST_SHA),
     REVIEW_RELEASE: (REVIEW_MANIFEST, REVIEW_MANIFEST_SHA),
@@ -86,6 +91,8 @@ class SOCContext:
             "aster-vale-operations-2026.1",
             "aster-vale-soc-2026.1",
             "aster-vale-soc-2026.3",
+            "aster-vale-soc-2026.4",
+            "aster-vale-security-2026.3",
         }
         self.root = root
         known = {
@@ -111,17 +118,42 @@ class SOCContext:
         for work in self.context.validate_history(_read_history(root)):
             self.catalog[RELEASE, work.revision_record_id] = (work, work.available_at)
         self.governance = self.context.policies["POL-0005"].sections.independent_review
+        self.external_access = None
 
     def load_assessment_documents(self):
         published, files = pinned(
             self.root, ASSESSMENT_SECURITY, ASSESSMENT_SECURITY, ASSESSMENT_SECURITY_SHA
         )
+        identity = User.model_validate_json(files.pop("reviewer_identity"))
+        grant = AccessPermission.model_validate_json(files.pop("reviewer_access"))
+        if (
+            identity.entity_id != EXTERNAL_REVIEWER
+            or identity.entity_id in self.context.profile.roles
+            or identity.organization != "External Security Services"
+            or identity.company_id != self.context.company.entity_id
+            or identity.account_type != "contractor"
+            or identity.department is not None
+            or identity.is_privileged
+            or any(
+                row.entity_type == "access_permission" and row.user_id == identity.entity_id
+                for row in self.context.rows
+            )
+            or grant.company_id != identity.company_id
+            or grant.user_id != identity.entity_id
+            or grant.resource_type != "soc_review_records"
+            or grant.resource_id != identity.company_id
+        ):
+            raise ValueError("invalid external review identity or permission")
         docs = {
             key: (SecurityPolicy if key.startswith("POL-") else SOCPlaybook).model_validate_json(
                 data
             )
             for key, data in files.items()
         }
+        policy = docs["POL-0005"]
+        if policy.sections.independent_review.external_role != "External SOC Analyst":
+            raise ValueError("external reviewer role missing from assessment governance")
+        self.external_access = (max(published, policy.approval.approved_at), identity, grant)
         for doc in docs.values():
             self.catalog[ASSESSMENT_SECURITY, doc.revision_record_id] = (doc, published)
         return docs
@@ -135,7 +167,30 @@ class SOCContext:
     def employee(self, uid, when):
         if self.entity(uid, when).account_status != "active":
             raise ValueError("inactive employee")
+        if uid not in self.context.profile.roles:
+            raise ValueError("requires an employee with an internal role")
         return self.context.profile.roles[uid]
+
+    def review_roster(self, case, when):
+        rules = self.governance
+        roster = [
+            next(uid for uid, role in self.context.profile.roles.items() if role == name)
+            for name in (rules.primary_role, rules.backup_role)
+        ]
+        unavailable = {uid for uid in roster if self.entity(uid, when).account_status != "active"}
+        if case.alert_refs[0].dataset_version == REVIEW_RELEASE:
+            if self.external_access is None:
+                raise ValueError("missing external review authorization")
+            published, identity, grant = self.external_access
+            roster.append(identity.entity_id)
+            if (
+                published > when
+                or identity.account_status != "active"
+                or not effective(identity, when)
+                or not effective(grant, when)
+            ):
+                unavailable.add(identity.entity_id)
+        return roster, unavailable
 
     def check_observation(self, obs: Observation):
         when = obs.occurred_at
@@ -193,9 +248,30 @@ class SOCContext:
         ):
             raise ValueError("sealed SOC snapshot mismatch")
         if version == REVIEW_RELEASE:
-            from .soc_sources import validate_sources
+            from .soc_sources import line_json, validate_sources
 
             validate_sources(self, manifest, records)
+            family_path = f"data/raw/internal/soc/{version}/scenario-families.json"
+            (family_artifact,) = [
+                entry for entry in manifest.artifacts if entry.path == family_path
+            ]
+            family_data = (self.root / family_path).read_bytes()
+            if (
+                family_artifact.record_count is not None
+                or sha256(family_data).hexdigest() != family_artifact.sha256
+            ):
+                raise ValueError("scenario-family artifact checksum mismatch")
+            families = line_json(family_data)
+            if (
+                not isinstance(families, dict)
+                or set(families)
+                != {r.revision_record_id for r in records if isinstance(r, Investigation)}
+                or any(
+                    not isinstance(v, str) or not re.fullmatch(r"[a-z]+(?:-[a-z]+)+", v)
+                    for v in families.values()
+                )
+            ):
+                raise ValueError("scenario-family index must cover the exact case revisions")
 
     def validate_history(self, records: list[KnowledgeRecord]) -> list[SOCRecord]:
         """Validate one revision per stable ID in a self-contained SOC release."""
@@ -324,8 +400,17 @@ class _Snapshot:
         for r in case.inventory_refs:
             if not any(effective(self.resolve(r, "inventory", when), t) for t in times):
                 raise ValueError("inventory revision ineffective for observations")
-        for r in case.operation_refs:
-            self.resolve(r, OperationalActivity, when)
+        operations = {
+            ref_key(r): self.resolve(r, OperationalActivity, when) for r in case.operation_refs
+        }
+        if case.alert_refs[0].dataset_version == REVIEW_RELEASE:
+            hosts = {host for alert in alerts for host in alert.affected_host_ids}
+            if any(
+                op.host_id not in hosts or op.requested_at > max(times)
+                for op in operations.values()
+            ):
+                raise ValueError("work order outside investigation scope or chronology")
+
         for r in case.evidence_refs:
             evidence = self.resolve(r, Evidence, when)
             for source in evidence.source_refs:
@@ -333,6 +418,12 @@ class _Snapshot:
                     row = self.resolve(source, "inventory", when)
                     if not any(effective(row, t) for t in times):
                         raise ValueError("inventory evidence ineffective for observations")
+                if (
+                    case.alert_refs[0].dataset_version == REVIEW_RELEASE
+                    and evidence.evidence_type == "work_order"
+                    and ref_key(source) not in operations
+                ):
+                    raise ValueError("work-order evidence missing from investigation operations")
                 if evidence.evidence_type == "document":
                     policy = self.resolve(source, (SecurityPolicy, SOCPlaybook), when)
                     if not all(effective(policy, t) for t in times):
@@ -357,6 +448,36 @@ class _Snapshot:
             self.resolve(ref, Evidence, decision.concluded_at)
             if ref_key(ref) not in known:
                 raise ValueError("evidence outside investigation")
+        if case.alert_refs[0].dataset_version == REVIEW_RELEASE:
+            cited = {
+                ref_key(r)
+                for r in decision.supporting_evidence_refs + decision.contradictory_evidence_refs
+            }
+            material = {
+                ref_key(r)
+                for r in case.evidence_refs
+                if self.resolve(r, Evidence, decision.concluded_at).evidence_type != "document"
+            }
+            if cited != material:
+                raise ValueError(
+                    "conclusion must cite all material evidence and exclude retrospective guidance"
+                )
+            observed = [obs for link in case.alert_refs for obs in self.observations(link)]
+            for link in decision.supporting_evidence_refs:
+                ev = self.resolve(link, Evidence, decision.concluded_at)
+                if ev.evidence_type == "work_order":
+                    for ref in ev.source_refs:
+                        op = self.resolve(ref, OperationalActivity, decision.concluded_at)
+                        if op.status == "cancelled":
+                            raise ValueError(
+                                "cancelled work order cannot support an executed change"
+                            )
+                        if not op.actual or not any(
+                            o.host_id == op.host_id
+                            and op.actual.start <= o.occurred_at <= op.actual.end
+                            for o in observed
+                        ):
+                            raise ValueError("supporting work order must match its actual window")
         if decision.confidence == "high" and not self.corroborated(case, decision):
             raise ValueError(
                 "high confidence requires distinct reliable sources for the same event"
@@ -400,13 +521,27 @@ class _Snapshot:
         return set()
 
     def conflicts(self, case, proposer_id):
-        excluded = {case.assessor_id, proposer_id, *case.subject_ids, *case.participant_ids}
+        return set(self.conflict_details(case, proposer_id))
+
+    def conflict_details(self, case, proposer_id):
+        details = defaultdict(set)
+
+        def add(users, reason):
+            for uid in users:
+                if uid:
+                    details[uid].add(reason)
+
+        add([case.assessor_id], "assessor")
+        add([proposer_id], "proposer")
+        add(case.subject_ids, "case subject")
+        add(case.participant_ids, "case participant")
         inventory = list(case.inventory_refs)
         work = list(case.operation_refs)
         sources = list(case.alert_refs)
         for ref in case.evidence_refs:
             ev = self.resolve(ref, Evidence, case.assessed_at)
-            excluded.add(ev.controller_id)
+            if ev.evidence_type != "document":
+                add([ev.controller_id], "material evidence custody")
             if ev.evidence_type == "inventory":
                 inventory.extend(ev.source_refs)
             if ev.evidence_type == "work_order":
@@ -414,10 +549,10 @@ class _Snapshot:
             if ev.evidence_type in ("telemetry", "alert_record"):
                 sources.extend(ev.source_refs)
         for ref in inventory:
-            excluded.update(self.owners(self.resolve(ref, "inventory", case.assessed_at)))
+            add(self.owners(self.resolve(ref, "inventory", case.assessed_at)), "inventory interest")
         for ref in work:
             op = self.resolve(ref, OperationalActivity, case.assessed_at)
-            excluded.update(
+            add(
                 [
                     self.ctx.entity(op.host_id, op.planned.start).primary_user_id,
                     op.executor_id,
@@ -426,13 +561,17 @@ class _Snapshot:
                     op.authorization.reviewer_id,
                     op.authorization.approver_id,
                     *op.roster_subject_ids,
-                ]
+                ],
+                "work-order involvement",
             )
         for ref in sources:
             for obs in self.observations(ref):
-                excluded.add(obs.user_id)
-                excluded.add(self.ctx.entity(obs.host_id, obs.occurred_at).primary_user_id)
-        return excluded
+                add([obs.user_id], "observed account")
+                add(
+                    [self.ctx.entity(obs.host_id, obs.occurred_at).primary_user_id],
+                    "host ownership",
+                )
+        return details
 
     def review(self, review):
         when = review.reviewed_at
@@ -442,27 +581,33 @@ class _Snapshot:
             raise ValueError("multiple review decisions for one case snapshot")
         self.reviewed.add(case.stable_id)
         rules = self.ctx.governance
-        roles = self.ctx.context.profile.roles
-        primary, backup = [
-            next(uid for uid, role in roles.items() if role == name)
-            for name in (rules.primary_role, rules.backup_role)
-        ]
-        candidates = {primary, backup}
+        roster, unavailable = self.ctx.review_roster(case, when)
+        candidates = set(roster)
         if review.reviewer_id not in candidates:
-            raise ValueError("review requires a qualified administrator")
-        for uid in candidates:
-            self.ctx.employee(uid, when)
-        declared = set(review.recused_ids + review.unavailable_ids)
-        if not declared <= candidates:
+            raise ValueError("review requires a qualified administrator or external SOC analyst")
+        recused = set(review.recused_ids)
+        declared_unavailable = set(review.unavailable_ids)
+        declared = recused | declared_unavailable
+        if not declared <= candidates or recused & declared_unavailable:
             raise ValueError("invalid reviewer exclusion")
         conflicts = self.conflicts(case, decision.proposer_id) & candidates
-        excluded = declared | conflicts
         if review.reviewer_id in conflicts and (review.independent or review.decision != "pending"):
             raise ValueError("reviewer involved in case or evidence")
-        if review.reviewer_id == backup and primary not in declared:
+        if review.reviewer_id in unavailable and review.decision != "pending":
+            raise ValueError("reviewer lacks effective authorization")
+        current = case.alert_refs[0].dataset_version == REVIEW_RELEASE
+        if current:
+            if recused != conflicts | set(review.personal_interest_ids):
+                raise ValueError(
+                    "review requires disclosure of actual conflicts and personal interests"
+                )
+            if declared_unavailable != unavailable - recused:
+                raise ValueError("review availability disagrees with authorization")
+        if any(uid not in declared for uid in roster[: roster.index(review.reviewer_id)]):
             raise ValueError("backup requires documented primary recusal or unavailability")
-        if primary in conflicts and primary not in review.recused_ids:
+        if roster[0] in conflicts and roster[0] not in recused:
             raise ValueError("primary conflict requires recusal")
+        excluded = declared | conflicts
         if (
             review.referral_id
             and self.ctx.employee(review.referral_id, when) != rules.referral_role
@@ -470,13 +615,10 @@ class _Snapshot:
             raise ValueError("incorrect referral role")
         if review.referral_id and excluded != candidates:
             raise ValueError("management referral requires exhausted reviewer options")
-        if excluded == candidates:
-            if (
-                not conflicts <= set(review.recused_ids)
-                or not review.referral_id
-                or review.decision != "pending"
-            ):
-                raise ValueError("no independent reviewer: record recusals and pending referral")
+        if excluded == candidates and (
+            not conflicts <= recused or not review.referral_id or review.decision != "pending"
+        ):
+            raise ValueError("no independent reviewer: record recusals and pending referral")
 
 
 def _approved_ids(items: list[SOCRecord]) -> set[str]:

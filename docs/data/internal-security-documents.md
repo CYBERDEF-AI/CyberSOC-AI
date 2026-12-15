@@ -2,8 +2,8 @@
 
 IK-02 uses the five baseline policies and seven playbooks in
 `aster-vale-security-2026.2` with inventory `aster-vale-2026.2`. The retrospective
-release `aster-vale-security-2026.3` publishes POL-0005 and all seven playbooks
-at document version 1.2.0. The four other policies retain their baseline
+release `aster-vale-security-2026.4` publishes POL-0005 and all seven playbooks
+at document version 1.3.0 and includes the external reviewer identity and grant. The four other policies retain their baseline
 revisions. Operations keeps its original security dependency.
 [Company profile](company-profile.md)
 
@@ -30,8 +30,10 @@ the relevant inventory state is available for the time under assessment.
 POL-0005 defines qualified independent review, required recusal, backup
 review and referral. The Security Administrator is the primary reviewer
 when eligible. The Systems Administrator is the backup when eligible.
-The General Manager arranges an independent review when needed and makes
-business decisions. The review stays pending if no qualified independent
+If neither internal candidate is eligible, the qualified External SOC Analyst
+can approve or reject the conclusion under the same independence requirements.
+The grant permits read-only access to relevant investigation records and
+evidence. The General Manager handles an exhausted roster and business decisions. The review stays pending if no qualified independent
 reviewer is available, including when closure with limitations is proposed.
 An investigation can finish assessment while its conclusion awaits review.
 
@@ -93,7 +95,7 @@ files or a new output directory. A changed release requires a new release
 identity, a new manifest and a separately reviewed content seal. The manifest
 tracks the SHA-256 of the publisher and the inventory manifest.
 [Baseline manifest](../../data/manifests/internal-aster-vale-security-2026.2.json) ·
-[Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.3.json)
+[Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.4.json)
 
 With the Python 3.11 project installed, reproduce the sealed release from the
 repository root.

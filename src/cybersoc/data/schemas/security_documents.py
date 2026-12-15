@@ -89,6 +89,7 @@ class IndependentReview(Contract):
     primary_role: Text
     backup_role: Text
     referral_role: Text
+    external_role: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     disqualifying_involvement: Annotated[
         list[
             Literal[
@@ -102,7 +103,10 @@ class IndependentReview(Contract):
 
     @model_validator(mode="after")
     def check_roles(self) -> Self:
-        if len({self.primary_role, self.backup_role, self.referral_role}) != 3:
+        roles = [self.primary_role, self.backup_role, self.referral_role]
+        if self.external_role:
+            roles.append(self.external_role)
+        if len(set(roles)) != len(roles):
             raise ValueError("independent review roles must be distinct")
         if len(set(self.disqualifying_involvement)) != 5:
             raise ValueError("independent review must cover every disqualifying involvement")

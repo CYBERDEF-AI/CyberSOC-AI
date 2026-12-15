@@ -26,6 +26,14 @@ It links titles to the user IDs that hold account attributes and department
 assignments. Each employee is the primary user of one dedicated workstation.
 The two IT and Security staff have privileged account indicators.
 
+Rowan Quinn (`USR-0011`) is the External SOC Analyst from External Security
+Services. Quinn independently assesses and reviews assigned cases and can
+approve or reject a conclusion when qualified, authorized and independent.
+The SOC review grant gives read-only access to relevant investigation records
+and evidence. It grants zero administrative or evidence modification access.
+The identity and grant are sealed with the retrospective governance release.
+[Assessment governance and roster](../../data/manifests/internal-aster-vale-security-2026.4.json)
+
 ## Infrastructure and access
 
 | Zone | Network | VLAN | Assets |

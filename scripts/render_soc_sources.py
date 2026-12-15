@@ -2,28 +2,25 @@
 
 import json
 from collections import Counter
-from datetime import timedelta
 
 from cybersoc.data.schemas import Alert, Observation
 from cybersoc.data.validators.soc_sources import (
+    EVE_PRIORITY,
+    EVE_SIGNATURE_ID,
+    EVE_TIMEOUT,
     SOURCE_FILES,
     SOURCE_INDEX,
     SURICATA_EVE,
     SURICATA_VERSION,
+    WAZUH_ALERTS,
+    WAZUH_ARCHIVES,
+    WAZUH_LEVELS,
     WAZUH_VERSION,
     host_address,
     sample_endpoints,
     source_name,
-)
-
-LEVELS = {"low": 4, "medium": 7, "high": 10, "critical": 13}
-SIGNALS = (
-    "service_state",
-    "authentication",
-    "software_inventory",
-    "network_flow",
-    "file_metadata",
-    "monitoring_health",
+    wazuh_rule_id,
+    wazuh_source_fields,
 )
 
 
@@ -32,38 +29,24 @@ def timestamp(when):
 
 
 def wazuh(ctx, item, anchor, sequence, frequency):
-    host = ctx.entity(anchor.host_id, anchor.occurred_at)
-    monitor = ctx.monitors[item.monitoring_source_id]
-    manager = ctx.entity(
-        monitor.manager_installation_id or monitor.installation_id, anchor.occurred_at
-    )
-    name = ctx.entity(manager.host_id, anchor.occurred_at).hostname
-    agent_id = f"{int(anchor.host_id[-4:]):03}" if monitor.source_type == "wazuh_agent" else "000"
-    attributes = anchor.attributes.model_dump()
-    attributes["count"] = str(attributes["count"])
-    if anchor.user_id:
-        attributes["dstuser"] = anchor.user_id
+    received = anchor.provenance.recorded_at
     message = {
-        "timestamp": item.event_time.isoformat(timespec="milliseconds").replace("+00:00", "+0000"),
-        "id": f"{int(item.event_time.timestamp())}.{sequence}",
-        "agent": {"id": agent_id, "name": host.hostname},
-        "manager": {"name": name},
-        "decoder": {"name": "aster-vale-journal"},
-        "location": "aster-vale-journal",
-        "full_log": anchor.observed_facts[0],
-        "data": attributes,
+        "timestamp": received.isoformat(timespec="milliseconds").replace("+00:00", "+0000"),
+        "id": f"{int(received.timestamp())}.{sequence}",
+        **wazuh_source_fields(ctx, anchor),
     }
     if isinstance(item, Alert):
         signal = anchor.attributes.signal
-        level = LEVELS[item.initial_severity]
-        rule_id = str(110000 + SIGNALS.index(signal) * 20 + level)
-        frequency[agent_id, rule_id] += 1
+        level = WAZUH_LEVELS[item.initial_severity]
+        rule_id = wazuh_rule_id(signal, level)
+        scope = message["manager"]["name"], rule_id
+        frequency[scope] += 1
         message["rule"] = {
             "id": rule_id,
             "level": level,
             "description": f"Aster Vale journal: {signal.replace('_', ' ')}",
             "groups": ["aster_vale_journal", signal],
-            "firedtimes": frequency[agent_id, rule_id],
+            "firedtimes": frequency[scope],
             "mail": False,
         }
     return message
@@ -75,7 +58,7 @@ def eve(ctx, item, anchor):
     start = anchor.occurred_at
     alert = isinstance(item, Alert)
     message = {
-        "timestamp": timestamp(start if alert else start + timedelta(seconds=60)),
+        "timestamp": timestamp(start if alert else start + EVE_TIMEOUT),
         "event_type": "alert" if alert else "flow",
         "flow_id": 3200000000000 + serial,
         "src_ip": src_ip,
@@ -88,11 +71,11 @@ def eve(ctx, item, anchor):
         message["alert"] = {
             "action": "allowed",
             "gid": 1,
-            "signature_id": 9000101,
+            "signature_id": EVE_SIGNATURE_ID,
             "rev": 1,
             "signature": "ASTER VALE observed service connection attempt",
             "category": "Potentially Bad Traffic",
-            "severity": 2,
+            "severity": EVE_PRIORITY,
         }
     else:
         message["flow"] = {
@@ -113,9 +96,10 @@ def eve(ctx, item, anchor):
 def render_sources(ctx, items, directory):
     rows = {name: [] for name in SOURCE_FILES}
     frequency = Counter()
-    for sequence, item in enumerate(
-        sorted(items.values(), key=lambda row: (row.event_time, row.stable_id)), 1
-    ):
+    archives = {}
+    matched_alerts = {}
+    events = []
+    for item in items.values():
         if not isinstance(item, (Alert, Observation)):
             continue
         anchor = (
@@ -124,13 +108,21 @@ def render_sources(ctx, items, directory):
             else item
         )
         name = source_name(ctx, item, anchor)
-        if not name:
-            continue
+        if name:
+            events.append((item, anchor, name))
+    events.sort(key=lambda pair: (pair[1].provenance.recorded_at, pair[0].stable_id))
+    for sequence, (item, anchor, name) in enumerate(events, 1):
         native = (
             eve(ctx, item, anchor)
             if name == SURICATA_EVE
             else wazuh(ctx, item, anchor, sequence, frequency)
         )
+        if name == WAZUH_ARCHIVES:
+            archives[anchor.stable_id] = native
+        elif name == WAZUH_ALERTS:
+            if anchor.stable_id in matched_alerts:
+                raise ValueError("multiple Wazuh rules for one fixture event")
+            matched_alerts[anchor.stable_id] = native
         rows[name].append(native)
         rows[SOURCE_INDEX].append(
             {
@@ -141,6 +133,8 @@ def render_sources(ctx, items, directory):
                 "product_version": SURICATA_VERSION if name == SURICATA_EVE else WAZUH_VERSION,
             }
         )
+    for anchor_id, alert in matched_alerts.items():
+        archives[anchor_id]["rule"] = alert["rule"]
     flow_lines = rows[SURICATA_EVE]
     original_order = sorted(range(len(flow_lines)), key=lambda i: flow_lines[i]["timestamp"])
     rows[SURICATA_EVE] = [flow_lines[i] for i in original_order]

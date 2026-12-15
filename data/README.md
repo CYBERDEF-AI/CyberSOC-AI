@@ -19,16 +19,16 @@ external storage.
 
 ## Authoritative internal releases
 
-Use the sealed 2026.4 SOC snapshot for ingestion. The 2026.2 source snapshot
-is a pinned reproduction input and the 2026.3 SOC assessment snapshot remains
-in Git history. The 2026.2 security release remains the operational dependency.
+Use the sealed 2026.5 SOC snapshot for ingestion. The 2026.2 source snapshot
+is a pinned reproduction input. The 2026.3 and 2026.4 SOC assessment
+snapshots are in Git history. The 2026.2 security release remains the operational dependency.
 
 | Milestone | Release | Publisher |
 | --- | --- | --- |
 | IK-01 | [Inventory](manifests/internal-environment-aster-vale-2026.2.json) | [Inventory generator](../scripts/create_internal_inventory.py) |
-| IK-02 | [Retrospective policy and playbook revisions](manifests/internal-aster-vale-security-2026.3.json) | [Security publisher](../scripts/publish_internal_security_documents.py) |
+| IK-02 | [Review governance, reviewer access and playbooks](manifests/internal-aster-vale-security-2026.4.json) | [Security publisher](../scripts/publish_internal_security_documents.py) |
 | IK-03 | [Work orders](manifests/internal-aster-vale-operations-2026.2.json) | [Operations publisher](../scripts/publish_internal_operations.py) |
-| IK-05 / IK-06 | [SOC history and assessments](manifests/internal-aster-vale-soc-2026.4.json) | [SOC publisher](../scripts/publish_investigations.py) |
+| IK-05 / IK-06 | [SOC history and assessments](manifests/internal-aster-vale-soc-2026.5.json) | [SOC publisher](../scripts/publish_investigations.py) |
 
 [IK-04](../src/cybersoc/data/schemas/soc.py) defines schema 1.4.0 for the active
 release. Native JSONL files map to exact canonical revisions via the sealed

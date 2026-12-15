@@ -17,7 +17,7 @@ and kind mapping.
 | --- | --- | --- | --- | --- |
 | `Company` | `company` | `ORG-0001` | `environment` | `name`, optional `dns_domain` |
 | `Host` | `host` | `HOST-0001` | `host` | `hostname`, `host_type`, `criticality`, `environment`, optional `operating_system`, `primary_user_id`, `mac_address` |
-| `User` | `user` | `USR-0001` | `user` | `username`, `display_name`, `account_type`, `account_status`, `is_privileged`, optional `department`, `email` |
+| `User` | `user` | `USR-0001` | `user` | `username`, `display_name`, `account_type`, `account_status`, `is_privileged`, optional `department`, `organization`, `email` |
 | `Network` | `network` | `NET-0001` | `network` | `name`, `cidr`, `zone`, optional `vlan_id` |
 | `IPAssignment` | `ip_assignment` | `IPA-0001` | `network` | `host_id`, `network_id`, `address`, `assignment_type` |
 | `Software` | `software` | `SW-0001` | `software` | `name`, `vendor`, `category`, optional `cpe` |
@@ -28,8 +28,9 @@ A host can have a primary user and multiple IP assignments and software
 installations. An IP assignment links a host to a network. An installation
 links a host to a software catalog entry and records the installed version. A
 permission assigns one access level to a user for a host, network, or software
-entry. The permission's resource type selects the required ID prefix. Group
-management is deferred.
+entry. The `soc_review_records` resource type binds a read-only grant to the
+company's case records and evidence for eligible reviewers. The permission's
+resource type selects the required ID prefix. Group management is deferred.
 
 Host criticality is `low`, `medium`, `high`, or `critical`. Host environment is
 `production`, `staging`, `development`, or `test`. User account status is

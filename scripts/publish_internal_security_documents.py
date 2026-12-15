@@ -10,15 +10,22 @@ from pydantic import TypeAdapter
 
 from cybersoc.data.schemas import (
     ENVIRONMENT_RECORD_TYPES,
+    AccessPermission,
     CompanyProfile,
     DatasetManifest,
     MonitoringSource,
     SecurityPolicy,
     SOCPlaybook,
+    User,
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
 from cybersoc.data.schemas.security_documents import SecurityDocument
-from cybersoc.data.validators.soc import ASSESSMENT_SECURITY, ASSESSMENT_SECURITY_SHA
+from cybersoc.data.validators.soc import (
+    ASSESSMENT_CUTOFF,
+    ASSESSMENT_SECURITY,
+    ASSESSMENT_SECURITY_SHA,
+    EXTERNAL_REVIEWER,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY_VERSION = "aster-vale-2026.2"
@@ -217,9 +224,49 @@ def render_assessment_revision() -> dict[Path, bytes]:
             continue
         model = SecurityPolicy if path.stem.startswith("POL-") else SOCPlaybook
         body = model.model_validate_json(original).model_dump(mode="json")
-        body.update(version="1.2.0", supersedes_version="1.1.0")
+        body.update(version="1.3.0", supersedes_version="1.2.0")
         body["approval"]["approved_at"] = "2026-12-15T16:00:00Z"
         if model is SecurityPolicy:
+            sections = body["sections"]
+            sections["responsibilities"].append(
+                {
+                    "role": "External SOC Analyst",
+                    "duty": (
+                        "Independently assess the evidence and approve or reject conclusions when "
+                        "eligible."
+                    ),
+                }
+            )
+            sections["authorized_activities"].append(
+                "External Security Services may read case-relevant investigation records and "
+                "evidence under the review assignment."
+            )
+            sections["restrictions"].extend(
+                [
+                    "The external reviewer has no infrastructure administration or evidence "
+                    "modification privileges.",
+                    "Retrospective policy and playbook references guide assessment. They cannot "
+                    "attest an event or establish contemporaneous authorization.",
+                    "Assess actual work-order status, asset, scope, window and outcome. A "
+                    "cancelled window cannot establish authorization for completed work.",
+                ]
+            )
+            review = sections["independent_review"]
+            review["external_role"] = "External SOC Analyst"
+            review["rules"][2] = (
+                "Document all conflicts and recusals. Consider the primary and backup internal "
+                "reviewers in order. "
+                "When neither can act, assign the qualified External SOC Analyst if authorized and "
+                "independent. "
+                "Refer to the General Manager when the external reviewer is also ineligible or "
+                "unavailable."
+            )
+            review["rules"][4] = (
+                "Keep review pending when no eligible reviewer is available. Record the referral, "
+                "owner and deadline. "
+                "An eligible reviewer may approve an undetermined conclusion when its limits are "
+                "accurately documented or reject a conclusion whose claims exceed the evidence."
+            )
             body["sections"]["assessment_standards"]["uncertainty"].extend(
                 [
                     "Classify as true_positive for genuine suspicious activity supported by "
@@ -232,7 +279,18 @@ def render_assessment_revision() -> dict[Path, bytes]:
                 ]
             )
         else:
-            body["sections"]["human_approval_requirements"].append(
+            requirements = body["sections"]["human_approval_requirements"]
+            requirements[0] = (
+                "Apply POL-0005. Document conflicts, recuse ineligible reviewers and route through "
+                "Security, Systems and the External SOC Analyst "
+                "in order of eligibility. Keep review pending and refer to management when the "
+                "roster is exhausted."
+            )
+            requirements.append(
+                "Give the external reviewer read-only access to the relevant evidence and case "
+                "record. Record the decision separately from evidence custody."
+            )
+            requirements.append(
                 "Apply the four classifications in POL-0005 to the final assessment. "
                 "Document the evidence for the classification and any unresolved impact."
             )
@@ -247,6 +305,36 @@ def render_assessment_revision() -> dict[Path, bytes]:
                 path=path.as_posix(), sha256=sha256(files[path]).hexdigest(), record_count=1
             )
         )
+    identity = User(
+        entity_id=EXTERNAL_REVIEWER,
+        company_id="ORG-0001",
+        username="rquinn-review",
+        display_name="Rowan Quinn",
+        account_type="contractor",
+        organization="External Security Services",
+        account_status="active",
+        is_privileged=False,
+        valid_from=ASSESSMENT_CUTOFF,
+    )
+    access = AccessPermission(
+        entity_id="PERM-0099",
+        company_id=identity.company_id,
+        user_id=identity.entity_id,
+        access_level="read",
+        resource_type="soc_review_records",
+        resource_id=identity.company_id,
+        valid_from=ASSESSMENT_CUTOFF,
+    )
+    for name, row in (("reviewer_identity", identity), ("reviewer_access", access)):
+        path = Path("data/raw/internal/environment") / ASSESSMENT_SECURITY / f"{name}.json"
+        content = (row.model_dump_json(indent=2, exclude_none=True) + "\n").encode()
+        files[path] = content
+        artifacts.append(
+            DatasetArtifact(
+                path=path.as_posix(), sha256=sha256(content).hexdigest(), record_count=1
+            )
+        )
+
     manifest = DatasetManifest(
         dataset="internal",
         dataset_version=ASSESSMENT_SECURITY,
@@ -255,7 +343,7 @@ def render_assessment_revision() -> dict[Path, bytes]:
         provenance=Provenance(
             origin="simulated",
             source=f"Aster Vale retrospective policy and playbook revisions of {DOCUMENT_RELEASE}",
-            source_version=f"1.2.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
+            source_version=f"1.3.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
             recorded_at=datetime(2026, 12, 15, 16, tzinfo=UTC),
         ),
         artifacts=artifacts,

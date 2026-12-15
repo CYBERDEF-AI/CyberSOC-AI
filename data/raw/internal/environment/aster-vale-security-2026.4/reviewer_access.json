@@ -1,0 +1,10 @@
+{
+  "entity_id": "PERM-0099",
+  "valid_from": "2026-12-15T16:00:00Z",
+  "company_id": "ORG-0001",
+  "entity_type": "access_permission",
+  "user_id": "USR-0011",
+  "resource_type": "soc_review_records",
+  "resource_id": "ORG-0001",
+  "access_level": "read"
+}
