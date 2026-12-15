@@ -1,0 +1,155 @@
+"""Build data/processed/knowledge.jsonl from the pinned sources in data/raw/knowledge.
+
+One record per live ATT&CK technique, mitigation and malware, CWE weakness, KEV entry
+and CVE-2020-24186. Revoked and deprecated entries are left out. A link to a
+record that is not in the output is left out and reported.
+"""
+import json
+import zipfile
+import xml.etree.ElementTree as ET
+
+from download_knowledge import CVE_COMMIT, CWE_VERSION, KNOWLEDGE
+from schema import KnowledgeRecord, Source
+
+OUT = KNOWLEDGE.parent.parent / "processed" / "knowledge.jsonl"
+CWE_NS = "{http://cwe.mitre.org/cwe-8}"
+TYPE_ORDER = ["technique", "mitigation", "malware", "weakness", "vulnerability"]
+EXPECTED = {"technique": 706, "mitigation": 44, "malware": 747, "vulnerability": 1826 + 1}
+ATTACK_KINDS = {"attack-pattern": "technique", "course-of-action": "mitigation", "malware": "malware"}
+# relationship type -> (source STIX type, target STIX type); linked both ways
+ATTACK_LINKS = {"mitigates": ("course-of-action", "attack-pattern"), "uses": ("malware", "attack-pattern")}
+
+
+def load_json(name):
+    with open(KNOWLEDGE / name, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def flat(element):
+    """Return the element's text with whitespace collapsed ('' for None)."""
+    return "" if element is None else " ".join("".join(element.itertext()).split())
+
+
+def attack_id(obj):
+    """Return the ATT&CK external id (T..., M..., S...) of a STIX object."""
+    ids = [r["external_id"] for r in obj["external_references"] if r["source_name"] == "mitre-attack"]
+    if len(ids) != 1:
+        raise ValueError(f"{obj['id']}: expected one mitre-attack id, got {ids}")
+    return ids[0]
+
+
+def read_attack():
+    """Return (records, missing links) for live techniques, mitigations and malware."""
+    objects = load_json("enterprise-attack.json")["objects"]
+    collection = next(o for o in objects if o["type"] == "x-mitre-collection")
+    source = Source(name=collection["name"], version=collection["x_mitre_version"])
+    doc_id = {o["id"]: attack_id(o) for o in objects if o["type"] in ATTACK_KINDS}
+    live = {o["id"]: o for o in objects
+            if o["type"] in ATTACK_KINDS and not o.get("revoked") and not o.get("x_mitre_deprecated")}
+
+    links = {stix_id: set() for stix_id in live}
+    missing = []
+    for rel in objects:
+        if rel["type"] != "relationship" or rel["relationship_type"] not in ATTACK_LINKS:
+            continue
+        if rel.get("revoked") or rel.get("x_mitre_deprecated"):
+            continue
+        src, tgt = rel["source_ref"], rel["target_ref"]
+        if (src.split("--")[0], tgt.split("--")[0]) != ATTACK_LINKS[rel["relationship_type"]]:
+            continue
+        if src in live and tgt in live:
+            links[src].add(doc_id[tgt])
+            links[tgt].add(doc_id[src])
+        else:
+            missing.append(f"{rel['relationship_type']} {doc_id[src]} -> {doc_id[tgt]}"
+                           f" (not in output: {', '.join(doc_id[x] for x in (src, tgt) if x not in live)})")
+
+    records = [
+        dict(doc_id=doc_id[i], type=ATTACK_KINDS[o["type"]], name=o["name"], text=o["description"],
+             links=sorted(links[i]), source=source)
+        for i, o in live.items()
+    ]
+    return records, missing
+
+
+def read_cwe():
+    """Return the records of the CWE weaknesses that are not deprecated."""
+    with zipfile.ZipFile(KNOWLEDGE / f"cwec_v{CWE_VERSION}.xml.zip") as z:
+        with z.open(f"cwec_v{CWE_VERSION}.xml") as f:
+            root = ET.parse(f).getroot()
+    if root.get("Version") != CWE_VERSION:
+        raise ValueError(f"CWE version {root.get('Version')} != {CWE_VERSION}")
+    source = Source(name="CWE", version=CWE_VERSION)
+    records = []
+    for w in root.find(CWE_NS + "Weaknesses"):
+        if w.get("Status") == "Deprecated":
+            continue
+        parts = [flat(w.find(CWE_NS + "Description")), flat(w.find(CWE_NS + "Extended_Description"))]
+        records.append(dict(doc_id=f"CWE-{w.get('ID')}", type="weakness", name=w.get("Name"),
+                            text="\n\n".join(p for p in parts if p), links=[], source=source))
+    return records
+
+
+def read_kev():
+    """Return one vulnerability record per KEV entry, linked to its CWEs."""
+    kev = load_json("known_exploited_vulnerabilities.json")
+    source = Source(name="CISA KEV", version=kev["catalogVersion"])
+    records = []
+    for v in kev["vulnerabilities"]:
+        text = (f"{v['shortDescription']}\n"
+                f"Vendor: {v['vendorProject']}. Product: {v['product']}.\n"
+                f"Required action: {v['requiredAction']}\n"
+                f"Known ransomware campaign use: {v['knownRansomwareCampaignUse']}")
+        records.append(dict(doc_id=v["cveID"], type="vulnerability", name=v["vulnerabilityName"],
+                            text=text, links=sorted(set(v["cwes"])), source=source))
+    return records
+
+
+def read_cve():
+    """Return the record of the single CVE file, linked to its CWEs (if any)."""
+    cve = load_json("CVE-2020-24186.json")
+    cna = cve["containers"]["cna"]
+    text = " ".join(d["value"] for d in cna["descriptions"] if d["lang"] == "en")
+    cwes = sorted({d["cweId"] for p in cna["problemTypes"] for d in p["descriptions"] if "cweId" in d})
+    cve_id = cve["cveMetadata"]["cveId"]
+    return [dict(doc_id=cve_id, type="vulnerability", name=cve_id, text=text, links=cwes,
+                 source=Source(name="CVE List V5", version=CVE_COMMIT))]
+
+
+def drop_missing_links(records, ids):
+    """Remove links to doc_ids not in ids; return the removed ones as messages."""
+    missing = []
+    for r in records:
+        absent = [l for l in r["links"] if l not in ids]
+        missing += [f"{r['doc_id']} -> {l} (not in output)" for l in absent]
+        r["links"] = [l for l in r["links"] if l in ids]
+    return missing
+
+
+def main():
+    attack, missing_attack = read_attack()
+    weaknesses = read_cwe()
+    vulnerabilities = read_kev() + read_cve()
+    records = attack + weaknesses + vulnerabilities
+    ids = [r["doc_id"] for r in records]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate doc_id")
+    missing_vuln = drop_missing_links(vulnerabilities, set(ids))
+    for kind, n in EXPECTED.items():
+        got = sum(r["type"] == kind for r in records)
+        if got != n:
+            raise ValueError(f"{kind}: {got} records, expected {n}")
+
+    records.sort(key=lambda r: (TYPE_ORDER.index(r["type"]), r["doc_id"]))
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        for r in records:
+            f.write(KnowledgeRecord(**r).model_dump_json() + "\n")
+
+    print(f"records: {len(records)} " + str({k: sum(r['type'] == k for r in records) for k in TYPE_ORDER}))
+    print(f"links to missing records, left out: {len(missing_attack) + len(missing_vuln)}")
+    for m in missing_attack + missing_vuln:
+        print(f"  {m}")
+
+
+if __name__ == "__main__":
+    main()
