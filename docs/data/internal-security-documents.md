@@ -3,8 +3,8 @@
 IK-02 uses the five baseline policies and seven playbooks in
 `aster-vale-security-2026.2` with inventory `aster-vale-2026.2`. The retrospective
 release `aster-vale-security-2026.5` publishes POL-0005 and all seven playbooks
-at document version 1.4.0 and includes the external reviewer identity and grant. The four other policies retain their baseline
-revisions. Operations keeps its original security dependency.
+at document version 1.4.0 and includes the external reviewer identity and grant.
+The four other policies retain their baseline revisions. Operations keeps its original security dependency.
 [Company profile](company-profile.md)
 
 ## Scope and policy relationships
@@ -33,8 +33,8 @@ when eligible. The Systems Administrator is the backup when eligible.
 If neither internal candidate is eligible, the qualified External SOC Analyst
 can approve or reject the conclusion under the same independence requirements.
 The grant permits read-only access to relevant investigation records and
-evidence. The General Manager handles an exhausted roster and business decisions. The review stays pending if no qualified independent
-reviewer is available, including when closure with limitations is proposed.
+evidence. The General Manager handles an exhausted roster and business decisions.
+The review stays pending if no qualified independent reviewer is available, including when closure with limitations is proposed.
 An investigation can finish assessment while its conclusion awaits review.
 
 POL-0005 also defines four severity levels with initial review targets of
@@ -87,18 +87,22 @@ documents, construct `record_id` from the stable `document_id` and the
 SHA-256 of the normalized full payload, using the shared inventory digest
 convention. Text, approval, status and validity all contribute. The
 `supersedes_version` field records historical document lineage. Reproduction
-requires only the current files and the pinned inventory.
+of the retrospective documents requires both the sealed 2026.2 security
+baseline and the pinned inventory. Operations continue to resolve their
+original security references against 2026.2.
 [Shared data contracts](architecture.md)
 
 ## Publication and reproduction
 
-The publisher verifies the pinned inventory manifest and artifact hashes. It checks scope links, role and approval references,
+The publisher verifies the pinned inventory manifest and artifact hashes.
+It checks scope links, role and approval references,
 policy validity and playbook precedence before writing. The checked-in
 manifest and independent content seal bind the release identity to its exact
 normalized artifact paths and bytes. Reproduction permits byte-identical
 files or a new output directory. A changed release requires a new release
-identity, a new manifest and a separately reviewed content seal. The manifest
-tracks the SHA-256 of the publisher and the inventory manifest.
+identity, a new manifest and a separately reviewed content seal.
+The baseline manifest retains the original publisher fingerprint. The
+retrospective manifest records its own publication recipe.
 [Baseline manifest](../../data/manifests/internal-aster-vale-security-2026.2.json) ·
 [Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.5.json)
 

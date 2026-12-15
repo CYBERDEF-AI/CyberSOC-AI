@@ -241,10 +241,10 @@ inventory access alone do not establish a shared event. No splits were created.
 
 Native files use UTF-8 newline-delimited JSON without an enclosing array. They
 are fictional source representations. The sealed sidecar
-`source-index.jsonl` binds each exact canonical revision to a file and
+`source-index.jsonl` binds each native record to an exact canonical revision using a file and
 one-based line, with monitoring installation and product version. It remains
-separate from vendor-shaped records. Observations and detections each have
-their own binding. Canonical evidence and later assessments trace through
+separate from vendor-shaped records. Each exported observation and detection
+has its own binding. Canonical evidence and later assessments trace through
 their references. The four native artifacts add zero canonical records.
 
 | Artifact | Coverage | Adopted subset |
@@ -284,7 +284,7 @@ Vendor engine replay remains unverified.
 [Suricata 8.0.2 alert serializer](https://github.com/OISF/suricata/blob/suricata-8.0.2/src/output-json-alert.c),
 [Suricata 8.0.2 upstream schema](https://raw.githubusercontent.com/OISF/suricata/suricata-8.0.2/etc/schema.json)
 
-## Contracts, provenance and IK-07 mapping
+## Contracts, provenance and candidate mappings
 
 | Native field or canonical layer | Current meaning | Candidate IK-07 mapping |
 | --- | --- | --- |
@@ -295,9 +295,10 @@ Vendor engine replay remains unverified.
 | Canonical observation and alert | Observed facts and scoped detection with a project category | Candidate activity and finding classes, selected by signal |
 | Canonical evidence, case, proposal and review | Analyst evidence, investigation findings and independently governed disposition | Separate lifecycle or case objects with exact evidence references |
 
-These are OCSF-inspired mapping candidates. IK-07 can choose event classes and
-map enumerations after validating source meaning. Preserve product version,
-simulation origin, recording time, source paths and exact revisions in the
+These OCSF-inspired mappings are illustrative. The [IK-07 design](architecture.md#pending-ik-07-decision)
+remains pending. Validate source meaning before selecting classes or enumerations.
+Preserve product version, simulation origin, recording time, source paths and
+exact revisions in the
 audit view. The current contracts retain the full provenance fields.
 [OCSF schema](https://github.com/ocsf/ocsf-schema)
 
@@ -351,8 +352,9 @@ docker compose build
 docker compose run --rm data
 ```
 
-The SOC publisher validates the new seal against pinned dependencies in a
-staging directory and checks existing destination bytes before publishing.
+The SOC publisher verifies the existing seal against pinned dependencies
+in a staging directory and checks destination bytes before writing copies.
+See the [full reproduction sequence](../../data/README.md#isolated-reproduction).
 The historical IK-05 dependency can be reproduced with
 `python scripts/publish_internal_soc.py --output-root /tmp/aster-vale`.
 Use the checkout or an export with the pinned inventory and operations

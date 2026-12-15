@@ -1,22 +1,49 @@
 # Data contracts and experimental methodology
 
+## Pending IK-07 decision
+
+The implementation ends at validated, versioned internal history and the
+approved retrieval projection. The team is considering shared normalization
+with three separate sources of knowledge.
+
+| Domain | Proposed role | Current state |
+| --- | --- | --- |
+| Aster Vale | Enterprise inventory, policy, work orders and SOC evidence | Frozen internal releases |
+| AIT ADS | Independent supplementary alert reference, with its own identities and provenance | Reserved paths and contract vocabulary only |
+| External cybersecurity knowledge | Common published reference material | Configured source names only |
+
+AIT alerts would provide comparative context. They cannot establish an event,
+asset identity or authorization at Aster Vale. External references likewise
+cannot establish internal occurrence. The team still needs to agree on shared
+fields, domain-specific mappings, allowed links and evaluation boundaries.
+There is no shared normalizer, AIT integration, collector, retrieval service,
+agent or evaluation pipeline in this branch.
+
+## Existing experiment configuration
+
+The original experiment plan proposed comparing internal and AIT inputs while
+holding external knowledge constant. [The configuration](../../configs/data.yaml)
+retains these partition names and the contracts still enforce the reference
+boundaries. The table describes reserved paths for that comparison. It does
+not commit IK-07 to either experimental design.
+
 | Approach | Knowledge | Evaluation |
 | --- | --- | --- |
 | A | `processed/external` and `processed/internal` | `evaluation/internal` |
 | B | `processed/external` and `processed/ait` | `evaluation/ait` |
 
-Paths in the table are relative to `data/`. The shared external knowledge sources
-are MITRE ATT&CK, CVE, CWE, CISA KEV, and threat intelligence. Internal knowledge
-covers the environment, hosts, users, networks, software, security policies,
-historical alerts, observations, evidence, investigations, and conclusions.
-AIT-ADS has independent knowledge and evaluation releases.
+Paths are relative to `data/`. Configured external sources include MITRE
+ATT&CK, CVE, CWE, CISA KEV and threat intelligence. Only the internal raw
+partition contains published records.
 
 ## Canonical representation
 
-The [Pydantic models](../../src/cybersoc/data/schemas/contracts.py) define version
-`1.0.0`. Use UTF-8 JSON objects, one per line, for processed knowledge and
-evaluation. Use a single JSON object per manifest. Raw artifacts retain their
-source format. Each record declares its dataset and dataset version. Knowledge
+The [Pydantic models](../../src/cybersoc/data/schemas/contracts.py) support
+versioned envelopes. Schema 1.0.0 covers inventory, security documents and
+the evaluation contract. Operations use 1.1.0, archived SOC inputs use 1.3.0
+and active SOC history uses 1.5.0. The reserved processed and evaluation
+formats use one UTF-8 JSON object per line. Each manifest is a single JSON
+object. Raw artifacts retain their source format. Each record declares its dataset and dataset version. Knowledge
 references use the tuple `(dataset, dataset_version, record_id)`. Evaluation
 has its own `evaluation_id` namespace within each evaluation release and a
 versioned reference to a knowledge subject.
@@ -38,7 +65,7 @@ Generated records under `internal` represent a simulated SOC. Their knowledge,
 evaluation, and manifest provenance carries `origin: simulated`. Use
 `source` and `source_version` to identify the scenario and generator revision.
 Record the generator configuration and random seed with each future internal
-release. For AIT-ADS, record the upstream release and identify any derived
+release. For a future AIT ADS release, record the upstream release and identify any derived
 annotation version. Pin external source versions and the shared external snapshot
 used in each run.
 
@@ -86,18 +113,19 @@ Subsequent phases must apply the following controls before fitting or indexing.
 These are requirements for future work. No evaluation partitions or indexes
 have been built from the frozen SOC release.
 
-The models check record shape, permitted dataset references, timestamp ordering
-within records, and manifest layout. Before releasing a dataset, the future
-validation stage must also verify identifier uniqueness, reference resolution in
-the pinned releases, subject availability by the cutoff, artifact checksums and
-counts, and split isolation across investigation or scenario groups.
+The implemented internal validators check envelope and revision integrity,
+reference resolution, availability, effective dates and sealed release hashes.
+The [SOC validator](../../src/cybersoc/data/validators/soc.py) also checks
+review eligibility and exact approval chains. Future evaluation must separately
+verify subject availability and isolation across dependency groups.
 
 ## Initial retrospective benchmark
 
 [IK-03](internal-operational-history.md) uses schema 1.1.0 for its internal
 operation records and raw manifest. Inventory and security documents use
-schema 1.0.0. The initial assessment cutoff is 2026-12-15T16:00:00Z
-inclusive. Apply availability at assessment time and validity at activity time.
+schema 1.0.0. The initial operational assessment cutoff is 2026-12-15T16:00:00Z
+inclusive. The complete retrospective SOC release uses 2026-12-15T22:00:00Z
+after proposals and reviews. Apply availability at assessment time and validity at activity time.
 Retrospective references cannot demonstrate contemporaneous knowledge. Future
 evaluation answers must stay outside the retrieval corpus and all indexes.
 

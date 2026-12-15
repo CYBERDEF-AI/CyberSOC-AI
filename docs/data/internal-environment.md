@@ -1,6 +1,6 @@
 # Internal environment schemas
 
-IK-01.1 defines the inventory payloads for Approach A. The models
+IK-01 defines the Aster Vale inventory payloads. The models
 reuse the shared contract, identifier, text, and timestamp types. Each model
 validates its own fields and rejects unexpected fields.
 [`environment.py`](../../src/cybersoc/data/schemas/environment.py)
@@ -108,6 +108,7 @@ installation ID to its monitoring role, associated manager, or observed network
 scope. Installation IDs provide stable source references across version changes.
 [Aster Vale inventory](company-profile.md)
 
-Cross-record validation will verify entity allocation, same-company reference
-resolution during the relevant periods, revision overlap, network membership,
-and subnet-specific addresses.
+The [inventory regression tests](../../tests/data/test_internal_inventory.py)
+check the sealed inventory across records, including entity references,
+revision intervals, network membership and address assignments. Individual
+payload parsing alone cannot establish those relationships.

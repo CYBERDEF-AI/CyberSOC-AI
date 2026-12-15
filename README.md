@@ -1,11 +1,27 @@
 # CyberSOC AI
 
-Intelligent Cybersecurity SOC Assistant using SLMs, Hybrid RAG, Agentic AI and LLMOps.
+CyberSOC AI is a research project for a security operations center assistant.
+The current repository provides offline data contracts, fictional Aster Vale
+records, deterministic publishers, validators and tests. It does not yet run
+a model, collect external data or build retrieval indexes.
 
-This baseline establishes the project and its data contracts. The two experimental
-approaches share external knowledge from MITRE ATT&CK, CVE, CWE, CISA KEV, and threat
-intelligence. Approach A pairs it with internal SOC knowledge. Approach B pairs it
-with AIT-ADS. Each approach has a dedicated evaluation partition.
+## Project status
+
+**IK-01 through IK-06 are complete.** The accepted internal dataset is frozen.
+
+| Milestone | Delivered |
+| --- | --- |
+| IK-01 | [Company profile and inventory](docs/data/company-profile.md) |
+| IK-02 | [Security policies, playbooks and review governance](docs/data/internal-security-documents.md) |
+| IK-03 | [Operational history](docs/data/internal-operational-history.md) |
+| IK-04 | [SOC contracts and revision validation](src/cybersoc/data/schemas/soc.py) |
+| IK-05 | [Historical observations, alerts and evidence](data/README.md) |
+| IK-06 | [Investigations, conclusions and independent review](docs/data/internal-soc-history.md) |
+
+**IK-07 is pending team agreement.** The proposed shared normalization design
+would keep Aster Vale enterprise records, supplementary AIT ADS reference alerts
+and common external cybersecurity knowledge distinct. See the
+[architecture decision still under review](docs/data/architecture.md#pending-ik-07-decision).
 
 ## Setup
 
@@ -36,19 +52,18 @@ docker compose run --rm data
 - `configs/` declares source, path, and approach settings.
 - `data/` contains the directory layout and local data handling rules.
 - `src/cybersoc/data/schemas/` contains the Pydantic data contracts.
-- `src/cybersoc/data/` reserves directories for later data engineering work.
+- `src/cybersoc/data/validators/` resolves pinned dependencies and applies ingestion rules.
 - `tests/data/` checks the contracts and dataset configuration.
-- `requirements/` pins runtime and development dependency versions.
+- `requirements/` constrains runtime and development dependencies for Python 3.11.
 - `scripts/` reproduces the Aster Vale releases.
 
-See the [data layout](data/README.md), [contracts and methodology](docs/data/architecture.md),
+See the [release inventory and reproduction instructions](data/README.md), [contracts and methodology](docs/data/architecture.md),
 and [contribution guide](CONTRIBUTING.md).
 
 ## Aster Vale SOC history
 
-**IK-04, IK-05 and IK-06 are complete.** Independent acceptance review passed
-with no blocking defects. IK-06 is frozen at the [accepted release](data/manifests/internal-aster-vale-soc-2026.6.json).
-IK-07 remains unimplemented.
+The [accepted release](data/manifests/internal-aster-vale-soc-2026.6.json)
+passed independent review with no blocking defects.
 
 Release `aster-vale-soc-2026.6` is the authoritative offline SOC snapshot for
 January–November 2026. It uses the retrospective policy and playbook

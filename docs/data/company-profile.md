@@ -27,8 +27,9 @@ assignments. Each employee is the primary user of one dedicated workstation.
 The two IT and Security staff have privileged account indicators.
 
 Rowan Quinn (`USR-0011`) is the External SOC Analyst from External Security
-Services. Quinn independently assesses and reviews assigned cases and can
-approve or reject a conclusion when qualified, authorized and independent.
+Services. Quinn can review assigned cases and approve or reject conclusions when
+qualified, authorized and independent. Internal assessors and proposers
+retain responsibility for the investigation and proposed conclusion.
 The SOC review grant gives read-only access to relevant investigation records
 and evidence. It grants zero administrative or evidence modification access.
 The identity and grant are sealed with the retrospective governance release.
@@ -96,8 +97,7 @@ Corporate- and Management-only traffic is outside that modeled visibility.
 [Wazuh local agent and endpoint connections](https://documentation.wazuh.com/current/user-manual/agent/agent-management/agent-connection.html)
 
 The `monitoring_sources.json` catalog uses each installation ID as the stable
-source key. Future endpoint observations can reference the agent on the observed
-host. Manager-local observations can reference `INST-1114`, and observations
+source key. Endpoint observations reference the agent on the observed host. Manager-local observations can reference `INST-1114`, and observations
 from the Servers network sensor can reference `INST-1214`. A source resolves to
 its host, product and effective version through the installation inventory.
 
@@ -179,10 +179,10 @@ scenario's effective state. The manifest timestamp records when this scenario
 release was documented.
 [Internal environment schemas](internal-environment.md)
 
-With the project installed under Python 3.11, run the generator from the
-repository root to reproduce the tracked bytes. With `--output-root <path>`,
-it writes the same relative paths under a separate directory.
+With the project installed under Python 3.11, reproduce the inventory from
+the repository root in a disposable directory. The generator writes directly
+to the checkout if the output root is omitted.
 
 ```sh
-python scripts/create_internal_inventory.py
+python scripts/create_internal_inventory.py --output-root "$(mktemp -d)"
 ```

@@ -61,9 +61,11 @@ cannot be subjects of their own review.
 
 Scope review is separate from incident assessment. Under POL-0005, participants
 and evidence controllers must recuse from subsequent disposition approval.
-When both administrators are ineligible, the General Manager arranges independent
-review and the assessment stays pending. Authorization alone cannot establish
-that an observed event is benign.
+The operational release retains its original 2026.2 policy references.
+For retrospective SOC decisions, [security 2026.5](internal-security-documents.md)
+allows the qualified external reviewer to act when neither administrator can.
+If the entire roster is exhausted, refer to the General Manager and keep the
+review pending. Authorization alone cannot establish that an event is benign.
 
 Inventory-only reviews confer no access to affected hosts. ACT-0006, ACT-0007
 and ACT-0014 reference both revisions at the PostgreSQL, Firefox and Corporate
