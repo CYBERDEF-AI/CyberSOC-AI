@@ -114,6 +114,12 @@ def set_field(rows, variant, field, value):
             id="wazuh-decoder",
         ),
         pytest.param(
+            "alerts.json", None, "id", 42, "non-string Wazuh identifier", id="wazuh-id-type"
+        ),
+        pytest.param(
+            "eve.json", "flow", "timestamp", None, "non-string EVE timestamp", id="eve-time-type"
+        ),
+        pytest.param(
             "alerts.json",
             None,
             "id",

@@ -228,6 +228,8 @@ def _check_wazuh(ctx, item, anchor, native):
         or any(native[key] != value for key, value in source.items())
     ):
         raise ValueError("invalid Wazuh record or source mismatch")
+    if not isinstance(native["id"], str):
+        raise ValueError("non-string Wazuh identifier")
     epoch, dot, counter = native["id"].partition(".")
     if (
         dot != "."
@@ -268,6 +270,8 @@ def _check_eve(ctx, item, anchor, native):
         "proto",
         variant,
     }
+    if not isinstance(native["timestamp"], str):
+        raise ValueError("non-string EVE timestamp")
     occurred = datetime.fromisoformat(native["timestamp"])
     endpoint = (
         f"{native['src_ip']}:{native['src_port']} to {native['dest_ip']}:{native['dest_port']} TCP."

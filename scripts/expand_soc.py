@@ -16,7 +16,7 @@ MINUTE = timedelta(minutes=1)
 ALERT_TITLES = {
     "authentication_anomaly": "Console session activity",
     "endpoint_security": "Protected filesystem activity",
-    "network_anomaly": "Observed service connection",
+    "network_anomaly": "Possible application listener contact",
     "unauthorized_software": "Managed package scan",
     "maintenance_activity": "Service state near maintenance",
     "evidence_gap": "Monitoring continuity signal",
@@ -121,7 +121,7 @@ def expand_history(ctx, items, carried, profiles, judgments):
                 source_refs=[ref(order, RELEASE)] if order else [current_ref(r) for r in records],
                 collected_at=when,
                 description=(
-                    f"{order.title} on {order.host_id}. {order.outcome}"
+                    f"{order.title} on {order.host_id} ({order.status}). {order.outcome}"
                     if order
                     else " ".join(
                         f"{r.occurred_at:%m-%d %H:%M} UTC: {r.observed_facts[0]}" for r in records
@@ -146,6 +146,8 @@ def expand_history(ctx, items, carried, profiles, judgments):
         index = category_counts[category]
         category_counts[category] += 1
         judgment = judgments[f"{first:04}"]
+        if profile["pattern"] != judgment["pattern"]:
+            raise ValueError("source pattern differs from case register")
         operation_ids = WORK_CONTEXT[category]
         order = work[f"ACT-{operation_ids[index]:04}"] if index < len(operation_ids) else None
         network = category == "network_anomaly"
@@ -170,7 +172,7 @@ def expand_history(ctx, items, carried, profiles, judgments):
         priorities = ("medium", "low", "medium", "high", "low", "critical", "medium")
         priority = priorities[case_index % len(priorities)]
         correlated = profile["host_flow_match"] == "yes"
-        related, support, contrary = [], [], []
+        related, support, contrary, context = [], [], [], []
         if order:
             support.append(
                 extract(
@@ -286,7 +288,7 @@ def expand_history(ctx, items, carried, profiles, judgments):
                         alert_id=f"ALT-{alert_number:04}",
                         category=category,
                         title=ALERT_TITLES[category],
-                        description=judgment["alert_description"],
+                        description=anchors[0].observed_facts[0],
                         initial_severity=priority,
                         monitoring_source_id=source,
                         observation_refs=[current_ref(o) for o in anchors],
@@ -311,16 +313,17 @@ def expand_history(ctx, items, carried, profiles, judgments):
                 support.append(original)
             support.append(check)
             if split:
-                support.append(extract(observed[2:], owner, "medium"))
+                (support if correlated else context).append(extract(observed[2:], owner, "medium"))
             alert_number += 1
         rows.append(
             {
                 "alerts": numbers(related),
                 "support": numbers(support),
+                "context": numbers(context),
                 "contrary": numbers(contrary),
                 "assessor": assessor.split("-")[1],
-                "hypothesis": profile["question"],
-                "question": profile["question"],
+                "hypothesis": judgment["question"],
+                "question": judgment["question"],
                 "severity": ("medium" if priority == "high" else "low")
                 if category in {"endpoint_security", "evidence_gap"}
                 else None,

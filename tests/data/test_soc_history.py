@@ -172,18 +172,18 @@ def test_round_trip(context):
     assert len(payloads) == 6
     for record in records:
         parsed = parse_soc_record(KnowledgeRecord.model_validate_json(record.model_dump_json()))
-        assert record.schema_version == "1.4.0"
+        assert record.schema_version == "1.5.0"
         assert parsed.to_record(VERSION) == record
         raw = json.dumps(parsed.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
         assert record.record_id == f"{parsed.stable_id}:{sha256(raw.encode()).hexdigest()}"
-    assert yaml.safe_load((ROOT / "configs/data.yaml").read_text())["soc_schema_version"] == "1.4.0"
+    assert yaml.safe_load((ROOT / "configs/data.yaml").read_text())["soc_schema_version"] == "1.5.0"
 
 
 def test_compatibility():
     record = example()[0]
     legacy = record.model_copy(update={"schema_version": "1.0.0"})
     KnowledgeRecord.model_validate_json(legacy.model_dump_json())
-    with pytest.raises(ValueError, match="1.4.0"):
+    with pytest.raises(ValueError, match="1.5.0"):
         parse_soc_record(legacy)
     for record, changes in [
         (record, dict(schema_version="1.1.0")),
@@ -761,7 +761,7 @@ def test_ingest():
     with pytest.raises(ValueError, match="sealed SOC"):
         ingest_soc_history(ROOT, json.dumps(data))
     for version in ("1.0.0", "1.2.0"):
-        with pytest.raises(ValueError, match="1.4.0"):
+        with pytest.raises(ValueError, match="1.5.0"):
             ingest_soc_history(ROOT, json.dumps([data[0] | dict(schema_version=version)]))
     with pytest.raises(ValueError, match="unresolved revision"):
         ingest_soc_history(ROOT, json.dumps(data[1:]))
@@ -812,7 +812,7 @@ def test_retrieval_approval_chain(context, decision):
     if decision == "approved":
         assert eligible == audit
     else:
-        assert {row.kind for row in eligible} == {"observation", "alert", "evidence"}
+        assert {row.kind for row in eligible} == {"observation", "alert"}
     assert investigation in audit
 
 

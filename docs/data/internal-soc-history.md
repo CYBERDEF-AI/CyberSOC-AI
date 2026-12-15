@@ -1,9 +1,9 @@
 # Aster Vale SOC history
 
-[aster-vale-soc-2026.5](../../data/manifests/internal-aster-vale-soc-2026.5.json)
+[aster-vale-soc-2026.6](../../data/manifests/internal-aster-vale-soc-2026.6.json)
 is the authoritative January–November 2026 snapshot for IK-04 through IK-06.
 It applies the revised retrospective review policy and roster from
-[aster-vale-security-2026.4](../../data/manifests/internal-aster-vale-security-2026.4.json).
+[aster-vale-security-2026.5](../../data/manifests/internal-aster-vale-security-2026.5.json).
 Infrastructure inventory and operations retain their pinned 2026.2 releases.
 The preceding SOC snapshots and review decisions remain traceable in Git history.
 
@@ -35,78 +35,184 @@ evidence spans four combinations of these record types.
 
 ## Classifications and review
 
-| Classification | Meaning | Proposed | Target | Approved |
-| --- | --- | ---: | ---: | ---: |
-| `true_positive` | Evidence supports genuine suspicious activity or the adverse condition reported by the detector | 34 | 45 | 34 |
-| `benign_positive` | Accurate detection of expected or legitimate activity | 28 | 40 | 28 |
-| `false_positive` | Incorrect detection or attribution | 25 | 35 | 25 |
-| `undetermined` | Insufficient or conflicting evidence for a definitive assessment | 63 | 30 | 59 |
-| Total | | 150 | 150 | 146 |
+These are fictional, retrospective judgments. Coverage targets are experimental.
+The four Sentinel-aligned outcomes combine incorrect logic and incorrect data under
+`false_positive`. [Microsoft Sentinel incident classification](https://learn.microsoft.com/en-us/azure/sentinel/incident-navigate-triage)
 
-The proposed deviations are −11, −12, −10 and +33. Historical summaries
-frequently lack session boundaries, exact package identities, application
-receipts, or evidence of authority for a change. The assessment combines
-Sentinel's incorrect logic and incorrect data options under `false_positive`.
-A blocked attempt can substantiate suspicious activity. Successful
-compromise requires affirmative evidence. Record policy violations in the
-findings and rationale. [Microsoft Sentinel incident classification](https://learn.microsoft.com/en-us/azure/sentinel/incident-navigate-triage)
+| Classification | Proposed | Target | Difference | Approved | Proposed confidence H / M / L | Approved H / M / L |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| true_positive | 44 | 45 | −1 | 44 | 5 / 35 / 4 | 5 / 35 / 4 |
+| benign_positive | 37 | 40 | −3 | 37 | 3 / 34 / 0 | 3 / 34 / 0 |
+| false_positive | 34 | 35 | −1 | 34 | 0 / 33 / 1 | 0 / 33 / 1 |
+| undetermined | 35 | 30 | +5 | 31 | 0 / 7 / 28 | 0 / 7 / 24 |
+| Total | 150 | 150 | 0 | 146 | 8 / 109 / 33 | 8 / 109 / 29 |
 
-The register contains 146 approvals, four rejections and zero pending reviews.
-Security approved 70, Systems approved 19, and the External SOC Analyst
-approved 57 and rejected four. The reassessment covered all 26 cases approved
-in 2026.3 and all 76 cases reviewable under the previous roster. These are
-fictional historical review decisions.
+POL-0005 and all seven retrospective playbooks distinguish genuine suspicious
+activity or a verified adverse security condition from accurately detected
+legitimate activity, an incorrect detection or attribution, and an unresolved
+outcome. Control failures include breaches of effective permissions or placement
+rules, integrity failures, impaired visibility and missed service obligations.
+A blocked attempt may be suspicious. Compromise requires separate evidence.
 
-POL-0005 requires reviewers to be qualified, authorized and independent of
-the assessor, subjects, participants, evidence custody, assets and linked
-work. The review records name the recused identities and their conflicts.
-Security and Systems remain the first two options. Rowan Quinn of External
-Security Services can review and decide when those internal reviewers cannot
-act. Quinn has read-only access to the assigned investigation record and
-evidence. The General Manager receives referrals when the roster is exhausted.
+Confidence measures how strongly the evidence supports the scoped assessment.
+Medium can describe a well-established gap such as an independently corroborated
+count with no service attribution. Low applies to sparse or conflicting evidence.
+High requires a settled outcome, reliable independent monitoring installations
+observing the same event and resolution of material conflicts. Different extracts
+from one installation cannot supply independence. Source reliability totals are
+246 high, 324 medium and 30 low. A reliable record can answer the wrong question.
+
+All 63 previously unresolved cases were reviewed. In 32 slots the active generator
+uses [alternative simulated readings](../../scripts/soc_alternative_readings.psv)
+covering all 97 linked observations, 32 alerts and 40 extracts. These replace whole
+episodes on the historical schedule. Their provenance identifies the substitution.
+The pinned IK-05 input stays intact. Never join the old facts to the new reviews by
+stable ID alone. The other 31 remain unresolved. Cases 0050, 0130, 0207 and 0219
+also remain open to interpretation after reassessment. Filling the five-case
+coverage gap would require stronger evidence or discarding useful uncertainty.
+No investigation is open. The four rejected proposals are 0194, 0210, 0215 and
+0233. Security approved 70, Systems approved 19 and the external reviewer approved
+57 and rejected four. There are no pending reviews.
+
+POL-0005 requires independent review and disclosure of conflicts involving
+assessors, subjects, participants, evidence custody, assets and work orders.
+Security and Systems are considered in order. Rowan Quinn of External Security
+Services has read-only access scoped to the assigned review and evidence.
+An exhausted roster requires referral to the General Manager.
+
+### Proposed classification by alert category
+
+Each linked alert counts once. The approved view removes four software, five
+maintenance and one evidence-gap alert from the undetermined column.
+
+| Category | True | Benign | False | Undetermined |
+| --- | ---: | ---: | ---: | ---: |
+| Authentication anomaly | 25 | 16 | 12 | 2 |
+| Endpoint security | 23 | 11 | 9 | 7 |
+| Evidence gap | 7 | 2 | 12 | 4 |
+| Maintenance activity | 2 | 8 | 6 | 14 |
+| Network anomaly | 15 | 11 | 9 | 10 |
+| Unauthorized software | 3 | 1 | 11 | 20 |
+
+### Proposed classification by scenario family
+
+Each investigation counts once. The approved view removes two change authorization
+cases, one package change and one delivery continuity case from undetermined.
+
+| Family | True | Benign | False | Undetermined |
+| --- | ---: | ---: | ---: | ---: |
+| change-authorization | 3 | 1 | 2 | 7 |
+| delivery-continuity | 5 | 3 | 6 | 3 |
+| filesystem-attribution | 12 | 9 | 4 | 5 |
+| lease-history | 0 | 0 | 0 | 1 |
+| listener-attribution | 5 | 3 | 3 | 1 |
+| package-change | 3 | 1 | 0 | 8 |
+| package-reporting | 0 | 0 | 10 | 2 |
+| service-traffic | 2 | 3 | 4 | 6 |
+| session-continuity | 2 | 7 | 5 | 0 |
+| session-denials | 12 | 6 | 0 | 2 |
+| storage-maintenance | 0 | 4 | 0 | 0 |
+
+### Unresolved findings by primary evidence gap
+
+| Gap | Count | INV suffixes |
+| --- | ---: | --- |
+| Traffic purpose, endpoint treatment or comparable counters | 7 | 0002, 0008, 0053, 0066, 0069, 0083, 0175 |
+| File attribution, revision or change authority | 5 | 0005, 0038, 0050, 0129, 0130 |
+| Session origin or outcome | 2 | 0014, 0040 |
+| Product identity, origin, installer or rollout scope | 9 | 0020, 0023, 0055, 0078, 0084, 0187, 0191, 0201, 0207 |
+| Execution authority, service state or recovery outcome | 10 | 0013, 0047, 0085, 0086, 0194, 0210, 0215, 0219, 0220, 0233 |
+| Missing status or receipt positions | 2 | 0010, 0071 |
+
+## Detection-time and evidence audit
+
+All 240 descriptions are checked against the first linked observation with
+optional hostname attribution. All linked observations must be available by
+detection. This fixes the 34 alerts in ranges 0130–0132, 0133–0136, 0148–0150,
+0157–0159, 0168–0171, 0175–0178, 0183–0185, 0187–0190, 0207–0209 and 0238–0240.
+The same rule covers additional plural or cross-sample language throughout the
+schedule. Series findings belong to later assessments. The timestamps preserve
+the 94-second offset in 0007, 83-second peak in 0032, two-day archive reversal
+in 0038 and missing poll time in 0083. Recording order cannot repair source clocks.
+
+The proposals cite 426 supporting, 53 contrary and 89 contextual extracts.
+Thirty proposals have contrary evidence across all four classes. Guidance remains
+at investigation level. Hosts and inventory provide scope. The count in EVD-0378
+independently supports 41 inbound flows in 0066, leaving purpose unresolved.
+In 0053 the sensor saw zero inbound flows while the host counted six. In 0069
+the sensor reported 96 MiB sent while the host reported 32 MiB. Interface scope,
+direction and accounting boundaries remain unverified. Neither count was selected.
+
+The rename batch in 0050 establishes object continuity only. The folder and
+rollout summaries in 0130 and 0207 lack usable join keys. Revised episodes 0145,
+0148 and 0155 concern expiry, archive retention and share teardown. Cases 0205
+and 0221 concern package rollback and service log rotation. These replace earlier
+match assertions. They provide no retrospective proof of the old actors, signed
+builds or deployment authority. Case 0219 leaves the production revision unresolved
+and makes no actor claim. See the [case assessments and reviews](../../scripts/soc_case_reviews.psv).
+
+Of the 20 previously unused extracts, 0378 enters retrieval. The remaining 19 are
+audit-only. Address snapshots 0256 and 0308 duplicate direct inventory links.
+Orders 0362, 0366, 4201, 4205, 4209, 4219, 4323, 4333, 4337, 4418, 4422, 4432,
+4485, 4513, 4541, 4580 and 4589 lack a relevant event, object, listener, receipt
+or execution link. The source orders remain in operational history.
 
 ## Work-order review
 
-The review covers 27 distinct work orders and 43 uses across 41 cases.
-Seventeen unrelated links were removed, 12 were retained as supporting records
-within their documented scope, 12 were marked contrary, and two earlier
-orders were retained as background. Supporting orders require an actual
-execution window on the case host. The recorded outcome still determines
-which claims the order can support. Policies and playbooks approved in
-December guide the retrospective workflow and cannot establish authorization
-for an earlier event. [Work-order audit](../../scripts/soc_work_order_review.psv)
+The [work-order audit](../../scripts/soc_work_order_review.psv) covers 43 uses
+of 27 orders. Seventeen unrelated associations were removed. Ten support a
+bounded finding, six provide competing evidence, eight supply context and two
+supply historical background. The resulting 26 links span 24 cases. Each order
+finding cites only anchors on the host during actual execution. An overlap is
+insufficient to establish authority. ACT-0005 in 0020 and ACT-0024 in 0078
+predate the cases. ACT-0006 and ACT-0007 cover only 0020 and 0023 respectively
+within their multi-alert investigations. ACT-0013 and ACT-0014 cover 0047 and
+0049 separately. No order covers 0048. Alerts 0140, 0193 and 0218 follow the
+actual ends of ACT-0019, ACT-0007 and ACT-0011 respectively.
 
-| Conclusion | Reconciled records |
-| --- | --- |
-| `CON-0194` | The revision receipt is unresolved against the cancelled Nginx window in `ACT-0016`. |
-| `CON-0210` | `ACT-0001` verifies directory storage capacity and gives no authority for the reported service revision. |
-| `CON-0215` | `ACT-0011` documents a signed recovery point and no live restore. The configuration revision needs its own authority record. |
-| `CON-0233` | A local audit attributes a visibility gap to a collection-setting change. `ACT-0027` records capacity sampling and unchanged configuration. |
-
-Each of these four proposals documents the conflicting sources, leaves the
-classification undetermined and was rejected for closure. Thirty-seven
-conclusions cite contrary evidence across all outcome classes (5 true
-positive, 1 benign positive, 20 false positive and 11 undetermined).
+ACT-0016 was cancelled and has no execution anchors. Its planned window cannot
+establish a rollout in 0194. Capacity sampling in 0210 and recovery-point review
+in 0215 cannot establish service change authority. Case 0233 has conflicting
+configuration accounts and no effective revision time. The four rejected cases
+ask for independent records before reconsideration.
 
 ## Scenario families and future splits
 
-The manifest seals 11 scenario families in `scenario-families.json`, keyed by
-exact investigation revision. The family names persist across revisions of the
-same scenario. They are excluded from model-facing records and the public
-ingestion result. The largest family has 30 cases. There are 154 distinct
-alert descriptions across 240 alerts. Within a multi-alert investigation,
-repeated sample descriptions reflect the shared case. At a Jaccard threshold
-of 0.65, normalized word trigrams detect zero near-duplicate pairs among the
-150 conclusion rationales and among the first alert descriptions for those
-150 cases. Normalization ignores case, formatted identifiers, hostnames and
-numbers. Some simulated source extracts still share patterns.
+The sealed scenario index records 11 families and 146 source patterns outside
+model-facing records. The former 17 repeated patterns covering 63 cases are now
+four pairs covering eight cases. Origin restriction links 0087/0112, console
+retry 0088/0108, out-of-role flags 0123/0137 and zone denial 0156/0183.
+These identifiers describe event mechanisms, including the control reading.
+They do not certify statistical independence. Service traffic and filesystem
+attribution now cover all four outcomes. Storage maintenance and the single
+lease history example remain concentrated. Sample timing and source shapes
+can still correlate with outcomes.
 
-Assign the whole family to one split for future evaluations. Keep all linked
-alerts, source observations, evidence, conclusions, reviews and their
-revisions together. When records connect multiple families, assign the full
-connected group to one split. Exclude evaluation subjects and family-linked
-records from the historical retrieval input before indexing. The current
-snapshot contains historical judgments with no held-out ground truth.
+There are 240 distinct descriptions. At normalized word-trigram Jaccard ≥ 0.65,
+there are zero similar rationale pairs and 70 similar first-alert pairs. Of these,
+66 come from the same packet-only EVE signature across 12 cases. Eleven source
+patterns distinguish their host checks. Keep the common signal visible instead
+of adding subsequent findings to diversify detection text.
+
+Keep revisions, cases, repeated mechanisms and shared event dependencies together
+in future grouped evaluation. The index separates exact event references from
+inventory extracts. Shared order dependencies are listed below.
+
+| ACT suffix | INV suffixes |
+| --- | --- |
+| 0001 | 0003, 0210 |
+| 0006 | 0020, 0187 |
+| 0007 | 0023, 0191 |
+| 0008 | 0029, 0123 |
+| 0018 | 0063, 0219 |
+| 0022 | 0072, 0220 |
+| 0024 | 0078 (background), 0084 |
+| 0027 | 0058, 0233 |
+
+Check shared inventory revisions for event relevance before grouping. USR-0002
+links 0001/0081, IPA-0012 links 0002/0083, INST-1004 links 0023/0086 and
+INST-0712 links 0078/0084. General policies, playbooks and company-wide
+inventory access alone do not establish a shared event. No splits were created.
 
 ## Native source files
 
@@ -172,11 +278,11 @@ simulation origin, recording time, source paths and exact revisions in the
 audit view. The current contracts retain the full provenance fields.
 [OCSF schema](https://github.com/ocsf/ocsf-schema)
 
-Schema 1.4.0 updates the disposition vocabulary and its severity constraint.
+Schema 1.5.0 adds contextual evidence references to conclusions.
 The six canonical record kinds and stable ID prefixes are unchanged. The
 manifest adds checksum-verified source artifacts with no canonical record
 count. The 1.3.0 typed archival path accepts the original sealed IK-05
-observations, alerts and evidence. Consult Git history for the 2026.3
+observations, alerts and evidence. Consult Git history for the 2026.5
 assessment dataset and its original parser. To migrate a case, preserve
 source facts, reapply the current taxonomy to the evidence, rebuild links
 in dependency order, and obtain review on the changed revision. The digest
@@ -224,10 +330,20 @@ raw = (root / "data/raw/internal/soc" / REVIEW_RELEASE / "history.json").read_by
 eligible = ingest_soc_history(root, raw)
 ```
 
-Public ingestion returns 2,178 records after verifying the active seal and its
-native and scenario artifacts. This includes the 1,740 base records and 146
-each of investigations, conclusions and reviews along exact approval chains.
-The four rejected chains and their reasons are available through audit with
-`SOCContext.validate_history` at the release cutoff. The six SOC record
-envelopes remain schema 1.4.0. The governance documents advance to version
-1.3.0 to describe the external reviewer and effective review access.
+Public ingestion returns 2,135 records after validating the active seal. This
+includes 900 observations, 240 alerts, 557 extracts and 146 each of investigations,
+conclusions and reviews on exact approval chains. Evidence eligibility requires
+at least one approved investigation reference. The audit view preserves 19 unused
+extracts, 24 extracts used only by rejected cases and all four rejected chains.
+Use `SOCContext.validate_history` at the release cutoff for the full graph.
+
+## Release verification
+
+Both pytest invocations passed 409 tests each. Ruff lint and formatting,
+pip check, Docker Compose configuration, build and container import passed.
+The mutation suites detected all 12 core and 20 native guard removals.
+The tests republish twice, compare all 18 output files byte for byte and
+check manifest pins, artifact checksums, source bindings, case chronology,
+reference resolution, recusal, ingestion, retrieval and scenario grouping.
+Docker exercises package imports only. The native checks cover the documented
+fictional subsets. No engine replay or full standards certification was performed.

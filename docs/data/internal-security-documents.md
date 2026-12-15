@@ -2,8 +2,8 @@
 
 IK-02 uses the five baseline policies and seven playbooks in
 `aster-vale-security-2026.2` with inventory `aster-vale-2026.2`. The retrospective
-release `aster-vale-security-2026.4` publishes POL-0005 and all seven playbooks
-at document version 1.3.0 and includes the external reviewer identity and grant. The four other policies retain their baseline
+release `aster-vale-security-2026.5` publishes POL-0005 and all seven playbooks
+at document version 1.4.0 and includes the external reviewer identity and grant. The four other policies retain their baseline
 revisions. Operations keeps its original security dependency.
 [Company profile](company-profile.md)
 
@@ -56,7 +56,12 @@ The retrospective revisions adopt `true_positive`, `benign_positive`,
 `false_positive` and `undetermined` for conclusion classifications.
 Escalation signals still guide triage while evidence is gathered. Record
 policy violations in findings or rationale. A true positive can cover
-verified suspicious activity stopped before compromise.
+verified suspicious activity stopped before compromise or a verified adverse
+security condition under POL-0005. Accurate detection of expected activity is
+benign. Incorrect detection or attribution is false. Insufficient evidence
+leaves the outcome undetermined. A well-established gap can support medium
+confidence in an unresolved assessment. High confidence requires a settled
+outcome corroborated by independent reliable monitoring installations.
 [Classification and review details](internal-soc-history.md#classifications-and-review)
 
 ## Effective time, approval and canonical records
@@ -95,7 +100,7 @@ files or a new output directory. A changed release requires a new release
 identity, a new manifest and a separately reviewed content seal. The manifest
 tracks the SHA-256 of the publisher and the inventory manifest.
 [Baseline manifest](../../data/manifests/internal-aster-vale-security-2026.2.json) ·
-[Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.4.json)
+[Retrospective manifest](../../data/manifests/internal-aster-vale-security-2026.5.json)
 
 With the Python 3.11 project installed, reproduce the sealed release from the
 repository root.

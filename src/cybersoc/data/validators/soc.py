@@ -47,12 +47,12 @@ SOC_MANIFEST_SHA = "3479c196e281d96b89e8469fed7cb81f95b30261a326a1595a88ba5123a1
 
 
 REVIEW_CUTOFF = datetime(2026, 12, 15, 22, tzinfo=UTC)
-REVIEW_RELEASE = "aster-vale-soc-2026.5"
+REVIEW_RELEASE = "aster-vale-soc-2026.6"
 REVIEW_MANIFEST = Path(f"data/manifests/internal-{REVIEW_RELEASE}.json")
-REVIEW_MANIFEST_SHA = "5e0f7c11e9c92b9dae7fda65b8466f2c36833d746c146b936ed18c3d020f17fe"
-ASSESSMENT_SECURITY = "aster-vale-security-2026.4"
+REVIEW_MANIFEST_SHA = "1df8c5eb096d182e201bb92eca84f4c168e8397fdde3878f9e36d0d303240c9b"
+ASSESSMENT_SECURITY = "aster-vale-security-2026.5"
 EXTERNAL_REVIEWER = "USR-0011"
-ASSESSMENT_SECURITY_SHA = "71102a47d5abb85d5d678f933ba487cde38fe0f4b677f8d029309d1a2c3374d5"
+ASSESSMENT_SECURITY_SHA = "2a1ecc3bf1483d690ca102ed8f90a13f9f0b47feb0944566e029ac570c92fd67"
 SEALED_RELEASES = {
     SOC_RELEASE: (SOC_MANIFEST, SOC_MANIFEST_SHA),
     REVIEW_RELEASE: (REVIEW_MANIFEST, REVIEW_MANIFEST_SHA),
@@ -64,6 +64,12 @@ def effective(row, when):
 
 
 def same_event(left: Observation, right: Observation) -> bool:
+    if left.attributes.signal == "network_flow":
+        # Native packet samples must agree on both endpoints, even within one minute.
+        endpoint = r"\b[0-9.]+:\d+ to [0-9.]+:\d+ TCP\."
+        pairs = [re.findall(endpoint, o.observed_facts[0]) for o in (left, right)]
+        if pairs[0] != pairs[1]:
+            return False
     return (
         left.host_id == right.host_id
         and left.attributes == right.attributes
@@ -72,6 +78,20 @@ def same_event(left: Observation, right: Observation) -> bool:
         and (not left.user_id or not right.user_id or left.user_id == right.user_id)
         and abs(left.occurred_at - right.occurred_at) <= timedelta(minutes=5)
     )
+
+
+def scenario_dependencies(case, extracts):
+    """Separate exact event dependencies from reusable inventory snapshots."""
+    links = [link for e in extracts for link in e.source_refs]
+    return {
+        "event_sources": sorted(
+            {r.record_id for r in case.operation_refs}
+            | {r.record_id for r in links if r.dataset_version == REVIEW_RELEASE}
+        ),
+        "inventory_extracts": sorted(
+            {r.record_id for r in links if r.dataset_version == INVENTORY}
+        ),
+    }
 
 
 class SOCContext:
@@ -93,6 +113,8 @@ class SOCContext:
             "aster-vale-soc-2026.3",
             "aster-vale-soc-2026.4",
             "aster-vale-security-2026.3",
+            "aster-vale-security-2026.4",
+            "aster-vale-soc-2026.5",
         }
         self.root = root
         known = {
@@ -267,11 +289,24 @@ class SOCContext:
                 or set(families)
                 != {r.revision_record_id for r in records if isinstance(r, Investigation)}
                 or any(
-                    not isinstance(v, str) or not re.fullmatch(r"[a-z]+(?:-[a-z]+)+", v)
+                    not isinstance(v, dict)
+                    or set(v) != {"family", "pattern", "event_sources", "inventory_extracts"}
+                    or any(
+                        not isinstance(v[k], str) or not re.fullmatch(r"[a-z]+(?:-[a-z]+)+", v[k])
+                        for k in ("family", "pattern")
+                    )
                     for v in families.values()
                 )
             ):
                 raise ValueError("scenario-family index must cover the exact case revisions")
+
+            evidence = {r.revision_record_id: r for r in records if isinstance(r, Evidence)}
+            for case in (r for r in records if isinstance(r, Investigation)):
+                expected = scenario_dependencies(
+                    case, [evidence[r.record_id] for r in case.evidence_refs]
+                )
+                if any(families[case.revision_record_id][k] != v for k, v in expected.items()):
+                    raise ValueError("scenario dependencies disagree with case evidence")
 
     def validate_history(self, records: list[KnowledgeRecord]) -> list[SOCRecord]:
         """Validate one revision per stable ID in a self-contained SOC release."""
@@ -343,6 +378,12 @@ class _Snapshot:
             observations = [
                 self.resolve(r, Observation, item.detected_at) for r in item.observation_refs
             ]
+            if item.observation_refs[0].dataset_version == REVIEW_RELEASE:
+                anchor = observations[0]
+                fact = anchor.observed_facts[0]
+                host = self.ctx.entity(anchor.host_id, anchor.occurred_at)
+                if item.description not in (fact, f"{host.hostname} — {fact}"):
+                    raise ValueError("alert description must reflect the linked detection sample")
             if any(o.monitoring_source_id != item.monitoring_source_id for o in observations):
                 raise ValueError("alert source mismatch")
             if sorted(item.affected_host_ids) != sorted({o.host_id for o in observations}):
@@ -444,15 +485,17 @@ class _Snapshot:
         if case.status != "assessed":
             raise ValueError("pending investigation cannot receive a disposition")
         known = {ref_key(r) for r in case.evidence_refs}
-        for ref in decision.supporting_evidence_refs + decision.contradictory_evidence_refs:
+        evidence_refs = (
+            decision.supporting_evidence_refs
+            + decision.contradictory_evidence_refs
+            + decision.contextual_evidence_refs
+        )
+        for ref in evidence_refs:
             self.resolve(ref, Evidence, decision.concluded_at)
             if ref_key(ref) not in known:
                 raise ValueError("evidence outside investigation")
         if case.alert_refs[0].dataset_version == REVIEW_RELEASE:
-            cited = {
-                ref_key(r)
-                for r in decision.supporting_evidence_refs + decision.contradictory_evidence_refs
-            }
+            cited = {ref_key(r) for r in evidence_refs}
             material = {
                 ref_key(r)
                 for r in case.evidence_refs
@@ -462,7 +505,7 @@ class _Snapshot:
                 raise ValueError(
                     "conclusion must cite all material evidence and exclude retrospective guidance"
                 )
-            observed = [obs for link in case.alert_refs for obs in self.observations(link)]
+            observed = [self.observations(link)[0] for link in case.alert_refs]
             for link in decision.supporting_evidence_refs:
                 ev = self.resolve(link, Evidence, decision.concluded_at)
                 if ev.evidence_type == "work_order":
@@ -650,10 +693,17 @@ def _retrieval_items(items: list[SOCRecord]) -> list[SOCRecord]:
         for item in items
         if isinstance(item, Conclusion) and item.revision_record_id in approved
     }
+    evidence = {
+        ref.record_id
+        for item in items
+        if isinstance(item, Investigation) and item.revision_record_id in cases
+        for ref in item.evidence_refs
+    }
     return [
         item
         for item in items
-        if (not isinstance(item, Conclusion) or item.revision_record_id in approved)
+        if (not isinstance(item, Evidence) or item.revision_record_id in evidence)
+        and (not isinstance(item, Conclusion) or item.revision_record_id in approved)
         and (not isinstance(item, Investigation) or item.revision_record_id in cases)
         and (not isinstance(item, HumanReview) or item.decision == "approved")
     ]

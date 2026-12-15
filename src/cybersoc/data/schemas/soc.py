@@ -21,7 +21,7 @@ from .security_documents import AlertCategory
 Severity = Literal["low", "medium", "high", "critical"]
 Confidence = Literal["low", "medium", "high"]
 Classification = Literal["true_positive", "benign_positive", "false_positive", "undetermined"]
-SOC_SCHEMA = "1.4.0"
+SOC_SCHEMA = "1.5.0"
 ARCHIVED_SOURCE = "aster-vale-soc-2026.2"
 References = Annotated[list[RecordRef], Field(min_length=1)]
 Notes = Annotated[list[Text], Field(min_length=1)]
@@ -189,10 +189,19 @@ class Conclusion(SOCRecord):
     investigation_ref: RecordRef
     proposer_id: UserId
     concluded_at: Timestamp
-    classification: Classification
+    classification: Classification = Field(
+        description="Genuine suspicious activity or verified adverse condition, "
+        "expected activity, incorrect detection or attribution, or "
+        "insufficient evidence. A true positive alone does not establish "
+        "compromise."
+    )
     severity: Severity | None = None
-    confidence: Confidence
+    confidence: Confidence = Field(
+        description="Strength of evidence for the scoped assessment, independent of "
+        "severity. An unresolved outcome may have a well-established gap."
+    )
     supporting_evidence_refs: list[RecordRef] = Field(default_factory=list)
+    contextual_evidence_refs: list[RecordRef] = Field(default_factory=list)
     contradictory_evidence_refs: list[RecordRef] = Field(default_factory=list)
     rationale: Text
     limitations: list[Text] = Field(default_factory=list)

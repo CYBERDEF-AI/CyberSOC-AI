@@ -24,6 +24,7 @@ from cybersoc.data.schemas import (
     HumanReview,
     Investigation,
     KnowledgeRecord,
+    Observation,
     RecordRef,
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
@@ -42,10 +43,12 @@ from cybersoc.data.validators.soc import (
     SOC_RELEASE,
     _Snapshot,
     effective,
+    scenario_dependencies,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTES = Path(__file__).with_name("soc_assessments.psv")
+ALTERNATIVES = NOTES.with_name("soc_alternative_readings.psv")
 REVIEW_NOTES = NOTES.with_name("soc_case_reviews.psv")
 WORK_ORDER_NOTES = NOTES.with_name("soc_work_order_review.psv")
 SOC = Path("data/raw/internal/soc")
@@ -82,17 +85,52 @@ def stamp(when, source):
 
 
 def rebind(items):
-    """Carry source facts forward, replacing only links within the SOC snapshot."""
+    """Reuse the sealed schedule. Substitute whole fictional episodes, never extra witnesses."""
+    readings = read_rows(ALTERNATIVES)
+    replacements = {row["observation"]: row["fact"] for row in readings}
+    if len(replacements) != len(readings) or not replacements.keys() <= {
+        o.stable_id for o in items if isinstance(o, Observation)
+    }:
+        raise ValueError("duplicate or unknown alternative reading")
     current = {}
     for item in items:
+        original = item.revision_record_id
+        changes = {}
+        if isinstance(item, Observation) and item.stable_id in replacements:
+            changes["observed_facts"] = [replacements[item.stable_id]]
         if isinstance(item, (Alert, Evidence)):
             field = "observation_refs" if isinstance(item, Alert) else "source_refs"
-            links = [
-                ref(current[r.record_id]) if r.dataset_version == SOC_RELEASE else r
+            sources = [
+                current[r.record_id]
                 for r in getattr(item, field)
+                if r.dataset_version == SOC_RELEASE
             ]
-            item = item.model_copy(update={field: links})
-        current[item.revision_record_id] = item
+            if any(o.stable_id in replacements for o in sources):
+                if not all(o.stable_id in replacements for o in sources):
+                    raise ValueError("partial scenario substitution")
+                if isinstance(item, Alert):
+                    changes.update(
+                        title=item.category.replace("_", " ").capitalize(),
+                        description=sources[0].observed_facts[0],
+                    )
+                else:
+                    changes["description"] = " ".join(
+                        f"{o.occurred_at:%m-%d %H:%M} UTC. {o.observed_facts[0]}" for o in sources
+                    )
+            item = item.model_copy(
+                update={
+                    field: [
+                        ref(current[r.record_id]) if r.dataset_version == SOC_RELEASE else r
+                        for r in getattr(item, field)
+                    ]
+                }
+            )
+        if changes:
+            changes["provenance"] = item.provenance.model_copy(
+                update={"source": f"Simulated replacement episode. {item.provenance.source}"}
+            )
+            item = item.model_copy(update=changes)
+        current[original] = item
     return {item.stable_id: item for item in current.values()}
 
 
@@ -123,7 +161,7 @@ def guidance(ctx, docs, items, assessor, numbers):
     ]
 
 
-def work_order_evidence(ctx, notes, observed, support, contrary):
+def work_order_evidence(ctx, notes, observed, support, contrary, context):
     """Apply the scope decisions recorded against each exact source order."""
     operations = {}
     by_order = {note["order"]: note for note in notes}
@@ -140,7 +178,7 @@ def work_order_evidence(ctx, notes, observed, support, contrary):
         records.remove(extract)
         if note["use"] != "remove":
             operations[order.activity_id] = link
-            target = support if note["use"] == "support" else contrary
+            target = {"support": support, "contrary": contrary, "context": context}[note["use"]]
             target.append(extract)
             if note["use"] == "support" and not (
                 order.status in {"completed", "failed"}
@@ -160,6 +198,9 @@ def work_order_evidence(ctx, notes, observed, support, contrary):
             for version, key in ctx.catalog
             if version == RELEASE and key.startswith(f"ACT-{number}:")
         ]
+        background, _ = ctx.catalog[link.dataset_version, link.record_id]
+        if not background.actual or background.actual.end >= min(o.occurred_at for o in observed):
+            raise ValueError("historical background must predate all alert samples")
         operations[f"ACT-{number}"] = link
     return list(operations.values())
 
@@ -177,8 +218,28 @@ def assess(ctx, docs, items, row, judgment, order_notes, opened):
     support, contrary = [
         [items[f"EVD-{int(n):04}"] for n in row[field].split()] for field in ("support", "contrary")
     ]
-    operations = work_order_evidence(ctx, order_notes, observations, support, contrary)
-    facts = support + contrary
+    if first == 66:
+        support.append(items["EVD-0378"])
+    # Clock skew competes with deliberate requests. Recovery limits a sustained failure.
+    for key in {7: ("EVD-0213",), 56: ("EVD-0315",)}.get(first, ()):
+        support.remove(items[key])
+        contrary.append(items[key])
+    context = [
+        e
+        for e in support
+        if e.evidence_type == "inventory"
+        and (
+            e.stable_id == "EVD-0266"
+            or (first != 47 and e.source_refs[0].record_id.startswith(("HOST-", "USR-", "IPA-")))
+        )
+    ]
+    context.extend(items[f"EVD-{n}"] for n in row.get("context", "").split())
+    support = [e for e in support if e not in context]
+    operations = work_order_evidence(ctx, order_notes, observations, support, contrary, context)
+    facts = support + contrary + context
+    if judgment["question"]:
+        row = row | {"question": judgment["question"]}
+
     readings = {r.record_id for e in facts for r in e.source_refs}
     if any(o.revision_record_id not in readings for o in observations):
         raise ValueError("incomplete telemetry for case")
@@ -219,6 +280,26 @@ def assess(ctx, docs, items, row, judgment, order_notes, opened):
     followup = max(REVIEW_CUTOFF + MINUTE, assessed + 60 * MINUTE)
     rationale = judgment["rationale"]
     classification = judgment["classification"]
+    order_findings = []
+    for note in order_notes:
+        if note["use"] == "remove":
+            continue
+        (link,) = [r for r in operations if r.record_id.startswith("ACT-" + note["order"] + ":")]
+        order, _ = ctx.catalog[link.dataset_version, link.record_id]
+        # Anchor overlap describes time coverage only. Keep later alerts out of the claim.
+        anchors = [(a, items[a.observation_refs[0].record_id.split(":")[0]]) for a in alerts]
+        covered = [
+            ref(a)
+            for a, o in anchors
+            if order.actual
+            and o.host_id == order.host_id
+            and order.actual.start <= o.occurred_at <= order.actual.end
+        ]
+        if note["use"] == "support" and not covered:
+            raise ValueError("support requires an anchor during execution")
+        order_findings.append(
+            AssessmentStatement(statement=note["finding"], supporting_refs=[link, *covered])
+        )
     case = Investigation(
         investigation_id=f"INV-{first:04}",
         assessor_id=owner,
@@ -232,14 +313,18 @@ def assess(ctx, docs, items, row, judgment, order_notes, opened):
         assessed_at=assessed,
         status="assessed",
         findings=[
-            AssessmentStatement(statement=rationale, supporting_refs=material),
-            *(
-                AssessmentStatement(statement=note["finding"], supporting_refs=material)
-                for note in order_notes
-                if note["use"] in {"contrary", "background"}
+            AssessmentStatement(
+                statement=rationale, supporting_refs=[ref(e) for e in support + contrary]
             ),
+            *order_findings,
         ],
-        hypotheses=[AssessmentStatement(statement=row["hypothesis"], supporting_refs=material)],
+        hypotheses=[
+            AssessmentStatement(
+                statement=row["hypothesis"], supporting_refs=[ref(e) for e in support]
+            )
+        ]
+        if not judgment["question"] and not row["hypothesis"].endswith("?")
+        else [],
         uncertainties=[row["question"]],
         unresolved_questions=[
             f"{owner} to revisit by {followup:%Y-%m-%d %H:%M} UTC. " + row["question"]
@@ -257,6 +342,7 @@ def assess(ctx, docs, items, row, judgment, order_notes, opened):
         severity=row.get("severity") if classification == "true_positive" else None,
         confidence=judgment["confidence"],
         supporting_evidence_refs=[ref(e) for e in support],
+        contextual_evidence_refs=[ref(e) for e in context],
         contradictory_evidence_refs=[ref(e) for e in contrary],
         rationale=rationale,
         limitations=case.uncertainties,
@@ -352,7 +438,13 @@ def render_release():
             order_notes[case_key],
             ASSESSMENT_CUTOFF + index * 2 * MINUTE,
         )
-        families[case.revision_record_id] = judgment["family"]
+        families[case.revision_record_id] = {
+            "family": judgment["family"],
+            "pattern": judgment["pattern"],
+            **scenario_dependencies(
+                case, [items[r.record_id.split(":")[0]] for r in case.evidence_refs]
+            ),
+        }
         for link in case.evidence_refs:
             graph.nodes[REVIEW_RELEASE, link.record_id] = items[link.record_id.split(":")[0]]
         review = record_review(graph, case, proposal, followup, judgment)
@@ -373,6 +465,7 @@ def render_release():
                 Path(__file__),
                 NOTES,
                 REVIEW_NOTES,
+                ALTERNATIVES,
                 WORK_ORDER_NOTES,
                 SCENARIOS,
                 NOTES.with_name("expand_soc.py"),

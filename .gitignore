@@ -53,15 +53,15 @@ htmlcov/
 !/data/raw/internal/soc/aster-vale-soc-2026.2/history.json
 !/data/manifests/internal-aster-vale-soc-2026.2.json
 # Current retrospective assessment policy and SOC snapshot.
-!/data/raw/internal/policies/aster-vale-security-2026.4/POL-0005.json
-!/data/raw/internal/playbooks/aster-vale-security-2026.4/PB-000[1-7].json
-!/data/manifests/internal-aster-vale-security-2026.4.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/history.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/alerts.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/archives.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/eve.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/source-index.jsonl
-!/data/manifests/internal-aster-vale-soc-2026.5.json
-!/data/raw/internal/soc/aster-vale-soc-2026.5/scenario-families.json
-!/data/raw/internal/environment/aster-vale-security-2026.4/reviewer_identity.json
-!/data/raw/internal/environment/aster-vale-security-2026.4/reviewer_access.json
+!/data/raw/internal/policies/aster-vale-security-2026.5/POL-0005.json
+!/data/raw/internal/playbooks/aster-vale-security-2026.5/PB-000[1-7].json
+!/data/manifests/internal-aster-vale-security-2026.5.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/history.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/alerts.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/archives.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/eve.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/source-index.jsonl
+!/data/manifests/internal-aster-vale-soc-2026.6.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json
+!/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_identity.json
+!/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_access.json

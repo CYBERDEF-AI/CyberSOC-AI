@@ -32,7 +32,7 @@ approve or reject a conclusion when qualified, authorized and independent.
 The SOC review grant gives read-only access to relevant investigation records
 and evidence. It grants zero administrative or evidence modification access.
 The identity and grant are sealed with the retrospective governance release.
-[Assessment governance and roster](../../data/manifests/internal-aster-vale-security-2026.4.json)
+[Assessment governance and roster](../../data/manifests/internal-aster-vale-security-2026.5.json)
 
 ## Infrastructure and access
 

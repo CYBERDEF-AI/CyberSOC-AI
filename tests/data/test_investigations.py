@@ -36,6 +36,7 @@ from cybersoc.data.validators.soc import (
     REVIEW_RELEASE,
     SOC_RELEASE,
     _Snapshot,
+    same_event,
 )
 from cybersoc.data.validators.soc_sources import validate_sources
 
@@ -86,6 +87,9 @@ def test_republish(tmp_path):
 def test_source_fidelity(audit):
     original = SOCContext(ROOT).validate_history(RECORDS.validate_json(ARCHIVE))
     assert len(original) == 537
+    with (ROOT / "scripts/soc_alternative_readings.psv").open() as stream:
+        alternatives = {r["observation"]: r["fact"] for r in csv.DictReader(stream, delimiter="|")}
+    assert len(alternatives) == 97
     for item in original:
         expected = item.model_dump()
         for field in ("observation_refs", "source_refs"):
@@ -93,6 +97,24 @@ def test_source_fidelity(audit):
                 if link["dataset_version"] == SOC_RELEASE:
                     link["dataset_version"] = REVIEW_RELEASE
                     link["record_id"] = audit[link["record_id"].split(":")[0]].revision_record_id
+        changed = item.stable_id in alternatives or any(
+            r.record_id[:8] in alternatives for r in item.references
+        )
+        if changed:
+            expected["provenance"]["source"] = (
+                "Simulated replacement episode. " + expected["provenance"]["source"]
+            )
+            if isinstance(item, Observation):
+                expected["observed_facts"] = [alternatives[item.stable_id]]
+            elif isinstance(item, Alert):
+                expected["title"] = item.category.replace("_", " ").capitalize()
+                expected["description"] = alternatives[item.observation_refs[0].record_id[:8]]
+            else:
+                expected["description"] = " ".join(
+                    f"{locate(audit, r).occurred_at:%m-%d %H:%M} UTC. "
+                    f"{alternatives[r.record_id[:8]]}"
+                    for r in item.source_refs
+                )
         assert audit[item.stable_id].model_dump() == expected
 
 
@@ -111,7 +133,24 @@ def test_totals_and_diversity(audit):
     conclusions = [i for i in audit.values() if isinstance(i, Conclusion)]
     contrary = Counter(i.classification for i in conclusions if i.contradictory_evidence_refs)
     assert len(contrary) == 4
-    assert sum(contrary.values()) >= 35
+    assert contrary == {
+        "false_positive": 17,
+        "true_positive": 2,
+        "benign_positive": 1,
+        "undetermined": 10,
+    }
+    for proposal in conclusions:
+        case = locate(audit, proposal.investigation_ref)
+        material = {
+            r.record_id for r in case.evidence_refs if locate(audit, r).evidence_type != "document"
+        }
+        roles = (
+            proposal.supporting_evidence_refs
+            + proposal.contradictory_evidence_refs
+            + proposal.contextual_evidence_refs
+        )
+        assert len(material) == len(roles)
+        assert {r.record_id for r in roles} == material
     assert {i.confidence for i in conclusions} == {"low", "medium", "high"}
     evidence = [i for i in audit.values() if isinstance(i, Evidence)]
     assert {i.reliability for i in evidence} == {"low", "medium", "high"}
@@ -260,7 +299,14 @@ def test_review_eligibility_and_projection(audit, graph):
     assert graph.ctx.approved_conclusions(RECORDS.validate_json(DATA)) == sorted(
         approvals, key=lambda item: item.stable_id
     )
-    assert len(eligible) == 1740 + 3 * len(approvals)
+    referenced = {
+        r.record_id for p in approvals for r in locate(audit, p.investigation_ref).evidence_refs
+    }
+    assert {i.revision_record_id for i in eligible if isinstance(i, Evidence)} == referenced
+    assert len(eligible) == 2135
+    assert len(referenced) == 557
+    assert audit["EVD-0378"].revision_record_id in referenced
+    assert audit["EVD-0256"].revision_record_id not in referenced
     assert {i.kind for i in eligible} == {
         "alert",
         "observation",
@@ -331,6 +377,12 @@ def test_work_order_scope_review(audit):
         order = f"ACT-{note['order']}"
         operations = {r.record_id.split(":")[0] for r in case.operation_refs}
         assert (order in operations) == (note["use"] != "remove")
+        if note["use"] == "context":
+            assert any(
+                r.record_id.startswith(f"{order}:")
+                for e in proposal.contextual_evidence_refs
+                for r in locate(audit, e).source_refs
+            )
         if note["use"] in {"support", "contrary"}:
             refs = (
                 proposal.supporting_evidence_refs
@@ -405,10 +457,34 @@ def test_normalized_scenario_diversity_and_family_grouping(audit):
     families = json.loads((ROOT / RELEASE / "scenario-families.json").read_text())
 
     assert set(families) == {i.revision_record_id for i in cases}
-    assert len(set(families.values())) >= 10
-    assert max(Counter(families.values()).values()) <= 35
+    sizes = Counter(v["family"] for v in families.values())
+    assert len(sizes) >= 10 and max(sizes.values()) <= 35
+    patterns = Counter(v["pattern"] for v in families.values())
+    assert len(patterns) == 146 and max(patterns.values()) == 2
+    for case in cases:
+        entry = families[case.revision_record_id]
+        linked = {r.record_id for e in case.evidence_refs for r in locate(audit, e).source_refs}
+        assert set(entry["event_sources"]) == {r for r in linked if r.startswith("OBS-")} | {
+            r.record_id for r in case.operation_refs
+        }
+        assert set(entry["inventory_extracts"]) == linked & {
+            r.record_id for r in case.inventory_refs
+        }
     assert similarity_counts(i.rationale for i in conclusions) <= 10
-    assert similarity_counts(i.description for i in first_alerts) <= 10
+    # Packet-only EVE alerts share one signature. Distinguish the cases by host checks.
+    packets = [i for i in first_alerts if "One TCP packet" in i.description]
+    assert len(packets) == 12 and len({i.description for i in packets}) == 12
+    assert similarity_counts(i.description for i in first_alerts if i not in packets) <= 10
+    assert (
+        len(
+            {
+                families[case.revision_record_id]["pattern"]
+                for case in cases
+                if locate(audit, case.alert_refs[0]) in packets
+            }
+        )
+        == 11
+    )
     # The presence of a work order, the source types and analytic category must
     # permit multiple outcomes. Telemetry-only cases should span all classes.
     outcomes = defaultdict(set)
@@ -435,3 +511,82 @@ def test_incomplete_or_early_release_fails_closed(tmp_path):
     (tmp_path / REVIEW_MANIFEST).write_bytes((ROOT / REVIEW_MANIFEST).read_bytes() + b" ")
     with pytest.raises(ValueError, match="manifest checksum"):
         ingest_soc_history(tmp_path, DATA)
+
+
+def test_detection_scope_and_availability(audit, graph):
+    affected = [130, 133, 148, 157, 168, 175, 183, 187, 207, 238]
+    alerts = [locate(audit, r) for n in affected for r in audit[f"INV-{n:04}"].alert_refs]
+    assert len(alerts) == 34
+    for alert in (a for a in audit.values() if isinstance(a, Alert)):
+        samples = [locate(audit, r) for r in alert.observation_refs]
+        assert max(o.available_at for o in samples) <= alert.detected_at
+        assert alert.description.endswith(samples[0].observed_facts[0])
+    for alert in alerts:
+        with pytest.raises(ValueError, match="linked detection sample"):
+            graph.check(
+                alert.model_copy(update={"description": "A series across several samples."})
+            )
+    with pytest.raises(ValueError, match="unavailable"):
+        graph.check(alerts[0].model_copy(update={"observation_refs": alerts[1].observation_refs}))
+
+
+def test_scope_and_uncertainty(audit):
+    case = audit["INV-0066"]
+    host = audit["EVD-0378"]
+    assert host.revision_record_id in {r.record_id for r in case.evidence_refs}
+    assert host.source_refs[0].record_id == audit["OBS-0192"].revision_record_id
+    assert audit["OBS-0192"].monitoring_source_id != audit["OBS-0190"].monitoring_source_id
+    for n in (38, 50, 53, 66, 69, 83, 130, 194, 207, 210, 215, 219, 233):
+        assert audit[f"CON-{n:04}"].classification == "undetermined"
+    assert "actor-specific" not in audit["REV-0219"].rationale
+    assert "cancelled" in audit["EVD-4504"].description
+    for n in (194, 210, 215, 233):
+        q = audit[f"INV-{n:04}"].unresolved_questions[0]
+        assert "expected revision" not in q and "same rollout" not in q
+    assert {
+        c.confidence
+        for c in audit.values()
+        if isinstance(c, Conclusion) and c.classification == "undetermined"
+    } == {"low", "medium"}
+
+
+def test_flow_corroboration_requires_same_endpoints(audit):
+    packet = locate(audit, audit["ALT-0156"].observation_refs[0])
+    match = next(
+        o
+        for o in audit.values()
+        if isinstance(o, Observation)
+        and o.monitoring_source_id != packet.monitoring_source_id
+        and same_event(packet, o)
+    )
+    assert not same_event(
+        packet,
+        match.model_copy(
+            update={"observed_facts": [match.observed_facts[0].replace("192.0.2.", "192.0.3.")]}
+        ),
+    )
+
+
+def test_order_findings_limit_execution_to_covered_anchors(audit, graph):
+    for case in (i for i in audit.values() if isinstance(i, Investigation)):
+        for link in case.operation_refs:
+            order, _ = graph.ctx.catalog[link.dataset_version, link.record_id]
+            (finding,) = [f for f in case.findings if link in f.supporting_refs]
+            expected = []
+            for a in case.alert_refs:
+                sample = locate(audit, locate(audit, a).observation_refs[0])
+                if (
+                    order.actual
+                    and order.actual.start <= sample.occurred_at <= order.actual.end
+                    and order.host_id == sample.host_id
+                ):
+                    expected.append(a)
+            assert finding.supporting_refs == [link, *expected]
+    for n in (140, 193, 218):
+        assert all(
+            audit[f"ALT-{n:04}"].revision_record_id != r.record_id
+            for i in audit.values()
+            if isinstance(i, Investigation)
+            for f in i.findings
+            for r in f.supporting_refs
+        )

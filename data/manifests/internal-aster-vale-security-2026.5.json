@@ -1,0 +1,64 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-security-2026.5",
+  "schema_version": "1.0.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale retrospective policy and playbook revisions of aster-vale-security-2026.2",
+    "source_version": "1.4.0+sha256.7571b27f8f3549d00b117475c0f9d20d11abd1b65b0e28e310c6f7001716781e",
+    "recorded_at": "2026-12-15T16:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/policies/aster-vale-security-2026.5/POL-0005.json",
+      "sha256": "46eda2064f05b6eaabf153f8fb4d0fceffbde3e84272a571167cb82889a0ed4d",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0001.json",
+      "sha256": "d13ce7ae605d56610b497ba291ed4b246190eaf71c7da9e7703b8fb6afeb291e",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0002.json",
+      "sha256": "8c6bd9cbdd237567c1b9a0d839c2bae8851e761fb302be3dc459190c17bc4d97",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0003.json",
+      "sha256": "6123064663bad4183de65bc60ef5bb7a0eb71388df1ccc473b14dc11af8bcf67",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0004.json",
+      "sha256": "56911dd2e3dd51540e64d20cd4de7019244a5bc31ab5f7015291f7b6a294d6cd",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0005.json",
+      "sha256": "0e11eb9367244dd0e64731a9bfc53a926ded8b1fc612d0961d2fea43891b05ce",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0006.json",
+      "sha256": "2beac6aad69be393044b5493668efc47639d5c16754e18ae50850d3978614738",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/playbooks/aster-vale-security-2026.5/PB-0007.json",
+      "sha256": "6aa8ebd9cbe0b45e272acf364c983844296b15815ce39189b1e6eb3344be755f",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/environment/aster-vale-security-2026.5/reviewer_identity.json",
+      "sha256": "1425df6761882537a22584799824a131dfc0b03aa149ac21413a1b183c1c943d",
+      "record_count": 1
+    },
+    {
+      "path": "data/raw/internal/environment/aster-vale-security-2026.5/reviewer_access.json",
+      "sha256": "6b6993d00063bb3f1f7b7e13f8c963b261b7d8ab6d1942afbc5194c6383e2f67",
+      "record_count": 1
+    }
+  ]
+}

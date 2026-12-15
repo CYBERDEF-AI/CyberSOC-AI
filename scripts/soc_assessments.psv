@@ -1,9 +1,9 @@
 alerts|support|contrary|assessor|hypothesis|question
 1|201 202||7|A typing error during an unlock fits the unchanged session identifier better than a fresh login.|Can the workstation user confirm who resumed the session?
 4|207||8|A delivery backlog could mimic a brief agent outage.|Do receipt times at the manager cover both slots?
-5|208 209||7|A workspace ownership adjustment could preserve content while changing who controls it.|Does the project change record identify an authorized editor?
+5|208 209||7|A workspace ownership adjustment could preserve content while changing who controls it.|Can a change record establish the editor and authority for the metadata changes?
 6|210 212|211|7|The quick view may filter out the ESR entry.|Can a signed package record establish publisher identity?
-8|216 217||8|A reporting export could produce a similar ratio to an unintended transfer.|Which destination and report owner correspond to the observed interval?
+8|216 217||8|A reporting export could produce a similar ratio to an unintended transfer.|Can a destination record identify the recipient or purpose of the transfer?
 9|218||7|Separate desktop contexts could account for both entries without a second person.|Do the session identifiers and end times show concurrent use?
 10|219 220 221||8|A reset may have interrupted indexing while the queue continued to accept data.|Does an independent receipt ledger account for the skipped positions?
 15|231 232 233||7|Field truncation can account for the apparent build discrepancy.|Is the full runtime build available separately from the package report?
@@ -21,7 +21,7 @@ alerts|support|contrary|assessor|hypothesis|question
 45|288||7|A stale display row might survive a catalog refresh.|Can distinct package identities be recovered for both rows?
 50|301||7|A coordinated filing adjustment could preserve every object identity.|Does the client filing register account for all eight new names?
 53|307 377||8|Differences in counting boundaries could create a gap even with outbound capture intact.|Do both counters include the same inbound interfaces and time boundaries?
-55|311 312||7|A metadata relabeling could resemble a change of package supplier.|Does the installation receipt identify the original distribution source?
+55|311 312||7|A metadata relabeling could resemble a change of package supplier.|Is a receipt available to establish the original distribution source?
 62|327 329|328|7|An abbreviated package export may have omitted the server entry.|Can the complete package register confirm the banner and owner?
 67|338||8|Aggregation lag could make the summary look like a collection gap.|Were the underlying event records retained for that interval?
 73|347||7|Display abbreviation could produce the apparent edition change.|Is a package signature available to verify the displayed build?
@@ -30,7 +30,7 @@ alerts|support|contrary|assessor|hypothesis|question
 11|222 223||7|An access list rewrite could preserve effective rights or broaden access.|Which effective permissions changed and who authorized the rewrite?
 16|234||7|A saved revision within the same date could explain the size difference.|Does version history account for the added content?
 59|322||7|A scheduled regeneration might resemble an unexpected replacement.|Is there a matching export schedule and content comparison for the new object?
-78|353 354 355||7|A second interpreter outside the package listing could resemble a redundant display row.|What path and product identity belong to the extra row?
+78|353 354 355||7|A second interpreter outside the package listing could resemble a redundant display row.|Can a path or product key resolve the extra display row?
 2|203 204 376||8|A short client demand peak could produce the same curve as unwanted traffic.|Which application requests correspond to the peak?
 20 21|240 241 242 243 244||7|An older cache could survive acceptance of the new release.|Which deployment record identifies the installer and authority for 17.8?
 23 24|247 248 249 250 251 252 253||7|A delayed inventory refresh might explain the old version alongside the later write.|Can the missing package author and update approval be recovered?

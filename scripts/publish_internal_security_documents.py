@@ -224,8 +224,23 @@ def render_assessment_revision() -> dict[Path, bytes]:
             continue
         model = SecurityPolicy if path.stem.startswith("POL-") else SOCPlaybook
         body = model.model_validate_json(original).model_dump(mode="json")
-        body.update(version="1.3.0", supersedes_version="1.2.0")
+        body.update(version="1.4.0", supersedes_version="1.3.0")
         body["approval"]["approved_at"] = "2026-12-15T16:00:00Z"
+        taxonomy = (
+            "Use true_positive for genuine suspicious activity or a verified "
+            "adverse security condition, "
+            "benign_positive for accurately detected legitimate or expected activity, "
+            "false_positive for incorrect detection or attribution, and undetermined when evidence "
+            "cannot settle the outcome. Require separate evidence for compromise."
+        )
+        confidence = (
+            "Rate confidence in the scoped assessment separately from severity "
+            "and source reliability. "
+            "An established gap can support medium confidence in an undetermined finding. "
+            "Use low for sparse or conflicting evidence. Reserve high for settled outcomes with "
+            "independent, reliable monitoring installations corroborating the "
+            "same event and material conflicts resolved."
+        )
         if model is SecurityPolicy:
             sections = body["sections"]
             sections["responsibilities"].append(
@@ -269,10 +284,13 @@ def render_assessment_revision() -> dict[Path, bytes]:
             )
             body["sections"]["assessment_standards"]["uncertainty"].extend(
                 [
-                    "Classify as true_positive for genuine suspicious activity supported by "
-                    "evidence, benign_positive for correctly detected expected activity, "
-                    "false_positive for incorrect detection or attribution, or undetermined "
-                    "when the evidence cannot settle the assessment.",
+                    taxonomy,
+                    confidence,
+                    "Document the detector claim. Verify an adverse condition through an effective "
+                    "access, placement or integrity violation, loss of required "
+                    "visibility, or failure "
+                    "of a service control or delivery obligation. A timing coincidence, missing "
+                    "authorization record or unexplained volume alone is insufficient.",
                     "Record policy violations in findings and rationale. Record a successful "
                     "compromise only if independently supported. A true positive may describe "
                     "activity that was blocked or whose outcome remains unverified.",
@@ -290,6 +308,7 @@ def render_assessment_revision() -> dict[Path, bytes]:
                 "Give the external reviewer read-only access to the relevant evidence and case "
                 "record. Record the decision separately from evidence custody."
             )
+            requirements.extend([taxonomy, confidence])
             requirements.append(
                 "Apply the four classifications in POL-0005 to the final assessment. "
                 "Document the evidence for the classification and any unresolved impact."
@@ -343,7 +362,7 @@ def render_assessment_revision() -> dict[Path, bytes]:
         provenance=Provenance(
             origin="simulated",
             source=f"Aster Vale retrospective policy and playbook revisions of {DOCUMENT_RELEASE}",
-            source_version=f"1.3.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
+            source_version=f"1.4.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
             recorded_at=datetime(2026, 12, 15, 16, tzinfo=UTC),
         ),
         artifacts=artifacts,

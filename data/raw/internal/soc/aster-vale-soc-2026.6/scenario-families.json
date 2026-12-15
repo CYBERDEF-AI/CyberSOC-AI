@@ -1,0 +1,2029 @@
+{
+  "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6": {
+    "event_sources": [
+      "OBS-0001:c3bdd0e6c036a35489cb36e1ac713c7d212d95973277153c1b8ecbf75943b83c",
+      "OBS-0002:02d0c502904bfcf90a98925f936dc0fb2b9198a3dc475c4b83dab4f6309cae50",
+      "OBS-0003:7468b7dba0c63b9695934ef7ad5cff6b3e5cb6cec158808992443342a8db7120",
+      "OBS-0230:77c2b78ee0e88bc96a4f78ee9aff83a9a6f36229b4a3c212571bf1a4a9afed7d"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [
+      "USR-0002:c8a2ea754664d6dad134a94b8d6e384ec868292c6763983cebaf03c75ad77b2b"
+    ],
+    "pattern": "payroll-desktop-unlock-retries"
+  },
+  "INV-0002:c2e7ea49721034b64420ca859d80c1bcbbafd8cf952db0b5b4969e775ef3fe8e": {
+    "event_sources": [
+      "OBS-0004:2530b8dd5a5e6ea5a6cd1a3e57f8611f12b221224477691c08ae107c4135c4dd",
+      "OBS-0005:fd4ba283a37e0c471279b91518d6a12c0615c66705246bf9bdc9eec950ee8619",
+      "OBS-0006:943d944fecdecfcc76f6778a6fcd6b3abe8402fb33eb1d0a74b886036746d1cf",
+      "OBS-0007:7494440d44ea19c2f9d41f3d66225fc43d89ebcb7144e901c6baf8c0ef5e2069"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [
+      "IPA-0012:bbaf78383d14d57cffd27d2c8d0fac1efe89656dd44e0699586eb4e69439ad8e"
+    ],
+    "pattern": "brief-application-connection-peak"
+  },
+  "INV-0003:e708eaba40d0d1a0fcd3b528cf3f55bfba2db4e9c73538eabbdbaf4ab7b02507": {
+    "event_sources": [
+      "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+      "OBS-0008:d578926705cacdeca6a162a41bc66f0de60227f6dd916fea0636129650416a9c",
+      "OBS-0009:de00f28dde6eece14b3aa32e8cebdd504f4fc3dd485316fd20bc8bd6805157ce",
+      "OBS-0010:829d10b01a706fcdcf786104920465c4ce9c6eba4e19884730355bc4ae725882"
+    ],
+    "family": "storage-maintenance",
+    "inventory_extracts": [],
+    "pattern": "directory-volume-scan-activity"
+  },
+  "INV-0004:2c7d603901af78bdcdcc6b32c7edc91539250740523d12c207290ee042177e04": {
+    "event_sources": [
+      "OBS-0011:b66bff696c6110e2a66f779730baf0bb04d743e38650847eebeef27b472289c2",
+      "OBS-0012:e1508993933cd3e55f26a93d02562087bdcc170296a12bc755ca1174468dacfd"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "heartbeat-buckets"
+  },
+  "INV-0005:c524a886409cec95930fe95d610b0930f86b873a1dff9f0b8622c41dc08a980f": {
+    "event_sources": [
+      "OBS-0013:d9d516b081fc09c1ddba998cee924cfdbba1f40ca0fded9628ac4c27d9c76b50",
+      "OBS-0014:ecbd7c22a22c411cdd3893e91e19f4b36d008be5f4073d1f84456cf621dc0bf7",
+      "OBS-0015:a0583b26cd7c429d3a804e708eb8b6f988f9e70ab584c07c734b53f06b229cb9",
+      "OBS-0231:60f4c0980a4c54ce7fb0837aaf2fac2004531205ea69d68bc9eaa0b17d227b73"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [
+      "HOST-0004:d0d1a9b9e73dab3774ea6bf3b936794a991c5e58b606a9579c778b00776523fa"
+    ],
+    "pattern": "project-folder-ownership-change"
+  },
+  "INV-0006:1c915bcf1cf3f643c47d6308fc2afd3a54c2a2639e6ca788df3c690cc79eaab1": {
+    "event_sources": [
+      "OBS-0016:10e98f007fcb3a8ba925b6616c8d01c6c4f070cecf9e4af5642d0e9df09ffebe",
+      "OBS-0017:ae2f6baecdacf27a9bb63f0da97a1d947392420032a229a5f86e6a8065a208e1",
+      "OBS-0018:3868bfcfecfde4a5a9e007e6d4e805ccd58043f3feb894cdf35dc0d4a29b769b",
+      "OBS-0232:5fa9d4553b217380818b7b8d4de9f9bb6cb891003691b0f494331d2d287ca09e"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-1004:15b39c5d5a41d105f7e4ba58fc5baa0edf17f2d5c061cd2c53d2e17c87aea168"
+    ],
+    "pattern": "browser-package-missing-from-quick-scan"
+  },
+  "INV-0007:77c8effd0b76b6b4ba2bf2208706bf906048f1be03d8bed09c65e8a7186efba5": {
+    "event_sources": [
+      "OBS-0019:b2097b420cdb0adf1997012837c9414dd21271a115a7c9b192279aa308eecaf4",
+      "OBS-0020:2be19d9d505c6684491cfdab72d30f857291ed033edab5f04efa35c354125563",
+      "OBS-0233:76536afa1f6acb4a190e575b5b7c6ea8869e7603f26a22152bcfe2967cbdb5b1"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "late-session-renewals"
+  },
+  "INV-0008:da4cb9ccf0fc89cee1b98d1c1faa213705bc853c8ae17bc8925dc76c7b87bcc3": {
+    "event_sources": [
+      "OBS-0021:36b2ce9d29eb88dbc19649b11d946550326307548b7c452a0ec5aa4e9091852e",
+      "OBS-0022:697bffbdc801cddf1f12433c0b4d9d8076d85e9271af18c9989acd275cafb6d6",
+      "OBS-0023:b85c54f449593c5fe10507273fc5237903dac20540bfb20ac56d93ee74cd9678"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "late-database-transfer-volume"
+  },
+  "INV-0009:2a8f8715f09e8eb76a30cc823998e9b23e79dcd5fdb49deee47cd16f3979890b": {
+    "event_sources": [
+      "OBS-0024:47be7f44924ae32d6071876cc3bb6071cbcc175dcbd668d2cd31b63cdde6d7c4",
+      "OBS-0025:b0a1800ee4cd7e19b42f30c591ea84e1357ec4c3cb0d26d80a8999d765c41091",
+      "OBS-0026:b6f65bf642e9a0ad7e22b61f0ca807a1aa5cda3ed6c080a57120bc39509752f4"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "console-handoff"
+  },
+  "INV-0010:5f8f19b40e8ab9f39bcff5dd5e334e9164cf841a47b5cd3c6af283deb7f30a8c": {
+    "event_sources": [
+      "OBS-0027:9db98bd75d8fff1da3d00200da31282340d0df92bb22e03327494f9beaad43f5",
+      "OBS-0028:89a143bc328618f6aa1784e8e73bc1dc6b48a6ec6658bc5e811faf2d1104eace",
+      "OBS-0029:bd55d9133ed8cbaf5b622fbb53cac220f5aadb56a89521ac3ac8e047b305066e",
+      "OBS-0030:8df6c639675fa2f30cf99405b3a4218b6c6c03821938ac421b4a9c0999d22fdb",
+      "OBS-0234:25884e9d0a78a9e365a9298056a976dafb0261cfd121fd9a2bf71c3b7fae0d4f"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "manager-queue-discontinuity"
+  },
+  "INV-0011:81a793aeeb130840ae9b16d735e5a40e5183372aa7fc3d694c145be116e18ecc": {
+    "event_sources": [
+      "OBS-0031:47b7074258833e864f07f6d11a526418283419e152f7b527cc8ea7b5f38525ad",
+      "OBS-0032:52b4e63a4be2797909854b7c0cd2a8c2f40f2164002342841db45dfd5bd35bff",
+      "OBS-0033:9f8fc91d1b06f3c6ee31ab7ae19e5b4a1bdd9e475086766e1c9594243cd9c961",
+      "OBS-0235:edcc215cfe04c5a7d9af9db1663463089ccc054d6c3bb32bc03faad725f3976c"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [
+      "HOST-0011:475984c4d204955af789014b9800362cf77f7b2b2a2be9da587dafdbcfa8270c"
+    ],
+    "pattern": "index-exposure"
+  },
+  "INV-0012:3bc23a164b709c9d1c7bb1e232b50c01a17e2cca97f67df99cbd0ed46bd569b9": {
+    "event_sources": [
+      "OBS-0034:8eef2cb0df90cbcf2506987fbfc17e08578bc331983d048f450b8163d8203589",
+      "OBS-0035:e77fb7495b180530b5b77031a5c012c81fe718b316c0b5f0d4d40117fcc07899"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "directory-poll"
+  },
+  "INV-0013:d26096bf01db0f1ed78716fae4f15676cdbfbc601b54583f183c8ac5bf1c34c4": {
+    "event_sources": [
+      "ACT-0004:cff06cf7722a21e4f76a94f80ca5b1d5a73ef39981d9a976f7f9e7fda297c010",
+      "OBS-0036:1335f1fe7d51803dacd32ed4789e5748b50890d96018841315c998f854693f7e",
+      "OBS-0037:610b09531ee1840be7744de34ff61f0d4da3259de7d83d446b2ee0869d146f13",
+      "OBS-0038:a52fa0af64c64cde749084d29934d4705fd69ce0aab9e9327b53bc41456580cc"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "recovery-index-entry-missing"
+  },
+  "INV-0014:3c14d43b9d3d7e119fb1a29d67f0745075fdca969df2a6cfaa233f182d0aab64": {
+    "event_sources": [
+      "OBS-0039:b26570729e30e3cd8d1b9238d19546da9f0145b27b0c3b143cc683cc1ed84ef7",
+      "OBS-0040:9ae3b58bd1b5673c24907b7bbe59c25fa1618748e9f94bf455b7383193b58800",
+      "OBS-0041:ac3ac0cd790b0a32f214659163561dbdb6ab1f53c30dce65efaa31475a4c807c",
+      "OBS-0236:5f97e297d666fb2132d9b1931b6d482e3e0ae04551c193393febed4a36766fd9"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "early-sign-in-followed-by-denials"
+  },
+  "INV-0015:f1f729dfac4497706332ff94eaca86bea899471c4f4fda5a9b2244ce63f21c72": {
+    "event_sources": [
+      "OBS-0042:19d45f35394b8ac160c7d428184b1a3d4bbe004fc5c23aed1b7a3837594b9b87",
+      "OBS-0043:fa8ed5509b1fe9701097bf57552084aeff8ede3d9c59037bb4ed87c6f5789c2f"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-0513:0cc6c65c9b0924cbc9856a3b5c29be31a9781c120f8a5b83dac919de742a19b3"
+    ],
+    "pattern": "database-build-field-truncated"
+  },
+  "INV-0016:11f00439d5811d7fcc09c118f119206417f811cdc0e717b379258a2e875e2768": {
+    "event_sources": [
+      "OBS-0044:992e546491678ede2d740cc6e54973cb8f2160262cae8d0cace5eaf39bc3f744",
+      "OBS-0045:5ea75625c373b2d57115c150a3364c6afc3473cc72c71c00398859febb6fac70"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "template-localization"
+  },
+  "INV-0017:056bbb13c43e926f9a323bed0a8299c8b28a80cc202863c9ccf67a875d12a4e1": {
+    "event_sources": [
+      "OBS-0046:8b8d8df6575f6b67c17d07465c1961d0b71eedbb25bd22dad9e680fe9eb1a807",
+      "OBS-0047:f3ab753ff956d4a69e81b1bb5ef778e0430a7db259793441a159dd794bc8f2b9",
+      "OBS-0048:81649f1111eca0ce32f1d11ba3490d028cb41b851beab8c20619016719b663cf",
+      "OBS-0237:898d27d3025406df449c9a10fe6316b16abb55d7cf2d2a37287db4d1ef6314c0"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "local-event-buffer-at-capacity"
+  },
+  "INV-0018:efab73753e77f07d9eb70692615d1c7b6709fea1aa5735a9e56ec589a7c3be9d": {
+    "event_sources": [
+      "OBS-0049:ca4bb044b959e7bab59dcd719f25de5ebe84b7728fb7610490ae87fd301a21f9",
+      "OBS-0050:53902b834332d0ecee07c10e169a85382c5f1024e9a1ea6ee33049db3c985efe",
+      "OBS-0051:ce495f0a092bfdb0c346d91b0c3593cd5f4fca25d861b9fea816bde4b3421b4d"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "direction-filter"
+  },
+  "INV-0019:e4edce48b603a6c3aba9112c4820a5577284d9a6d478f57e92aea1e73179e23c": {
+    "event_sources": [
+      "OBS-0052:b0d0b5aea3d6f65c7241fb5d617e10e55e0506aecff8abf7a286354847a41510",
+      "OBS-0053:2917db7d34b01e3f991514a176f487f72cfcb23da17c78e81148ca75aeaa9c38",
+      "OBS-0054:2dcd5a230c5e14734e70e5d46582778c964063a7bf73f3948ebb3d0f63e53058",
+      "OBS-0055:2c3ffbdbc9e783d39da3df02558a81b69dac3be9c854302285ef38d7b2182e27",
+      "OBS-0238:324e59093a1678694b7607f763fefa6d2a0036c269512b73a052a6886a0d4d1f"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [
+      "USR-0006:fc7c10a9dec77bc9efacba1d1db84b358c3cd1a45eeeeed1e3107d471304ec82"
+    ],
+    "pattern": "account-lock-during-report-hours"
+  },
+  "INV-0020:bd1714620a9e8cffac3cc8ecf0eb40f06e4a2ee0197c2888dd50d47278439ff6": {
+    "event_sources": [
+      "ACT-0005:e47ac6422e6c311c482f4bd4ffebb2a9cc6315a2f6b472ed8e47a29d8d8a0623",
+      "ACT-0006:4f2e6e5be8e17049dbc6d175c86672ae6fc05f65a060d61452826c630effbace",
+      "OBS-0056:7252754c16f303157f4cfc1faceedcd2884a283a737e339f4dc9e5ac1b329e76",
+      "OBS-0057:51707fc802efcef4d2c9f1bb1234da97b182cda88aa4f8b9f399c303ce823779",
+      "OBS-0058:87f0f45d41b60ec9bebf2a4012be05459330e2d684bfc7b818e93f871c663c6a",
+      "OBS-0059:016cddbb7738dc276b1b8a67cb50cc6aec53e5ce1b2f4cc62d63c4d348ed0d01",
+      "OBS-0060:33023abd1536ccf1a06480b17ecc02fb640a092f8b3720420cf5840f1ef6684b",
+      "OBS-0061:b8e1b959ea57fdbd58cfef7604cb4ce6456226cb6c2e7d0fd9d945d556f79be2",
+      "OBS-0239:f7ad6846a9af8c366612f722f78a59a63d18f7d04c09330eb771dcdb4dcebb13"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [
+      "INST-0513:a6104631aedf43e19bc6e0fda88a2b063a1a7f25859791aaa00016c0a1aed932"
+    ],
+    "pattern": "database-reporting-status-transition"
+  },
+  "INV-0022:777c1abd2a2c0e30846fbdffdbc9a217b45597dd00c35bf92f2bd766d095b9cf": {
+    "event_sources": [
+      "OBS-0062:e516bc4e52ae2ace8ab59b36881480268a7f94cbc47d5957a78b19d577dbc549",
+      "OBS-0063:34b37cefc3c20d214b1f41126eee9375b77a8dd17ad89a70021a1b196c46944d",
+      "OBS-0064:f9781670e31a021eb958a8e74510e4c4931760ceef42a7a053b0fbb84ea0bb26",
+      "OBS-0065:4851cf11b35970b72211d1f179b76325a7564fa94fbe3e1b7e2a176510fa7cd2"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "audit-destination"
+  },
+  "INV-0023:e5ae6fbaa1cfcee3c8eabbae4400d7d4e84ab0daa60535b40458b9e6bba1fa97": {
+    "event_sources": [
+      "ACT-0007:66868697cb8aa9f642589d5d213d606eb3f4204edde83ae94cb26fce820a5818",
+      "OBS-0066:e6b221bf7ac632f6a6cb815f6f894f4f5de53d58ebf86cada2899edf194935d7",
+      "OBS-0067:06c5e0dcf40353b2efc6199b591cf1e46f1149b5fefbea28b4137c1857d836e7",
+      "OBS-0068:2990f14c8d8f2d62200ccfafc6f1ec132bf4a96151c186fbe15f73a9728bb1b1",
+      "OBS-0069:99829fce58b1d1ca0a6bbe31a2ed239b9ae7c80cbc141e0dd397feb7b668cf1b",
+      "OBS-0070:83ff8d1fcd426c52208bbc8108c2f36fc5c97fcd18abadac2acfa3f5e5674356",
+      "OBS-0240:f3c8535ac1b2d416cc892d6df868e686be37b091d4ab45351043ef3edb08224c"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [
+      "INST-1004:6ac114f0f4cc2b3202218b051cca0ae2b1127fa1929a0a38de66bdc27aa2bed3"
+    ],
+    "pattern": "browser-package-reconciliation-activity"
+  },
+  "INV-0025:e16c6733defa82ec8f8d2dc4df0528efa00f511d29b26758c54e4ae63bac679f": {
+    "event_sources": [
+      "OBS-0071:1805928e6801799bc5f78ad9f344b08ca379b6fb80c3cbff5d83e8b27b091047",
+      "OBS-0072:443f09803e151e35be0ea5cba3bad60cc66d7e1c11c27eadd6df51ff5c7faa2c",
+      "OBS-0073:f27da112b59d469cccc21ac6b72dc9d96bbaeb6c1e1fe0c20be71fc01038ebb9"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "return-path-loss"
+  },
+  "INV-0026:545901706d612a6d093f721ec24d0edfa65dec0fbc63d9f1f57e289f9e9661ba": {
+    "event_sources": [
+      "OBS-0074:a1615d34030164b9ad5ba19c8f552938b0ccccbefc3924de86561a6df2b1444e",
+      "OBS-0075:3911b6770105fe943b8e170a4e3c5fc032ac59124dc4e2368458c17742b109b6"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "roster-unlock"
+  },
+  "INV-0027:c65009f584241c8699815984941bf9b55d1f7b22fea15d5de88161834c82f9aa": {
+    "event_sources": [
+      "OBS-0076:66ed7205e0496768f1774c72e895eeff5b0f8753db28a676ba2736fe36971bcf",
+      "OBS-0077:1dc5586754e6eb8e001f82692665b743054f5c5bf25cffe0b63264dcd1de3215",
+      "OBS-0241:26392f8c06a700f09f48873ede6e29f456885f19887ec7d42601dfece6f03233"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "directory-journal-export-cut-short"
+  },
+  "INV-0028:7f1d2233b3e758ae5ec46a0bac698f5259e6abee0fabff670dd8271eb76e1e4c": {
+    "event_sources": [
+      "OBS-0078:9bb9e3f8a3568f7d6920dd3b99e850a73ab0d8fba3fca6bf2d4d4011960a3be8",
+      "OBS-0079:6fde228d77684b6e9fdc3214ec1829335866e7d0c24d31bf18f1f2478e34afa6",
+      "OBS-0080:eeae8311d0f2ece093f75941f457223b83b676540de54d580fb40069641c94a1",
+      "OBS-0242:16463dc022f78bdb2fcc0673eb83d5e0d92319161b0585ab14d9ff3363f06ac7"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "morning-validation-delay"
+  },
+  "INV-0029:8d6703cfef466a92432a3203da43abf13136f710ee8c477df9ba899f53696c68": {
+    "event_sources": [
+      "ACT-0008:19a207871946a21ecceec60250c64877cf95cd7a685d755bc097dfc2398b0b44",
+      "OBS-0081:4d011170b14a867da95c49f157adad4953116c897f870fe19447c2dd1413739f",
+      "OBS-0082:97558beb1c4cccde12d847cf6ae0aa640fe9d473dcb17e536db5cd83b795c83f",
+      "OBS-0083:1553464b27261e36768680a2257d372ba2f08ebd811d0790bcc9e78b5e1fe66b"
+    ],
+    "family": "storage-maintenance",
+    "inventory_extracts": [],
+    "pattern": "working-copy-removal-burst"
+  },
+  "INV-0030:d88856b8ff1bbebc4f224c7e124c549675abeab5d4a7e60c0826a41d309469f4": {
+    "event_sources": [
+      "OBS-0084:a983b8827d8634f84ca01477c1f1604109d025c4a416e4858230bff09cae5b7e",
+      "OBS-0085:306228d888b1667ce93026ddcd1703602f389baa5d790ec328dfe32dd10c14cc",
+      "OBS-0086:638ad67ed0360f5c1f5535b3628ba9a985c71a6def805254e6dd1a5851405003",
+      "OBS-0243:482222863baff744f0e05f8c67cfdcf5f952632ecbdfa22e1da2738cbe320f9d"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [
+      "INST-0805:beecb847bb8dfe17bef5cb1c7fbaf72bc2cbfed8de7389fb5049ba5b907a6182"
+    ],
+    "pattern": "build-expiry"
+  },
+  "INV-0031:8cf0af475fe9220f32a022bcfa72f78071e9482d5bac0e10a921819b446513de": {
+    "event_sources": [
+      "OBS-0087:b23c1996f30e2539b562aa71a9d33db7ad97e3793254a269bdd6246a7c954e52",
+      "OBS-0088:fe76a321f91c16c359a8aad95c87a93abe109f70f4458fc0022a84bb11263b40",
+      "OBS-0089:caf1b09fe23dc4bf7b0d095a74ff03e8be91aa95e926bf516a8842d70ac3dd97"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "replication-window"
+  },
+  "INV-0032:ddba043cab8dd14726689a3027bcfd50cc5465036e5c330df72ef1600813efa6": {
+    "event_sources": [
+      "OBS-0090:ac119225ed7f1704465958dbd2dc4888eca3fbe531e291c03cc57412e63dce8b",
+      "OBS-0091:b7fe16dcc3af23e24e46e43dd96aa081315ac59c39ebfcbe2b67bed97ad01d24",
+      "OBS-0092:6fc76fc28326dcc7654c0c7db50026536ef6379e29c3d4ba9b1298f1f9ee5403"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "desktop-clock-offset"
+  },
+  "INV-0033:38b086e361450314db3d78333e5f1e70e52e8cba054ce417472e5542b3de11c7": {
+    "event_sources": [
+      "OBS-0093:7032e025a8de3e1b6fa77ad25d40bd534c8055029248b59c1614f9d7880a91e3",
+      "OBS-0094:ef99457df9790f9e5a4056477c735d41d3c57fd1a2d661bd5463466eae0d9941",
+      "OBS-0095:60ea3d424bf112314907ef78faa93df53117e97e3c7983568c3471db813a86d4",
+      "OBS-0096:ac026f8c56197a7f364dad9cb9437a75094826f8926b4ecc22807cb9c05d46b3"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [
+      "USR-0008:94563b1ff411b77b4c08db0cec2354fa27e7eaf7092be29f752a602c53d8a3a8"
+    ],
+    "pattern": "repeated-access-denials-on-admin-desktop"
+  },
+  "INV-0034:3080a3c3e6706e4e93bbfdbbbef6526423a7c1eaf97308ed6826e4c8597d556d": {
+    "event_sources": [
+      "OBS-0097:8ddc0e094a44ffc79322b5e521b67e742c602b7a9f370649aa5fdeb509640c8c",
+      "OBS-0098:571c10acf8a174d1dbafaa64ae7d810f452d8945f682cb598ce1a67ff89dbf28"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "audit-write"
+  },
+  "INV-0035:fccdf15f1d5cff4c65a7871c0dc98d14371751b5d68973e89f4e9c2b77aea0e9": {
+    "event_sources": [
+      "OBS-0099:8f522fcf9472860d3ffc1cd74ba7d40edb2ed43d8e524133c07cefdb0f00f0db",
+      "OBS-0100:a45f78665cea0a9a895a251694fee89e04d1855cd59b4caf6dd861a4b4008006",
+      "OBS-0101:91459640c6b835c51a92f575744bdc3bf7e73604061c4fbb7aed62ad84a54dd3",
+      "OBS-0244:3eeff4911f792d435e1bba99a5422d02dfbb98a8910d4377ec216dab366c9e70"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-0903:efceaa954029b6c4f6758cec166b71541e14d61ea7a36d813661a7d7cd3aa843"
+    ],
+    "pattern": "office-edition-omitted"
+  },
+  "INV-0036:3a2fab636c5d4dfbeda31274292cf76bec4f4bcd66ce3510c4b9dca4284982b5": {
+    "event_sources": [
+      "OBS-0102:59a838f25707234ac07e3af37c7766c658789dbbaef9e635ac2c309d6cab674c",
+      "OBS-0103:b916c0c7e6989ec2b8eaf87e20744a0965263e44568712bcfcba5e83e3afa2a5",
+      "OBS-0104:c8b6ecde5b378d0c1aa3842873c2c8660f25fd093c00d09c6ed8d0423d0f11d1"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "boundary-crossing"
+  },
+  "INV-0037:b9f526a535ba3300cdbfae930ee88f8788d472404b2c4490be38151f9de2bda2": {
+    "event_sources": [
+      "OBS-0105:b3fad01eb25f6b718d3235b77d1fe967c92e5f3f45bd12fa9291d0554d0666b6",
+      "OBS-0106:97f702b6e02e2fa2bd67021a1c61866e7df3bf0bc95039a41143f553a2bb1ca5",
+      "OBS-0107:87b50786606125b033439a125860f619f09229a18bbc9b77727e1da30b7d3025",
+      "OBS-0245:2030ffa5eed66a805823294f5fc295c70dae3fc8361d40ba844df32d8ba45a27"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "seat-mirroring"
+  },
+  "INV-0038:f77f870ee1f7e52ba41a740e34d73bd04c98bb294b5e7d20c960dc6637d811a0": {
+    "event_sources": [
+      "OBS-0108:50be44d02e232e9d21de3e05c5d169f80de59f616440a34711caa7a9b58c99f0",
+      "OBS-0109:e8405dc2d1baea1417498c01afcfd8619062ea39646b5a3d09204807c4b363e8",
+      "OBS-0110:d1fd20ac9292420980109b6509ecae98f9fab8443c86debd25df52e834d89d27",
+      "OBS-0246:85cef641be45da84c43d15af2c12162d38b3bf8aac6dd33bc3fc3590868abb76"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [
+      "HOST-0013:e0b3545cde512abc5208495edd8cfb10aa5d43805d1f839a10d1b5df74491f20"
+    ],
+    "pattern": "report-archive-timestamp-reversal"
+  },
+  "INV-0039:9e105414b1fc1f0c5ae12dbe7b6dfa8774911e647bd7759e9351eca906148050": {
+    "event_sources": [
+      "OBS-0111:8d07d7a2b9909e7a6bfd6e0751f0996e2fddf9ad8197beea21a548ccfe7c67f0",
+      "OBS-0112:2f5d668666c3c85e831695b2ed37d703fd1b94017aea468f44665ad337933302",
+      "OBS-0113:ec5db13be38a13b620fe38aa3fef7e62205c19325c8801746bc32aa6894603a0",
+      "OBS-0114:77fd8e8a335362727ae7df2ce33817f18139f231e0dfca8121e6d0e062e94f1b"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "application-telemetry-interruption"
+  },
+  "INV-0040:e857b156f6a895ba55fb2e63072bd3741919ee8ddae7b617260f7779b4a2b6f9": {
+    "event_sources": [
+      "OBS-0115:952e7763a002578ab82afba912dc1a845cc5c19e5654cffe3292bd344ee930fb"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "pre-dawn-sign-in-failures"
+  },
+  "INV-0041:10ac53fb1056187af24201b2e0f2e362e240b9dacc499672704ecc693890f7f1": {
+    "event_sources": [
+      "OBS-0116:7ff6422f813daa56c9550a5533c3604a9449252094f26fec2018c3cc64fdaaad",
+      "OBS-0117:07b44d55606b5fd64e04a111f476d961d5687edda94ac94d7d17d78e5f0b1c5d",
+      "OBS-0118:844a2259b6fbe3c0a91e0cb622cb730238c4589aa494fad3266ade159e6ec3d5"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "spreadsheet-recovery-copy-appeared"
+  },
+  "INV-0042:d958d0f7e8fd650689312ec0cbd0a006580782dace76e298c6c1eca3377441c2": {
+    "event_sources": [
+      "OBS-0119:a1478bd8b5366863ceca8043a5af5f8e10f80fb7ac4e662dcbe7378a33215a23",
+      "OBS-0120:33938cdf1efd0ca05e01e9fbe9328e75b0e54718557ec1299b00401bc04a2e2d",
+      "OBS-0121:bad9f50513a3a84922194838d2f552b373bb4d573a2e1ec81fe796182e394f92"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "station-rotation"
+  },
+  "INV-0043:4ae3ba4893c35dc129b40dd2e8b38d3a1420e928acf6a44f727ed0b51f899456": {
+    "event_sources": [
+      "OBS-0122:1e09a214ff76605f0504fe6ba2590165b9d6e6bcabb5951a1610a7a7f9c44807",
+      "OBS-0123:96034f4d558ed426130378df6b091d0d8e572261c45a7d281d1cd84ee6bb7b2b",
+      "OBS-0124:42fb3dbed1b8916c66a13f788ad7e3affcacbaf79bc0b1046a18ea0f83b274df"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "volume-units"
+  },
+  "INV-0044:7b11a42296177936609820762c55a2f14fcbfbe38327d6fa4ec1aa556b0402de": {
+    "event_sources": [
+      "OBS-0125:b9a493d6fd6720ecdc18cf1f3144f3120fa3ade54254d550485ad10cc5cb7747",
+      "OBS-0126:9172fe22e2ac0747130e710b2cd2dd1ec801fc034dd5537a7e7acc74c28dff48",
+      "OBS-0127:1edf5fe37cd1604478c1ac025e8e50c1541cc41bcd15c3813087327234f442c6"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "profile-group-alias"
+  },
+  "INV-0045:547ecbcfd93767ad6322ec533fd16a0e50f2f93f21b012673781c6b57cabcf7c": {
+    "event_sources": [
+      "OBS-0128:f0b9d42b3ec73ef24a33544d5aacdadf1b0191c26cfe5479e72bb0686c2e5a98",
+      "OBS-0129:aa81f8e2d8a8fa209f310d13c9ce97ae092b592c82f879f7008d7a5c33b30cb1",
+      "OBS-0130:d823d6458a46e0bc8854a51f42afcc08c5d9f589fe443c4d564f004c8697bc86",
+      "OBS-0247:33ded8fb0450012ef0e0431d07b447eef31d967296fb77bfaed19be63d118720"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "package-locales"
+  },
+  "INV-0046:b7ba8677b5beb322df571dde7cbbc263e7ea3ae96881a4072576f08aa731731c": {
+    "event_sources": [
+      "OBS-0131:4cb716d00949a328e29c4d90c2fc9606a8595e6480183278a2e24d4a03572101",
+      "OBS-0132:0b2876d95c8fdcd6dcfc5e3d12e28086f5063c9972ea36bcf61069f92a248ddd"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "session-renewal-after-close"
+  },
+  "INV-0047:8fc1f0c5ebe2f14ea130145136346ae9cd2a8617b9158acda82b08db6039793e": {
+    "event_sources": [
+      "ACT-0013:b8542728e04c7d30a152f1362340350a6472d7d6d29c561c2658f7292d9107e1",
+      "ACT-0014:ac4647a13efa8fe23e47f80a7d51284ecfc748808f951eb2a36c7de391dd10d4",
+      "OBS-0133:da9603d5934eba1c601b6400379132761e23aa3ac7b31c500597d2eddaa24508",
+      "OBS-0134:53d6fa97cb6e9f07dbe26a0b9c0e0e7b3da80095f3e0fb16162e0fadc26ed6f8",
+      "OBS-0135:e9f948bf0f432992f3eea0a87c277a6f6927353742ec9e6c4e4f3d52dc1c3d88",
+      "OBS-0136:24cff572274665dbf5d638374665545d8f0a6e8ec57abff25394d90b2aacd9d7",
+      "OBS-0137:4a81732a9eaceae77959f8492882c04d57dcd7baaef21a746dc05eb30159d7a7",
+      "OBS-0138:daf2c03c39a42e213e1f4293842d667bb5cf2781c32eec8a3b52a7ccac5546e6",
+      "OBS-0139:6762b98814fae5da6a87f0bb504a12a5f43a6a00951777bdab02db4304ddb906",
+      "OBS-0140:a62da89162508548b6f64090e51aae17e55ba399cb1ce6597230976751424964",
+      "OBS-0141:8a3d2c709832659a18acbf790ac66eb916349ba6012739e025b61df7daa21536",
+      "OBS-0248:aaf73b6779a05892ac561eb48fdd8c979a107fb731db20d8b88d833f4ec55b0a"
+    ],
+    "family": "lease-history",
+    "inventory_extracts": [
+      "IPA-0005:0e1ca0db18e49248755b2203533f0efd94fa182664fd5a60a5f85992e436751f",
+      "IPA-0005:9ef8090656a0c4514f1049b06d9fc7e9f6be2024047d55cab8b304b063b779d3"
+    ],
+    "pattern": "workstation-lease-report-refresh"
+  },
+  "INV-0050:4228399aac46cca4269bb0d6e932c6bc9a91a098fdfd8fecc6f8e1a79edc2885": {
+    "event_sources": [
+      "OBS-0142:bd25e196fc0446f8ff084bb622e5780be324c491e6fe53e7a02fdad5fc2a5c47",
+      "OBS-0143:4c7c7bcfd4ddc535ce7c74dc4450ad4d9f920bf045ff278b0e55b28d68ebfc05"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "client-folder-rename-sequence"
+  },
+  "INV-0051:1bb9860ab4e3feabd97216b7a9c50eb6df276a40516541d181743b5ece23b3f8": {
+    "event_sources": [
+      "OBS-0144:72b81ab5ec835cdd1b4062b7483587be6f1c8ecd754be98d34d91118e12a2f77",
+      "OBS-0145:c15c8ecc3b65f161e45fb7c0fae6f4294d2d96410ca9939e6d54d20d2c9e2ea2",
+      "OBS-0146:ed31415d0d86681751c7ea2e5dcc4d6faf612465393db29bd75373c0736b7dad",
+      "OBS-0249:d31ec46c420622d14e32ea417c2b0203150a2bbb7fe807cb6c8c5a6cc38d5213"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "expired-seat"
+  },
+  "INV-0052:edf5d3010c02b82f56c918b5ffdeaf295a14794d6278ec753f5ce5fea9af8f95": {
+    "event_sources": [
+      "OBS-0147:49eadc0605d7f01d1efa1b71c21fe6698f09c76ee576b6cf96aa8637c5facda0",
+      "OBS-0148:1c4bc55cc8e7c82da905a42294ab207a5446d6c2b536a04f653b9a626b7354ce",
+      "OBS-0149:6659224fd95ba9388a248cef184210b1049f0d9a65585989d99fe13086043e43",
+      "OBS-0250:010cefc4d81c0b022baef858109468983b83a802874352ec3f84230f8dad386b"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-1308:85af24cea4c23f295c21297fb19f4c7c62d4508cbc2e138adf25fba14ab8f404"
+    ],
+    "pattern": "unreported-agent-build"
+  },
+  "INV-0053:bfbb280d12ef7b6f5192f226afbca71f95cde52710c18efc29d2d1f549eca450": {
+    "event_sources": [
+      "OBS-0150:8dc94f6058308cb9a616012fca4d45b3c0b942363816f2611c775fd85bc89f76",
+      "OBS-0151:4658571972438c67fa8b5c1f0209e17100630011762d40f0c7c3f3966b45ce81",
+      "OBS-0152:87caee844cf893f87c851df7da170137ee928661127a5d64002b401c2b3d6097",
+      "OBS-0153:b9a009b27b0967705729c831c007f54a6aed10236254627f547848bdf2082d9a"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "monitoring-host-receive-gap"
+  },
+  "INV-0054:79a5e8f01ea2c9754bfed42825ec52f92f89c2e0d8a62ceb89cf52efd60df1fe": {
+    "event_sources": [
+      "OBS-0154:cd27ef97edd0f13744ef39aa800de838148d4e2efb48ffd58bd5d925d690ba56",
+      "OBS-0155:bbd773ad7e6485833bbca1e0c1a1fb83d92a3877453e92623572960c7ee1f720",
+      "OBS-0156:bb70f3c92f2f2f1b43803841cf3382adeee5bfdbb2a4cfd998f6167e33baccdf"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "published-output"
+  },
+  "INV-0055:d780cd6f52731ff9855599fe652cd00f853d7dc8b5fc7ac146d809ae96bc6020": {
+    "event_sources": [
+      "OBS-0157:45d4ae742d5a0709f15d728a300c8f6c78a0040c4ff0fb56b39dc16562c0c98b",
+      "OBS-0158:f6c4d558766d2c086a85c3dc2c014c3aec501e419103357537a2cce5028f5140",
+      "OBS-0251:6628fe7511965174e9f19195bdc8de1becde583934545f018e772da74f5110d3"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [
+      "INST-0706:f7cf40190c212f37aad61f03ea37b767f9af00dabb59a1d0ecf94a766b1236ee"
+    ],
+    "pattern": "python-package-origin-field-changed"
+  },
+  "INV-0056:8db8c8fb46e6b80f5c29db7c272a1abd9462aec293a8902be9f43f6884e93545": {
+    "event_sources": [
+      "OBS-0159:e58417dd04d1a43da99a2252b0eaf42d35b8a2fd4cbea121610e1d95097aa6e1",
+      "OBS-0160:070057c19999866dd486542a6df6239bf8a405bf0b3309cdffb9cd88bb0b7dc3",
+      "OBS-0161:f424f449c2a8a658c7db04ab0d68293cffea89905e035dc9d0bbaef1800e219e",
+      "OBS-0252:cc061eddb2bfc565d77c90dbe64cace9bcfde667b58f2d71d8feff02fa7a3f54"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "identity-deadline"
+  },
+  "INV-0057:275b390f3602d1fcb754522e039ee50d5b567d02f7f3584c73be78c54e948a42": {
+    "event_sources": [
+      "OBS-0162:8b7afe5560424aff2147f6b868e6801c80b278f256a2fbbd376c5c151fee80e6",
+      "OBS-0163:528b4754adf683584952a8a82ef1f2a16ac2950f54b00e6bf5e10ef3cef06939",
+      "OBS-0164:82b799cbce279bfaea104ec08ab496fae20a6ebc387a32daac2825ab66c8e211"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "paired-batches"
+  },
+  "INV-0058:9ee91b80c738e29083f3fca562e7924f354e60bd043e59b04ebc1fb60d714106": {
+    "event_sources": [
+      "ACT-0027:718cd7d48db053eebda6835465cecfbb087d90a50f0b19b6bc8dee96496df525",
+      "OBS-0165:92223db0a0dd0424b9d96674edecc1e9d53000c7b09afa1e5447543ef86d71cb",
+      "OBS-0166:2bde9d22482cdf2118295b3067fdf985e5d1b53a39bb68c18c1dd4e8f8a2d880",
+      "OBS-0167:b6027cdf9b3973ba261306436100781dc1a0ad4a8041b95cd72160828e186790"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "manager-capacity-sampling-increase"
+  },
+  "INV-0059:dd1fe8da92551f123c7b4ec4ad1002388771ae2af0fd5e7684ca650a5e4ffd8e": {
+    "event_sources": [
+      "OBS-0168:3409303b400f795bda04a3e3c73c9b70ed57c9338fda167bf0fd571f4dc5b7b9",
+      "OBS-0169:f206858be689d496a4d6392fa81bcc6d9795bfd29cb7665fa4e962b3297d2a3d",
+      "OBS-0170:efc444be0fb6fa966b63f63c6b1d59bb704d66f999598dc7c33849454c5d5025"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "export-rotation"
+  },
+  "INV-0060:dbaf1ba4893bc4f505633a81e0869712e57b344b52e6171199077d0fe53fde1a": {
+    "event_sources": [
+      "OBS-0171:08a14939adebfbb75db535598309a37887c66ee852df9743fb7ee3d04f2f971f",
+      "OBS-0172:4563c0bab4e458c2b034943f404fd00999d8f17cd7aca229d3062d666ea43b01",
+      "OBS-0173:30aab9e7c6bedc9c5105a46bce49df7e186a61ad52992f0472c8604c446525ad",
+      "OBS-0253:acc3f1a36b5ea332070f4aa1014475e4976534ae8e5044893cd801c1d4fcbecc"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [
+      "IPA-0013:d5a3d74a716fc02aa7621cfdf5fd641b00f16a21f1c417075a6c2015a4f7cb39"
+    ],
+    "pattern": "database-host-spool-delay"
+  },
+  "INV-0061:aa50434b8824dd23f8485d271d468f2b7f998d50c9c23d169f229faec793a367": {
+    "event_sources": [
+      "OBS-0174:9c5da76f484b1d1a9282cc4373c0e3c7b2629a709a8c3567e57f86e9dab1b2c3",
+      "OBS-0175:81eccb4f295c9eeb447a00f2fe58a2d23e81f8d2d51089ca964694b6b3ef047c",
+      "OBS-0176:ddcb831c4cd7d1704a412da9088739bddf0fcf3ac85d123acb80c46b43296ad6",
+      "OBS-0177:04a288c6b220a53870ef11c1f9572e08d90948c538b8853272cfdd578500d5b3"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "factor-selection"
+  },
+  "INV-0062:3c30902e6bbc80a6d8439caa0611771854270355294ca6a64097d2ddbe44f153": {
+    "event_sources": [
+      "OBS-0178:58a54589c3651ec777b6e595b93c78daa6c92260ecb5388f7e1d669de49ff328",
+      "OBS-0179:41e41ed280047a66b00b9949f236fd1122fb644afe9cb4f77ba70034a81b9a4d",
+      "OBS-0180:cece72db46b0d550f10aa7b8e7c57c6cd2c8cc19773fa044cdd94760ced37ddc"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-0612:7a369bc0693cbef93ae5d6ee29faad9deb3898e499d8dd3567f032ebb9ffd2ec"
+    ],
+    "pattern": "web-server-absent-from-package-summary"
+  },
+  "INV-0063:ab89fd9e32b17ecd1f062fc1c6db72d931292889ebb83935bd3ac256c4ce5111": {
+    "event_sources": [
+      "ACT-0018:4b9df80953a1a52f4860bac8db73b5fbdc6883119e63e1ccf099d827ba88710f",
+      "OBS-0181:ba1c71afa4c0452ea5731ff5f9ca656152d8d015d601e5dd6a0edbdfa0f79d1c",
+      "OBS-0182:ba741e839ee58dbb35622bc18e75c453f1e195b355fd88138b8748f94eda8c73",
+      "OBS-0183:542f23a2e45f7fe7f9db7af9cef60ede8107e02f8fbe8ef6a67c9c0e681b1a3d"
+    ],
+    "family": "storage-maintenance",
+    "inventory_extracts": [],
+    "pattern": "application-recovery-catalog-reads"
+  },
+  "INV-0064:0cb9b2cbb44b2c18c11916edb0fb9b32aaae3a4fe46d137dc074ad152a25bb66": {
+    "event_sources": [
+      "OBS-0184:eb8c37f7433d5e45c8734ddf9f50d5318a9c16e55520e62e5e9158b54f707726",
+      "OBS-0185:55511e3e0cbf5387a8dcd53e13ee579f5b0df5b13b81fa273c99e381859ffdfc",
+      "OBS-0186:dac29d2ae78c21a65f74b0964225e2e0f699c00181b05b2c79ec19b101b10843",
+      "OBS-0187:8dea3bba9192f8fa5c63483bc36e1922183297b37e1b5f9311abf7e7cc55eadb",
+      "OBS-0254:1956faa06d02b6b74a5bd4cc38101d8ee13fa6d2f2b662339d8b5944d5b4aaf1"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "application-service-state-and-configuration-change"
+  },
+  "INV-0065:d6a19d328023b148a59eeda2e0a9a4123089c4ad01171ab9ec26eb9acfb3ba38": {
+    "event_sources": [
+      "OBS-0188:77c487cdb309e2887f2d4be086873c5990f4c2ca39cb24227cd0d9433bb6b973",
+      "OBS-0189:0deb71780f3c464a3bcc315f1879462378ebf217e1c5fafafeaa4b9008bfd7fc"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "saturday-session-continuation"
+  },
+  "INV-0066:6ee7669237ee47e3a9951014484f351dc931e842db61045aed9f6a6eb8ca6f6b": {
+    "event_sources": [
+      "OBS-0190:d6944ffdb6a2e744906f71641783d2afa80acfaa76ab501b197569ad547d4555",
+      "OBS-0191:a61852c011160b26e6a346eda87e5ea0c74bdd754b9fd93709708cff19f864b2",
+      "OBS-0192:a4101d7cdef4c58ee2ccaa768c2624162e68e70caa672a54365e39ea4408935e"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [
+      "IPA-0011:4db9f79a11979666ca214b6de43edf4d427938ea18e390e91275e170ccf2e94e"
+    ],
+    "pattern": "short-lived-directory-flow-increase"
+  },
+  "INV-0067:a0b7a6f5d12e57586f9ffd36c0e9acb2d8e77a795b9fc6cd384ec5a5817c5f10": {
+    "event_sources": [
+      "OBS-0193:87f9b3580ad1d630bea73515538b23449e593587df4692fc61eb008937f6d54d",
+      "OBS-0194:3c7093276fb462beeeff0b22f11ffebfb4d524336d0a5af8485d155ef82024a8"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "manager-summary-missing-an-interval"
+  },
+  "INV-0068:792c8871489dad3c1ba1e38f85d56dec85e960bda862c9a97a34360cef714624": {
+    "event_sources": [
+      "OBS-0195:c4683b2529d0cde8961e98b320cd8579f146984696618e122184d5d0eb98fbf8",
+      "OBS-0196:a169e386f7d008c03b2262f7bcca8d17ebe12d41a7da1f773fabde1e734ee02b",
+      "OBS-0255:f526d7d4fb7180cff14cd0947b1cfd219da5636474b17e86d5ccee938f066913"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "editing-lease"
+  },
+  "INV-0069:fee0f622125e049a8b3e4572b24bacff8be4e423046e36f0a13dde38f3449de9": {
+    "event_sources": [
+      "OBS-0197:70157e51f4f03ab1f3c2960a0c21b367fa5b4c054f6f7b795d3c4c572c8ca285",
+      "OBS-0198:14045fc95a00b349a31fd3a60f4e0cc78bba9d8a64db9757d8c4f2c05c882bea",
+      "OBS-0199:6f0f6519bbe1002e7043c4b1bd81a82675fe8dff6e140a3e561eea8b8519de0e",
+      "OBS-0200:a5c57ce3fa456e3b5fd3ad47c4efa2c0815b4945f9daf61929db57ddf922d542"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "application-output-counters-diverge"
+  },
+  "INV-0070:00a1db1145a6811059b1303407ea0467b749aa7c654359d4597faa9bed170cdd": {
+    "event_sources": [
+      "OBS-0201:9ca7b8041adb72cf0531adbe935a6b2360d21022d086fed5c13e3bcd6b9dac8c",
+      "OBS-0202:d36222bc137a9420f692f3d7ca3f7f766c61aa8537a67010b5057cd3cc7077ec"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "seat-limit"
+  },
+  "INV-0071:e3488ae7accd608188e95b707cc8ef65db01d40406b97db93938778ae1dc49bf": {
+    "event_sources": [
+      "OBS-0203:9b00b3958d302908cc1fae418df6c9fdecabdbf0253a7c9658aae72d3c6eb623"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "incomplete-workstation-health-entry"
+  },
+  "INV-0072:62b10168e2863fa9b0363c9f8dfc22fa312ede985e5762f6d11955f5ce1719c3": {
+    "event_sources": [
+      "ACT-0022:886f5224a72287c0f4804d17644d81928b84aaa5952b3c3a3cb982141ad574d2",
+      "OBS-0204:5eb82f8583409f717f285414a9abc92ce33793da43d7a27e823a5aa71515167c",
+      "OBS-0205:450a5a404504a534b405124a515d4e0a5338ba853c16428bf500f90c4ea92313",
+      "OBS-0206:7e798ab1f4942eb1d4b12d239e3a9e1ba32fca5ef336c3ea123d150ee9260554"
+    ],
+    "family": "storage-maintenance",
+    "inventory_extracts": [],
+    "pattern": "directory-service-check-timeout"
+  },
+  "INV-0073:b515683006ceb12f794bfbc9ef79a6cb1e542b571d4b683bd46eaf1f689df294": {
+    "event_sources": [
+      "OBS-0207:65e07526134e90c3e65a39e967b333845ef3faddc5202918d3ac3e13cb01bc57",
+      "OBS-0208:aab7d07a3428f35b11b84216928d12bc7332c518fc509f09f4cd6247705b2003",
+      "OBS-0256:a9fc4197bcad778c762eff7e0236a1648f8c7bfde28674ed08285edd7bd7ec99"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "browser-edition-mismatch-across-views"
+  },
+  "INV-0074:4ffcb696b3b8c58a4dee462ee985075874fa78558fc627a89f8a827a0a403387": {
+    "event_sources": [
+      "OBS-0209:7708f0ba7e6dc57ef1038c481fc2fb82dec99128b8d83697f39167cbb31f51e3",
+      "OBS-0210:a790703c038f40aff3eaaf7153f7206236b6094cba049667d7684fa9a556ea33",
+      "OBS-0211:4eca9f9759004b728ac1b06a7cc8c86495d9fc7ded2cc524a20142d480738d30"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "sealed-export"
+  },
+  "INV-0075:8ed58a052ed941ac4cb04a7603b3295e62648f64ed58299a2e5cfd60a4e74913": {
+    "event_sources": [
+      "OBS-0212:a434c26a306c594863374c15507e44dc79f506ee360056acc17732b40d8190ce",
+      "OBS-0213:ce2efc2fe4cd434069540ed6168fcd28bd72101ef2e71f5b78626fa01d292afe",
+      "OBS-0214:6bc7802c29c256c9ddfd6dde9ac2f64685427a4e46f3e6f2bfabaf88dfe8c062"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "flow-rollover"
+  },
+  "INV-0076:f1e6eda414471b2cb2d57da88dee4c914f054dc9ab82d509a2a7018c1042e8b6": {
+    "event_sources": [
+      "OBS-0215:c62cdafb90ce92e3d54366c3e03dee0e7ec41b5fa2fb8f620adcc0e7f9d06304",
+      "OBS-0216:d066a36cec5eb0123a16df4e27562758427eebb04a6b810af7b882c67f1ff108",
+      "OBS-0217:ee0b9bd654c99a9d8816b4c358b430fb217b4e9ebc81c545a079148a19992481"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [
+      "INST-1307:f869d6f20271d068ae5b845967339bdcc412ef884638e295fb968da84b0c2796"
+    ],
+    "pattern": "sequence-partitions"
+  },
+  "INV-0077:6c4aefe91adf5c97424f37089dc1df2d278b5c1a1a4d4825560f60089e9324c5": {
+    "event_sources": [
+      "OBS-0218:375bd8d409047c8a693b1c4a2d12b92d1ccb2f0b0062fc14faac9111ab3721e1",
+      "OBS-0219:599bade3f68c9e7e1b9fbd9faf277ad5a30e12a64e108262a0378d5a1c1b72f2",
+      "OBS-0220:603f4551cbeadb9fad46b94726f90ce6a127025781cbdda0a04509ef34d30b7b"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "workspace-inheritance"
+  },
+  "INV-0078:0b8d62ff3fdee82f8ba568373a7e2f199bca7de3bc826223108aa6fd42246462": {
+    "event_sources": [
+      "ACT-0024:d3b84d3001e177eaa8e781542cb4ca7d44f5173b83295176d2a545c3ea74d510",
+      "OBS-0221:2b80e69249a2f8f40df2b31857a340830cbf519a28112b405920df66919fa646",
+      "OBS-0222:475ba459bc7fd069fff144b7e32dc247dd9b14640cabb4a4bf5afda720e880e8",
+      "OBS-0223:2e787e6d1f4bf2d41f81867b38b0fabd5a8166eba3b88fb417d499769b2adc2a"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [
+      "INST-0712:2e24fec1e33e2866742a65095c7c00ce11a10ad0717d021cae33565c374f8231"
+    ],
+    "pattern": "interpreter-inventory-count-changed"
+  },
+  "INV-0079:49fe0a2d04555710eec2a9b303eb9faa80bb9d3a96a188135173dcab2579226e": {
+    "event_sources": [
+      "OBS-0224:fd6a915c2b827c9587fb85e90ba1704af25ea1a5acbf4c2f20736d7621d605c7",
+      "OBS-0225:704598a28709a9ada0562be6a35a307e592e403a3f170d314045c8b916c66405",
+      "OBS-0226:1ac6587aaf625ad6b8c02da9b707de2cbe11725c54e578c8f99857a1c4b33295",
+      "OBS-0257:08c79059f40147b341c83b6ef4b62013528cca831d8c24b00868a53171334542"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "denials-following-a-successful-unlock"
+  },
+  "INV-0080:a2705b902b52f0f9a7fee703556146475b75587f13601838d622e7d494fed233": {
+    "event_sources": [
+      "OBS-0227:f951fa0ee79a3998fd0d2f60ae614293e105387008708bb00e70aad0594897f3",
+      "OBS-0228:877a9b5c0eab18ef22ae22a5794ba3ffd1c995936079f95a5d924e4c4e43d535",
+      "OBS-0229:925aab7d5f5935890dce401034834e08c98bf830b8fb67847b389f49acb7f2e7"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [],
+    "pattern": "reply-sampling"
+  },
+  "INV-0081:a968ee37f3dec29c626384f744fb973cc559b536c2dd5e57187031ff21f8a4f2": {
+    "event_sources": [
+      "ACT-0002:768d2b30c0b3ea938e7224db61e99c7e26a8dceabfa2ec06a467a2703566cab7",
+      "OBS-0258:289d9dda44956d456339da35958de3d825daec4b0b1eb31b84ca839416aebab7",
+      "OBS-0259:0ae7049bb5decc53ffc63cb3b37549c1334b44d1933117f0e3c9350cdf37d19c",
+      "OBS-0260:54331e74df6e1327d53ce6e28bba133d2f36997ca3b64cbb429eb43befa936eb"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [
+      "USR-0002:c8a2ea754664d6dad134a94b8d6e384ec868292c6763983cebaf03c75ad77b2b"
+    ],
+    "pattern": "finance-account-validation-delays"
+  },
+  "INV-0082:91686f5f9eff50dd8e768f8beed8d917f547f0820eea1c8598dd1b7641ce0a19": {
+    "event_sources": [
+      "OBS-0261:2306fb18235bfe7fb274eb8d5c3323085cdbec8f673dc71827e42a0d3b1c2abb",
+      "OBS-0262:976065394745e898e954b93c55386a23a6ef433278d40be2bf6f004242f41335"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "folder-compaction"
+  },
+  "INV-0083:8458a7dc04bc51094466ebc0e9551c9a85f9d1561951e3b6e1fd45d519ba439f": {
+    "event_sources": [
+      "OBS-0263:edb2463458b2d919a9626071c48b7d53cdba754929f1c8885ccd771b12ac4c91",
+      "OBS-0264:c65f22e742e13502b5cb2c71b2e9d6fadf35248a5a84de0db3c4c9e7d546825d",
+      "OBS-0265:19b6669d51456396c1b0a09d6dcd855afd08c92c869c7ce1ed45c72adc3b7c1d"
+    ],
+    "family": "service-traffic",
+    "inventory_extracts": [
+      "IPA-0012:bbaf78383d14d57cffd27d2c8d0fac1efe89656dd44e0699586eb4e69439ad8e"
+    ],
+    "pattern": "application-host-output-pause"
+  },
+  "INV-0084:b16917c52ac0266c9813af834b79bbcdd331354dcd6867eed72b2d33beb3071f": {
+    "event_sources": [
+      "ACT-0024:d3b84d3001e177eaa8e781542cb4ca7d44f5173b83295176d2a545c3ea74d510",
+      "OBS-0266:1ee3989fad7dd6b7d6c56afd7be67847a0fab6359fca88bc4d333548049eb391",
+      "OBS-0267:d81f99a76f9792e9bd616baf8632ab67e295c687c62a4b39d905a748ff5f50ac"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [
+      "INST-0712:2e24fec1e33e2866742a65095c7c00ce11a10ad0717d021cae33565c374f8231"
+    ],
+    "pattern": "python-package-origin-missing"
+  },
+  "INV-0085:6a6a7babd4538ad2f3a52a8f6c09c899967ff287bdca219959febbec868a3c2e": {
+    "event_sources": [
+      "OBS-0268:dc78d2c3b199762a831a45be38f72de6f9a656d8fc62835359516cca7ff8c899",
+      "OBS-0269:a5f008b314c8d2b98c8b023307e54fba2795e47edcb78161e126f1420afc9553"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "directory-service-restart-entry"
+  },
+  "INV-0086:6b20f285935f4724f8ebbe9f843f4a72df4e00299f3b26fe23dc9abddeddb86b": {
+    "event_sources": [
+      "OBS-0270:9423594042d79431052bb15866a9520bb552ddde790702ec182e2364ac216a0c",
+      "OBS-0271:48f1db1f4c2021df4b34a6fa12c720c8d6c52c4cf43d9cfb3c4324c1a920b3d1",
+      "OBS-0272:b9ed2add9e1987a35c2399ea629d2f855a79814cb755c3f41a664434213cafa3"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [
+      "INST-1004:6ac114f0f4cc2b3202218b051cca0ae2b1127fa1929a0a38de66bdc27aa2bed3"
+    ],
+    "pattern": "browser-maintenance-entry-without-ticket-number"
+  },
+  "INV-0087:c0c98231d6d48cbbdd46f3e5cbcaeb316bdc72d12a38d743b0e37aec74e2dd7f": {
+    "event_sources": [
+      "OBS-1001:9f77c6b63a438e131ad083abe60b1b12594f470fb8887a70a7475b7d5910ded1",
+      "OBS-1002:163e90313faa8e8d1b8520f14f665465622bdd2d5f087682ecff0087e0994926",
+      "OBS-1003:293e56977ab0b993f013bb79409204c4d483dd717a81341c1947a834b26cbfbd",
+      "OBS-1004:588e2abb9e6fec40c8f5476343a5c48c399bb9af38e13c4460161cdf8c32f83a",
+      "OBS-1005:39912f9244ba92338b895ed03d99c30a37bed7f5eafca4e1cd2ee67555cab45c"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "origin-restriction"
+  },
+  "INV-0088:5d756406dc3099eae17886525adcc72a3cb69bc9d3d564c02beac5ccc88b9fd7": {
+    "event_sources": [
+      "OBS-1006:4efa0f8b35dd9141c265554052c7ab9d2732bf2c46c9edcbf4d46e94535bd20c",
+      "OBS-1007:de8195f5bb01e073b841a09288b4ae7fc962c113b45603324c4c26d55d3db962",
+      "OBS-1008:ac205b9daad717d4384d6f4394fda5d77a04d8a3d394101a8a7836f126d87156",
+      "OBS-1009:8558cabd7fdeb43b0eb12c3d07447bb54a73cbdb50e2acee494831a4b6db54bd",
+      "OBS-1010:c846848b592572566c9d1d5d00cfccd79f33a4b6fb9c4c3f2e1bb66edb0a712f"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "console-retry"
+  },
+  "INV-0089:ec4dfc4781efa658becaee7126b183b59827a3ce2d0bb6388f9d01cd143d7b5f": {
+    "event_sources": [
+      "OBS-1011:0f509214c0656d0bde56a6611f9ec1abaeaeac0fed4f4b080967b8685f364818",
+      "OBS-1012:0f148ddc43b462c3ba4acbf922c3460aaea09f8009f73623c41640a486cfc920",
+      "OBS-1013:69d01762c33c8ccc740d9c7d6449fc34fd1ba5ed8b283b1c4f58ea7cb590caba",
+      "OBS-1014:cdac24dcd80170c8c33ede6d755410be04d63c7d2384310e44f86b63b85f7743",
+      "OBS-1015:295f34b7a8a15f896746465ea620cc5db9c4da6d2d88f816108e220654eea03b",
+      "OBS-1016:d296addfc5e504c08de92df4b54d72cab5e70367bb166ea8b0fc1ff509ae5a72",
+      "OBS-1017:f3d803e843cb108d6c5a7f719bcf09ce9c8cb39d0b76346e4577b0bc339d62cd",
+      "OBS-1018:a1f00787d63055d09830af6aeece789ec52e82955c7b7f216ab3e289bd56a50b",
+      "OBS-1019:9bd8d41566e5eebdbebf525bf5ecef074e56a5ff868faf3062b973c9035c65e2",
+      "OBS-1020:9a8dbe0c70c91dc951a535535c4e2d1cdc311aac4e4fdd638bc459cef5b711ec",
+      "OBS-1021:35628561e27391e649a067fc130afd12d2ab8da0e2cfd1d8c4fa1882f4ab0714",
+      "OBS-1022:f725becd1795bbf09204a627bd9f4eb7791b110b86fa644333201a6f0173c471",
+      "OBS-1023:e76ca7b22de8b5f8813e74f39ee03d4ec4a99ffa06cb06b8338aee9a876edb98",
+      "OBS-1024:c92b338b60e7dc6c64c55f13a2faa05a323a48a9b74d0e6d55006484f716a7b0",
+      "OBS-1025:fae7fc90e09aaf762a184da72396d8d1fb437604b9d492571749bc51dfecc81b"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "broker-refresh"
+  },
+  "INV-0092:e65a6853235b9f207bc8818a9cd262a23f375422045a5ea0db3f0281ec7b1359": {
+    "event_sources": [
+      "OBS-1026:7d59fd348527225388cb84ff92d7c5f9d40132466b26368ba4c5dda2b9ad0ce5",
+      "OBS-1027:1fa3d1f01afda124216cd63eae10f8ce5180f582203a725169a77437ec2e442c",
+      "OBS-1028:fb3ca3c2a0c88275e3fea8b922c4e42e44e3ac63b8d563c4f64299ef9c255fdc",
+      "OBS-1029:6d9856fc61167911239cc4eaba3adc6fce4623c863d9808c215b5f8a6e08bd25",
+      "OBS-1030:f74c9cddeb82f65dbd692c6bfd043b5817c00f6c215d1b3e6a1cf4f9a5cc0232",
+      "OBS-1031:67ea07100047c1b9faf9b564f0ec05845647015330fd13f1b01b0e192ad4bf52",
+      "OBS-1032:08c6a7c94ef332ddf21cff67d24c262c35c245102e43593597b77ca16e205013",
+      "OBS-1033:35d75aaa91704d5eb63c8d4a4378ddb562ebee0aacc8a39574fef2b8ad305dc3",
+      "OBS-1034:20ebe2c9f45f8623de7371e829bda1a7b599049c2940a1f8dc2ab7c573ec36ac",
+      "OBS-1035:5be6a1bb4abbff5415593a30da22ed1af0088919f6d8082b4470f88edfa9ffdd",
+      "OBS-1036:0ade3f4af30a7f02eef23f15dca229d0e4445421323db623ca5e6549c1826488",
+      "OBS-1037:0b20a9c6817d492104ea5f65cfb197525e8bca795318951f4301281a8ff92363",
+      "OBS-1038:858e152bd5c7b213575236b52dd428f78cf95e1fb19515dffa4326b4a96fd11e",
+      "OBS-1039:c69b305c07e1c8cfcd61c88d3aa364f886b5593c88a38081cefadd0bb78965c6",
+      "OBS-1040:c8613acc790ae33af9b24f7bce7b14463d60c7b37762943e078e98addc4d0079",
+      "OBS-1041:ba425208d3bd453b65fa87652501409955a67a43099c0b9451b84f5ea4cec8d2",
+      "OBS-1042:cdd4ff0cb328a4d67dba26d0789213563daf7337b4c8a5f97ec3cc84de6b2dc8",
+      "OBS-1043:d652dfd8989aaec15aaa434584f0777d77d1c69f844f1feff16715a8deb7b867",
+      "OBS-1044:aa08ae4679a414b614fe8fafb4e56921413ba5e3718d88a24639628def2f938e",
+      "OBS-1045:e210c66781be4d41d66a562ff1fdd79d86ea02acab0e0c7cbafa04c60e4c5e00"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "delayed-close"
+  },
+  "INV-0096:fda30c69e0c8022a14546a028d2c772022869206c6a4bb066ebb5159632642d2": {
+    "event_sources": [
+      "OBS-1046:cebaa4a0f45d62e5f54130a3b73d4b0cd42b748ad89db0e8842523d6345cac9d",
+      "OBS-1047:83dc182bd0967940898d7b1eca8b1fdd835fb4fe5b3fe4f3d4d820474234758f",
+      "OBS-1048:89f39868e483461392f3b2086810fd6a7ad64bceb3dbaea3dbed1da0a13f49ec",
+      "OBS-1049:6a63fd5e2696b4d47c9f43f45f33c601dd4caa91aeb4afd3fbb15fa23f616ba4",
+      "OBS-1050:65621fd13c62beec83acd76172c09235f275cd9c0fb4de7c3989e289a3ed25ee"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "retired-device"
+  },
+  "INV-0097:cf9a9a9d98b136f03d2ac93efcd3c48f8fe245a690e3a9adfb83bb623b0a9eba": {
+    "event_sources": [
+      "OBS-1051:dac949e81b9ca7ab4b3b6890acb4fa1f1078b6f9e89aaade74d1ca69ac0af52b",
+      "OBS-1052:bd6c5c8be196dda9bf75bbd3cb7f63e4bebcd4f8108068e6dbf496a6324fdf56",
+      "OBS-1053:11b3f4eec9896ebfbe7eb19eafe2ebeb9639ce34b380dd75986ec8105d87032d",
+      "OBS-1054:a9c9bdcadf7891aac8ec4810b1dca7aa5560544e00926a59d2898d22db5d1905",
+      "OBS-1055:145d02da5d305afe6fb71262ee545eb36c2a4660791fdd007b57e68fd2c732d1"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "session-alias"
+  },
+  "INV-0098:d89d46ea2f09a1e99984b9b2d2913c658c9c8cc58e7f00013ad8ed2b4a9eae89": {
+    "event_sources": [
+      "OBS-1056:c6ccef32a4eaf0932e18047b13a1f30bccf378a5e7c46c72c3955bac55e22ebf",
+      "OBS-1057:cf9c23fe44f244c21563b78d671843c6aaff0245dca28db7fbd5fabbaf8e1f3c",
+      "OBS-1058:f67fe718b396ce17b00925af9fbaa19be5422de6864d6002e9e16328618dad0d",
+      "OBS-1059:91fb996b44af20b02fb3ab9f063e02d740bd56614c24a3afb108a1dd49beb006",
+      "OBS-1060:dacc6cbadfb16d920a762f04b3b2d3b908f43980cda22501ac3e8955870d444d",
+      "OBS-1061:69510e7acdf2ce6edee398e36ca33bbfbf6315030f502cb4d803e8e9684dbbc6",
+      "OBS-1062:4d4fdbd42844e0b25a28d386a9aa1c105f2130d793528aee8563493df7a0a040",
+      "OBS-1063:ae38bf9cb080c93ec5506a8d598b5f709cc8c6a566fcba06906655368314e0d8",
+      "OBS-1064:4de5313e9806dc740db461830d76cff1de95bebfd7803998547ae96c83fbda42",
+      "OBS-1065:30b292f9ca9c8a268dd6071035953bbc2b975f2f571f292ba13d6ffebed9a854",
+      "OBS-1066:be6641634b0a5a2b8123fd0120566669d7fb8a5dd88463fd075960af511240bb",
+      "OBS-1067:f5d03bdd00629e8222e67db9b2a746d7fa953dd28bc9adb276ef05f146df03de",
+      "OBS-1068:0ed7858221ba9fc0f5b99c2d753329ed6962e338db5df1c73db1645bec286892"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "seat-freeze"
+  },
+  "INV-0101:7e7ba9f05bd8ccdf333b203e9d02ea7b439f3ae1d5a702af396b96f195fb0e12": {
+    "event_sources": [
+      "OBS-1069:4e0762fbb2a22ca7b8a4143e400b5b1227dbfcd3e1cfeffbcd085d5e889f003b",
+      "OBS-1070:400df821e1ecf4011438178a1e29063dcf3618f3aa8949eb94962c0ececc230e",
+      "OBS-1071:46355c39a77cfd8061be62ce0705e4ff6161301fa100d42d7160199b175a11fc",
+      "OBS-1072:edcc47a3e6eae511f462e79db6fe2b63fe4ba5dab6bff500dd6ef7d7cd7957da",
+      "OBS-1073:2a6d264a9e40a2e22b1a2d4ee3e5970b177c482d9b51d235cb617471a99286e0",
+      "OBS-1074:c9c0aaf67026cb23bc63e758f9e79b128276b2660e95f89915c4a4a7875904a9",
+      "OBS-1075:754cb287b52988219682e2fdc7c52d0887e21093ba259fcc95391c577911a01f",
+      "OBS-1076:bcae6075498cc372cc5271fcf67dd4e0fb95aecec7a08fc2a7254c241351215e",
+      "OBS-1077:2861ebb9a41534161826ec775621c08bccd08ee854bfa4f5a141c41367333b15",
+      "OBS-1078:8f7f55cc1a2ab5edec09e36b91fd2f1acdbc0faa8475c7f3e9653efb579f64da",
+      "OBS-1079:9993e02dc1cc6818e95e5a80f65659fa1e9497bbad58a7270c87e76a4f040708",
+      "OBS-1080:7f2c59d1d39a51e235f51d81e6538a2a6b8087ba3abda1ddae2097f48f739ae7"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "factor-lock"
+  },
+  "INV-0104:4fcdbfd51b69a31cbe3eba68acb3f3a9059fbeaa220b38302b89e8ed5ca4ec95": {
+    "event_sources": [
+      "OBS-1081:83326a3d2ca199a37e3a7bbc816b9065b81d2ffee9fcbf95f4abd4a185cb25cf",
+      "OBS-1082:0e8c29d3ef89a6cb10656eefef400d5b4eadf60abc24da2ed66f19bd032d383d",
+      "OBS-1083:8d7f7cc7c74e461907dd636082acc43de9b5540ffc400fd03f0060cbfbb021e5",
+      "OBS-1084:f59bf183eeee27cdafb33bae51c638465f24a2bb2fab5ce13f20dc3160091b0c",
+      "OBS-1085:dca8e8739cca35cf96ad12da8ee2dde580e3d2483fddfd687355fe11d4d30a8f",
+      "OBS-1086:a814d25466e5eb363020848319833c806b3dd235e4c52e6864d109448d15509e",
+      "OBS-1087:d1d49f95a93fc452bbb70f027e3ceeb009a2b287e012fe897ed30718323fd407",
+      "OBS-1088:cbaa8f11bd1bac0fde9e4c3c52bf62784358aa302fa01ededa4c8e1875f26a2b",
+      "OBS-1089:f77ad506e6f12b68ac9cc3b3b8bf2ca4dcf6961b8debb81ec250ed01f57ab2ec",
+      "OBS-1090:2719b8d9711965d318202b1725b3f15ed560d1c98a93d6a9437aa128b2f1e706",
+      "OBS-1091:6c8fa3a2a7c838072fb38437ce268e79a9e5d7937601988fa8ee25035ee87822",
+      "OBS-1092:2035434ee289bf679c0d5bb943d783fe8f06e03429f855bd147c770a4c353d54"
+    ],
+    "family": "session-continuity",
+    "inventory_extracts": [],
+    "pattern": "nested-session"
+  },
+  "INV-0107:f22eb1ef7ac0211e86be04784a84b39e0c60e824ec539322e836002e269b126a": {
+    "event_sources": [
+      "OBS-1093:fad8f9c421d2dccbf38c2e51a686124cc3c185bfe36921a646f3580549d8eddb",
+      "OBS-1094:615ae18b71119a59bf6fca62c5949295ba7733769f2b26ee541da99b70395c3b",
+      "OBS-1095:5ce8b0d77b9b427b94ec4651ef91fd9422d175df05387efa594814ef72af5bac",
+      "OBS-1096:5ec05b8c8ac9249e0c5b914d7aff7129912249ac06b2cb563683497df4255be2"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "stale-prompt"
+  },
+  "INV-0108:32a0c690ebecb0c983fb560ed3f6f76cfd2a7179d9831aaacad7b39e1de1ac71": {
+    "event_sources": [
+      "OBS-1097:64dba0da8cbb00b30eb4441ed039a331dbada48e2aa95e466a38bb345a871c98",
+      "OBS-1098:0d623d61a5bfd86c37a03dd7e6fa75b45d92706de8a21d6ed631fe044728a371",
+      "OBS-1099:f2d4da58ab53ff29df440fb2b6d13a06b33126f9d7869cd77a29ca84b5a21994",
+      "OBS-1100:17daf3261abbd07520f59ccd8ef5c91dc7fe02ff51903dee807fba78cebb0e85",
+      "OBS-1101:50565763b6089c942c95537000245b5186073cedfe325494285d819909bf54b8",
+      "OBS-1102:3a8d3a847c4563dc19cee64f881be59f862dedb8f9a030ad793ca0a1890b1b1b",
+      "OBS-1103:6bee4e596b3b79a380d6f473581d9e7f7481da7f448fbbc585e5bf4944d87f96",
+      "OBS-1104:b31e8cb56ae149b5cc92c5835c7170a81145de7dbaa3961d74f723fdaa65f8c7",
+      "OBS-1105:0171caf7758b412dcc94bdb406aaa17fb50550b3d3b8a531190b285c6215ddd0",
+      "OBS-1106:6024530f3476519838215e2f4c7a4884ba11c714c5996b63e1545d2c86592e71",
+      "OBS-1107:731a42d992efd3661aad5d47ebab30a566a3ccadae74fb35f297356ff7a239f1",
+      "OBS-1108:fce83aad228b419a5448c0129d103b1b4579e15b0cc02535d717f08e82b6ef98",
+      "OBS-1109:3e0699b5abb86afb11ed8d85110828bce8f2d89570621110216a761d13dc6dcf",
+      "OBS-1110:ea85fa1cf5756d8a87a10f1fc177812ed2e74d2d6a96dca5b8b1e6bca24f4894",
+      "OBS-1111:0550a902ec2eef1ce7169dbd5ac6d1867c2a09b32d3cd4e36dba552500ac3f00",
+      "OBS-1112:d5d7dc77aa2ba816237763daf393dc1b38be405bbb673c39d62b0ed94625b478"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "console-retry"
+  },
+  "INV-0112:158bb89dc87e992378ee6c431459f7573c3a61a04e4821f6f01ebd4e04ba25b0": {
+    "event_sources": [
+      "OBS-1113:d57a16ea1e0e316295412ebb483886b717052e1b649c903584d965b9a1e57509",
+      "OBS-1114:17dc876e61ba573d1529a7ece62ae803d285c6ad996ff83a118df6e29ee71a4a",
+      "OBS-1115:ab7caa9f9ff38309264ac6cfe59efc053f9fe4838be7b95a97bf9e9b942d128a",
+      "OBS-1116:91f14065adf39310bbd92b0c2bc74328ee371b9c05302768402bd364893a5486",
+      "OBS-1117:622e7993264ba60e1018b2c9389d3d4e8588b20c415282626225a68dbe35f991",
+      "OBS-1118:952bc1f33687efb8a7508ba331f5717ef7606ab54279bb6eeb84d542dd0e28f4",
+      "OBS-1119:3a53827ea3f2818a4f6fab12d55993fbf3d2fb948f6b1756408bfa82e25607be",
+      "OBS-1120:9f07e00322936cc14d98f619e47432c102326d5ce55bb5d31357a364fab87688",
+      "OBS-1121:5f7148ef934251c8e05ab48c611fd662c3eeee35a0631a2acd43ed16adc7355b",
+      "OBS-1122:b6fb787c4dbe78e5878b3fad438fcf58c3eac179ac2ab3229690b5d4e6f6cc8e",
+      "OBS-1123:f3959da6b74e84fa3ea9f112718a062ce7e458b358fee2201c2037f14b07b652",
+      "OBS-1124:9f63da6aaa886c6a6ca6306ebbe3cf8e1dc2faf32dc404440f575d56826c3386"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "origin-restriction"
+  },
+  "INV-0115:8267968c0039cb76db9a713fdeb063edefefa8145a8fe2e68c2cb1582966e640": {
+    "event_sources": [
+      "OBS-1125:895aa552965bbe7fa1c90255b0ebfaae89c48fafd46dacc237a3cba2f47ba46e",
+      "OBS-1126:da666a4caa8df10480b4a525a41684dd8545f78b1b1510ec55fb9493c4d9b715",
+      "OBS-1127:1ba23786f8e47bcdd29ca4979cce9b1ead4c2e39912fec15de275a68b0c270d0",
+      "OBS-1128:1c5471633b3bfc099dc48b1f5674aea02857f77790305411262b00a08a9b7748"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "idle-renewal"
+  },
+  "INV-0116:f8c19a806e7aa8aa3004b6f0c965b81e08377b6be1a39ffda2abe173e5315ab9": {
+    "event_sources": [
+      "OBS-1129:558368c3b14d4436c0de7eed772019f41e9c5f9298846ce32599717c81954486",
+      "OBS-1130:e7c0fc790e0b804024425cf7c45c83feb09d6779101bdcafbb3d727193069f76",
+      "OBS-1131:b75dc9f887a36796ce6274c1e16136b5f276bd6d2249d06a8d63f34b99314dad",
+      "OBS-1132:68f4b46ce257e006e58e13ed6cbed9ba111e284cf6f2dde7799da010284826be",
+      "OBS-1133:8774dc1d2a8b2c662e91458648899f7dbbc4d1cb1f7e74eb7e16729527dfe012",
+      "OBS-1134:45cb6f201bf38e93090609af4c0cffbfd6d8d1034221544fd01ac1a115e02a50",
+      "OBS-1135:6a4438f0b433394d180fff7d8b329db408a27bf8af61f4daae5f6bac7120c392",
+      "OBS-1136:582d7a62713d77d368474224c61ff605c4d6a51f811c950867ed56bb2658615a",
+      "OBS-1137:fb889de62d9fda3ade658bd4ef8798fb9a25f3279745402d516b28ce6146cfb4",
+      "OBS-1138:b5d6fcfa0959f731a491eddcaa330a4db7dd01353c025385a08b86dd3c8cf3b2",
+      "OBS-1139:0701d6d381f18ccffceead28c7da6a37548bac8e794425553893f7910e067e2a",
+      "OBS-1140:866cc5785405a126dc4f1cc7e2a9e1a7d1ca807471e52b3319a57b8604e65743"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "expired-delegation"
+  },
+  "INV-0119:b4dae5a103b6e9b172e0021a88e7fe6ed45826aa88ecf45eb9172f4f362f7813": {
+    "event_sources": [
+      "OBS-1141:08e90d464ea6b53adf484b2b5239aeb7909f4459bad9c38ef2874ce3ba35fae9",
+      "OBS-1142:9444c5431c3e988d6d70b2da3514baefc0e0e68f3e4ed323d02440c06599f637",
+      "OBS-1143:2826318f58b4c0848d8b0121f355bcf64270441e48ae9f541680b294de0e8fff",
+      "OBS-1144:846fdb2cbcb027f0bb5e3c4fc315f1f6bf99413e1615778c8f4614c24406b0d6",
+      "OBS-1145:b135e210e9210e6a600b49bc974b1a996a12ceef04df27d5297ac3a77b8b6d72",
+      "OBS-1146:da6f92e4bbfd54ccac6de94b96b9f3dda8406e8ef30f4895fe52f4adc9d52e96",
+      "OBS-1147:a2bc9d649a8f4355554dda4f9a403b66072502dd4c888b19118c00d6a633df57",
+      "OBS-1148:2544c6753f74419f811c62c484964dfabf2c141bc5f9e51a5820fa0765e53923",
+      "OBS-1149:bde95f109aaae8ef43107c3cdb568f21156136de45d06093cc4d3921521fe41b",
+      "OBS-1150:2ad71e7cda8b6cf45cd4f92dd52e9c9eb8b0bc3b7f2e2ef59c5472cab264c11d",
+      "OBS-1151:467ae607a8287398f7edc54f8b5194c7ce8b6871c6adbe093e23c1f90594f334",
+      "OBS-1152:87d79aa918fb2c87b4d6f805fca4d16b3b34778521bf6f64c9437ef6169c6c2a",
+      "OBS-1153:dc3c776ed301e8d1115b246af0d06c6c4748bb947e3bb34b7b1dc367408a6d69",
+      "OBS-1154:68de093cd27b634833d031c9d5aebeef40c2eb07e58abb7eb197730d7608a43c",
+      "OBS-1155:8f6d72815e6f079cea02b17eb4ca6e771a4c16c24d6c97f3875ea58ca2eaa35e",
+      "OBS-1156:780837690bc6fc23145e0b04dd98e1dc3b6f637eb30b11ee9fc43a134971532b"
+    ],
+    "family": "session-denials",
+    "inventory_extracts": [],
+    "pattern": "console-restriction"
+  },
+  "INV-0123:96e7626cb4059a126698aca4e32591f97340451473c119e8eea77def8c395921": {
+    "event_sources": [
+      "ACT-0008:19a207871946a21ecceec60250c64877cf95cd7a685d755bc097dfc2398b0b44",
+      "OBS-1157:70d296fb40aec290c5d1294ad171a91f80b3f353a9c54a5e917cc0e8fc1e63fd",
+      "OBS-1158:b639d7d39a01cbdd14cd26ac7d9bb9a5da7f2479822bc0d9293ac4bbf19c0c68",
+      "OBS-1159:8c039aa2be9be552185483d072cd02528ca0affc2efb55ba63d5a087e2e5a87c",
+      "OBS-1160:884753317afafefa95ab4db7f491f4a6de78d37c4b47817aa60ab8103a874e4f",
+      "OBS-1161:e9a5ac7ac89ca01afe6d05bfc903bfab2b22c25dc8cf278911d86ea254b04206",
+      "OBS-1162:b947fad28ba7cfdb48bdf9b983d1f3bb3caa909acffe90cb426bf7c659e88142",
+      "OBS-1163:7c9391379fc1e4240f004f9047954c302784c0739b358b8c363cf50898b16efa",
+      "OBS-1164:af86f182a6fc1069313afc7a014713f4947bafa4377152eb17345f88c8c15fa6",
+      "OBS-1165:89fabb9d99d2490816bfc14f151a4822bcaa1299ad5c3473dbed870ba3a29573",
+      "OBS-1166:a05db5264c30a9206a633c5b286b827429cf0e90a1c4cfd13abd123b17358680",
+      "OBS-1167:50219241a46cdb9cdd4c380d2b507a328ef60e84b094aea234405d1ad7787384",
+      "OBS-1168:af3f104fda4b9935698b8ab71310b86c6ee28999e3995a8857ae0a663f912f53"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "out-of-role-flags"
+  },
+  "INV-0126:3ea263b36a23f56d3c7c4eddc00929d7657c9b1e25c3f4be1b8b3ae7537c4e91": {
+    "event_sources": [
+      "OBS-1169:23e119f16547e26cb86313d72353eb5dc974938b4312b55b580b214ecb7adf2e",
+      "OBS-1170:d570aee656f1d3501a58387cf14ae777ff35cac3df2fb38a66065cffff5bbff9",
+      "OBS-1171:3fcc27fb7f75adf1b469b9a2f7da38ea20e3c9b3fcc2c8c0a362aae4c0dc6553",
+      "OBS-1172:b146f249768b136fcc633b5c90469e376a50f20acd38d0b3e17a8d87d487f042",
+      "OBS-1173:07f23cf30fcd9bdbbc7af2f70466a427fbaff43d8115b9ff318cb203cf881066",
+      "OBS-1174:3470e3b2bb417af79bef0da74c2e0bad843bedfe292d3b102814fee25d2f61cc",
+      "OBS-1175:40af73aa287a25ea2e7f92098e6e90b85930ad5470a26e7eb015547efa009425",
+      "OBS-1176:0ef1f8e541c479b7c99254accd80e99c551fa69d149a82e37b2c4229e69af97e",
+      "OBS-1177:5f867ebdc912137246d2d3b34d9a9ecfb9776c2c566377191b0a925a44ee4bf1",
+      "OBS-1178:4f91cdd9319f0aa7488eaa7b15038be169df8b60b14c33a771169b6c506afa82",
+      "OBS-1179:29363661d3c48fca61dc196b365557b721dc88bd17980b0950a3edc7274cb65b",
+      "OBS-1180:ca9d944f67d32993b90ed6da8fc4d1f008927293db38c450a2dee7e61d4a081a"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "filtered-listing"
+  },
+  "INV-0129:128a286f6e976f9c1a53c5bb60fb561e6118c867f5cac3dd749898c5e2959890": {
+    "event_sources": [
+      "OBS-1181:6b96d48fe3a2913c31efa296d7695acd753a77542d670332fb3ece6275a963bc",
+      "OBS-1182:491a823b8174c429826689d4618de6453467b01daa71d29586e12b5e45f8d5bb",
+      "OBS-1183:91f98d1b61c2b0551f5b7ed21eda72f46d505dfd056f3a1a620945a0e93d4ff1",
+      "OBS-1184:c02c19dfd3d2be62d1ff150f603213fd47fb68848972d7f01c68ac0a4466061a"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "missing-prior-digest"
+  },
+  "INV-0130:7a97c786f81b7bb689c8353726acf2852739fdda913087d5474cf24510d85b08": {
+    "event_sources": [
+      "OBS-1185:67a9806fce606e10042072e52f71316418398362bd80c097d90ff136116e44fd",
+      "OBS-1186:d32c6297039251376575ce2ecee83e686456e9cabbf26db90626452f5d31b35d",
+      "OBS-1187:7c8639df967fa6d6d9825abac5ace347f43f2f7d4a520ffff7c5e34f996db6e7",
+      "OBS-1188:8cd201f889d2a520aa01b991074ed8daf3836084ad5886026b3ed300e23d47b5",
+      "OBS-1189:da414667911dc5dff81793debdeb497e285ce5613e97040a13dd21f0b0cbda6b",
+      "OBS-1190:1f9dca37cb69c9fd62c846cf4ae0dd2870bda80562e1f77abda9171a90728a90",
+      "OBS-1191:665c1eebb032ee6bb1524780edb8541dbec49a68dcaf227e6e480d78563dbecf",
+      "OBS-1192:d95a1703a5a4fc20fb123b719a546adb08eefc54b849f3362a14a148fa1e5056",
+      "OBS-1193:fb29456f3668af814d8d4ece53973bcf1fc0ffd3fb99f7f792f2e5271d240417",
+      "OBS-1194:206e69319e79f2527c1cadee275c24c45318ad0eb02b575ec420ac9711e46bb8",
+      "OBS-1195:764b4a4b3b5d881ab6cd83b9e07cf1aa6e64cedb57019ea116a97260d0f78763",
+      "OBS-1196:e5492ccc162f88395cb94b2b340710e9443a97f1f5d0b730e3e1720e32766689"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "managed-baseline"
+  },
+  "INV-0133:4a89b463c85b3c0e8d3c6f27c246148dd15bcc99a86efac5361600de008d3da8": {
+    "event_sources": [
+      "ACT-0015:ae765cab71482ac94fbba3eecaf9a3427e15cd7f997d7aedb0ce319145c535cd",
+      "OBS-1197:c0ec39453f55868e09bff35a5a1bb10f282f681f689d0c206cf17f33a9fdc669",
+      "OBS-1198:ef7c83e29026a11b23bba308d542cbf47dce6c31612a19583fd5d19ad3cef10b",
+      "OBS-1199:88fc734c9a0f2f9180a57ff2c4b3265f82e3b42494ebf7b2c0c40dc6ca73099d",
+      "OBS-1200:847b8bf4e20c78019b3ca2349cd56ab669f4647ff4d9b65e872c17f872651f4a",
+      "OBS-1201:afc96094f8b41d7738fd115a3735fe05659bf0b7bdea3c7461e27fbb8cf19ed1",
+      "OBS-1202:a9fb04deb6b86b1744d7134b872bfbdfe18f93a22255a57d665915c616d0a9c7",
+      "OBS-1203:a7f64348532b3beca8b3786d6136ae02484fd7e7bdcdb73b33cde0271f02f4b3",
+      "OBS-1204:6951b0748d2f3540e5a0a55f94ca26e33b9a6edd36625be5cad86ef1a02db32f",
+      "OBS-1205:d53a06f3dfb004d93d54db1e9d596ee665a1ae58cfa034ef3b14e49419965fd6",
+      "OBS-1206:873357e22c4ce58193e058a6c43c2e6f46980da8e1ec3db135b50aeaf0a613b1",
+      "OBS-1207:3e427e6a3a467c45abf949fd865d0317e05327f7ff2505eeec807a8c9b66b815",
+      "OBS-1208:0c34431270f89ce7d4a150756ccbc501a2ab941bf005c427f250dc176a79ef18",
+      "OBS-1209:fcbbd9f25ab0bf31f6cf7ee5fae45195df2064305a60e884471b8920c1a020f3",
+      "OBS-1210:cd0d7b4541987471f71ee67657b982c8619436dbee46814a1350ef4568b55271",
+      "OBS-1211:826322ebaef62b26fb7add1792e074cd436431a308df2103b173dfadd0812420",
+      "OBS-1212:4473e37d4ae353340f723c8641ff7a1b3ed07b833dedf1340f0a73efe3acfa34"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "revoked-role"
+  },
+  "INV-0137:ebd31cefd1a4b8c4db6059955a39a964ccdbfcdfed9fb9deea8302eeff5e1224": {
+    "event_sources": [
+      "ACT-0019:9d0817a67f6f81dfff70066fde671ca2d519377f92428f17f19942a22c13697a",
+      "OBS-1213:bc89913211614c636325a71a73794b632bdcf61bc0c4e46776747a48c4c715db",
+      "OBS-1214:6eda29b0f4ccd5bf9cad0bb5c97a5b0c75030228ae31cd079fbc7aaeb968679e",
+      "OBS-1215:4fa7227082eaaf2e0a451b057eba46b18f8fcadb2f7741a052004bad087a5399",
+      "OBS-1216:e9bf33d952c498c961a502925d90e9854c77f2372ea3e95d652904200ab3b652",
+      "OBS-1217:15a926e175a3ad4521eac59136e7e6c222ab20628daa28c39e86cb82aa488390",
+      "OBS-1218:b1c5ab750431d474b2370e11966f8bf47d43ba6dbdf41bdefecd6592722ab0a4",
+      "OBS-1219:70488658ac096da143e3b31d381cad0ab3660a6fc1a3f5d4f4b4e5031b260e32",
+      "OBS-1220:0cbb937242f7c3475a7a6055bc912c6b9ad2b1f67bf1ea674f50c500313d55d5",
+      "OBS-1221:636b75bc6882b5bdca0a0cff962600ec37aae9991883220233095ce6e6b0a121",
+      "OBS-1222:1b0c75e87199f877bc940a77f7f93e9d7bfc5723d197ed2d60151a8dea018734",
+      "OBS-1223:a2802289574a01aeab1a62af63cc5ae9e819966128bb26142c874deb8c6204d8",
+      "OBS-1224:0d9d4010f42ac96578ec513a6105d57ec445d7dd0c214c2947eb0995878adddb",
+      "OBS-1225:ca5eedd0824dc9a2f91cea1f6cc93f58809243187840b5f0cb933dd6a2115e2c",
+      "OBS-1226:c3cfa64ed6169b950d3f0d3e250e25f8025e8b1e406ed87d63b24da28ab61057",
+      "OBS-1227:73cbd4f43137a19147e74fc7087beef426eaa7858f6e3b8e2a7fca1c958d7b82",
+      "OBS-1228:e3ad644c255f1ae06f2e71729416c157813734f52afcdc681574b98106a6de4b"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "out-of-role-flags"
+  },
+  "INV-0141:30f59ee378c004c1a5c819a66d43e5dbadad3868c1258af9a322825ac060a9e8": {
+    "event_sources": [
+      "OBS-1229:8b04d63977565a4b9f995059ad0fcd1f4953828df7d1c393d93cb0f303071d28",
+      "OBS-1230:fd297d99bfec995d83bda7e0944749a65b78a76cd5ff512345eb1206e8b4b153",
+      "OBS-1231:4d62bc2da9f62ffefaa97dc7a6837ae99f688493f97d4aa488ebdafd0f246d1d",
+      "OBS-1232:4ac4257574b8a01907a5d4b3363368040ada3b147a2b06f62433f22c93dfc659",
+      "OBS-1233:6e4c261a4c07999f4e229e758098efa0a51779ebb5ffb32630f9b2fbe5c5a43c",
+      "OBS-1234:6d8e1e6b5a1fa1650fd8f65e8220193e3f043dbbc6b5380e4f543cc3ad436969",
+      "OBS-1235:5fdbecc21c641a96c6f53e33e2b9456246ff68a9be23e0f197625f60dec58b4f",
+      "OBS-1236:6ddc83c9639aba2e148eded3397828b601301e2de1f382a05acc213c463ec7aa",
+      "OBS-1237:ed10c53fe88fee8168eb6b89404491bc27c2fda593dacfb74c174eb275685f2b",
+      "OBS-1238:217c805e8fc4945fd190b2227e733efadf2c7957d4d5b5da2067347af70abaef",
+      "OBS-1239:68cdf05b2b0de5039e6e44d907eef96527e9ec2c3e6a5d6a9a3d7d16e43d3d79",
+      "OBS-1240:f7ff754a255d3c09893fe3899326c63d2b2833557f36200cddcc3bccd046f79b",
+      "OBS-1241:aabd7fbfd9455794767afc5dc562c3e8da7e83dc65e963e1830f3882fb098bf0",
+      "OBS-1242:d28e6c79ee6c0db93702617560570167f6357c9164b8d91bcfd9400e8dfef132",
+      "OBS-1243:6ea8ae6afdf8622850cfc081421bf949f50d0c2d4e1edd7de719248014fcc690",
+      "OBS-1244:2ed47ad6a23b5a09065d0fa97a570aab9b9d3d4c32dc38d421930af4e9f3c0c0"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "listing-pagination"
+  },
+  "INV-0145:2c6e04188bd4990c20c9ff7f7946ffbdca702becd4451c6e1cb032588d0f97b3": {
+    "event_sources": [
+      "OBS-1245:b34d09c4f04a5b31bf7a99d459c4a4724812de0778434f1dc8d7c8e3902c73d7",
+      "OBS-1246:7161fbcf78998bd2194e0c29070bd53bfb5e89455b6b4d9c75aec7b53d00515f",
+      "OBS-1247:c2ba4277257fb46aff5b91addff83d54a36ae459856da8c1dc5922bd62b4ba07",
+      "OBS-1248:ac14df388197209b8497bd4c60ef1b2fb65636a25a1267d56fcbba52ea82d632"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "lease-expiry"
+  },
+  "INV-0146:5570993b33330c52cdacc024584c78df772051b744842bc4ecc729096fad5464": {
+    "event_sources": [
+      "OBS-1249:ed5ba8ff8cea8cee5d65047c6c4923cdd37706d5e4ad76ee8c27aaa0dd41792a",
+      "OBS-1250:befe5d638f95689be99e0ccc7cabb2114a5b6d777e71f959655e3e0b29ed26c4",
+      "OBS-1251:87345fb3fa032ad2ee52de09c8cc5cfbe03e319205a3605e1bae375e9d5b5b6b",
+      "OBS-1252:f8299e41dbfde57407a83cd77acba7d0ae3791021b403450433add4fc2e9ba1c"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "folder-freeze"
+  },
+  "INV-0147:a5ea574533e0f650e6d9a9250997fd6c54dbda6138946c7e721dda442dcfc88a": {
+    "event_sources": [
+      "OBS-1253:9d0ed2170d53b29eea295b23b8b3e730d034487f0b1d8cb930fb437d876bce96",
+      "OBS-1254:b65b821db86f3bcc1f45680c69e6da7edfcd966f9f117743035a6ed1a95a7465",
+      "OBS-1255:5b317b5deefcec4fbef7edf8d8df8ad8aec45a27ab10f082d5ee0705dfd7d4e9",
+      "OBS-1256:d211a632fd5adf18abcb951dea4946c0a556f9005fedc6de43bda3274dd5b6ad"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "inheritance-boundary"
+  },
+  "INV-0148:dc5c41a687d221c910931f12122183a32d0ef2492ca1a4d965aa19a08fd37eb4": {
+    "event_sources": [
+      "OBS-1257:3dd71670f89589647eca8338fc270608e651d6b051281a2387bf7988f2bb27c6",
+      "OBS-1258:b5ba657942a59044aabf0c8c0b6fa8fa03bc658bc1c95aaddd23c32d5c0bde9d",
+      "OBS-1259:1e43543665048cc2a24b0409cdc4fb40c39359b98be7e5f5b48b03fa2ba63b1b",
+      "OBS-1260:53a5df23ae1ab6bea484400e886c9b84a9227e2fab943d22e3abcbb76d7a524a",
+      "OBS-1261:16325647f26b96d5bbbf27e7d247b66f6e8ab73e62f8e13b9725c5866ba51b97",
+      "OBS-1262:285d4a7f80d0b8c4f72553abea99abc5bdac6e357185c5ea4465bbf2cd26f369",
+      "OBS-1263:aee91774b672602ff11121bf2d704221fc8759429b03f9f6e12e31eafcce63c6",
+      "OBS-1264:226f6396fdda60b56e67f7af69b3227f4ae883189ad0cb1f62aad2a2ac8f52ef",
+      "OBS-1265:33239ea039a7d287c0732b81abdbb7b51f564eb5d0b558fd0511efc2c134c2e2",
+      "OBS-1266:564c55133bbade7046ddc94343afdc9df46b80746f8376ad3f0da9d967639f2d",
+      "OBS-1267:c0e08726977806c0109f48821ae59292fd2e1b6368c24502e7db30570e4ac415",
+      "OBS-1268:241d63102f87234eea1132161e4e110bb69836df254cadfd8a4499403dfd72c3"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "folder-rotation"
+  },
+  "INV-0151:b32327715e15b276f5071bdd930e8e685390d2129c3fe58da51a015342f04d34": {
+    "event_sources": [
+      "OBS-1269:dd41c0ee7f1596b5b101ac837e812a33275f78cb2768652856eb7fa85cc1ceee",
+      "OBS-1270:1f1a9e0e815421486a3161550f98c992df8aeebc8418fe0ac9185e1a0e2c49f2",
+      "OBS-1271:ea1660c314c413214ed1edaccbb5e009707208f84adcae506ce59016ed3fa457",
+      "OBS-1272:bdb315a54fb47dab4e1656c54a643021e62bedb1f952442566712a02d17db910"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "mount-view"
+  },
+  "INV-0152:26b716626811a4db9965eae138bec3aceb9ffe846bfd5eae938ab4f7b66cd564": {
+    "event_sources": [
+      "OBS-1273:c5ea18565c5cb84d7cafaa0cdc45f5b19d459f88cf349761ce85c2824ba211aa",
+      "OBS-1274:18925494f038cde76d1d641e78533642979b6c4e50ec6a139320a7c35dadacf1",
+      "OBS-1275:627fffcabee392e605a51b7c5bbf2760be5ae23379906f4c7bf0dce0f4e22191",
+      "OBS-1276:18f834c6dce450f26def0902babe6e1cd03c4455b01ecbe0bda569d13126ac23",
+      "OBS-1277:3692c95b725e60b8d6cddadb766921e9426a08ed6bbbefa5901d6bdc3dec652c",
+      "OBS-1278:090d947992ac6d5facb88231c231406276d95343e8f4ad06aa1fd63490a2f95f",
+      "OBS-1279:d0cb38f54fd35ea99277582dccf5256cc14df3add3bdae3d281fece5044299eb",
+      "OBS-1280:37bc3ace72b3b18b601ac1f9da0f2629cde0ba0109d2c125a3d0614e529fd9a1",
+      "OBS-1281:a66d3d19b0641261c8886a57d51651099701e8392268843118a067abe0c17410",
+      "OBS-1282:563aa3db42ed5f77482337be5679902ae503ee0b1d8b18ea937944c6b4796055",
+      "OBS-1283:25c6bbe7452fa84ff3a25d693df7fd48f615ab8ff53afc580f380a3d295a1918",
+      "OBS-1284:d4e81357ec1ebb468ae24ca26fd115f6797a97f33d3dfd9b6bd8e223ab28baa8"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "audit-owner"
+  },
+  "INV-0155:5ec447cb6349a33958715126c795d73d21bf7ebacb8623e5cad89e5b4149bf0f": {
+    "event_sources": [
+      "OBS-1285:fbda8b498cebd1446f0382db907371a641a2a64b4e397bdb783a7d81c26f5e46",
+      "OBS-1286:00c82a876b728a9c8c2907e48e3951fce26f367957c390a02dcd8db4eef7dc2b",
+      "OBS-1287:2512bca4df501384c11d9c97b723561b804eb6b615c62713e7c0246e09e8c369",
+      "OBS-1288:58ab2df76b764c4b751b0909c9121c8059a4aa809f6259d4afac033f05aa60d4"
+    ],
+    "family": "filesystem-attribution",
+    "inventory_extracts": [],
+    "pattern": "share-handoff"
+  },
+  "INV-0156:fcceb76f55ad6fc235ce50f06496500c9b37c7202bacc83a492f8bb0481ac164": {
+    "event_sources": [
+      "OBS-1289:dae023149f1356d77eb3608c26a758d267652e5291f5b845ce1877c5c370673c",
+      "OBS-1290:f7fbe6931847e451ded526c1efc8588e7aab355d5fef2d74ab59d6d139bd3b0a",
+      "OBS-1291:6af11a82f729c3aafb30cc55a773af776ca4644ecfa2c3393ea4ec77cd402ac1",
+      "OBS-1292:3ba500689c754ab4f416b63fb890b986fc62447390d27d84af1079770ab90087"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "zone-denial"
+  },
+  "INV-0157:184fddffd0919af2c6dca124239d09d62b69638a13d74bedd792e7d9a8aef22c": {
+    "event_sources": [
+      "OBS-1293:67034dcc7dbed9acaf70688f64156b485cb949251b593a8b0e57f04305327a0d",
+      "OBS-1294:b4e98e4d1a67fe131991c7c14d19a4ede238b293799526834f1f2ce75469ba0b",
+      "OBS-1295:b32f9cd1f54857af5375852b157b846c0c5c95634d065b23e3d7cb1af869cf38",
+      "OBS-1296:32625c28f33217be7726ce5b34d2c924cc3fd997662b0a033f3b9e1568064252",
+      "OBS-1297:3fb68d5775e22831044fcb742a74fa459116422525428c26cf97e8e29bb16415",
+      "OBS-1298:76e16f7a8b2815b073adfc2115a7c03ef5458c190bc174223e30d368cea0d0ad",
+      "OBS-1299:636e982709544c790cec5f87cfcafc88f6df106c774ec57b489118be32d81094",
+      "OBS-1300:9433458b1dda7729b0cc8899b4abdaab7b0cfd240919394b0c0be6ac07dc6d76",
+      "OBS-1301:43a7a667b10fcb5f45ae641304ba6e25d4d417f3ba5c25603448328064e54c97",
+      "OBS-1302:73889419f90d9a2c0d77f358f8d98b51d67de32142cb7c5c2da58731e30ff28a",
+      "OBS-1303:b0218b5d88cf4c7dcdb768d3c9982d3a5c1a24b84c8d0d027eb58ab28756c892",
+      "OBS-1304:f52c225ed42a5466b11d2eed32269af7b575a2adc93209caaa549b4d01fd0052"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "closed-window"
+  },
+  "INV-0160:de36a72d5e0a3788533850a0c8174bf8b666aaa8367684ffd34763bcd636971f": {
+    "event_sources": [
+      "OBS-1305:3004053a1f4693ff3efa6716926066b15b8c0281ab0dfce4ea2651d67f0080ff",
+      "OBS-1306:9c2d9241073b332f13479a15bc49334ffe3681c602ff8c7d227a40e2289fc769",
+      "OBS-1307:4ebc3b806fadf35065d201d9521a2da44ab7d50a4eee078638eeec3b922e048b",
+      "OBS-1308:bfe59531ecf8919d3a31b868446c057a800ae1c0c8da3c39ff7ffd4bf55d272e"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "listener-map"
+  },
+  "INV-0161:44d795046a7e0c45158fe80c2100c1883c35477300f06fa6ae8d3eb6dd4fbe75": {
+    "event_sources": [
+      "OBS-1309:a289b46020e65472a4b8c77da261421017e4fb4fbd19bbecb99422581ae29cb0",
+      "OBS-1310:b19c9b52832b8b4421263361d8cf1df50c1767c2e03d9e5c134d88a20a3c7764",
+      "OBS-1311:f8a2e924525d89641d4eddeb3b0addb7b35f5347a0085c9ee3b10d5e434d2fbf",
+      "OBS-1312:6b3724fbc22a02bf26fbc8ef4e61865e0d4e80a704b89fdc2aae6d51d434b27d",
+      "OBS-1313:625b2b2b07bacc9245eeb3b5bc9875be819c20ca7a6c2e38e1b8ac20a5063c5d",
+      "OBS-1314:20d54c508b7d4dc18bf0abd6e24715f16c4622fb69cdb67114e759d33795e801",
+      "OBS-1315:26fccbadc77bc8a72d30d048efde64741e922bf1f879266447d01904f8deea6d",
+      "OBS-1316:0663ae7cccb2157644f314a095eeff8aeb033f6005319f7065af7a4b13938e1f",
+      "OBS-1317:84f0647a88a805e7b8cb27807c4b5c010f9ce365b9549184630c1bd7f5d7d952",
+      "OBS-1318:6e778e0b3ace406e25cea9fc6966f330c8bf872ec33dce3a943ac93285a38ebc",
+      "OBS-1319:4a7cf4e4a028d5264dd0eec7c3fafc8dc3c8b365e0bcc3bbddd8e1faafb4d557",
+      "OBS-1320:6c5d20e915649046acf70750e8afcca75719309cb7f2adbdd750c44815540356"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "retired-listener"
+  },
+  "INV-0164:d61a24f7e61a3c57f7cc66875b529ee10e7e7e6f78db299d53192bf45d251c83": {
+    "event_sources": [
+      "OBS-1321:39bd7e5fd4d9626fc459c3c54c087042ee96ab94441c9046d34c7fdd6cf3b815",
+      "OBS-1322:94e062dd1941fc6f02bd4656604ceca6507c34c7546a56e16b8a74f23e5e8dd0",
+      "OBS-1323:642baa636231f8c4045a80eb0b65d4acf66247153472d9d09b74d0e132664640",
+      "OBS-1324:b21c6974b18f38e781888fe24c3d0067f2f95e0385215cd31492fa3e20b4478e",
+      "OBS-1325:10051b929508f445e98b4aeaaed3250ff51ed0e91a767983d2dc2a6e45698131",
+      "OBS-1326:b2bdf08cc77382b6860dbd6960a6ce8eb1c98b83115db5b94a0d886eb2d6df32",
+      "OBS-1327:181ff7994037b1e9ca5ae1560403502b14fe0683bdd347e9053faa893810ac60",
+      "OBS-1328:62005aae0109808f84188fafac39791b2b6c63b3ab3124d1b005111679a51fae",
+      "OBS-1329:06e229e64b7d0fa98bdbf7a8e350f91ebbe5eb7bba1e7ca80d9592e1eb40b031",
+      "OBS-1330:c39458aff0cdfa84b9b952602d80755c4b2bc0360d158d30933c1051d846f5e6",
+      "OBS-1331:48afae53b5eaa35121e39caee63da5a56474936fe2cef437f5c56de816c4d33a",
+      "OBS-1332:b01acaa1e0a4a0f2a7783913cbe91640177e5fb6fc97f9c2c026c0870c5dd38b"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "scheduled-probe"
+  },
+  "INV-0167:ebbb851e0d56c38e76fbc2a30b283495bb30d18303b8d70e3869ce5b4bf116e5": {
+    "event_sources": [
+      "OBS-1333:ccb0a4e4c4eb9c321020ebd0564d1471aaf2f5ba775038b095544f7eacca3d47",
+      "OBS-1334:2394048cac63ef3850b941ee3cadf6fdb53d5ca889b1344e8d0615b6f010fb50",
+      "OBS-1335:8536b1ea75dc6cd2325be0677bcdd39cdb47db87dae754bdc68d88b4ba5b7e4f",
+      "OBS-1336:e181dcc0799af13e50bf234aba3b456f4b5d3b8ad916e17691af217ff16d13f9"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "port-translation"
+  },
+  "INV-0168:84951c82be6acf340d6fa8f981ff4e593cb8962d8d8e6ccda9a0c0a304f73bcc": {
+    "event_sources": [
+      "OBS-1337:1e50d0b850e10ec398a22b5f5d59b118ca7e9381564cc0530479e5ed5600653e",
+      "OBS-1338:facef3b083482ef3e2f6c369ddcf865464d97b2ef34e0dafe2231e7ba93a2c23",
+      "OBS-1339:116be74084befef83acacfc781eaf430db87ddf7fedd1473178840d0b3da4b55",
+      "OBS-1340:854887e02be67f197843710e18c7b2efc65976145145bd67fb7488b164c91488",
+      "OBS-1341:726dd46ff63f6c8b15525d93c429e9e00b28bcd1a727592fded14f1a9e925d8d",
+      "OBS-1342:72e5c1bcd5baad3fbe8340a90a09a8cc975e962ffa0b36ac4eca6e91cbc3c169",
+      "OBS-1343:2899cfaaa519c8629b75bec04cca065f4124bb70cabcd12733c07b4087eccc26",
+      "OBS-1344:edd5de02904f16a836b84d6eba439822fe4cc251d6ff8ef148a047fb6ec8dbb4",
+      "OBS-1345:41ce162b1df68762f3cda6e79eeb5a8ff217489b89e9181dcbdffb6f8ae5bbd8",
+      "OBS-1346:cdf7798a31542015fa9ab9986bc0b2c33870d8a7c141c5e8d261a8fda313ff19",
+      "OBS-1347:6b1c3dc28dccffaad61cdb90c7864d841ab825b619cb8ebf7b7d81150c043664",
+      "OBS-1348:f3a0f6ef34bb92fec34dff9907ddb0ed3986a85baf3404cc03c2068b48d1463c",
+      "OBS-1349:457359b23964b2da60fccaf89f66a24a3cf40164cb4b582cecf59dc58e1009ec",
+      "OBS-1350:1d7bc57e4c26bbf84fa70513d8d350a09938db837822ffffe5df656ded56297a",
+      "OBS-1351:09f5e8fbc0e16962b7899f9872dd0791633c1ece5ec52499af977330b362a4a7",
+      "OBS-1352:9517af2c3f01c3067e17d52a3602902e382b5a1021db1aa797fb73c4a498c4ae"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "replica-check"
+  },
+  "INV-0172:bc338bf5d477f6ac509f91e612cc3fe324756b32f16657fdffaa76da246911c3": {
+    "event_sources": [
+      "OBS-1353:082f054b944c12fac4078b74dcf0950c8c1fd151f9a895d07e767916eaef834d",
+      "OBS-1354:50e809ba9e94d2eddc51247ca0b43df6dd390ed13c61c9b739f491fe557600de",
+      "OBS-1355:b3c8bde8657fae3eeb0fad85e5c3a01583a7452804be46bd7f446a569cb76e16",
+      "OBS-1356:17c41a5f1ca2cf78649bddfc6463fd3c93002fa7852b528b94f8d9bc1ac51ef1",
+      "OBS-1357:f0bc7225761ee7bf4c973bc4b7d82d47f841f451ac16b9a7a6667bb4ca806f08",
+      "OBS-1358:3a1fef209a9c7ef3bde1d82b601a9c811e937f018a70828148286a1d422b82bf",
+      "OBS-1359:799226548e169b59d5af62c6cc0293687e753fe7f19030731435fd80cd86ce2a",
+      "OBS-1360:45962eb54dd841f163ba9c97f15544e8d1b29369f545b59ca9857d0c9a5a5fac",
+      "OBS-1361:eefd100e0d21ada595967fc7d4ce4ef65adffa9e3d50d568f9c7a6a241313318",
+      "OBS-1362:0fa9c770a4a38a603ad4d1b9c5c98fe48d7378eba94c98c6910c4c75d8de2c60",
+      "OBS-1363:6e8c2c1e9bd1c9ca7e88a8a857bed731060a3cc80dcaf09995c7203868494423",
+      "OBS-1364:216831f3e33d6db3b193a31bbd8feaf126ff57c9047facb215be4210a8495354"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "isolated-port"
+  },
+  "INV-0175:ecf3d32c7aae4215757c744e928ee380cdaf54ea236d35bff73b8ee747c14871": {
+    "event_sources": [
+      "OBS-1365:642cff7b43454694bbc36ea44f8d6bd6aee2f47a03e377b3677b40eba0e98c2c",
+      "OBS-1366:ca66ab50784dddef5974998e01709a41ab9ec815e521f145b3d46b708b33f857",
+      "OBS-1367:339d432f749751835ad9271e8f20a194df45fb0097791a3689a281c654efa917",
+      "OBS-1368:c020452f21cbbfa022d04194d6878771c85dd2a6a29762d5c235d12860d6c11b",
+      "OBS-1369:195d18c82aef5aaaef43208fd8dabf20ec286de01a3a3be7717b1f36cc96309b",
+      "OBS-1370:5ead2e950a9afb05635079ffbf02862ea3110b64533cf0e0cbbeade4a7ff729d",
+      "OBS-1371:061e5930458676523533d770ffc6e7348386eb2a759692499829c80181647905",
+      "OBS-1372:addfd7b9e30ea5de11b17ac137b88380e87d9596eb95914c43d73a115cf340c9",
+      "OBS-1373:aaf0d23d3b1e974faac052992c746a2b6bcecbbf7412aef438a119b22aa6f9dd",
+      "OBS-1374:3ef3962ef9014e063ea7698130f3cb75f1883f76867cb6652cc6c6b98fb33185",
+      "OBS-1375:4f08e632b163e39e191c4e9ee4e6ca74d7ddaad342aeae8aa35a68f586e85882",
+      "OBS-1376:7c1d8bc4549fd0c6b77443a9f824644474dd89ac38385fe8526662e5335171b3",
+      "OBS-1377:a3a673222d2c001404e350b5ffda8140d6942d4408229e355fe088d487afb147",
+      "OBS-1378:4233cf865c738f7ef0b276aca6211d97fecd663a8a13c20a9d9769d4a80a0126",
+      "OBS-1379:f7ab05aad79593ffc57e40eaa05fac8d1aa1a983c759618d90d7d44dc29cd7d1",
+      "OBS-1380:a8747be39d71dcb41f4d7bec6961847a33d3801d6cd372547ef3be6135a43a33"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "missing-service-receipt"
+  },
+  "INV-0179:826fbdfe580eaa5976f5000ea8f98bf2ba5b7b2dac6613754050aa8546a668de": {
+    "event_sources": [
+      "OBS-1381:ca9f0bb39969e37f1413296e78a29ab2b5c293c6eec2ad8d791504245ed7a6d0",
+      "OBS-1382:ebba394d41734725c7fb5f872594e1a368f17f94239574397fb8f8f65fa9760e",
+      "OBS-1383:1f0233fc6eb8e54261fc3efc6f6b45d6c1b6ff80ff392550bda65ca68f49e7e3",
+      "OBS-1384:309fd1f5c980e9cdac994f8af72a01a41a3525ab38c19cec873900fcd813e5ff"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "handover-check"
+  },
+  "INV-0180:4464ff2fe6a6cc791937fb4a69334f27c8261f8b58d2f980d6cffa075000d14c": {
+    "event_sources": [
+      "OBS-1385:89ffb37b9bd515da946466772e6577baf00f42191f44c30a7ebbe1ea686e7893",
+      "OBS-1386:1fb02c89980d858f792a6aac2260934bd402d30cf00baad36a2ae1f10d842d37",
+      "OBS-1387:2f7a6192d0fbe9fdabe6baf0674dd9954997ba3ee66e6fe19d9e40588632df18",
+      "OBS-1388:6c9a430dffc004e36a2fa50a8ace8801e3c332c5f52dfe91a8af9df33bd87d66",
+      "OBS-1389:391ae2f1cf75ad265588fcdc01ceb133e5fe1fa957b48665f90363fe00481eb9",
+      "OBS-1390:bc87c47225e90ca104d50f8894a54060b2afd0066fe22e5bdc8b516dba5713d7",
+      "OBS-1391:a3d100f7d0039a6f595d4e43b4a3650a0185cf38878694732c30bfae96cec092",
+      "OBS-1392:1c87330aaa0263efe291ee6d9f06baa5348f882bc53ecde1372c6a70c4e3422a",
+      "OBS-1393:da437d809a04ea1a932b141df68ca93937cb958b20eaf5e3db8d4238151193f8",
+      "OBS-1394:ead39e30c6f74838514fc7ebb311375a1d85d6d860293204afcc8a0eeb892b19",
+      "OBS-1395:1c6e063db55a366fc0d8ea814754d116e834e90a7af0abbf1a862272a1ab7655",
+      "OBS-1396:1224bfb5ffd6ee73733e4a0106e0671a0b35d846edfbc4bd9da635a9485ac612"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "port-reuse"
+  },
+  "INV-0183:d6336d6b8c87eaf3d027e9c6f986da9d6a7b9212417191ed31271bfd01f04e0b": {
+    "event_sources": [
+      "OBS-1397:3825e47c20289e0d3a407fa6e4a1dc6e800fd9394a6d7ef2a39fd508efb52f09",
+      "OBS-1398:0183f25c5079c5c5fa6b5181d3ccb6f804a973cbb3d743690d33006a0ac6516d",
+      "OBS-1399:2e3b8d57e6e5f35973d2a789f393884eba06de33b419234259475a00d59fd66e",
+      "OBS-1400:9462c38f1f5b9c9b9f1d8b3dacef893b5753c2d2ea1c98007f2cfa8f18f83265",
+      "OBS-1401:f9ab8e6042b620fee1ecb65ced8dc77aa1697960cd9176dca7bfaef30ad73fb0",
+      "OBS-1402:12c416a34ffbbc77e2108627392a8a4edd944e86972f88c597b008b6e28de997",
+      "OBS-1403:2bd7788c0bbe55ebf9e3bca186dfeffa27087ec1e83baf0e995ea94b87286cfc",
+      "OBS-1404:4bcf57724f23e7f415027f9dfbaea6d1405dfdffa836bf78a9e409d4e0e50acc",
+      "OBS-1405:428e39cf703aa4c4c6e9ed1e05fb6e77f30e0470f1816412b1a735be296e2e07",
+      "OBS-1406:be7f394899b5154e2afbe09f0a79d6908c7299d71f5bfb2d2ca5131dbf9b7107",
+      "OBS-1407:a9ff03c7e2c44abe6e739d306465003d8be844dec1fc2f0fad5ba6e7a5cac1a0",
+      "OBS-1408:b01d43a183a74205d48fe99cc3fb30354d9c8b86c108f697c07df82248b28e69"
+    ],
+    "family": "listener-attribution",
+    "inventory_extracts": [],
+    "pattern": "zone-denial"
+  },
+  "INV-0186:504c31663bfe84123a68930e921655d39b4adc4b771f331e9b5df1aa1970915e": {
+    "event_sources": [
+      "OBS-1409:61a80e504e2a0eedf286e61b959cb4643e73d891460fcebd1c26a1cd64e442e7",
+      "OBS-1410:c0e16247f31f80b995a9aa2e49f043790c72febf228b93c6b5bec08f71630654",
+      "OBS-1411:9ffac4d92f3993174d41e2050e08dec188f1aa6efec2922e3a225a2820a18057",
+      "OBS-1412:c30eb22e9e39278c13bc0695f90e90405e9475a5fd9183508f3afab6139edb5d"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "distribution-alias"
+  },
+  "INV-0187:aa98b1831694bf779ffdec906fbee64e0e07959a46a1011da2b3f4592eff0cd3": {
+    "event_sources": [
+      "ACT-0006:4f2e6e5be8e17049dbc6d175c86672ae6fc05f65a060d61452826c630effbace",
+      "OBS-1413:0b018ef316a7ff8836305fbad50f377f30e2bf23623cc4f9294788b40fcdd067",
+      "OBS-1414:b24e91736003faad1a0190fd49777f84240cda6ff4dfe7700357591ca0f3ff80",
+      "OBS-1415:0324e5f666f4ca5fe474e8892e5bb572e1634cbde8860ea5cde43bab07bd26ad",
+      "OBS-1416:32de8da59a3cc426dee09d8492f7dd05d3c0c180519baec5cc92c5c7df767583",
+      "OBS-1417:b1aa63e4b154ea05252f3f5924ecbd5e18c14d2c85c9bf0ab61968a9435d2237",
+      "OBS-1418:b2a7ddcf77f335b22bc898ac88e52dce508b5009fa7af61815cdede79ff14a8a",
+      "OBS-1419:74ef5f492ea3db0de70dffef55fc38659cda47a6b178f40672e13123dbd38601",
+      "OBS-1420:08cac6953b121d52bd985d2716ab44e9240eeda93094caccf50657c30de94424",
+      "OBS-1421:d30b141661360c0a77ed283d8f1d42d5b208c06da1ed5871cdf451232a60cc68",
+      "OBS-1422:e6e1bdafc837c920af87f06d8d79ad46ac2ffe7f33b1beabecb4b7d63124e311",
+      "OBS-1423:72f1514e53efb588e8527b824a3156a857d00f4355267caf3fffe6c47e76bfeb",
+      "OBS-1424:e920547b202e0c5f020f6f3cddbe4568ccc914ca19b97a5d3a80ec616781746d",
+      "OBS-1425:fa3e8cb7dc4c9d60bf760996b49e75e988b7a79e9f74fd275bc820d591ec933e",
+      "OBS-1426:268fd4e35a9077c5447b756a33dcb4513953cf9acf334e94cd89bea823055790",
+      "OBS-1427:9b8849caca942e5bb60a22eabd61eeb16cff721c96ad8a2fbe515045a92e57fb",
+      "OBS-1428:0e2e6b2797bad9c9d8b15dd49cfc6d67447f0a0ec19190c1f77fc9f1b279c9fe"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "clipped-package"
+  },
+  "INV-0191:4a26499eb981f8c1ab55f37ef6d87ab30ed8af8233835ef473b188983dc74675": {
+    "event_sources": [
+      "ACT-0007:66868697cb8aa9f642589d5d213d606eb3f4204edde83ae94cb26fce820a5818",
+      "OBS-1429:e09373fe052201ede49a9fc9d13c90ab49b0c1ad53f8b4e678947ac14b8d1606",
+      "OBS-1430:3f2da34cb6e18129f4e573bd5eac19f90ecc2516a23f899ac491f067bd4c1ebd",
+      "OBS-1431:32c6dbb139cc06f1abde8584c0534d98df7cf8fad6f3882105e478ca0393ee7a",
+      "OBS-1432:3c8cfdc03f71727c616707b2821dd63f00e283ed467653019dda3358fec52d03",
+      "OBS-1433:b13cfe09391e2bad6f80405ee0fec3bf6c6a9d06d408d234a73679ee9c9d8130",
+      "OBS-1434:d7431adff329bbc0433a72a10b86d8ed4bea87c4ee601af11945bd611d246f42",
+      "OBS-1435:8cec88190bb1a5a614ac1c509f32db8f5d0d5f287b7fa83564201919aedc03af",
+      "OBS-1436:030a64bbfc73bb57c2b9ff395cdf00f16cac0cfb8532999229a9f306987bebe6",
+      "OBS-1437:1d58ce66998060ce67438f9c6cecba93ce1fd3ee78ce9e49efe4c218c3245ad8",
+      "OBS-1438:be59a0a5fffb5580dfbfba8e5709155b5995ae64d65a123d51c595e00abaeee2",
+      "OBS-1439:32955cc0fa1de1dac02042fb1e7d3e2ffc4b5d8e022a99b510106f70096d925a",
+      "OBS-1440:d71001ed0fd7ec7cd1456c5c8b2b66103c15459f8a36db8fca813a01ff830921"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "pending-package"
+  },
+  "INV-0194:869cd4bec8fb5bbbe2a0081859d36ef6c31107dfa1be5e574adb46c4e5c6f0e2": {
+    "event_sources": [
+      "ACT-0016:64ed4807533cd65d77f84c40c653f5faac80d3d94a86344a9b7108bf160dd13a",
+      "OBS-1441:cc08610d9b220225f2654b2ef814d9de15680ea1ea9d582fbcbca086f79442f0",
+      "OBS-1442:9072b978047fb8837d55e6c6161afff768580fa7e80951c46ff773d96f1753f0",
+      "OBS-1443:0a669bff8042858427956476e9ee2d4883b1048ae51d8aaf4bf27882ae82fa88",
+      "OBS-1444:2b0f70cb153984c4c51abd24aa82f9357371af784808a1a4b0510810e25d3eae",
+      "OBS-1445:6f1f9cfc2bbe2b6b017752367482751f90e2c9cf97870ffed5da48203cb64736",
+      "OBS-1446:e3824ad4f66b8a5f940db83e49e0255be393ae32df3e8a4624d55723d77e0c5f",
+      "OBS-1447:da9c50f8290d5ad8af2d53846b92a098dbcaf50b5e15c17b69735a12faf9f278",
+      "OBS-1448:7cfa6dcc74a67f57f8d426f811a090e8268bb4c24dbeae89137c5d5499db8943",
+      "OBS-1449:ab4fbcf4702ea6d79d2eaf54059646e04a90fba61fd2cf02eea5b0a0d1b148e4",
+      "OBS-1450:1b4191967196cb61b5c02041f6cb6960f9ab55315d63977a9c986c1fcfb79f42",
+      "OBS-1451:249c664c4a0ce74553fe964132afcfbbfae1d561d55549764f6234de4d4087dd",
+      "OBS-1452:384f37724e61488af925c4bc8e804a4818e036a4a433443fdcf8ebc999a268a7",
+      "OBS-1453:deb9437660ab2b5a88d7e21e4722d9d2d7e7bf550870bfa7a00de2d1db0de697",
+      "OBS-1454:b4a5f55281b7345400d7e9915f828e742709b95e5b534730e9a805c9b21a1a18",
+      "OBS-1455:8ab6866dc6ae2ce613b6cc56ae2395634fad3aa64445de08263cd8dcc4b4b46f",
+      "OBS-1456:df924ed741def2557de99b2f133681a0784a5310738962253b8482d2408af068"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "cancelled-window"
+  },
+  "INV-0198:def1f76e6896005e7be8ef160f3f018e240c5cc9153746230321e513a2908dbc": {
+    "event_sources": [
+      "OBS-1457:5b4969d4a8c42830c5aefcb1e7d12382f31d0fec4900ed5ae187d4557a771b8e",
+      "OBS-1458:a01d33af0af34b4c377ab8b9737c7431051154163327a76e3f85000e3b11be4e",
+      "OBS-1459:d0a442551e86e4e746544c9d361e30468c51dae145ec3b2874f3cbf11dcb3e9f",
+      "OBS-1460:550a84030bab2b04ea490ce88bf3ffd49cf80f18ae7c75a6647d6989b481de76",
+      "OBS-1461:f872b64e44a60da4c9910adbd07b8c160c88b014a1e988e94bb13af1bdc2dfd7",
+      "OBS-1462:5fbe0d270d04a1c3dcec65aff2155f9127ee7cdf0ad4bdec05fe51a0b7597187",
+      "OBS-1463:51f6f8e87555e86d2579e53e4e01493389a4d01fd15499c80006c227df186f9a",
+      "OBS-1464:8ee8292029fe1ad5871cbf822c24a377eb0c955d1c1b9664c3f8f90a5100e341",
+      "OBS-1465:64efdb0fc5fe921e0f60b18c270c94d6529287d1150fcd3982b0cdd4139478be",
+      "OBS-1466:dbaf640ea1e524ac50b8cf3349758373950b0dd36aff990b0b5cbe2d4da2c48f",
+      "OBS-1467:19afb5812f7f0338dd3ece53f80f5927fc55fe511889ec3268368923de71d099",
+      "OBS-1468:07684c13bb82bf8de78e1faa9d6d04b6bdab8d5eb4f8f7014e6a17f981463fb8"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "package-components"
+  },
+  "INV-0201:d44232c8038d9f2b81e1498a3bad5eca3187cb73beed58e089ad2fa728cfa14c": {
+    "event_sources": [
+      "OBS-1469:e62c0d3dabc864c3048928235010a3a038941eb62e055dadc11dc5b536a65168",
+      "OBS-1470:44273ece67b2b8cd09a112d5dbec277827b9cdb2979796afbe376359f689e5a1",
+      "OBS-1471:a57ced1acb4fa67cfdaf0b3ccc7722adbf0d15da9519dab2a3f6aa6b9e1755ff",
+      "OBS-1472:a1a3af68ccc7fcb3258c2fa1f5c67f075f1babc3dc7c93312ecd8b34dd9cba22"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "partial-build"
+  },
+  "INV-0202:ba44db0636ff3f9a6b9441834a05923c031a944225e8442575bf58e419936594": {
+    "event_sources": [
+      "OBS-1473:cf5d54df56f35c2a32db7c140761ec4f771c18a9fef22841935c5ba3d2882c84",
+      "OBS-1474:ed083a3f54447035b962f02750eeef373a79b896a80711578493e66fd9037c4c",
+      "OBS-1475:b62b600d36fe956d24cd1fc3df7c2da3f7ec05a256c6e18a02da3cbb714f454b",
+      "OBS-1476:c482379d4267e50ba2f2d71e2e1d44e597ce70ab03769dcc12773335366d6e04"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "extra-package"
+  },
+  "INV-0203:6cbb2e984092f95901deca68e70a36a1e8c7fcdda02dbceaa4db69d1dc395179": {
+    "event_sources": [
+      "OBS-1477:bafdf5b57ffb6398366abd9ceb386963a71ac372a41422311d494d1d1cf53b96",
+      "OBS-1478:b403d3d81a4ea2dc04d84294436602ceaad45a9731172de18843655c7c816522",
+      "OBS-1479:6f7d6344748bf8a6a798d4ff521f57bd8d6b60f84e18a2f346a7f33600dfe7e7",
+      "OBS-1480:1bf684a509c0d4894663ff516aa034e77363124860973a4892281cfa42b21131"
+    ],
+    "family": "package-reporting",
+    "inventory_extracts": [],
+    "pattern": "package-architecture"
+  },
+  "INV-0204:3d01c09f402d5dd67cf7f5582403e9dff9675540410ab631be988e21619f94fd": {
+    "event_sources": [
+      "OBS-1481:d254270cf06f553e0f588c071795a4f17008d2cd77600ef1d52518066f8f9aae",
+      "OBS-1482:910e75a24d2a6d076c198554e5846d32b1dac7134f0c02ba04fc3457dbad06a2",
+      "OBS-1483:66ea8e88b3172f83e7c9c059ef877cfbbc314615beb3af7a88c100b4d7b70881",
+      "OBS-1484:54aa3068659463ee985bc34079ce8051ec486f795c6e5f1e7448f5b4b28d587d"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "placement-expiry"
+  },
+  "INV-0205:604c1659a8faa00fc2f59093c18b114217d8952ea9076f74beaff48807badcf8": {
+    "event_sources": [
+      "OBS-1485:26db0bf4349d80afe5bc54718a95fbf52e5473bbd255e69111284dd56f325654",
+      "OBS-1486:aa45c457bbea40ae41295061c68804135cd6e9edb1a8f293840d8b6093bdf579",
+      "OBS-1487:1b07b7b91f81c9eac9d84814bedc95f5e0a3eed6939cf42cb2e4786eea354dec",
+      "OBS-1488:c4d18825d0e51899b30b571a036472d8b36f9e7d8d471ebc99a852e5b60634f4"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "package-rollback"
+  },
+  "INV-0206:f5f8b893b0c912c085c2fa0345e790b6f3edea6edf1b97396926adb83b8349bd": {
+    "event_sources": [
+      "OBS-1489:6b18da19aae06aa539b476a4234f2a73f9748ace7871128b04a37ce2a651b3aa",
+      "OBS-1490:07fa64ffd3461b754f748ab9e3c9e3b3c4dd04a655d7f54578f79a274c895321",
+      "OBS-1491:875b95455960311a13fbce8d15a1b217df3784ee89096a031a7e2771dd09aca0",
+      "OBS-1492:877cabfe183a87f9e94e2e141ced6d4f8c0a7d4c3b7fe821d32c433fc29cd2dc"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "preview-channel"
+  },
+  "INV-0207:4ed0fb635fbb9b32e19fa8f192f4f0e8c02838f03fae06f47122ae0084c7cd3d": {
+    "event_sources": [
+      "OBS-1493:6b62febed64df03beaa470b9130dc1493ae30fc47785110dc89d9b15a532b6c4",
+      "OBS-1494:5515e1626e61b59762b057c2f98daba258f349df431d791758ea2971b2048f5f",
+      "OBS-1495:44707946f8ff98b85c7e06dcf39d9bbeab3de17e1f3a1c323b20cb8ddcb53001",
+      "OBS-1496:8806254e1c4d3b71cb209211746f8ca3c3c8d46c6ae48cc66a9b60e8156b8c3a",
+      "OBS-1497:fbcb99dfc544b1150282f6c6faa001c0d02c48e1830bbe27bddd593f49ec2702",
+      "OBS-1498:be7151bd4935cf90ea16381ec978167d27b6b4221c090ef2b2385140b134fd44",
+      "OBS-1499:ff77cacce5698b136d8ec885febba61ccb230af119bcf06552b005fdac1ba81a",
+      "OBS-1500:0c7d5f217a05da2030cad90d0b9ad097c611d122f8e17e70fde364e0647d2011",
+      "OBS-1501:e52d0bbd9233e3009bdf406585be6fe3582e7e0b35483dc26253f560548c7791",
+      "OBS-1502:f25df650e18b4659ece2f694530d5b921d98cf31b10a1b0fd692e9d1c381b8c8",
+      "OBS-1503:e0383806ffd8d86e4e54568c059efdcba37a0a5f41e20d146f409980b35f41e7",
+      "OBS-1504:c61c34513a570988bcd3ae5a487c7f6ca24331a82813b3326d53b046e8e141c2"
+    ],
+    "family": "package-change",
+    "inventory_extracts": [],
+    "pattern": "package-staging"
+  },
+  "INV-0210:45dfceb81ac58ea6a7926732cdb30fb1098e5cf82805e404d6e966043ff3b4dc": {
+    "event_sources": [
+      "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+      "OBS-1505:a23b81b25785169da6cf42787a9b897cec905005d4165d535da5d8e02f0d55ee",
+      "OBS-1506:05aae01ad10f1f9f5efd91508337b37dce82a8d5f09a0d3f3ff0e9a24704b1aa",
+      "OBS-1507:ecb75a423bf1c87ee1670ecdc471ac33c7017de0276db56be286c8494cf3393e",
+      "OBS-1508:72d46639f899a73d766c7a15161c674cf373873a8e9eeb7829361fcebd1f589b"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "capacity-overlap"
+  },
+  "INV-0211:cc785173ef0365da7ea211136ba2d1fbdd40678605864e52de943c508c0b3ad7": {
+    "event_sources": [
+      "OBS-1509:f6fb6a9923e92477e8379248756d0b60847c6d31e3668fd98b299417f4d0f415",
+      "OBS-1510:e823f0887d5cc82de60e35ba4d47e88ae342c82f597166a6a3ebf8dc6cc72758",
+      "OBS-1511:031eaaae03e04bc85e22c4c2c05841becff1c83fb58869d9b35e845e0fe92cb1",
+      "OBS-1512:15797881e9d933f84c43944dace09751d22af3a33400cc2a4f5b4a71a04d2f0a",
+      "OBS-1513:d612f7e817384c5d0bb5b1eda7137e40701b575ca7c66efde814901311df45ed",
+      "OBS-1514:cf769fade1fa2cd674f48aae2e0e4604198c3b27aeaef51004628204e4441fb1",
+      "OBS-1515:6b4f9db681ef4860c28302ba3b9a0adeb784d8d018952273baf8d0f3e909a9b1",
+      "OBS-1516:7079b5bf7eb9d697333c7ac169f6267ea9cdae0949fca0f5cbed0360a928d170",
+      "OBS-1517:2ccad97d893a0b99ca82c5bcf1d1685f81691790f27f940d1970e52d66a5a1e6",
+      "OBS-1518:da49e89ff8411ff3f72e3a8ebb308c58ec024fc43f328be08f9e895438939b61",
+      "OBS-1519:39a2f7d44bf5081fab40fadfc66b8f98ea4324fddf62292a46956aee9fc2b6ec",
+      "OBS-1520:a028fb141842defa794e652ee4d09b1a2768208421edbf4ee2437c63ad9802aa"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "collector-reload"
+  },
+  "INV-0214:074ae7766ee3adf2c6af5d6c48d375bda0773c620561f4658b75ef75c8c7a690": {
+    "event_sources": [
+      "ACT-0009:3c26293b44d117a88e5d175f32e51029fe928161457b37693469451a994e3d48",
+      "OBS-1521:c3f33da296e8e111dde65d3ff4606588590fa117431902ed3f8f3ccf4e78960f",
+      "OBS-1522:00136a2ac9c6becbc3170ed4a3445c5fb9b5112b003c32e390190ee6ad7b842f",
+      "OBS-1523:72f03189b8e4f013fa3ac0c9fecf41aef1bcc107862845196b8c35b24749eae0",
+      "OBS-1524:3c9e2514621c8ad075d84284ac15187fd5e4c28bb5854cd1e382e238e9d2b95f"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "out-of-scope-revision"
+  },
+  "INV-0215:20aee950632d53355adcd69ef194c062a75ad0b33d6dfe0e88b5a654bf8faf42": {
+    "event_sources": [
+      "ACT-0011:987a3daa21983ddd4c00a17824526a9f4615175ac596c9f743ec73dd43e2fb7a",
+      "OBS-1525:af016214e9755dc8a26237bc4cd9f54d184935ebb23bf20eb1a90b25165768bf",
+      "OBS-1526:75a373b278e1e020de30a2fff8fa3c5299ac899d6651d0ff77168aca757c76fc",
+      "OBS-1527:368a5e840aed65280186d9574a50b0eee94003a390a4ea639812415d94dcddc7",
+      "OBS-1528:60a1f4a5f183ce63893c43e1e7d514af8299a6a84a8f291e6214a24741d5112d",
+      "OBS-1529:740b0341a398850401aec7b2603040b149cc75dc57a30ac5596dabb72598026f",
+      "OBS-1530:fca6a54cf706d95d1ad55e40a0e5b8aaf7f9cf42d75aacb654afadb8a287572f",
+      "OBS-1531:369302963031603c2fc76af9df325b3d6c5d22c332f3f3bf0badc3d9c3772599",
+      "OBS-1532:1a84f0111f4f2135b3359a6fe68d17ea6f4ce082e4e49a431b2fc3ad4ee3dffd",
+      "OBS-1533:bc8f60d881285139ee885c2d6da88526d3c1a73f08c4f11dea3f72abe3f0b1dc",
+      "OBS-1534:ebf3727f44867d08f8a9d797e3e43738214ff10addde60351b8f853caae6d9ba",
+      "OBS-1535:c6c74ac6fc7116a669d3e023924eae890dfdb86a18e525062c4c181632038e65",
+      "OBS-1536:2c5d2de2cc7379b1ad51896a3e419a5d719df49a0794ed9b45bb7d139bdb7781",
+      "OBS-1537:a7384d9e022aaeea9475299a99a3368e4f445f9a33e831db0bbf65aabbf44f32",
+      "OBS-1538:88b1908c651c6a14318d171c4330a295d0483c9c7cfb8d3f1e628ea672e67238",
+      "OBS-1539:cb9722c751e5e81cb8df5014ff471ba889695b7559b97fcaadc04f28aa839821",
+      "OBS-1540:02ac19091e8b916eeb5ff91554897a0268df8610fdda52fa8c9731aed99ba869"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "recovery-overlap"
+  },
+  "INV-0219:b5fe2c0ec494024f32636ffaf1c7478f21d66b7d210110babad3ccbc279b6e8c": {
+    "event_sources": [
+      "ACT-0018:4b9df80953a1a52f4860bac8db73b5fbdc6883119e63e1ccf099d827ba88710f",
+      "OBS-1541:b7710a0f02a2938ab3ecd90419b369963c5b9b72cd9381a4f710bcdc485393f6",
+      "OBS-1542:5a04ac223e38bd7d4e924fc9b5635a99f1ed07e433cfd7ccc23d45e2d5938978",
+      "OBS-1543:3b0385277045cac0c91672039de2ae996b617db27579195d335bc7c2c5ddb2c0",
+      "OBS-1544:364938145403bc3b935c9388696ac7907f1aebb4243412bd30a10781a26fd4cf"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "production-scope-dispute"
+  },
+  "INV-0220:01e9c084e6b96ef8546332ce3e0cbe2a21f584136225eff45d15b4dd1a8d31a2": {
+    "event_sources": [
+      "ACT-0022:886f5224a72287c0f4804d17644d81928b84aaa5952b3c3a3cb982141ad574d2",
+      "OBS-1545:e4c1ceaf480bc276d2d864d3ef02aad0c913f08cefc0ff2ce33cc94aa0971f40",
+      "OBS-1546:daaf7d14c946bb8ea81335a46e5f52299b767e9b9ff6e13e28238b61e20d5706",
+      "OBS-1547:d9c2b256833da73283aa34e36fc67b72445991261b86c5caaac9f8300a5a0b3a",
+      "OBS-1548:0e6d60aefac567a22c379250c67325f2bcd3eb5d07a726a66fa60704d96421bc"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "incomplete-transition"
+  },
+  "INV-0221:cbae7d394fcd2b3616f789436888bbd332f5e13f60bb5411c2f6aefab38bfce3": {
+    "event_sources": [
+      "OBS-1549:b192b83c98352c577133cd9f216b90185749f5ad718801171b75a2dfb96a3297",
+      "OBS-1550:ff5e3a1e5d87c4ee9cf834c7ee3ed8ce92e9d4d42dc7586c7b635d3169f9f8fc",
+      "OBS-1551:0d60baee37f5aa1838df526c377a3d460d54520df501bf21515138fe27464496",
+      "OBS-1552:e900ff0f43ee60c2ec305d7494101b5a16d368d3f4bfef5b4ff44088ed9317f9",
+      "OBS-1553:c7d80364e4c66b18f70ad8bd395313b528f5015bb32348623942f4510ac09148",
+      "OBS-1554:67f03b07094def0b57d7c1fd5c9e21371b4ce337fb57a342ad26f8afe959d780",
+      "OBS-1555:4239b855a033482b8b454af890282c69846df4b4ac59bf49e1856d47b28856fb",
+      "OBS-1556:e7ba1918b5a2c783a88f40935153c0c43bcb561a1829bde286dc4fd84e07c28b",
+      "OBS-1557:26e3c84e0dd1b0885594b106cb435110bffcb7aad0439fe784a36fe13e0818c8",
+      "OBS-1558:62d10a7153c2ea434d013650dce4c60885d729f4050d60ba4921b77dc16324e0",
+      "OBS-1559:f6c5bc0da0e9387c30e959f8d8293a0f5ad1197a0fa5df53b5e63c49d3c8df85",
+      "OBS-1560:8e8b5c48eb1b3c8127393bba3aec3ec1d89a8c833d90fff81cfcfee3f7503bff"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "service-rotation"
+  },
+  "INV-0224:a567f15a8e861bd39704f4bda40ec53ffaeff3de55fbed45671abfdae87f805c": {
+    "event_sources": [
+      "OBS-1561:9381b03af32289a16b6d0a0af0d020228e36b94f068af548ba25a3609af4e22a",
+      "OBS-1562:3f4cdae1d16993c05eee1a144ff4b9b3c2d6c3e2768ce80024af9042923d2dfe",
+      "OBS-1563:ed662162d41403c149b27c8a6e9896248cd0211f830754ac0a606bf536cef426",
+      "OBS-1564:f0bc15ba0e55a996bb17aace019246531e30fa13945e2afbe2df9ae274e016f6",
+      "OBS-1565:e4af65bba8936fd247cc6f6ea7e04ccf5a8db36f9911bdc73e8ea292741f33a3",
+      "OBS-1566:22b2595bee78af8491ec0efcb3298f5ce00bdbf18e86190b98521d52e0ece3b1",
+      "OBS-1567:0e77eec7091b01f3ec583178587f01a37871aec993713a7ddb79936e8592113a",
+      "OBS-1568:8b70581ba4535754cfacb8a2cdba7cd735852bd08a475381a9b8834a1303a35d",
+      "OBS-1569:89f1c3a17672ecc00be1106f58e4aa29dff31bf20e28eef56e60f1d4ac62c26c",
+      "OBS-1570:fc67094af1b2803eb8b57452f1515b7c7e0600aac03988448f974727dd781e8b",
+      "OBS-1571:92ad091be3701920c5ad8fd64177b93c3b5e15ff6f9e60bc54758e0c714a25ef",
+      "OBS-1572:bdffdabe8ddc821c7379f23ebc1aec42cfefd368612f67232a29b0d42078f798"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "worker-recycle"
+  },
+  "INV-0227:e2baee3f16ab8da7a7b547de1712f05ef52f2fcc0de195133c55fd8f131eb395": {
+    "event_sources": [
+      "OBS-1573:aa81212e1fb9c58176e54ed71e5fa1574ca3f866e4670049a1ce3e71f821e327",
+      "OBS-1574:c7b99c0eea5a12cc10ee74cb0827f0670d772df7f2c7705f1d3ef696aba37a75",
+      "OBS-1575:18e929044bf3aed6e10798e83cd83bf04847cd1b5d5063c5c1037b3ff08c5da8",
+      "OBS-1576:3798b6aef1531ebbb8b2076cdb6266076df9a256c9b357f8f5b2993dcbfa44b2"
+    ],
+    "family": "change-authorization",
+    "inventory_extracts": [],
+    "pattern": "frozen-service"
+  },
+  "INV-0228:2773d771daaebe702a2418ee5e064730adf568581fc94a96f9475a8075d62982": {
+    "event_sources": [
+      "OBS-1577:a788b90a254940e288d0af543718e5b92a2d86ead5091fd15ee3abbec1ba4fde",
+      "OBS-1578:abd4f8e885ba1787019216dd8a29d1710f42e94ccd9da9f8d0381faf86e0c24b",
+      "OBS-1579:918700a20e03d9321c0a7cda5168f2749e9d1d2f8c5f98ead18d28d4b6a67860",
+      "OBS-1580:d03e6c1f1c2467b79675475287538106994b87be1a78b47ef86dda4d460a283f",
+      "OBS-1581:e640bfac92ee1cb7abd4e81ec0f5fa570aadbe4a6b79179c0315aefb82e189cf",
+      "OBS-1582:53a5fbc7463fb2ff444116501ae8b17eccd461904a4674e648a529128d7e7393",
+      "OBS-1583:b58f0fc4ffe1a56c1f8b80777af4ea8ac20456bcfbf78f7d459c75766de84b37",
+      "OBS-1584:39ee00d5ca258307f8a4d4f6f13180bb28fc3bfdb5d2ae66ea946faef782dcce",
+      "OBS-1585:8cf1e649f42d0b4dc537568a3e1926fff3f135804356fcc1092fa8e07742168d",
+      "OBS-1586:78aa4a565714a6a0a7f65fca077c370d7358bcb337e675d232e535a7d35fad84",
+      "OBS-1587:befa34ee2167fd3973f6c429aa5d8994255bbb5d01ba2191b19cdafd1a5ad517",
+      "OBS-1588:6c088fd5f198d5a0c8633f741f45cfecd033ea796019c1c6b4187cb1169ed296",
+      "OBS-1589:607b769c0d0eaf613cbe24da66b1a6d32c1e0be358261485eb79ea9de91405c6",
+      "OBS-1590:5833e0a50a7317dfa5c75f9afd44bc12aa8e6e6247f276ae3976d994e8b9f738",
+      "OBS-1591:5fe65a86149c937cdd6172651c8c81d8a75ba7c061a84233a8b4e34546249f1c",
+      "OBS-1592:729d3bd9dc6d9edc37e0d3918c515181ba1a72ca87579586b9281b4ef636c018"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "dashboard-gap"
+  },
+  "INV-0232:a1dfc8b158c4bca8b717b23428736f05c5959540ce5fee0852823d9f92bdd5a9": {
+    "event_sources": [
+      "OBS-1593:b08ea39dc2c7baee28e6c0dd8fddad99b35d67302900efc5f9afd0d650d7b4d3",
+      "OBS-1594:4d4447ea27eb0cb438249b69721788f3ba81cd14c43fca8baf56b8da3f9c4cc4",
+      "OBS-1595:cced9f26ad5963abbc7396bbea2214bc7669b1dfd154c2911465338c34520d7e",
+      "OBS-1596:2a298a6981023ba9bf2e50ef2089ac0230f8f12fc505da6614574a2c0b16fb1b"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "receipt-partition"
+  },
+  "INV-0233:85c5ee4615383a718e07236ec1f76e9de82ee8635170d67639202cb1330f6cb4": {
+    "event_sources": [
+      "ACT-0027:718cd7d48db053eebda6835465cecfbb087d90a50f0b19b6bc8dee96496df525",
+      "OBS-1597:78b2a462eecde511997bb0fa4fb59b80fedec0572458e85bdcee8f8a729fe12d",
+      "OBS-1598:2c4d1a5a6792e26ea889f4b83a91ff0b94a3ca84e47d7bbd73511bf1a2071854",
+      "OBS-1599:ad4cb829b26cd23b69e56f219170061cb7931b148ed072b1bccf20f39d9eba23",
+      "OBS-1600:ff875fc8e114b29be503bcdd08d66478accebc6947301872f64e91b834c6963f"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "disputed-configuration"
+  },
+  "INV-0234:6d20d9f7a434b1795334ff3bd892fb3f39740c5931a855d8a8f502940e395aeb": {
+    "event_sources": [
+      "OBS-1601:de91921f46ce7b61d3b88cd0acd91a590e3207c18dd6f6e33f4bf43079c98e61",
+      "OBS-1602:95187639f24b922fb0c9382bfdba3b9936765f944f066da40a0adadde9245ec4",
+      "OBS-1603:da66ad399b4ec6b936e98bfd66f588b3ea20afcd0f93c31eef414760437b04d6",
+      "OBS-1604:de0633823585df5037aaec1123f9ad980a41bfcd9ece90cea4912818edf17ec6"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "scheduled-buffering"
+  },
+  "INV-0235:94fc01f7fa7bc9ee6e9ef2b52b51baf4d24789729555213a312d5de2408e465f": {
+    "event_sources": [
+      "OBS-1605:a814200ee19ee6d1f7c37a8fe47fc042904e1b0ebe44cba0f365069a032bb155",
+      "OBS-1606:6398bbf247ad174d2c80a974332787cf86dd28722f620eb5fe2ca041482a639e",
+      "OBS-1607:e753b9545643f32667117e053f1f80109c34cae7d917ca4ea5e4762dc1c637c5",
+      "OBS-1608:46d5cae2a611934b4163bbe2c8ec9b3b6498fef2fa81526bfbab74eba72a160a",
+      "OBS-1609:533bc9589f482037dc6520748a3076bd5aa9a45a4f31733314f4dc99e9c3cb1a",
+      "OBS-1610:e6eee862cad780adf93e870660f02c0a4c77f8b79ac5989e1180507f48d580f1",
+      "OBS-1611:548771accb4564f350e1c01cc19c918358bab75eaebfe9228aba1d5247d52d39",
+      "OBS-1612:f26dd8d425ae4279031a731536aa672fdeb4920d496257f6f24245d84ef33b12",
+      "OBS-1613:019d5715b6efba353e1fe19b1ea825eac90883f6e3dfb0c483c97eb0833e6b7f",
+      "OBS-1614:77391af341f84ec7cc6b38bc6363f387cccedc0234e4ce1aa07b3400506a2966",
+      "OBS-1615:2c43d84afe274273e88b501ff1c62e347fbf36b5957f08a8e224e7229df097d2",
+      "OBS-1616:089fb99d38c50de5579a34b74a2d2866751d3bfa3c06f541941a02ecf05bbecf"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "receipt-order"
+  },
+  "INV-0238:8222a2466640a29dc92d844b8f0f48eff3838c041e13086af867b2644aa7c7d1": {
+    "event_sources": [
+      "OBS-1617:e0856fc981088fd5492f7b9ca9c62eb19b7840536c3821b0a08e8ca3c5ec2d05",
+      "OBS-1618:e28e795ab7021ecda753bd1112bd76a7f392438ecd8ee96c7466d20e43e9e64b",
+      "OBS-1619:936220e0147ac9dcde78a9c0c6107b881410237fb7bd2ede2df2a27e05b2b8e1",
+      "OBS-1620:7816db2cbc6b21ef770f72db6beb339d9658c555b94491038bf99688bc6d383a",
+      "OBS-1621:2fefda1895a42bef670885368d6983acb473a6a30e9ee5d390cb5b688fa6c31a",
+      "OBS-1622:e01dbb1662fed1f4d8adaba0452d23f83734c7644dabfd052215c57c42a12291",
+      "OBS-1623:d7909cd6a09e4894e6bc37553434f3bdd5a02e5733ffe51e8777d56f5e99c553",
+      "OBS-1624:8771c520d731b4875ca52185219a0b8e6dc430a500c0243ed6e180eae55f4c13",
+      "OBS-1625:285d4274bc57acc9bbe61b4d820248fa5792dfcad0e84948652da1c43229c718",
+      "OBS-1626:3749ba36ea888cff33fee5d4b25e0a3f5ebcdaab690d8264b4921af63908d276",
+      "OBS-1627:aad7e5e5391d0e3268f43ed277a9830ec30f9c5dcaada6b55c4e83de3e6de787",
+      "OBS-1628:1f62fec71ea566f0a56ee758614c7837560ad8e6b5e8bd39833c49709605931f"
+    ],
+    "family": "delivery-continuity",
+    "inventory_extracts": [],
+    "pattern": "channel-configuration"
+  }
+}

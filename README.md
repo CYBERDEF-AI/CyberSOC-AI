@@ -46,9 +46,9 @@ and [contribution guide](CONTRIBUTING.md).
 
 ## Aster Vale SOC history
 
-Release `aster-vale-soc-2026.5` is the authoritative offline SOC snapshot for
+Release `aster-vale-soc-2026.6` is the authoritative offline SOC snapshot for
 January–November 2026. It uses the retrospective policy and playbook
-revisions in `aster-vale-security-2026.4`. The SOC manifest seals the canonical
+revisions in `aster-vale-security-2026.5`. The SOC manifest seals the canonical
 history, fictional Wazuh and Suricata exports, their revision index, and the
 scenario-family map.
 

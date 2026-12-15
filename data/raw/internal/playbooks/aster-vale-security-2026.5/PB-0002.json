@@ -4,8 +4,8 @@
   "inventory_version": "aster-vale-2026.2",
   "title": "Endpoint Security Alert Assessment",
   "description": "Assess endpoint evidence with host, installation and source context.",
-  "version": "1.3.0",
-  "supersedes_version": "1.2.0",
+  "version": "1.4.0",
+  "supersedes_version": "1.3.0",
   "valid_from": "2026-01-01T00:00:00Z",
   "responsible_department": "IT and Security",
   "responsible_roles": [
@@ -93,6 +93,8 @@
       "Apply POL-0005. Document conflicts, recuse ineligible reviewers and route through Security, Systems and the External SOC Analyst in order of eligibility. Keep review pending and refer to management when the roster is exhausted.",
       "The General Manager decides business-impacting actions within governance authority. That decision does not substitute for independent assessment approval.",
       "Give the external reviewer read-only access to the relevant evidence and case record. Record the decision separately from evidence custody.",
+      "Use true_positive for genuine suspicious activity or a verified adverse security condition, benign_positive for accurately detected legitimate or expected activity, false_positive for incorrect detection or attribution, and undetermined when evidence cannot settle the outcome. Require separate evidence for compromise.",
+      "Rate confidence in the scoped assessment separately from severity and source reliability. An established gap can support medium confidence in an undetermined finding. Use low for sparse or conflicting evidence. Reserve high for settled outcomes with independent, reliable monitoring installations corroborating the same event and material conflicts resolved.",
       "Apply the four classifications in POL-0005 to the final assessment. Document the evidence for the classification and any unresolved impact."
     ],
     "expected_documentation": [
