@@ -72,6 +72,30 @@ class WorkOrder(Contract):
     exception_expires_at: Timestamp | None = None
     provenance: Provenance
     available_at: Timestamp
+    published_at: Timestamp
+    requested_at: Timestamp
+    roster_subject_ids: list[UserId] = Field(default_factory=list)
+    unresolved_question: Text | None = None
+
+    def validate_lineage(self) -> Self:
+        if not self.provenance.recorded_at <= self.published_at <= self.available_at:
+            raise ValueError("publication must follow recording and precede availability")
+        if (
+            self.requested_at >= self.planned.start
+            or self.requested_at > self.provenance.recorded_at
+        ):
+            raise ValueError("request must precede work and documentation")
+        if self.authorization and self.requested_at > self.authorization.reviewed_at:
+            raise ValueError("scope review precedes request")
+        subjects = set(self.roster_subject_ids)
+        if len(subjects) != len(self.roster_subject_ids):
+            raise ValueError("duplicate roster subject")
+        participants = {self.executor_id, self.workload_contact_id}
+        if self.authorization:
+            participants.update([self.authorization.approver_id, self.authorization.reviewer_id])
+        if subjects & participants or (self.account_id and self.account_id in participants):
+            raise ValueError("account or roster self-review")
+        return self
 
     @model_validator(mode="after")
     def consistent_snapshot(self) -> Self:
@@ -109,11 +133,11 @@ class WorkOrder(Contract):
             raise ValueError("unexpected exception expiry")
         if (self.category == "account_lifecycle") != bool(self.account_id):
             raise ValueError("account scope mismatch")
-        return self
+        return self.validate_lineage()
 
 
 class OperationalActivity(WorkOrder):
-    version: ClassVar[str] = "1.0.0"
+    version: ClassVar[str] = "1.1.0"
     policy_basis: Literal["retrospective"]
     policy_refs: list[RecordRef] = Field(min_length=1)
     evidence_refs: list[RecordRef] = Field(min_length=1)
@@ -146,43 +170,15 @@ class OperationalActivity(WorkOrder):
         )
 
 
-class RefinedWorkOrder(WorkOrder):
-    """Schema 1.1 adds release timing and explicit scope for retrospective review."""
-
-    published_at: Timestamp
-    requested_at: Timestamp
-    roster_subject_ids: list[UserId] = Field(default_factory=list)
-    unresolved_question: Text | None = None
-
-    @model_validator(mode="after")
-    def validate_lineage(self) -> Self:
-        if not self.provenance.recorded_at <= self.published_at <= self.available_at:
-            raise ValueError("publication must follow recording and precede availability")
-        if (
-            self.requested_at >= self.planned.start
-            or self.requested_at > self.provenance.recorded_at
-        ):
-            raise ValueError("request must precede work and documentation")
-        if self.authorization and self.requested_at > self.authorization.reviewed_at:
-            raise ValueError("scope review precedes request")
-        subjects = set(self.roster_subject_ids)
-        if len(subjects) != len(self.roster_subject_ids):
-            raise ValueError("duplicate roster subject")
-        participants = {self.executor_id, self.workload_contact_id}
-        if self.authorization:
-            participants.update([self.authorization.approver_id, self.authorization.reviewer_id])
-        if subjects & participants or (self.account_id and self.account_id in participants):
-            raise ValueError("account or roster self-review")
-        return self
-
-
-class RefinedActivity(OperationalActivity, RefinedWorkOrder):
-    version: ClassVar[str] = "1.1.0"
+# Existing callers of the 1.1.0 API share the same final models.
+RefinedWorkOrder = WorkOrder
+RefinedActivity = OperationalActivity
 
 
 def parse_operation_record(record: KnowledgeRecord) -> OperationalActivity:
-    model = RefinedActivity if record.schema_version == "1.1.0" else OperationalActivity
-    activity = model.model_validate_json(json.dumps(record.attributes))
+    if record.schema_version != OperationalActivity.version:
+        raise ValueError("expected operational schema 1.1.0")
+    activity = OperationalActivity.model_validate_json(json.dumps(record.attributes))
     if record != activity.to_record(record.dataset_version):
         raise ValueError("operation envelope does not match activity revision")
     return activity

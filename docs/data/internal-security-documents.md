@@ -1,11 +1,8 @@
 # Aster Vale internal security documents
 
-The IK-02b release `aster-vale-security-2026.2` contains five security policies
+The IK-02 release `aster-vale-security-2026.2` contains five security policies
 and seven defensive assessment playbooks. It uses inventory
-`aster-vale-2026.2`. The archived IK-02 documents and their original manifest
-remain in the repository at their original paths.
-[Company profile](company-profile.md) ·
-[Archived manifest](../../data/manifests/internal-aster-vale-security-2026.1.json)
+`aster-vale-2026.2`. See the [company profile](company-profile.md).
 
 ## Scope and policy relationships
 
@@ -70,23 +67,20 @@ playbooks. `parse_policy_record` dispatches entitlement payloads by
 `entity_type` and document payloads by `document_type`. For current
 documents, construct `record_id` from the stable `document_id` and the
 SHA-256 of the normalized full payload, using the shared inventory digest
-convention. Text, approval, status and validity all contribute. The archive
-retains its original manifest, content and earlier revision convention.
-`supersedes_version` links each current document to its archived predecessor
-under the same stable ID.
+convention. Text, approval, status and validity all contribute. The
+`supersedes_version` field records historical document lineage. Reproduction
+requires only the current files and the pinned inventory.
 [Shared data contracts](architecture.md)
 
 ## Publication and reproduction
 
-The publisher verifies the pinned inventory and prior release manifests
-and artifact hashes. It checks scope links, role and approval references,
+The publisher verifies the pinned inventory manifest and artifact hashes. It checks scope links, role and approval references,
 policy validity and playbook precedence before writing. The checked-in
 manifest and independent content seal bind the release identity to its exact
 normalized artifact paths and bytes. Reproduction permits byte-identical
 files or a new output directory. A changed release requires a new release
 identity, a new manifest and a separately reviewed content seal. The manifest
-tracks the SHA-256 of the publisher, the inventory manifest and the predecessor
-manifest.
+tracks the SHA-256 of the publisher and the inventory manifest.
 [Current manifest](../../data/manifests/internal-aster-vale-security-2026.2.json)
 
 With the Python 3.11 project installed, reproduce the sealed release from the

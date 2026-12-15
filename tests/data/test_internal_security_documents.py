@@ -27,7 +27,6 @@ RAW = Path("data/raw/internal")
 GENERATOR = Path("scripts/publish_internal_security_documents.py")
 RELEASE = "aster-vale-security-2026.2"
 MANIFEST = Path(f"data/manifests/internal-{RELEASE}.json")
-LEGACY_MANIFEST = Path("data/manifests/internal-aster-vale-security-2026.1.json")
 INVENTORY_MANIFEST = Path("data/manifests/internal-environment-aster-vale-2026.2.json")
 ENTITY_TABLES = {
     "company": "companies",
@@ -311,17 +310,6 @@ def test_review_rules_and_assessment_standards_apply_to_every_playbook(documents
         "PB-0002",
         "PB-0005",
     ]
-
-
-def test_archive_remains_byte_identical():
-    manifest_bytes = (ROOT / LEGACY_MANIFEST).read_bytes()
-    assert sha256(manifest_bytes).hexdigest() == (
-        "59d0964959a9526b3aa54102ed864320d8ab4ecdd33f504eecfffdec54fd4293"
-    )
-    archived = DatasetManifest.model_validate_json(manifest_bytes)
-    assert len(archived.artifacts) == 12
-    for entry in archived.artifacts:
-        assert sha256((ROOT / entry.path).read_bytes()).hexdigest() == entry.sha256
 
 
 @pytest.fixture

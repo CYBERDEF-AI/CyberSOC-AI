@@ -1,4 +1,4 @@
-"""Publish the IK-03b successor from the sealed work orders and dated amendments."""
+"""Publish the IK-03 work orders from their scope and execution schedule."""
 
 import argparse
 from datetime import datetime, timedelta
@@ -10,11 +10,10 @@ from pydantic import TypeAdapter
 from cybersoc.data.schemas import (
     DatasetManifest,
     KnowledgeRecord,
-    RefinedActivity,
-    parse_operation_record,
+    OperationalActivity,
 )
 from cybersoc.data.schemas.contracts import DatasetArtifact, Provenance
-from cybersoc.data.schemas.operations import Authorization, Period, RefinedWorkOrder
+from cybersoc.data.schemas.operations import Authorization, Period, WorkOrder
 from cybersoc.data.validators.operations import (
     ARTIFACT,
     AVAILABILITY,
@@ -22,14 +21,11 @@ from cybersoc.data.validators.operations import (
     INVENTORY_SHA,
     MANIFEST,
     MANIFEST_SHA,
-    PREVIOUS,
-    PREVIOUS_SHA,
     PUBLICATION,
     RELEASE,
     SECURITY,
     SECURITY_SHA,
     OperationContext,
-    pinned,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,52 +63,295 @@ SCHEDULE = {
     27: ("08-11 08:00", 90, 5580, 6, 49, 144),
 }
 
-AMENDMENTS = {
-    6: dict(
-        outcome="17.8 appeared in the register at midnight. Reporting resumed.",
-        unresolved_question="Who performed the PostgreSQL update and under which authorization?",
-    ),
-    7: dict(
-        outcome="The register changed from 140.6.0 ESR to 140.8.0 ESR.",
-        unresolved_question="Who installed the Firefox revision and under which authorization?",
-    ),
-    9: dict(
-        description="A late payroll batch requires an extra directory capacity check before noon. "
-        "Security was notified during the expedited review."
-    ),
-    14: dict(
-        unresolved_question="What initiated the lease change and what authorization covered it?"
-    ),
-    17: dict(
-        title="Business operations roster reconciliation",
-        description="Compare the coordinator and client services entries with the staffing list.",
-        roster_subject_ids=["USR-0009", "USR-0010"],
-        outcome="Both business operations accounts remained active. No grants changed.",
-    ),
-    19: dict(
-        description="A larger client export requires an extra space review before dispatch. "
-        "Security was notified during the expedited review."
-    ),
-    24: dict(
-        status="completed", outcome="Compatibility notes filed. No Python deployment requested."
-    ),
-    25: dict(
-        status="completed", outcome="Data Engineer confirmed sufficient room for month close."
-    ),
-    26: dict(
-        title="Monitoring storage maintenance",
-        description="Check the monitoring host storage reserve against Wazuh Manager usage.",
-        outcome="Storage met the retention target. Collection remained available.",
-    ),
-    27: dict(
-        title="Monitoring service maintenance",
-        description="Confirm manager service continuity and capacity during the summer handover.",
-        outcome="Manager capacity recorded in the handover log. No configuration changes.",
-    ),
+ORDERS = {
+    1: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Directory storage check",
+        "description": "Check free capacity before the first payroll cycle.",
+        "status": "completed",
+        "outcome": "Capacity met the payroll reserve.",
+    },
+    2: {
+        "category": "account_lifecycle",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "account_id": "USR-0002",
+        "title": "Finance access renewal review",
+        "description": "Reconfirm the analyst's existing workstation and Office authoring scope.",
+        "status": "completed",
+        "outcome": "Existing duties confirmed. Account and grants retained.",
+    },
+    3: {
+        "category": "administrative_activity",
+        "host_id": "HOST-0012",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0005",
+        "title": "Application ownership register",
+        "description": "Compare the service contact with the current engineering roster.",
+        "status": "completed",
+        "outcome": "Application Engineer confirmed as contact without additional privileges.",
+    },
+    4: {
+        "category": "backup_recovery",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Directory recovery rehearsal",
+        "description": "Review the directory backup index against the recovery checklist.",
+        "status": "failed",
+        "outcome": "Index lacked a signed recovery point. Rehearsal stopped and referred to "
+        "Security.",
+    },
+    5: {
+        "category": "software_update",
+        "host_id": "HOST-0013",
+        "inventory_item_id": "INST-0513",
+        "scope": "inventory_only",
+        "workload_contact_id": "USR-0006",
+        "title": "PostgreSQL update readiness",
+        "description": "Review the 17.7 inventory baseline and confirm the reporting pause.",
+        "status": "completed",
+        "outcome": "Data Engineer confirmed the pause. No deployment in this window.",
+    },
+    6: {
+        "category": "software_update",
+        "host_id": "HOST-0013",
+        "inventory_item_id": "INST-0513",
+        "scope": "inventory_only",
+        "workload_contact_id": "USR-0006",
+        "title": "PostgreSQL update acceptance",
+        "description": "Reconcile the midnight transition from 17.7 to 17.8 with the database "
+        "contact.",
+        "status": "completed",
+        "outcome": "17.8 appeared in the register at midnight. Reporting resumed.",
+        "unresolved_question": "Who performed the PostgreSQL update and under which authorization?",
+    },
+    7: {
+        "category": "software_update",
+        "host_id": "HOST-0004",
+        "inventory_item_id": "INST-1004",
+        "scope": "inventory_only",
+        "title": "Firefox ESR update reconciliation",
+        "description": "Compare the Platform Engineer workstation catalog entries across the "
+        "March cutover.",
+        "status": "completed",
+        "outcome": "The register changed from 140.6.0 ESR to 140.8.0 ESR.",
+        "unresolved_question": "Who installed the Firefox revision and under which authorization?",
+    },
+    8: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0012",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0005",
+        "title": "Application storage housekeeping",
+        "description": "Review temporary export retention after quarter close.",
+        "status": "completed",
+        "outcome": "Expired working copies cleared within the retention schedule.",
+    },
+    9: {
+        "category": "policy_exception",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Urgent directory capacity window",
+        "description": "A late payroll batch requires an extra directory capacity check before "
+        "noon. Security was notified during the expedited review.",
+        "status": "completed",
+        "outcome": "Capacity confirmed before payroll. No standing extension.",
+    },
+    10: {
+        "category": "administrative_activity",
+        "host_id": "HOST-0013",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0006",
+        "title": "Database host storage report",
+        "description": "Record volume utilization for the Data Engineer without accessing "
+        "client tables.",
+        "status": "completed",
+        "outcome": "Host capacity report delivered for summer planning.",
+    },
+    11: {
+        "category": "backup_recovery",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Directory recovery point review",
+        "description": "Revisit the missing sign-off with a fresh backup index.",
+        "status": "completed",
+        "outcome": "Signed recovery point documented. No live restore performed.",
+    },
+    12: {
+        "category": "account_lifecycle",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "account_id": "USR-0006",
+        "title": "Data access recertification",
+        "description": "Compare the Data Engineer account with the existing host and "
+        "PostgreSQL read grants.",
+        "status": "completed",
+        "outcome": "Read scope retained with no elevation.",
+    },
+    13: {
+        "category": "network_inventory_change",
+        "host_id": "HOST-0005",
+        "inventory_item_id": "IPA-0005",
+        "scope": "inventory_only",
+        "title": "Lease change preparation",
+        "description": "Review the Corporate workstation assignment ahead of the July address "
+        "change.",
+        "status": "completed",
+        "outcome": "Current lease ending in .15 documented for comparison.",
+    },
+    14: {
+        "category": "network_inventory_change",
+        "host_id": "HOST-0005",
+        "inventory_item_id": "IPA-0005",
+        "scope": "inventory_only",
+        "title": "July lease reconciliation",
+        "description": "Reconcile the midnight Corporate reassignment with the address register.",
+        "status": "completed",
+        "outcome": "Address changed from 10.10.10.15 to 10.10.10.25 on the same workstation.",
+        "unresolved_question": "What initiated the lease change and what authorization covered it?",
+    },
+    15: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0013",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0006",
+        "title": "Reporting host capacity window",
+        "description": "Check host storage headroom before the seasonal reporting run.",
+        "status": "completed",
+        "outcome": "Reporting contact confirmed adequate capacity.",
+    },
+    16: {
+        "category": "software_update",
+        "host_id": "HOST-0012",
+        "inventory_item_id": "INST-0612",
+        "scope": "inventory_only",
+        "workload_contact_id": "USR-0005",
+        "title": "Nginx update window",
+        "description": "Reserve an application host window pending release selection.",
+        "status": "cancelled",
+        "outcome": "Cancelled before work because no successor version was approved.",
+    },
+    17: {
+        "category": "administrative_activity",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Business operations roster reconciliation",
+        "description": "Compare the coordinator and client services entries with the staffing "
+        "list.",
+        "status": "completed",
+        "outcome": "Both business operations accounts remained active. No grants changed.",
+        "roster_subject_ids": ["USR-0009", "USR-0010"],
+    },
+    18: {
+        "category": "backup_recovery",
+        "host_id": "HOST-0012",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0005",
+        "title": "Application recovery checklist",
+        "description": "Check backup catalog coverage for application configuration.",
+        "status": "completed",
+        "outcome": "Configuration set accounted for in the recovery index. Production unchanged.",
+    },
+    19: {
+        "category": "policy_exception",
+        "host_id": "HOST-0012",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0005",
+        "title": "Urgent export space review",
+        "description": "A larger client export requires an extra space review before "
+        "dispatch. Security was notified during the expedited review.",
+        "status": "completed",
+        "outcome": "Space reserve confirmed for delivery. Exception expired with the window.",
+    },
+    20: {
+        "category": "network_inventory_change",
+        "host_id": "HOST-0012",
+        "inventory_item_id": "IPA-0012",
+        "scope": "inventory_only",
+        "workload_contact_id": "USR-0005",
+        "title": "Server address register amendment",
+        "description": "Add the application contact confirmation to the Servers address worksheet.",
+        "status": "completed",
+        "outcome": "Worksheet amended. Static address and zone unchanged.",
+    },
+    21: {
+        "category": "account_lifecycle",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "account_id": "USR-0009",
+        "title": "Operations account continuation",
+        "description": "Reconfirm the coordinator's continuing need for Office authoring.",
+        "status": "completed",
+        "outcome": "Account remained active with existing write scope.",
+    },
+    22: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0011",
+        "scope": "host_admin",
+        "title": "Directory service health window",
+        "description": "Check directory availability after the autumn staffing review.",
+        "status": "completed",
+        "outcome": "Service availability confirmed without a configuration change.",
+    },
+    23: {
+        "category": "administrative_activity",
+        "host_id": "HOST-0012",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0005",
+        "title": "Application host handover",
+        "description": "Review the host support register with the Application Engineer.",
+        "status": "completed",
+        "outcome": "Support notes refreshed. Access assignments unchanged.",
+    },
+    24: {
+        "category": "software_update",
+        "host_id": "HOST-0012",
+        "inventory_item_id": "INST-0712",
+        "scope": "inventory_only",
+        "workload_contact_id": "USR-0005",
+        "title": "Python update feasibility",
+        "description": "Assess application compatibility against the installed Python "
+        "baseline only.",
+        "status": "completed",
+        "outcome": "Compatibility notes filed. No Python deployment requested.",
+    },
+    25: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0013",
+        "scope": "host_admin",
+        "workload_contact_id": "USR-0006",
+        "title": "Month-end storage reservation",
+        "description": "Reserve a database host capacity check before month close.",
+        "status": "completed",
+        "outcome": "Data Engineer confirmed sufficient room for month close.",
+    },
+    26: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0014",
+        "inventory_item_id": "INST-1114",
+        "scope": "host_admin",
+        "title": "Monitoring storage maintenance",
+        "description": "Check the monitoring host storage reserve against Wazuh Manager usage.",
+        "status": "completed",
+        "outcome": "Storage met the retention target. Collection remained available.",
+    },
+    27: {
+        "category": "scheduled_maintenance",
+        "host_id": "HOST-0014",
+        "inventory_item_id": "INST-1114",
+        "scope": "host_admin",
+        "title": "Monitoring service maintenance",
+        "description": "Confirm manager service continuity and capacity during the summer "
+        "handover.",
+        "status": "completed",
+        "outcome": "Manager capacity recorded in the handover log. No configuration changes.",
+    },
 }
 
 
-def revise(number: int, prior) -> RefinedWorkOrder:
+def work_order(number: int) -> WorkOrder:
     when, window, lead, offset, duration, delay = SCHEDULE[number]
     start = datetime.fromisoformat(f"2026-{when}+00:00")
 
@@ -130,32 +369,9 @@ def revise(number: int, prior) -> RefinedWorkOrder:
     if duration:
         actual = Period(start=start + minutes(offset), end=start + minutes(offset + duration))
         recorded = actual.end + minutes(delay)
-    monitoring = prior is None
-    if monitoring:
-        fields = dict(
-            category="scheduled_maintenance",
-            host_id="HOST-0014",
-            inventory_item_id="INST-1114",
-            scope="host_admin",
-            status="completed",
-        )
-    else:
-        fields = prior.model_dump(
-            include={
-                "category",
-                "host_id",
-                "inventory_item_id",
-                "scope",
-                "workload_contact_id",
-                "account_id",
-                "title",
-                "description",
-                "status",
-                "outcome",
-            }
-        )
-    fields.update(AMENDMENTS.get(number, {}))
-    return RefinedWorkOrder(
+    fields = ORDERS[number]
+    monitoring = fields["host_id"] == "HOST-0014"
+    return WorkOrder(
         **fields,
         activity_id=f"ACT-{number:04}",
         executor_id="USR-0008" if monitoring else "USR-0007",
@@ -182,18 +398,15 @@ def revise(number: int, prior) -> RefinedWorkOrder:
 
 
 def render_release() -> dict[Path, bytes]:
-    _, archive = pinned(ROOT, PREVIOUS, PREVIOUS, PREVIOUS_SHA)
     adapter = TypeAdapter(list[KnowledgeRecord])
-    prior = {}
-    for record in adapter.validate_json(archive["activities"]):
-        activity = parse_operation_record(record)
-        prior[int(activity.activity_id[4:])] = activity
+    if ORDERS.keys() != SCHEDULE.keys():
+        raise ValueError("work order and schedule IDs differ")
     context = OperationContext(ROOT)
     records = []
     for number in sorted(SCHEDULE):
-        work = revise(number, prior.get(number))
+        work = work_order(number)
         policies, evidence = context.resolve(work)
-        activity = RefinedActivity(
+        activity = OperationalActivity(
             **work.model_dump(),
             policy_basis="retrospective",
             policy_refs=policies,
@@ -210,7 +423,7 @@ def render_release() -> dict[Path, bytes]:
         provenance=Provenance(
             origin="simulated",
             source=f"Aster Vale work orders. {INVENTORY} SHA-256 {INVENTORY_SHA}. "
-            f"{SECURITY} SHA-256 {SECURITY_SHA}. Supersedes {PREVIOUS} SHA-256 {PREVIOUS_SHA}.",
+            f"{SECURITY} SHA-256 {SECURITY_SHA}.",
             source_version=f"1.1.0+sha256.{sha256(Path(__file__).read_bytes()).hexdigest()}",
             recorded_at=PUBLICATION,
         ),

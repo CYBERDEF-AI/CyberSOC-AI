@@ -15,27 +15,25 @@ from cybersoc.data.schemas import (
     DatasetManifest,
     KnowledgeRecord,
     MonitoringSource,
+    OperationalActivity,
     RecordRef,
-    RefinedActivity,
     SecurityPolicy,
     SOCPlaybook,
     parse_operation_record,
 )
-from cybersoc.data.schemas.operations import RefinedWorkOrder
+from cybersoc.data.schemas.operations import WorkOrder
 
 INVENTORY = "aster-vale-2026.2"
 SECURITY = "aster-vale-security-2026.2"
 RELEASE = "aster-vale-operations-2026.2"
 INVENTORY_SHA = "8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225"
-SECURITY_SHA = "266d29a80a4e1bd74dee62e70f337ac772f16da52e2b24217984ef443a311a49"
+SECURITY_SHA = "3f586b8e51350131d50dd7ae41706dc0ec2576ac41961d31e15e9333cd0ae60c"
 
-PREVIOUS = "aster-vale-operations-2026.1"
-PREVIOUS_SHA = "684f21164fafe0915d103511acadf17396dfa609e59e49c415dc01a68c708a99"
 PUBLICATION = datetime(2026, 12, 15, 15, tzinfo=UTC)
 AVAILABILITY = datetime(2026, 12, 15, 16, tzinfo=UTC)
 MANIFEST = Path(f"data/manifests/internal-{RELEASE}.json")
 ARTIFACT = Path(f"data/raw/internal/operations/{RELEASE}/activities.json")
-MANIFEST_SHA = "d0c65d74cfa56781e71f819a2f2cb19c04243771853b861f1a414279a004d91e"
+MANIFEST_SHA = "763854a8a3e87063f4dd6c0fcc7daf4c81a89635bed74e1f078ed620de34e532"
 
 
 def pinned(root: Path, name: str, version: str, digest: str):
@@ -96,7 +94,7 @@ class OperationContext:
                 model, _ = ENVIRONMENT_RECORD_TYPES[row["entity_type"]]
                 self.rows.append(model.model_validate_json(json.dumps(row)))
 
-    def resolve(self, activity: RefinedWorkOrder) -> tuple[list[RecordRef], list[RecordRef]]:
+    def resolve(self, activity: WorkOrder) -> tuple[list[RecordRef], list[RecordRef]]:
         start, end = activity.planned.start, activity.planned.end
         auth = activity.authorization
         first = activity.requested_at
@@ -257,7 +255,7 @@ class OperationContext:
             )
         return refs, evidence
 
-    def validate_record(self, record: KnowledgeRecord) -> RefinedActivity:
+    def validate_record(self, record: KnowledgeRecord) -> OperationalActivity:
         """Check a single envelope, including all referenced revision identities."""
         if record.dataset_version != RELEASE or record.schema_version != "1.1.0":
             raise ValueError("incorrect operational release or schema")
@@ -269,7 +267,7 @@ class OperationContext:
             raise ValueError("incorrect inventory revisions")
         return activity
 
-    def validate_history(self, records: list[KnowledgeRecord]) -> list[RefinedActivity]:
+    def validate_history(self, records: list[KnowledgeRecord]) -> list[OperationalActivity]:
         activities = [self.validate_record(record) for record in records]
         ids = {a.activity_id for a in activities}
         if len(ids) != len(records):
@@ -294,7 +292,7 @@ def _read_history(root: Path) -> list[KnowledgeRecord]:
     return records
 
 
-def load_history(root: Path) -> list[RefinedActivity]:
-    """Load a verified IK-03b snapshot from a repository or exported dataset root."""
+def load_history(root: Path) -> list[OperationalActivity]:
+    """Load a verified IK-03 snapshot from a repository or exported dataset root."""
     records = _read_history(root)
     return OperationContext(root).validate_history(records)

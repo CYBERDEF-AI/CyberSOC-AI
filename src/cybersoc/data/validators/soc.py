@@ -16,8 +16,8 @@ from cybersoc.data.schemas import (
     Investigation,
     KnowledgeRecord,
     Observation,
+    OperationalActivity,
     RecordRef,
-    RefinedActivity,
     SecurityPolicy,
     SOCPlaybook,
     SOCRecord,
@@ -29,7 +29,6 @@ from cybersoc.data.schemas.soc import ref_key
 from .operations import (
     INVENTORY,
     MANIFEST,
-    PREVIOUS,
     RELEASE,
     SECURITY,
     OperationContext,
@@ -37,17 +36,9 @@ from .operations import (
 )
 
 ASSESSMENT_CUTOFF = datetime(2026, 12, 15, 16, tzinfo=UTC)
-SOC_RELEASE = "aster-vale-soc-2026.1"
+SOC_RELEASE = "aster-vale-soc-2026.2"
 SOC_MANIFEST = Path(f"data/manifests/internal-{SOC_RELEASE}.json")
-SOC_MANIFEST_SHA = "41f0fef43b62ab0468c7dee480429c3d3db72481b65890ddf9b1ab9fe656ac4c"
-
-REFINED_RELEASE = "aster-vale-soc-2026.2"
-REFINED_MANIFEST = Path(f"data/manifests/internal-{REFINED_RELEASE}.json")
-REFINED_SHA = "e0f51663539f230da2c1d2d0d090a8beb5ef6064f1ecea718b0e09e370694a2d"
-SEALED = {
-    SOC_RELEASE: (SOC_MANIFEST, SOC_MANIFEST_SHA),
-    REFINED_RELEASE: (REFINED_MANIFEST, REFINED_SHA),
-}
+SOC_MANIFEST_SHA = "3479c196e281d96b89e8469fed7cb81f95b30261a326a1595a88ba5123a12c0a"
 
 
 def effective(row, when):
@@ -78,12 +69,13 @@ class SOCContext:
             INVENTORY,
             SECURITY,
             RELEASE,
-            PREVIOUS,
             "aster-vale-security-2026.1",
+            "aster-vale-operations-2026.1",
+            "aster-vale-soc-2026.1",
         }
         self.root = root
         known = {
-            *(root / path for path, _ in SEALED.values()),
+            root / SOC_MANIFEST,
             root / MANIFEST,
             root / f"data/manifests/internal-environment-{INVENTORY}.json",
             root / f"data/manifests/internal-{SECURITY}.json",
@@ -149,21 +141,21 @@ class SOCContext:
         elif installation.host_id != obs.host_id:
             raise ValueError("agent or manager outside local host coverage")
 
-    def _check_release(self, version, records):
+    def _check_release(self, records):
         # The manifest reserves this version for one complete snapshot. Recreate
         # publisher order from typed payloads so input order and whitespace are free.
-        path, digest = SEALED[version]
+        path = SOC_MANIFEST
         try:
             raw = (self.root / path).read_bytes()
         except OSError as exc:
             raise ValueError(f"missing sealed SOC manifest: {path}") from exc
-        if sha256(raw).hexdigest() != digest:
+        if sha256(raw).hexdigest() != SOC_MANIFEST_SHA:
             raise ValueError("pinned SOC manifest checksum mismatch")
         manifest = DatasetManifest.model_validate_json(raw)
-        if manifest.dataset_version != version or manifest.provenance.recorded_at > self.cutoff:
+        if manifest.dataset_version != SOC_RELEASE or manifest.provenance.recorded_at > self.cutoff:
             raise ValueError("SOC manifest unavailable at assessment cutoff")
         (artifact,) = manifest.artifacts
-        canonical = [item.to_record(version) for item in records]
+        canonical = [item.to_record(SOC_RELEASE) for item in records]
         data = TypeAdapter(list[KnowledgeRecord]).dump_json(canonical, indent=2, exclude_none=True)
         if (
             len(canonical) != artifact.record_count
@@ -189,9 +181,8 @@ class SOCContext:
         order = (Observation, Alert, Evidence, Investigation, Conclusion, HumanReview)
         for item in sorted(graph.nodes.values(), key=lambda node: order.index(type(node))):
             graph.check(item)
-        if records and records[0].dataset_version in SEALED:
+        if records and records[0].dataset_version == SOC_RELEASE:
             self._check_release(
-                records[0].dataset_version,
                 sorted(
                     graph.nodes.values(), key=lambda item: (order.index(type(item)), item.stable_id)
                 ),
@@ -249,7 +240,7 @@ class _Snapshot:
                 "telemetry": Observation,
                 "alert_record": Alert,
                 "inventory": "inventory",
-                "work_order": RefinedActivity,
+                "work_order": OperationalActivity,
                 "document": (SecurityPolicy, SOCPlaybook),
             }[item.evidence_type]
             for r in item.source_refs:
@@ -292,7 +283,7 @@ class _Snapshot:
             if not any(effective(self.resolve(r, "inventory", when), t) for t in times):
                 raise ValueError("inventory revision ineffective for observations")
         for r in case.operation_refs:
-            self.resolve(r, RefinedActivity, when)
+            self.resolve(r, OperationalActivity, when)
         for r in case.evidence_refs:
             evidence = self.resolve(r, Evidence, when)
             for source in evidence.source_refs:
@@ -383,7 +374,7 @@ class _Snapshot:
         for ref in inventory:
             excluded.update(self.owners(self.resolve(ref, "inventory", case.assessed_at)))
         for ref in work:
-            op = self.resolve(ref, RefinedActivity, case.assessed_at)
+            op = self.resolve(ref, OperationalActivity, case.assessed_at)
             excluded.update(
                 [
                     self.ctx.entity(op.host_id, op.planned.start).primary_user_id,
@@ -462,7 +453,7 @@ def ingest_soc_history(
     if not records:
         raise ValueError("empty SOC snapshot")
     items = SOCContext(root, cutoff).validate_history(records)
-    if records[0].dataset_version not in SEALED:
+    if records[0].dataset_version != SOC_RELEASE:
         raise ValueError("production ingestion requires a sealed SOC release")
     return _retrieval_items(items)
 

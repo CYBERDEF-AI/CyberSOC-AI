@@ -41,31 +41,14 @@ htmlcov/
 !/data/raw/internal/environment/users.json
 !/data/manifests/internal-environment-aster-vale-2026.2.json
 # Versioned Aster Vale security documents.
-!/data/raw/internal/policies/POL-0001.json
-!/data/raw/internal/policies/POL-0002.json
-!/data/raw/internal/policies/POL-0003.json
-!/data/raw/internal/policies/POL-0004.json
-!/data/raw/internal/policies/POL-0005.json
-!/data/raw/internal/playbooks/PB-0001.json
-!/data/raw/internal/playbooks/PB-0002.json
-!/data/raw/internal/playbooks/PB-0003.json
-!/data/raw/internal/playbooks/PB-0004.json
-!/data/raw/internal/playbooks/PB-0005.json
-!/data/raw/internal/playbooks/PB-0006.json
-!/data/raw/internal/playbooks/PB-0007.json
-!/data/manifests/internal-aster-vale-security-2026.1.json
 !/data/raw/internal/policies/aster-vale-security-2026.2/POL-000[1-5].json
 !/data/raw/internal/playbooks/aster-vale-security-2026.2/PB-000[1-7].json
 !/data/manifests/internal-aster-vale-security-2026.2.json
 /artifacts/
 /outputs/
 # Sealed IK-03 operational history.
-!/data/raw/internal/operations/aster-vale-operations-2026.1/activities.json
-!/data/manifests/internal-aster-vale-operations-2026.1.json
 !/data/raw/internal/operations/aster-vale-operations-2026.2/activities.json
 !/data/manifests/internal-aster-vale-operations-2026.2.json
 # Sealed IK-05 SOC history.
-!/data/raw/internal/soc/aster-vale-soc-2026.1/history.json
-!/data/manifests/internal-aster-vale-soc-2026.1.json
 !/data/raw/internal/soc/aster-vale-soc-2026.2/history.json
 !/data/manifests/internal-aster-vale-soc-2026.2.json

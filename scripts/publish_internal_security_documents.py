@@ -1,7 +1,6 @@
 """Validate and reproduce Aster Vale's sealed internal security release."""
 
 import argparse
-import json
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -23,8 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 INVENTORY_VERSION = "aster-vale-2026.2"
 INVENTORY_MANIFEST = Path(f"data/manifests/internal-environment-{INVENTORY_VERSION}.json")
 INVENTORY_SHA256 = "8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225"
-PREVIOUS = Path("data/manifests/internal-aster-vale-security-2026.1.json")
-PREVIOUS_SHA256 = "59d0964959a9526b3aa54102ed864320d8ab4ecdd33f504eecfffdec54fd4293"
 DOCUMENT_RELEASE = "aster-vale-security-2026.2"
 MANIFEST = Path(f"data/manifests/internal-{DOCUMENT_RELEASE}.json")
 PUBLICATION_TIME = datetime(2026, 12, 15, tzinfo=UTC)
@@ -96,16 +93,10 @@ def load_inventory():
 
 def validate_release(documents: list[SecurityDocument]) -> None:
     profile, users, entities = load_inventory()
-    predecessors = {
-        row["document_id"]: row["version"]
-        for content in read_pinned_artifacts(
-            PREVIOUS, PREVIOUS_SHA256, "aster-vale-security-2026.1"
-        ).values()
-        for row in [json.loads(content)]
-    }
+    expected = {*(f"POL-{i:04}" for i in range(1, 6)), *(f"PB-{i:04}" for i in range(1, 8))}
     by_id = {doc.document_id: doc for doc in documents}
-    if len(by_id) != len(documents) or set(by_id) != predecessors.keys():
-        raise ValueError("release must contain one successor for every archived document")
+    if len(by_id) != len(documents) or set(by_id) != expected:
+        raise ValueError("expected five policies and seven playbooks with distinct IDs")
     departments = {role: users[uid].department for uid, role in profile.roles.items()}
     policies = {key: doc for key, doc in by_id.items() if isinstance(doc, SecurityPolicy)}
     priorities = [doc.precedence for doc in documents if isinstance(doc, SOCPlaybook)]
@@ -116,7 +107,7 @@ def validate_release(documents: list[SecurityDocument]) -> None:
         if (doc.company_id, doc.inventory_version, doc.supersedes_version) != (
             profile.company_id,
             INVENTORY_VERSION,
-            predecessors[doc.document_id],
+            "1.0.0",
         ):
             raise ValueError(f"inconsistent release metadata for {doc.document_id}")
         approval = doc.approval
@@ -205,10 +196,7 @@ def render_release() -> dict[Path, bytes]:
         partition="raw",
         provenance=Provenance(
             origin="simulated",
-            source=(
-                f"Aster Vale documents using {INVENTORY_VERSION} SHA-256 {INVENTORY_SHA256}. "
-                f"Supersedes aster-vale-security-2026.1 SHA-256 {PREVIOUS_SHA256}."
-            ),
+            source=f"Aster Vale documents using {INVENTORY_VERSION} SHA-256 {INVENTORY_SHA256}.",
             source_version=f"1.1.0+sha256.{generator_digest}",
             recorded_at=PUBLICATION_TIME,
         ),

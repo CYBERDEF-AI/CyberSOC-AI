@@ -1,95 +1,455 @@
-# UTC month-day and time | host number | severity | title | samples in time order
-# Samples start with result and optional count. A question mark introduces a limitation.
-[authentication_anomaly]
-01-06 07:48|2|medium|Payroll desktop unlock retries|failure 5 Five rejected unlocks in 90 seconds|success The console unlocked|present The prior session identifier persisted
-01-23 21:17|7|high|Late session renewals|failure 8 Eight renewals rejected after 21 UTC|failure The next renewal also failed?Client clock missing
-02-03 11:21|10|low|Two sign-ins on one desktop|success A console sign-in completed|success A second session opened under the same account|absent No sign-out between session starts
-02-21 05:42|3|medium|Early sign-in followed by denials|success Interactive sign-in recorded before 06 UTC|failure 4 Four session validations rejected|unknown Final session state blank?End of journal missing
-03-12 14:36|6|high|Account lock during report hours|failure 12 Twelve consecutive sign-in denials|present Account lock flag set|failure Session request returned a lock notice|absent No successful sign-in in the retained interval
-03-29 19:16|1|medium|Weekend console activity|success Console opened on Sunday evening|present Session remained active at the second poll
-04-06 08:02|9|low|Morning validation delay|unknown First request has no response code?Partial login export|failure Validation timed out|success Next validation completed
-04-28 12:52|8|critical|Repeated access denials on admin desktop|failure 34 Thirty-four denials in three minutes|present Local lock indicator displayed|success New session accepted under a distinct session number|present Interactive session still listed
-05-11 16:23|4|medium|Overlapping desktop sessions|success Local session accepted|present 2 Two sessions listed for the same user|absent Neither session has a close entry in this interval
-05-30 03:38|5|high|Pre-dawn sign-in failures|failure 9 Nine failed interactive requests before 04 UTC?No terminal label retained
-06-09 13:07|3|medium|Rapid session turnover|success 3 Three sign-ins within two minutes|present 2 Two matching close events|failure The next unlock was denied
-06-24 17:45|10|low|Session renewal after close|present Sign-out marker recorded|failure Renewal rejected for the closed session
-07-11 23:54|6|high|Late console reopen|success Session accepted just before midnight|absent No prior lock entry in this extract|failure 3 Three later unlock attempts rejected
-08-04 06:23|2|medium|Repeated timeouts before login|failure 6 Six request timeouts|unknown One response has a blank status?No duration in summary|success First completed sign-in of the morning
-08-27 10:16|1|medium|Alternating lock results|failure Unlock rejected on first entry|success Desktop resumed|failure 2 Two subsequent validations failed|success Session check returned success
-09-12 14:27|9|low|Saturday session continuation|present Existing console session listed on Saturday|success Renewal accepted without a new session
-10-13 02:12|8|high|Overnight admin session starts|success 4 Four session starts in one interval|absent No corresponding session ends?Only opening records retained
-11-25 09:29|7|high|Denials following a successful unlock|success Morning unlock accepted|failure 17 Seventeen failed validations for that user|present Lock status returned by the final check
+# Header: alert | category | severity | detection lag seconds | title
+# Reading: observation | UTC month-day time | host | installation | user | source version | recording lag seconds | signal | result | count | fact | limitation
+# A counter block records an independent local sample without an alert.
 
-[endpoint_security]
-01-17 14:37|4|medium|Project folder ownership change|changed 6 Six project files show new owner metadata|present Content digests match the earlier sample|absent No editor field in the file journal
-02-11 09:18|11|high|Directory index permissions changed|changed The index access list differs from yesterday|changed 2 Two inherited entries now have explicit flags|service_state:present The directory service reports running
-02-28 15:32|1|low|Document template size drift|changed Default template grew by 12 KiB|present Modification date still shows Friday
-03-17 08:46|12|high|Application settings digest change|changed Settings file digest differs from the noon baseline of March 16|present File owner unchanged|changed Stored size fell by 216 bytes|unknown Revision tag unreadable?Header truncated
-04-14 12:11|5|medium|Build directory file removals|absent 23 Twenty-three previously listed build files missing|present Parent directory remains listed|changed Last write time advanced by seven minutes
-04-30 19:09|8|high|Local audit folder access flags|changed Group access flags changed on the audit folder|unknown Owner field is empty?Numeric ownership omitted
-05-15 11:34|13|high|Report archive timestamp reversal|changed Report archive date moved back two days|present Archive length unchanged|changed 3 Three index entries have later modification dates
-06-01 10:17|2|low|Spreadsheet recovery copy appeared|present New recovery copy beside the workbook|changed Workbook length increased by 8 KiB|absent Recovery copy missing in the next listing
-06-18 16:28|7|medium|Admin profile metadata differences|changed Profile modification time advanced during idle interval|changed Group identifier differs from the earlier scan|present File mode still read-only
-07-08 07:26|10|medium|Client folder rename sequence|changed 8 Eight folder names changed in one journal batch|present 8 All eight object identifiers retained
-07-28 18:52|6|low|Notebook output directory growth|present 42 Forty-two new output entries|changed Directory size rose by 31 MiB|unknown Per-file digest column blank?Summary only
-08-16 11:57|3|medium|Weekend export file replacement|absent Previous export identifier absent|present New identifier with the same display name|changed Creation date now falls on Sunday
-09-07 13:04|12|critical|Application service state and configuration change|service_state:changed Service state moved from running to stopped|changed Configuration timestamp advanced|service_state:absent Service absent from running list|service_state:unknown Restart status missing?Last service record incomplete
-10-02 09:54|9|low|Shared document attributes|changed 3 Three document read-only flags cleared|present Original owner retained on each entry
-10-29 17:19|11|high|Directory export digest mismatch|changed Export digest differs from morning copy|present File length and owner match|absent Daily signature field absent from local listing
-11-16 08:49|4|medium|Development workspace mode changes|changed 11 Eleven entries now have different access modes|present Parent mode unchanged|changed 2 Two subdirectories also have new timestamps
+ALT-0001|authentication_anomaly|medium|25|Payroll desktop unlock retries
+OBS-0001|01-06 07:48|HOST-0002|INST-1302|USR-0002|1.0.0|5|authentication|failure|5|Five rejected unlocks in 90 seconds.|
+OBS-0002|01-06 07:50|HOST-0002|INST-1302|USR-0002|1.0.0|6|authentication|success|1|The console unlocked.|
+OBS-0003|01-06 07:53|HOST-0002|INST-1302|USR-0002|1.0.0|7|authentication|present|1|The prior session identifier persisted.|
+OBS-0230|01-06 07:54|HOST-0002|INST-1302||1.1.0|10|service_state|present|1|The local session broker was running at the final unlock.|
 
-[network_anomaly]
-01-09 15:17|12|medium|Brief application connection peak|present 68 Sixty-eight inbound flows in one minute|present 5 Five inbound flows in the next minute|absent No further inbound flows in the last sample
-01-30 22:46|13|high|Late database transfer volume|present Outbound counter reached 820 MiB in five minutes|present Return traffic measured 14 MiB|unknown Final byte counter blank?Capture ended mid-flow
-02-15 08:21|11|medium|Short directory exchanges|present 93 Ninety-three flows shorter than one second|absent No response bytes on the next complete flow
-03-04 07:28|14|low|Morning monitoring traffic pause|absent No outbound records in the first minute|present 7 Seven outbound records in the next minute|present 12 Twelve further flows before 07:35
-03-27 16:42|12|high|Application connections without replies|present 36 Thirty-six inbound records|absent 31 Thirty-one records have zero return bytes|unknown Last duration missing?Closing packet outside sample
-04-19 13:16|13|medium|Long Sunday transfer|present One outbound flow active for 46 minutes|changed Cumulative bytes advanced by 92 MiB|present Same flow open at the next poll
-05-08 12:24|11|high|Directory traffic fan-out|present 54 Fifty-four outbound flows within one minute|present 16 Sixteen distinct destination labels|present 3 Three destinations in the following sample
-06-14 18:54|12|medium|Evening inbound volume change|changed Input volume rose from 4 to 48 MiB per minute|present 2 Two flows account for 43 MiB|absent No further input in the last interval
-07-21 11:31|14|medium|Monitoring host receive gap|absent No inbound flow visible in the minute ending 11:31 UTC|present Outbound records continued|present 8 Eight inbound flows in a later minute
-08-09 01:42|13|high|Overnight bursts from database host|present 28 Twenty-eight outbound flows in 20 seconds|absent No outbound records during the following minute|present 27 Twenty-seven flows in a second burst
-09-16 10:09|11|low|Short-lived directory flow increase|present 41 Forty-one new inbound flows|present 39 Thirty-nine closed in under two seconds
-10-09 16:34|12|high|Application output counters diverge|present Sensor reports 96 MiB sent in minute ending 16:34 UTC|present One flow contributed 90 MiB|unknown Direction missing for the final record?Incomplete flow footer
-11-02 06:43|14|medium|Early monitoring connection turnover|present 74 Seventy-four flow starts in a minute|present 72 Seventy-two closes in that minute|changed Mean duration fell below one second
-11-29 20:51|13|medium|Sparse database replies|present 19 Nineteen incoming exchanges|absent 15 Fifteen exchanges with no reply bytes|present Replies recorded on the next complete exchange
+ALT-0002|network_anomaly|medium|12|Brief application connection peak
+OBS-0004|01-09 15:17|HOST-0012|INST-1214||1.0.0|8|network_flow|present|68|Sixty-eight inbound flows in one minute.|
+OBS-0005|01-09 15:20|HOST-0012|INST-1214||1.0.0|9|network_flow|present|5|Five inbound flows in the next minute.|
+OBS-0006|01-09 15:21|HOST-0012|INST-1214||1.0.0|10|network_flow|absent|1|No further inbound flows in the last sample.|
 
-[evidence_gap]
-01-15 09:46|9|low|Delayed desktop heartbeat|absent 2 Two heartbeat slots empty|present Next heartbeat arrived 87 seconds late
-02-07 12:13|14|high|Manager queue discontinuity|changed Queue sequence advanced by 213 positions|absent Intermediate entries missing from local index|present Ingest counter continued to advance|unknown Drop counter blank?Counter reset time omitted
-03-01 15:22|6|medium|Local event buffer at capacity|present Buffer occupancy reached 100 percent|absent No dispatch acknowledgement in the next interval|changed Occupancy fell to 64 percent
-04-03 10:38|11|high|Directory journal export cut short|unknown Last page has no end marker?Page count unavailable|absent Expected continuation block missing
-04-25 19:34|2|low|Desktop clock offset|changed Agent offset increased to 83 seconds|present Time source field still populated|changed Reported offset returned to four seconds
-05-18 13:59|12|critical|Application telemetry interruption|absent 18 Eighteen local delivery receipts missing|present Send queue held 740 entries|unknown Oldest entry has no time?Queue header incomplete|absent No receipt at the next poll
-06-29 08:07|5|medium|Lease log sequence gap|absent 3 Three lease journal sequence numbers missing|present Next entry lists address {address}|unknown Previous address field unavailable?Journal starts after renewal
-07-14 16:03|8|medium|Unreported agent build|unknown Heartbeat has a blank build field?No build in cached status either|present Agent process listed|present Version field populated on next heartbeat
-08-22 11:48|13|high|Database host spool delay|present Oldest queued sample 42 minutes old|changed Queue length rose from 110 to 186|absent No delivery confirmation in the retained slice
-09-29 07:25|14|medium|Manager summary missing an interval|absent Hourly rollup excludes the 07:10 interval|present Raw local counters include entries for that interval
-10-18 18:16|1|low|Incomplete workstation health entry|unknown Health summary ends before the status field?Only one fragment retained
-11-13 12:04|7|medium|Duplicate sequence values in status feed|present 2 Two status frames share a sequence number|changed Frame times differ by 19 seconds|absent No intervening reset marker
+ALT-0003|maintenance_activity|low|13|Directory volume scan activity
+OBS-0008|01-12 07:37|HOST-0011|INST-1311||1.0.0|12|file_metadata|present|1|Storage report opened on directory host.|
+OBS-0009|01-12 07:38|HOST-0011|INST-1311||1.0.0|13|file_metadata|present|2|Free space counter sampled twice.|
+OBS-0010|01-12 07:40|HOST-0011|INST-1311||1.0.0|14|service_state|present|1|Directory service remained listed.|
 
-# Software rows identify installations. Version comes from the effective revision.
-[unauthorized_software]
-01-20 10:12|1004|medium|Browser package missing from quick scan|absent Firefox absent from the quick list|present Detailed package view shows Firefox {version}|unknown Publisher field empty?No signature data in this view
-02-23 14:25|0513|low|Database build field truncated|unknown Database version ends at the major number?Minor digits clipped|present Package listing includes PostgreSQL {version}
-03-16 06:54|0513|high|Different database versions in local reports|present Cached summary lists PostgreSQL 17.7|present Current package entry reads PostgreSQL {version}|absent Cache refresh timestamp missing
-03-23 09:26|1004|medium|Browser release string changed|changed Browser entry now reports Firefox {version}|present Older export still shows 140.6.0 ESR|unknown Package author field unreadable?Inventory footer missing
-05-04 15:48|0903|low|Office edition omitted|present Office application group listed|absent Edition absent in summary view|present Detailed edition reads {version}
-06-22 10:19|0807|medium|Two Git package entries|present 2 Two Git display entries on the same workstation|present Both entries show {version}|absent Second entry lacks an installation date
-07-30 13:50|0706|medium|Python package origin field changed|changed Python source label changed to local|present Interpreter version reported as {version}
-08-31 08:56|0612|high|Web server absent from package summary|absent Summary contains no Nginx entry|service_state:present Service banner lists Nginx {version}|unknown Package owner field blank?Partial package export
-10-26 12:37|1009|low|Browser edition mismatch across views|present Application panel lists Firefox {version}|absent ESR suffix missing in the short name
-11-21 16:14|0712|medium|Interpreter inventory count changed|changed Python display count rose from one to two|present Package database lists one Python {version} entry|unknown Second path not recorded?No path data in summary
+ALT-0004|evidence_gap|low|14|Delayed desktop heartbeat
+OBS-0011|01-15 09:46|HOST-0009|INST-1309||1.0.0|15|monitoring_health|absent|2|Two heartbeat slots empty.|
+OBS-0012|01-15 09:48|HOST-0009|INST-1309||1.0.0|16|monitoring_health|present|1|Next heartbeat arrived 87 seconds late.|
 
-# Work order number, priority, title and samples. Start two minutes into actual work.
-[maintenance_activity]
-1|low|Directory volume scan activity|present Storage report opened on directory host|present 2 Free space counter sampled twice|service_state:present Directory service remained listed
-4|high|Recovery index entry missing|present Recovery catalog read recorded|absent Signed point field empty in selected entry|absent No completion marker in local log?Rehearsal log ends here
-6|medium|Database reporting status transition|service_state:changed Reporting state changed from paused to active|software_inventory:present Local database version reads {version}|service_state:present First report completion marker recorded
-7|low|Browser package reconciliation activity|software_inventory:present Firefox version {version} in workstation export|changed Package report timestamp advanced
-8|medium|Working copy removal burst|absent 38 Thirty-eight working copies missing from listing|changed Temporary volume use fell by 740 MiB|service_state:present Application service reported active
-13|low|Workstation lease report refresh|present Interface report lists {address}|changed Lease export modification time advanced|present Same address in subsequent interface sample
-14|medium|Address change in workstation history|changed Interface history now ends with {address}|present Prior entry ends in .15|unknown Change initiator field empty?Lease history lacks operator data
-27|medium|Manager capacity sampling increase|monitoring_health:present 12 Twelve capacity samples in one minute|service_state:present Manager status remained active|monitoring_health:changed Sampling returned to one reading per minute
-18|medium|Application recovery catalog reads|present 14 Fourteen configuration entries read|absent No file writes in the interval|present Recovery index timestamp unchanged
-22|high|Directory service check timeout|service_state:failure First local status request timed out|service_state:present Directory service listed as running|service_state:success Next status request completed
+ALT-0005|endpoint_security|medium|25|Project folder ownership change
+OBS-0013|01-17 14:37|HOST-0004|INST-1304||1.0.0|5|file_metadata|changed|6|Six project files show new owner metadata.|
+OBS-0014|01-17 14:40|HOST-0004|INST-1304||1.0.0|6|file_metadata|present|1|Content digests match the earlier sample.|
+OBS-0015|01-17 14:41|HOST-0004|INST-1304||1.0.0|7|file_metadata|absent|1|No editor field in the file journal.|
+OBS-0231|01-17 14:42|HOST-0004|INST-1304||1.1.0|10|authentication|success|1|Workspace session validation completed during the file scan.|
+
+ALT-0006|unauthorized_software|medium|16|Browser package missing from quick scan
+OBS-0232|01-20 10:11|HOST-0004|INST-1304||1.1.0|10|file_metadata|present|1|The browser directory retained its January creation date.|
+OBS-0016|01-20 10:12|HOST-0004|INST-1304||1.0.0|8|software_inventory|absent|1|Firefox absent from the quick list.|
+OBS-0017|01-20 10:13|HOST-0004|INST-1304||1.0.0|9|software_inventory|present|1|Detailed package view shows Firefox 140.6.0 ESR.|
+OBS-0018|01-20 10:15|HOST-0004|INST-1304||1.0.0|10|software_inventory|unknown|1|Publisher field empty.|No signature data in this view.
+
+ALT-0007|authentication_anomaly|high|17|Late session renewals
+OBS-0233|01-23 21:16|HOST-0007|INST-1307||1.1.0|10|monitoring_health|changed|1|The workstation time offset rose to 94 seconds.|
+OBS-0019|01-23 21:17|HOST-0007|INST-1307|USR-0007|1.0.0|11|authentication|failure|8|Eight renewals rejected after 21 UTC.|
+OBS-0020|01-23 21:19|HOST-0007|INST-1307|USR-0007|1.0.0|12|authentication|failure|1|The next renewal also failed.|Client clock missing.
+
+ALT-0008|network_anomaly|high|18|Late database transfer volume
+OBS-0021|01-30 22:46|HOST-0013|INST-1214||1.0.0|13|network_flow|present|1|Outbound counter reached 820 MiB in five minutes.|
+OBS-0022|01-30 22:49|HOST-0013|INST-1214||1.0.0|14|network_flow|present|1|Return traffic measured 14 MiB.|
+OBS-0023|01-30 22:50|HOST-0013|INST-1214||1.0.0|15|network_flow|unknown|1|Final byte counter blank.|Capture ended mid-flow.
+
+ALT-0009|authentication_anomaly|low|19|Two sign-ins on one desktop
+OBS-0024|02-03 11:21|HOST-0010|INST-1310|USR-0010|1.0.0|16|authentication|success|1|A console sign-in completed.|
+OBS-0025|02-03 11:22|HOST-0010|INST-1310|USR-0010|1.0.0|5|authentication|success|1|A second session opened under the same account.|
+OBS-0026|02-03 11:24|HOST-0010|INST-1310|USR-0010|1.0.0|6|authentication|absent|1|No sign-out between session starts.|
+
+ALT-0010|evidence_gap|high|25|Manager queue discontinuity
+OBS-0027|02-07 12:13|HOST-0014|INST-1114||1.0.0|7|monitoring_health|changed|1|Queue sequence advanced by 213 positions.|
+OBS-0028|02-07 12:15|HOST-0014|INST-1114||1.0.0|8|monitoring_health|absent|1|Intermediate entries missing from local index.|
+OBS-0029|02-07 12:18|HOST-0014|INST-1114||1.0.0|9|monitoring_health|present|1|Ingest counter continued to advance.|
+OBS-0030|02-07 12:19|HOST-0014|INST-1114||1.0.0|10|monitoring_health|unknown|1|Drop counter blank.|Counter reset time omitted.
+OBS-0234|02-07 12:20|HOST-0014|INST-1114||1.1.0|10|service_state|present|1|The local index writer remained active through the queue reset.|
+
+ALT-0011|endpoint_security|high|21|Directory index permissions changed
+OBS-0235|02-11 09:17|HOST-0011|INST-1311||1.1.0|10|authentication|present|1|An interactive directory session remained open during sampling.|
+OBS-0031|02-11 09:18|HOST-0011|INST-1311||1.0.0|11|file_metadata|changed|1|The index access list differs from yesterday.|
+OBS-0032|02-11 09:21|HOST-0011|INST-1311||1.0.0|12|file_metadata|changed|2|Two inherited entries now have explicit flags.|
+OBS-0033|02-11 09:22|HOST-0011|INST-1311||1.0.0|13|service_state|present|1|The directory service reports running.|
+
+ALT-0012|network_anomaly|medium|22|Short directory exchanges
+OBS-0034|02-15 08:21|HOST-0011|INST-1214||1.0.0|14|network_flow|present|93|Ninety-three flows shorter than one second.|
+OBS-0035|02-15 08:22|HOST-0011|INST-1214||1.0.0|15|network_flow|absent|1|No response bytes on the next complete flow.|
+
+ALT-0013|maintenance_activity|high|23|Recovery index entry missing
+OBS-0036|02-18 16:44|HOST-0011|INST-1311||1.0.0|16|file_metadata|present|1|Recovery catalog read recorded.|
+OBS-0037|02-18 16:46|HOST-0011|INST-1311||1.0.0|5|file_metadata|absent|1|Signed point field empty in selected entry.|
+OBS-0038|02-18 16:49|HOST-0011|INST-1311||1.0.0|6|file_metadata|absent|1|No completion marker in local log.|Rehearsal log ends here.
+
+ALT-0014|authentication_anomaly|medium|25|Early sign-in followed by denials
+OBS-0039|02-21 05:42|HOST-0003|INST-1303|USR-0003|1.0.0|7|authentication|success|1|Interactive sign-in recorded before 06 UTC.|
+OBS-0040|02-21 05:45|HOST-0003|INST-1303|USR-0003|1.0.0|8|authentication|failure|4|Four session validations rejected.|
+OBS-0041|02-21 05:46|HOST-0003|INST-1303|USR-0003|1.0.0|9|authentication|unknown|1|Final session state blank.|End of journal missing.
+OBS-0236|02-21 05:47|HOST-0003|INST-1303||1.1.0|10|monitoring_health|absent|1|The journal relay has no acknowledgement for this batch.|
+
+ALT-0015|unauthorized_software|low|25|Database build field truncated
+OBS-0042|02-23 14:25|HOST-0013|INST-1313||1.0.0|10|software_inventory|unknown|1|Database version ends at the major number.|Minor digits clipped.
+OBS-0043|02-23 14:26|HOST-0013|INST-1313||1.0.0|11|software_inventory|present|1|Package listing includes PostgreSQL 17.7.|
+
+ALT-0016|endpoint_security|low|26|Document template size drift
+OBS-0044|02-28 15:32|HOST-0001|INST-1301||1.0.0|12|file_metadata|changed|1|Default template grew by 12 KiB.|
+OBS-0045|02-28 15:34|HOST-0001|INST-1301||1.0.0|13|file_metadata|present|1|Modification date still shows Friday.|
+
+ALT-0017|evidence_gap|medium|27|Local event buffer at capacity
+OBS-0237|03-01 15:21|HOST-0006|INST-1306||1.1.0|10|service_state|changed|1|The dispatch worker moved from active to waiting.|
+OBS-0046|03-01 15:22|HOST-0006|INST-1306||1.0.0|14|monitoring_health|present|1|Buffer occupancy reached 100 percent.|
+OBS-0047|03-01 15:25|HOST-0006|INST-1306||1.0.0|15|monitoring_health|absent|1|No dispatch acknowledgement in the next interval.|
+OBS-0048|03-01 15:26|HOST-0006|INST-1306||1.0.0|16|monitoring_health|changed|1|Occupancy fell to 64 percent.|
+
+ALT-0018|network_anomaly|low|28|Morning monitoring traffic pause
+OBS-0049|03-04 07:28|HOST-0014|INST-1214||1.0.0|5|network_flow|absent|1|No outbound records in the first minute.|
+OBS-0050|03-04 07:29|HOST-0014|INST-1214||1.0.0|6|network_flow|present|7|Seven outbound records in the next minute.|
+OBS-0051|03-04 07:31|HOST-0014|INST-1214||1.0.0|7|network_flow|present|12|Twelve further flows before 07:35.|
+
+ALT-0019|authentication_anomaly|high|29|Account lock during report hours
+OBS-0238|03-12 14:35|HOST-0006|INST-1306||1.1.0|10|service_state|failure|1|The desktop identity service returned a timeout.|
+OBS-0052|03-12 14:36|HOST-0006|INST-1306|USR-0006|1.0.0|8|authentication|failure|12|Twelve consecutive sign-in denials.|
+OBS-0053|03-12 14:38|HOST-0006|INST-1306|USR-0006|1.0.0|9|authentication|present|1|Account lock flag set.|
+OBS-0054|03-12 14:41|HOST-0006|INST-1306|USR-0006|1.0.0|10|authentication|failure|1|Session request returned a lock notice.|
+OBS-0055|03-12 14:42|HOST-0006|INST-1306|USR-0006|1.0.0|11|authentication|absent|1|No successful sign-in in the retained interval.|
+
+ALT-0020|maintenance_activity|medium|30|Database reporting status transition
+OBS-0056|03-15 00:30|HOST-0013|INST-1313||1.0.0|12|service_state|changed|1|Reporting state changed from paused to active.|
+OBS-0057|03-15 00:33|HOST-0013|INST-1313||1.0.0|13|software_inventory|present|1|Local database version reads 17.8.|
+OBS-0058|03-15 00:34|HOST-0013|INST-1313||1.0.0|14|service_state|present|1|First report completion marker recorded.|
+
+ALT-0021|unauthorized_software|high|31|Different database versions in local reports
+OBS-0239|03-16 06:53|HOST-0013|INST-1313||1.1.0|10|service_state|present|1|The report scheduler lists an active database connection.|
+OBS-0059|03-16 06:54|HOST-0013|INST-1313||1.0.0|15|software_inventory|present|1|Cached summary lists PostgreSQL 17.7.|
+OBS-0060|03-16 06:55|HOST-0013|INST-1313||1.0.0|16|software_inventory|present|1|Current package entry reads PostgreSQL 17.8.|
+OBS-0061|03-16 06:57|HOST-0013|INST-1313||1.0.0|5|software_inventory|absent|1|Cache refresh timestamp missing.|
+
+ALT-0022|endpoint_security|high|32|Application settings digest change
+OBS-0062|03-17 08:46|HOST-0012|INST-1312||1.0.0|6|file_metadata|changed|1|Settings file digest differs from the noon baseline of March 16.|
+OBS-0063|03-17 08:48|HOST-0012|INST-1312||1.0.0|7|file_metadata|present|1|File owner unchanged.|
+OBS-0064|03-17 08:51|HOST-0012|INST-1312||1.0.0|8|file_metadata|changed|1|Stored size fell by 216 bytes.|
+OBS-0065|03-17 08:52|HOST-0012|INST-1312||1.0.0|9|file_metadata|unknown|1|Revision tag unreadable.|Header truncated.
+
+ALT-0023|maintenance_activity|low|33|Browser package reconciliation activity
+OBS-0066|03-22 00:49|HOST-0004|INST-1304||1.0.0|10|software_inventory|present|1|Firefox version 140.8.0 ESR in workstation export.|
+OBS-0067|03-22 00:52|HOST-0004|INST-1304||1.0.0|11|file_metadata|changed|1|Package report timestamp advanced.|
+
+ALT-0024|unauthorized_software|medium|25|Browser release string changed
+OBS-0068|03-23 09:26|HOST-0004|INST-1304||1.0.0|12|software_inventory|changed|1|Browser entry now reports Firefox 140.8.0 ESR.|
+OBS-0069|03-23 09:27|HOST-0004|INST-1304||1.0.0|13|software_inventory|present|1|Older export still shows 140.6.0 ESR.|
+OBS-0070|03-23 09:29|HOST-0004|INST-1304||1.0.0|14|software_inventory|unknown|1|Package author field unreadable.|Inventory footer missing.
+OBS-0240|03-23 09:30|HOST-0004|INST-1304||1.1.0|10|file_metadata|changed|1|The version file has a later write time than the package list.|
+
+ALT-0025|network_anomaly|high|35|Application connections without replies
+OBS-0071|03-27 16:42|HOST-0012|INST-1214||1.0.0|15|network_flow|present|36|Thirty-six inbound records.|
+OBS-0072|03-27 16:44|HOST-0012|INST-1214||1.0.0|16|network_flow|absent|31|Thirty-one records have zero return bytes.|
+OBS-0073|03-27 16:47|HOST-0012|INST-1214||1.0.0|5|network_flow|unknown|1|Last duration missing.|Closing packet outside sample.
+
+ALT-0026|authentication_anomaly|medium|36|Weekend console activity
+OBS-0074|03-29 19:16|HOST-0001|INST-1301|USR-0001|1.0.0|6|authentication|success|1|Console opened on Sunday evening.|
+OBS-0075|03-29 19:19|HOST-0001|INST-1301|USR-0001|1.0.0|7|authentication|present|1|Session remained active at the second poll.|
+
+ALT-0027|evidence_gap|high|37|Directory journal export cut short
+OBS-0241|04-03 10:37|HOST-0011|INST-1311||1.1.0|10|file_metadata|absent|1|The directory export folder has no continuation file.|
+OBS-0076|04-03 10:38|HOST-0011|INST-1311||1.0.0|8|monitoring_health|unknown|1|Last page has no end marker.|Page count unavailable.
+OBS-0077|04-03 10:39|HOST-0011|INST-1311||1.0.0|9|monitoring_health|absent|1|Expected continuation block missing.|
+
+ALT-0028|authentication_anomaly|low|25|Morning validation delay
+OBS-0078|04-06 08:02|HOST-0009|INST-1309|USR-0009|1.0.0|10|authentication|unknown|1|First request has no response code.|Partial login export.
+OBS-0079|04-06 08:04|HOST-0009|INST-1309|USR-0009|1.0.0|11|authentication|failure|1|Validation timed out.|
+OBS-0080|04-06 08:07|HOST-0009|INST-1309|USR-0009|1.0.0|12|authentication|success|1|Next validation completed.|
+OBS-0242|04-06 08:08|HOST-0009|INST-1309||1.1.0|10|network_flow|absent|1|The local flow log shows no replies during the timeout.|
+
+ALT-0029|maintenance_activity|medium|39|Working copy removal burst
+OBS-0081|04-09 17:54|HOST-0012|INST-1312||1.0.0|13|file_metadata|absent|38|Thirty-eight working copies missing from listing.|
+OBS-0082|04-09 17:57|HOST-0012|INST-1312||1.0.0|14|file_metadata|changed|1|Temporary volume use fell by 740 MiB.|
+OBS-0083|04-09 17:58|HOST-0012|INST-1312||1.0.0|15|service_state|present|1|Application service reported active.|
+
+ALT-0030|endpoint_security|medium|25|Build directory file removals
+OBS-0084|04-14 12:11|HOST-0005|INST-1305||1.0.0|16|file_metadata|absent|23|Twenty-three previously listed build files missing.|
+OBS-0085|04-14 12:12|HOST-0005|INST-1305||1.0.0|5|file_metadata|present|1|Parent directory remains listed.|
+OBS-0086|04-14 12:14|HOST-0005|INST-1305||1.0.0|6|file_metadata|changed|1|Last write time advanced by seven minutes.|
+OBS-0243|04-14 12:15|HOST-0005|INST-1305||1.1.0|10|software_inventory|present|1|The build host still lists Git 2.43.0.|
+
+ALT-0031|network_anomaly|medium|41|Long Sunday transfer
+OBS-0087|04-19 13:16|HOST-0013|INST-1214||1.0.0|7|network_flow|present|1|One outbound flow active for 46 minutes.|
+OBS-0088|04-19 13:18|HOST-0013|INST-1214||1.0.0|8|network_flow|changed|1|Cumulative bytes advanced by 92 MiB.|
+OBS-0089|04-19 13:21|HOST-0013|INST-1214||1.0.0|9|network_flow|present|1|Same flow open at the next poll.|
+
+ALT-0032|evidence_gap|low|42|Desktop clock offset
+OBS-0090|04-25 19:34|HOST-0002|INST-1302||1.0.0|10|monitoring_health|changed|1|Agent offset increased to 83 seconds.|
+OBS-0091|04-25 19:37|HOST-0002|INST-1302||1.0.0|11|monitoring_health|present|1|Time source field still populated.|
+OBS-0092|04-25 19:38|HOST-0002|INST-1302||1.0.0|12|monitoring_health|changed|1|Reported offset returned to four seconds.|
+
+ALT-0033|authentication_anomaly|critical|43|Repeated access denials on admin desktop
+OBS-0093|04-28 12:52|HOST-0008|INST-1308|USR-0008|1.0.0|13|authentication|failure|34|Thirty-four denials in three minutes.|
+OBS-0094|04-28 12:53|HOST-0008|INST-1308|USR-0008|1.0.0|14|authentication|present|1|Local lock indicator displayed.|
+OBS-0095|04-28 12:55|HOST-0008|INST-1308|USR-0008|1.0.0|15|authentication|success|1|New session accepted under a distinct session number.|
+OBS-0096|04-28 12:58|HOST-0008|INST-1308|USR-0008|1.0.0|16|authentication|present|1|Interactive session still listed.|
+
+ALT-0034|endpoint_security|high|44|Local audit folder access flags
+OBS-0097|04-30 19:09|HOST-0008|INST-1308||1.0.0|5|file_metadata|changed|1|Group access flags changed on the audit folder.|
+OBS-0098|04-30 19:11|HOST-0008|INST-1308||1.0.0|6|file_metadata|unknown|1|Owner field is empty.|Numeric ownership omitted.
+
+ALT-0035|unauthorized_software|low|45|Office edition omitted
+OBS-0244|05-04 15:47|HOST-0003|INST-1303||1.1.0|10|file_metadata|present|1|The suite registration file retains its original size.|
+OBS-0099|05-04 15:48|HOST-0003|INST-1303||1.0.0|7|software_inventory|present|1|Office application group listed.|
+OBS-0100|05-04 15:51|HOST-0003|INST-1303||1.0.0|8|software_inventory|absent|1|Edition absent in summary view.|
+OBS-0101|05-04 15:52|HOST-0003|INST-1303||1.0.0|9|software_inventory|present|1|Detailed edition reads LTSC 2024.|
+
+ALT-0036|network_anomaly|high|46|Directory traffic fan-out
+OBS-0102|05-08 12:24|HOST-0011|INST-1214||1.0.0|10|network_flow|present|54|Fifty-four outbound flows within one minute.|
+OBS-0103|05-08 12:25|HOST-0011|INST-1214||1.0.0|11|network_flow|present|16|Sixteen distinct destination labels.|
+OBS-0104|05-08 12:27|HOST-0011|INST-1214||1.0.0|12|network_flow|present|3|Three destinations in the following sample.|
+
+ALT-0037|authentication_anomaly|medium|47|Overlapping desktop sessions
+OBS-0245|05-11 16:22|HOST-0004|INST-1304||1.1.0|10|network_flow|present|1|A loopback exchange appears in the workstation session log.|
+OBS-0105|05-11 16:23|HOST-0004|INST-1304|USR-0004|1.0.0|13|authentication|success|1|Local session accepted.|
+OBS-0106|05-11 16:25|HOST-0004|INST-1304|USR-0004|1.0.0|14|authentication|present|2|Two sessions listed for the same user.|
+OBS-0107|05-11 16:28|HOST-0004|INST-1304|USR-0004|1.0.0|15|authentication|absent|1|Neither session has a close entry in this interval.|
+
+ALT-0038|endpoint_security|high|48|Report archive timestamp reversal
+OBS-0246|05-15 11:33|HOST-0013|INST-1313||1.1.0|10|monitoring_health|present|1|The archive host reports a clock offset under one second.|
+OBS-0108|05-15 11:34|HOST-0013|INST-1313||1.0.0|16|file_metadata|changed|1|Report archive date moved back two days.|
+OBS-0109|05-15 11:37|HOST-0013|INST-1313||1.0.0|5|file_metadata|present|1|Archive length unchanged.|
+OBS-0110|05-15 11:38|HOST-0013|INST-1313||1.0.0|6|file_metadata|changed|3|Three index entries have later modification dates.|
+
+ALT-0039|evidence_gap|critical|49|Application telemetry interruption
+OBS-0111|05-18 13:59|HOST-0012|INST-1312||1.0.0|7|monitoring_health|absent|18|Eighteen local delivery receipts missing.|
+OBS-0112|05-18 14:00|HOST-0012|INST-1312||1.0.0|8|monitoring_health|present|1|Send queue held 740 entries.|
+OBS-0113|05-18 14:02|HOST-0012|INST-1312||1.0.0|9|monitoring_health|unknown|1|Oldest entry has no time.|Queue header incomplete.
+OBS-0114|05-18 14:05|HOST-0012|INST-1312||1.0.0|10|monitoring_health|absent|1|No receipt at the next poll.|
+
+ALT-0040|authentication_anomaly|high|10|Pre-dawn sign-in failures
+OBS-0115|05-30 03:38|HOST-0005|INST-1305|USR-0005|1.0.0|11|authentication|failure|9|Nine failed interactive requests before 04 UTC.|No terminal label retained.
+
+ALT-0041|endpoint_security|low|11|Spreadsheet recovery copy appeared
+OBS-0116|06-01 10:17|HOST-0002|INST-1302||1.0.0|12|file_metadata|present|1|New recovery copy beside the workbook.|
+OBS-0117|06-01 10:20|HOST-0002|INST-1302||1.0.0|13|file_metadata|changed|1|Workbook length increased by 8 KiB.|
+OBS-0118|06-01 10:21|HOST-0002|INST-1302||1.0.0|14|file_metadata|absent|1|Recovery copy missing in the next listing.|
+
+ALT-0042|authentication_anomaly|medium|12|Rapid session turnover
+OBS-0119|06-09 13:07|HOST-0003|INST-1303|USR-0003|1.0.0|15|authentication|success|3|Three sign-ins within two minutes.|
+OBS-0120|06-09 13:08|HOST-0003|INST-1303|USR-0003|1.0.0|16|authentication|present|2|Two matching close events.|
+OBS-0121|06-09 13:10|HOST-0003|INST-1303|USR-0003|1.0.0|5|authentication|failure|1|The next unlock was denied.|
+
+ALT-0043|network_anomaly|medium|13|Evening inbound volume change
+OBS-0122|06-14 18:54|HOST-0012|INST-1214||1.0.0|6|network_flow|changed|1|Input volume rose from 4 to 48 MiB per minute.|
+OBS-0123|06-14 18:56|HOST-0012|INST-1214||1.0.0|7|network_flow|present|2|Two flows account for 43 MiB.|
+OBS-0124|06-14 18:59|HOST-0012|INST-1214||1.0.0|8|network_flow|absent|1|No further input in the last interval.|
+
+ALT-0044|endpoint_security|medium|14|Admin profile metadata differences
+OBS-0125|06-18 16:28|HOST-0007|INST-1307||1.0.0|9|file_metadata|changed|1|Profile modification time advanced during idle interval.|
+OBS-0126|06-18 16:31|HOST-0007|INST-1307||1.0.0|10|file_metadata|changed|1|Group identifier differs from the earlier scan.|
+OBS-0127|06-18 16:32|HOST-0007|INST-1307||1.0.0|11|file_metadata|present|1|File mode still read-only.|
+
+ALT-0045|unauthorized_software|medium|25|Two Git package entries
+OBS-0128|06-22 10:19|HOST-0007|INST-1307||1.0.0|12|software_inventory|present|2|Two Git display entries on the same workstation.|
+OBS-0129|06-22 10:20|HOST-0007|INST-1307||1.0.0|13|software_inventory|present|1|Both entries show 2.43.0.|
+OBS-0130|06-22 10:22|HOST-0007|INST-1307||1.0.0|14|software_inventory|absent|1|Second entry lacks an installation date.|
+OBS-0247|06-22 10:23|HOST-0007|INST-1307||1.1.0|10|file_metadata|absent|1|No second application directory appears in the local listing.|
+
+ALT-0046|authentication_anomaly|low|16|Session renewal after close
+OBS-0131|06-24 17:45|HOST-0010|INST-1310|USR-0010|1.0.0|15|authentication|present|1|Sign-out marker recorded.|
+OBS-0132|06-24 17:47|HOST-0010|INST-1310|USR-0010|1.0.0|16|authentication|failure|1|Renewal rejected for the closed session.|
+
+ALT-0047|maintenance_activity|low|17|Workstation lease report refresh
+OBS-0133|06-26 15:05|HOST-0005|INST-1305||1.0.0|5|file_metadata|present|1|Interface report lists 10.10.10.15.|
+OBS-0134|06-26 15:08|HOST-0005|INST-1305||1.0.0|6|file_metadata|changed|1|Lease export modification time advanced.|
+OBS-0135|06-26 15:09|HOST-0005|INST-1305||1.0.0|7|file_metadata|present|1|Same address in subsequent interface sample.|
+
+ALT-0048|evidence_gap|medium|25|Lease log sequence gap
+OBS-0136|06-29 08:07|HOST-0005|INST-1305||1.0.0|8|monitoring_health|absent|3|Three lease journal sequence numbers missing.|
+OBS-0137|06-29 08:08|HOST-0005|INST-1305||1.0.0|9|monitoring_health|present|1|Next entry lists address 10.10.10.15.|
+OBS-0138|06-29 08:10|HOST-0005|INST-1305||1.0.0|10|monitoring_health|unknown|1|Previous address field unavailable.|Journal starts after renewal.
+OBS-0248|06-29 08:11|HOST-0005|INST-1305||1.1.0|10|network_flow|present|1|A lease renewal exchange appears in the interface log.|
+
+ALT-0049|maintenance_activity|medium|19|Address change in workstation history
+OBS-0139|07-01 00:16|HOST-0005|INST-1305||1.0.0|11|file_metadata|changed|1|Interface history now ends with 10.10.10.25.|
+OBS-0140|07-01 00:18|HOST-0005|INST-1305||1.0.0|12|file_metadata|present|1|Prior entry ends in .15.|
+OBS-0141|07-01 00:21|HOST-0005|INST-1305||1.0.0|13|file_metadata|unknown|1|Change initiator field empty.|Lease history lacks operator data.
+
+ALT-0050|endpoint_security|medium|20|Client folder rename sequence
+OBS-0142|07-08 07:26|HOST-0010|INST-1310||1.0.0|14|file_metadata|changed|8|Eight folder names changed in one journal batch.|
+OBS-0143|07-08 07:29|HOST-0010|INST-1310||1.0.0|15|file_metadata|present|8|All eight object identifiers retained.|
+
+ALT-0051|authentication_anomaly|high|25|Late console reopen
+OBS-0144|07-11 23:54|HOST-0006|INST-1306|USR-0006|1.0.0|16|authentication|success|1|Session accepted just before midnight.|
+OBS-0145|07-11 23:55|HOST-0006|INST-1306|USR-0006|1.0.0|5|authentication|absent|1|No prior lock entry in this extract.|
+OBS-0146|07-11 23:57|HOST-0006|INST-1306|USR-0006|1.0.0|6|authentication|failure|3|Three later unlock attempts rejected.|
+OBS-0249|07-11 23:58|HOST-0006|INST-1306||1.1.0|10|service_state|changed|1|The screen lock service resumed after an idle interval.|
+
+ALT-0052|evidence_gap|medium|22|Unreported agent build
+OBS-0250|07-14 16:02|HOST-0008|INST-1308||1.1.0|10|software_inventory|present|1|The local package view lists Wazuh Agent 4.14.1.|
+OBS-0147|07-14 16:03|HOST-0008|INST-1308||1.0.0|7|monitoring_health|unknown|1|Heartbeat has a blank build field.|No build in cached status either.
+OBS-0148|07-14 16:05|HOST-0008|INST-1308||1.0.0|8|monitoring_health|present|1|Agent process listed.|
+OBS-0149|07-14 16:08|HOST-0008|INST-1308||1.0.0|9|monitoring_health|present|1|Version field populated on next heartbeat.|
+
+ALT-0053|network_anomaly|medium|23|Monitoring host receive gap
+OBS-0150|07-21 11:31|HOST-0014|INST-1214||1.0.0|10|network_flow|absent|1|No inbound flow visible in the minute ending 11:31 UTC.|
+OBS-0151|07-21 11:34|HOST-0014|INST-1214||1.0.0|11|network_flow|present|1|Outbound records continued.|
+OBS-0152|07-21 11:35|HOST-0014|INST-1214||1.0.0|12|network_flow|present|8|Eight inbound flows in a later minute.|
+
+ALT-0054|endpoint_security|low|24|Notebook output directory growth
+OBS-0154|07-28 18:52|HOST-0006|INST-1306||1.0.0|14|file_metadata|present|42|Forty-two new output entries.|
+OBS-0155|07-28 18:53|HOST-0006|INST-1306||1.0.0|15|file_metadata|changed|1|Directory size rose by 31 MiB.|
+OBS-0156|07-28 18:55|HOST-0006|INST-1306||1.0.0|16|file_metadata|unknown|1|Per-file digest column blank.|Summary only.
+
+ALT-0055|unauthorized_software|medium|25|Python package origin field changed
+OBS-0251|07-30 13:49|HOST-0006|INST-1306||1.1.0|10|service_state|present|1|The notebook service reports a running interpreter.|
+OBS-0157|07-30 13:50|HOST-0006|INST-1306||1.0.0|5|software_inventory|changed|1|Python source label changed to local.|
+OBS-0158|07-30 13:52|HOST-0006|INST-1306||1.0.0|6|software_inventory|present|1|Interpreter version reported as 3.12.12.|
+
+ALT-0056|authentication_anomaly|medium|25|Repeated timeouts before login
+OBS-0159|08-04 06:23|HOST-0002|INST-1302|USR-0002|1.0.0|7|authentication|failure|6|Six request timeouts.|
+OBS-0160|08-04 06:26|HOST-0002|INST-1302|USR-0002|1.0.0|8|authentication|unknown|1|One response has a blank status.|No duration in summary.
+OBS-0161|08-04 06:27|HOST-0002|INST-1302|USR-0002|1.0.0|9|authentication|success|1|First completed sign-in of the morning.|
+OBS-0252|08-04 06:28|HOST-0002|INST-1302||1.1.0|10|monitoring_health|changed|1|The delivery queue grew during the response gap.|
+
+ALT-0057|network_anomaly|high|27|Overnight bursts from database host
+OBS-0162|08-09 01:42|HOST-0013|INST-1214||1.0.0|10|network_flow|present|28|Twenty-eight outbound flows in 20 seconds.|
+OBS-0163|08-09 01:43|HOST-0013|INST-1214||1.0.0|11|network_flow|absent|1|No outbound records during the following minute.|
+OBS-0164|08-09 01:45|HOST-0013|INST-1214||1.0.0|12|network_flow|present|27|Twenty-seven flows in a second burst.|
+
+ALT-0058|maintenance_activity|medium|28|Manager capacity sampling increase
+OBS-0165|08-11 08:08|HOST-0014|INST-1114||1.0.0|13|monitoring_health|present|12|Twelve capacity samples in one minute.|
+OBS-0166|08-11 08:10|HOST-0014|INST-1114||1.0.0|14|service_state|present|1|Manager status remained active.|
+OBS-0167|08-11 08:13|HOST-0014|INST-1114||1.0.0|15|monitoring_health|changed|1|Sampling returned to one reading per minute.|
+
+ALT-0059|endpoint_security|medium|29|Weekend export file replacement
+OBS-0168|08-16 11:57|HOST-0003|INST-1303||1.0.0|16|file_metadata|absent|1|Previous export identifier absent.|
+OBS-0169|08-16 12:00|HOST-0003|INST-1303||1.0.0|5|file_metadata|present|1|New identifier with the same display name.|
+OBS-0170|08-16 12:01|HOST-0003|INST-1303||1.0.0|6|file_metadata|changed|1|Creation date now falls on Sunday.|
+
+ALT-0060|evidence_gap|high|25|Database host spool delay
+OBS-0171|08-22 11:48|HOST-0013|INST-1313||1.0.0|7|monitoring_health|present|1|Oldest queued sample 42 minutes old.|
+OBS-0172|08-22 11:49|HOST-0013|INST-1313||1.0.0|8|monitoring_health|changed|1|Queue length rose from 110 to 186.|
+OBS-0173|08-22 11:51|HOST-0013|INST-1313||1.0.0|9|monitoring_health|absent|1|No delivery confirmation in the retained slice.|
+OBS-0253|08-22 11:52|HOST-0013|INST-1313||1.1.0|10|network_flow|failure|1|The host reports a timed out delivery connection.|
+
+ALT-0061|authentication_anomaly|medium|31|Alternating lock results
+OBS-0174|08-27 10:16|HOST-0001|INST-1301|USR-0001|1.0.0|10|authentication|failure|1|Unlock rejected on first entry.|
+OBS-0175|08-27 10:18|HOST-0001|INST-1301|USR-0001|1.0.0|11|authentication|success|1|Desktop resumed.|
+OBS-0176|08-27 10:21|HOST-0001|INST-1301|USR-0001|1.0.0|12|authentication|failure|2|Two subsequent validations failed.|
+OBS-0177|08-27 10:22|HOST-0001|INST-1301|USR-0001|1.0.0|13|authentication|success|1|Session check returned success.|
+
+ALT-0062|unauthorized_software|high|32|Web server absent from package summary
+OBS-0178|08-31 08:56|HOST-0012|INST-1312||1.0.0|14|software_inventory|absent|1|Summary contains no Nginx entry.|
+OBS-0179|08-31 08:59|HOST-0012|INST-1312||1.0.0|15|service_state|present|1|Service banner lists Nginx 1.28.0.|
+OBS-0180|08-31 09:00|HOST-0012|INST-1312||1.0.0|16|software_inventory|unknown|1|Package owner field blank.|Partial package export.
+
+ALT-0063|maintenance_activity|medium|33|Application recovery catalog reads
+OBS-0181|09-02 09:53|HOST-0012|INST-1312||1.0.0|5|file_metadata|present|14|Fourteen configuration entries read.|
+OBS-0182|09-02 09:54|HOST-0012|INST-1312||1.0.0|6|file_metadata|absent|1|No file writes in the interval.|
+OBS-0183|09-02 09:56|HOST-0012|INST-1312||1.0.0|7|file_metadata|present|1|Recovery index timestamp unchanged.|
+
+ALT-0064|endpoint_security|critical|25|Application service state and configuration change
+OBS-0184|09-07 13:04|HOST-0012|INST-1312||1.0.0|8|service_state|changed|1|Service state moved from running to stopped.|
+OBS-0185|09-07 13:06|HOST-0012|INST-1312||1.0.0|9|file_metadata|changed|1|Configuration timestamp advanced.|
+OBS-0186|09-07 13:09|HOST-0012|INST-1312||1.0.0|10|service_state|absent|1|Service absent from running list.|
+OBS-0187|09-07 13:10|HOST-0012|INST-1312||1.0.0|11|service_state|unknown|1|Restart status missing.|Last service record incomplete.
+OBS-0254|09-07 13:11|HOST-0012|INST-1312||1.1.0|10|monitoring_health|absent|1|No heartbeat follows the restart entry in this extract.|
+
+ALT-0065|authentication_anomaly|low|35|Saturday session continuation
+OBS-0188|09-12 14:27|HOST-0009|INST-1309|USR-0009|1.0.0|12|authentication|present|1|Existing console session listed on Saturday.|
+OBS-0189|09-12 14:30|HOST-0009|INST-1309|USR-0009|1.0.0|13|authentication|success|1|Renewal accepted without a new session.|
+
+ALT-0066|network_anomaly|low|36|Short-lived directory flow increase
+OBS-0190|09-16 10:09|HOST-0011|INST-1214||1.0.0|14|network_flow|present|41|Forty-one new inbound flows.|
+OBS-0191|09-16 10:10|HOST-0011|INST-1214||1.0.0|15|network_flow|present|39|Thirty-nine closed in under two seconds.|
+
+ALT-0067|evidence_gap|medium|37|Manager summary missing an interval
+OBS-0193|09-29 07:25|HOST-0014|INST-1114||1.0.0|5|monitoring_health|absent|1|Hourly rollup excludes the 07:10 interval.|
+OBS-0194|09-29 07:27|HOST-0014|INST-1114||1.0.0|6|monitoring_health|present|1|Raw local counters include entries for that interval.|
+
+ALT-0068|endpoint_security|low|25|Shared document attributes
+OBS-0195|10-02 09:54|HOST-0009|INST-1309||1.0.0|7|file_metadata|changed|3|Three document read-only flags cleared.|
+OBS-0196|10-02 09:57|HOST-0009|INST-1309||1.0.0|8|file_metadata|present|1|Original owner retained on each entry.|
+OBS-0255|10-02 09:58|HOST-0009|INST-1309||1.1.0|10|authentication|success|1|An interactive validation completed before the folder scan ended.|
+
+ALT-0069|network_anomaly|high|39|Application output counters diverge
+OBS-0197|10-09 16:34|HOST-0012|INST-1214||1.0.0|9|network_flow|present|1|Sensor reports 96 MiB sent in minute ending 16:34 UTC.|
+OBS-0198|10-09 16:35|HOST-0012|INST-1214||1.0.0|10|network_flow|present|1|One flow contributed 90 MiB.|
+OBS-0199|10-09 16:37|HOST-0012|INST-1214||1.0.0|11|network_flow|unknown|1|Direction missing for the final record.|Incomplete flow footer.
+
+ALT-0070|authentication_anomaly|high|40|Overnight admin session starts
+OBS-0201|10-13 02:12|HOST-0008|INST-1308|USR-0008|1.0.0|13|authentication|success|4|Four session starts in one interval.|
+OBS-0202|10-13 02:14|HOST-0008|INST-1308|USR-0008|1.0.0|14|authentication|absent|1|No corresponding session ends.|Only opening records retained.
+
+ALT-0071|evidence_gap|low|41|Incomplete workstation health entry
+OBS-0203|10-18 18:16|HOST-0001|INST-1301||1.0.0|15|monitoring_health|unknown|1|Health summary ends before the status field.|Only one fragment retained.
+
+ALT-0072|maintenance_activity|high|42|Directory service check timeout
+OBS-0204|10-21 09:21|HOST-0011|INST-1311||1.0.0|16|service_state|failure|1|First local status request timed out.|
+OBS-0205|10-21 09:22|HOST-0011|INST-1311||1.0.0|5|service_state|present|1|Directory service listed as running.|
+OBS-0206|10-21 09:24|HOST-0011|INST-1311||1.0.0|6|service_state|success|1|Next status request completed.|
+
+ALT-0073|unauthorized_software|low|43|Browser edition mismatch across views
+OBS-0256|10-26 12:36|HOST-0009|INST-1309||1.1.0|10|file_metadata|present|1|The version metadata file includes an ESR product label.|
+OBS-0207|10-26 12:37|HOST-0009|INST-1309||1.0.0|7|software_inventory|present|1|Application panel lists Firefox 140.6.0 ESR.|
+OBS-0208|10-26 12:39|HOST-0009|INST-1309||1.0.0|8|software_inventory|absent|1|ESR suffix missing in the short name.|
+
+ALT-0074|endpoint_security|high|44|Directory export digest mismatch
+OBS-0209|10-29 17:19|HOST-0011|INST-1311||1.0.0|9|file_metadata|changed|1|Export digest differs from morning copy.|
+OBS-0210|10-29 17:22|HOST-0011|INST-1311||1.0.0|10|file_metadata|present|1|File length and owner match.|
+OBS-0211|10-29 17:23|HOST-0011|INST-1311||1.0.0|11|file_metadata|absent|1|Daily signature field absent from local listing.|
+
+ALT-0075|network_anomaly|medium|45|Early monitoring connection turnover
+OBS-0212|11-02 06:43|HOST-0014|INST-1214||1.0.0|12|network_flow|present|74|Seventy-four flow starts in a minute.|
+OBS-0213|11-02 06:44|HOST-0014|INST-1214||1.0.0|13|network_flow|present|72|Seventy-two closes in that minute.|
+OBS-0214|11-02 06:46|HOST-0014|INST-1214||1.0.0|14|network_flow|changed|1|Mean duration fell below one second.|
+
+ALT-0076|evidence_gap|medium|46|Duplicate sequence values in status feed
+OBS-0215|11-13 12:04|HOST-0007|INST-1307||1.0.0|15|monitoring_health|present|2|Two status frames share a sequence number.|
+OBS-0216|11-13 12:06|HOST-0007|INST-1307||1.0.0|16|monitoring_health|changed|1|Frame times differ by 19 seconds.|
+OBS-0217|11-13 12:09|HOST-0007|INST-1307||1.0.0|5|monitoring_health|absent|1|No intervening reset marker.|
+
+ALT-0077|endpoint_security|medium|47|Development workspace mode changes
+OBS-0218|11-16 08:49|HOST-0004|INST-1304||1.0.0|6|file_metadata|changed|11|Eleven entries now have different access modes.|
+OBS-0219|11-16 08:52|HOST-0004|INST-1304||1.0.0|7|file_metadata|present|1|Parent mode unchanged.|
+OBS-0220|11-16 08:53|HOST-0004|INST-1304||1.0.0|8|file_metadata|changed|2|Two subdirectories also have new timestamps.|
+
+ALT-0078|unauthorized_software|medium|48|Interpreter inventory count changed
+OBS-0221|11-21 16:14|HOST-0012|INST-1312||1.0.0|9|software_inventory|changed|1|Python display count rose from one to two.|
+OBS-0222|11-21 16:15|HOST-0012|INST-1312||1.0.0|10|software_inventory|present|1|Package database lists one Python 3.12.12 entry.|
+OBS-0223|11-21 16:17|HOST-0012|INST-1312||1.0.0|11|software_inventory|unknown|1|Second path not recorded.|No path data in summary.
+
+ALT-0079|authentication_anomaly|high|1|Denials following a successful unlock
+OBS-0224|11-25 09:29|HOST-0007|INST-1307|USR-0007|1.0.0|12|authentication|success|1|Morning unlock accepted.|
+OBS-0225|11-25 09:31|HOST-0007|INST-1307|USR-0007|1.0.0|13|authentication|failure|17|Seventeen failed validations for that user.|
+OBS-0226|11-25 09:34|HOST-0007|INST-1307|USR-0007|1.0.0|14|authentication|present|1|Lock status returned by the final check.|
+OBS-0257|11-25 09:35|HOST-0007|INST-1307||1.1.0|10|service_state|present|1|The console session remained listed through the final denial.|
+
+ALT-0080|network_anomaly|medium|10|Sparse database replies
+OBS-0227|11-29 20:51|HOST-0013|INST-1214||1.0.0|15|network_flow|present|19|Nineteen incoming exchanges.|
+OBS-0228|11-29 20:54|HOST-0013|INST-1214||1.0.0|16|network_flow|absent|15|Fifteen exchanges with no reply bytes.|
+OBS-0229|11-29 20:55|HOST-0013|INST-1214||1.0.0|5|network_flow|present|1|Replies recorded on the next complete exchange.|
+
+ALT-0081|authentication_anomaly|medium|25|Finance account validation delays
+OBS-0258|01-27 14:31|HOST-0011|INST-1311|USR-0002|1.1.0|10|authentication|failure|1|The directory logged a timeout for the finance analyst account.|
+OBS-0259|01-27 14:33|HOST-0011|INST-1311||1.1.0|10|service_state|present|1|The directory listener reported active during the sample.|
+OBS-0260|01-27 14:35|HOST-0011|INST-1311|USR-0002|1.1.0|10|authentication|success|1|The next account check completed in two seconds.|
+
+ALT-0082|endpoint_security|medium|25|Reporting folder timestamp drift
+OBS-0261|03-09 11:37|HOST-0013|INST-1313||1.1.0|10|file_metadata|changed|1|The reporting folder date advanced while its size held steady.|
+OBS-0262|03-09 11:39|HOST-0013|INST-1313||1.1.0|10|service_state|present|1|The report scheduler still listed a waiting job.|
+
+ALT-0083|network_anomaly|high|25|Application host output pause
+OBS-0263|09-18 15:48|HOST-0012|INST-1312||1.1.0|10|service_state|present|1|The application worker remained in the running list.|
+OBS-0264|09-18 15:50|HOST-0012|INST-1312||1.1.0|10|network_flow|absent|1|The host interface recorded no outgoing bytes for one minute.|
+OBS-0265|09-18 15:52|HOST-0012|INST-1312||1.1.0|10|monitoring_health|unknown|1|The next interface counter has no polling time.|Sampling interval missing.
+
+ALT-0084|unauthorized_software|low|25|Python package origin missing
+OBS-0266|11-19 14:41|HOST-0012|INST-1312||1.1.0|10|software_inventory|present|1|The application package list contains Python 3.12.12.|
+OBS-0267|11-19 14:43|HOST-0012|INST-1312||1.1.0|10|file_metadata|absent|1|The cached package report lacks an origin field.|Only the summary page was retained.
+
+ALT-0085|maintenance_activity|medium|25|Directory service restart entry
+OBS-0268|05-28 17:16|HOST-0011|INST-1311||1.1.0|10|service_state|changed|1|Directory status changed from stopping to running.|
+OBS-0269|05-28 17:18|HOST-0011|INST-1311||1.1.0|10|file_metadata|unknown|1|The local maintenance note has a blank approval field.|No signed attachment in the export.
+
+ALT-0086|maintenance_activity|low|25|Browser maintenance entry without ticket number
+OBS-0270|10-15 08:26|HOST-0004|INST-1304||1.1.0|10|software_inventory|present|1|The workstation lists Firefox 140.8.0 ESR.|
+OBS-0271|10-15 08:28|HOST-0004|INST-1304||1.1.0|10|file_metadata|changed|1|The browser maintenance journal grew by one entry.|
+OBS-0272|10-15 08:30|HOST-0004|INST-1304||1.1.0|10|file_metadata|absent|1|The entry contains no work order number.|The extract does not include the authorization page.
+
+counter
+OBS-0007|01-09 15:17|HOST-0012|INST-1312||1.0.0|11|network_flow|present|68|Host counted 68 inbound flows in the minute ending 15:17 UTC.|
+
+counter
+OBS-0153|07-21 11:31|HOST-0014|INST-1114||1.0.0|13|network_flow|present|6|Host counted six inbound flows in the minute ending 11:31 UTC.|
+
+counter
+OBS-0192|09-16 10:09|HOST-0011|INST-1311||1.0.0|16|network_flow|present|41|Host logged 41 inbound flows in the minute ending 10:09 UTC.|
+
+counter
+OBS-0200|10-09 16:34|HOST-0012|INST-1312||1.0.0|12|network_flow|present|1|Host counter shows 32 MiB sent in the minute ending 16:34 UTC.|

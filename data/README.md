@@ -16,3 +16,22 @@ external storage.
 [Operational history](../docs/data/internal-operational-history.md) ·
 [Historical SOC alerts and evidence](../docs/data/internal-soc-history.md) ·
 [Data contracts and methodology](../docs/data/architecture.md)
+
+## Authoritative internal releases
+
+Keep one current release for each dataset in the checkout. Preserve earlier
+releases in Git history. Historical inventory states and simulated source
+versions within a release are part of its evidence and remain intact.
+
+| Milestone | Release | Publisher |
+| --- | --- | --- |
+| IK-01 | [Inventory](manifests/internal-environment-aster-vale-2026.2.json) | [Inventory generator](../scripts/create_internal_inventory.py) |
+| IK-02 | [Security documents](manifests/internal-aster-vale-security-2026.2.json) | [Security publisher](../scripts/publish_internal_security_documents.py) |
+| IK-03 | [Work orders](manifests/internal-aster-vale-operations-2026.2.json) | [Operations publisher](../scripts/publish_internal_operations.py) |
+| IK-05 | [SOC history](manifests/internal-aster-vale-soc-2026.2.json) | [SOC publisher](../scripts/publish_internal_soc.py) |
+
+[IK-04](../src/cybersoc/data/schemas/soc.py) defines the SOC contracts used
+by IK-05. Each publisher accepts `--output-root` for reproducibility checks.
+The consolidated security, operations and SOC manifests pin the standalone
+publishers and current dependencies. The underlying 2026.2 artifacts retain
+their original checksums.

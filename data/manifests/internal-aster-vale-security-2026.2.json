@@ -5,8 +5,8 @@
   "partition": "raw",
   "provenance": {
     "origin": "simulated",
-    "source": "Aster Vale documents using aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225. Supersedes aster-vale-security-2026.1 SHA-256 59d0964959a9526b3aa54102ed864320d8ab4ecdd33f504eecfffdec54fd4293.",
-    "source_version": "1.1.0+sha256.83d42a1db449f088233e1623e3b490d0de706e31409e6195a278a183faf42854",
+    "source": "Aster Vale documents using aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225.",
+    "source_version": "1.1.0+sha256.ce67813ee93eec92a336c939d3933bbc920ccf2dd5f5cb3049e0def8cab1668d",
     "recorded_at": "2026-12-15T00:00:00Z"
   },
   "artifacts": [

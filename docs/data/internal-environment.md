@@ -1,6 +1,6 @@
 # Internal environment schemas
 
-IK-01.1 and IK-01.1b define the inventory payloads for Approach A. The models
+IK-01.1 defines the inventory payloads for Approach A. The models
 reuse the shared contract, identifier, text, and timestamp types. Each model
 validates its own fields and rejects unexpected fields.
 [`environment.py`](../../src/cybersoc/data/schemas/environment.py)

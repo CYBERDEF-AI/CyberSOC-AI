@@ -1,24 +1,33 @@
 # Historical SOC contracts
 
-## IK-05b historical snapshot
+## IK-05 historical snapshot
 
 [aster-vale-soc-2026.2](../../data/manifests/internal-aster-vale-soc-2026.2.json)
 contains [537 simulated records](../../data/raw/internal/soc/aster-vale-soc-2026.2/history.json)
-under schema 1.3.0. Select one snapshot per run. Both snapshots represent the
-same fictional January–November history at the December 15, 16:00 UTC cutoff.
-Combining them would count shared events twice.
+under schema 1.3.0. The fictional history covers January through November
+2026 at the inclusive December 15, 16:00 UTC assessment cutoff.
 
 ```sh
-python scripts/refine_internal_soc.py --output-root /tmp/aster-vale-soc-refined
-pytest -q tests/data/test_refined_soc.py
+python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc
+pytest -q tests/data/test_internal_soc.py
 ```
 
-The publisher checks the original SOC release, inventory, policies and work
-orders against their pins. The new manifest records those four hashes and
-the SHA-256 of the refinement script. It leaves the original publisher,
-schedule, manifest and data intact. Publication refuses conflicting files.
-The output root receives the SOC files only. Use the checkout as dependency
-root for ingestion.
+The publisher verifies the inventory, security documents and work orders
+against their pinned manifests. The SOC manifest records those three hashes.
+Its source version hashes the publisher bytes followed by the UTF-8
+[event schedule](../../scripts/soc_events.txt) bytes. Preserve LF endings.
+Publication refuses conflicting files. The output root receives only the SOC
+artifact and manifest. Use the checkout as dependency root for ingestion.
+
+Each schedule block starts with the alert ID, playbook category, priority,
+detection delay in seconds and title. Reading rows specify UTC event time,
+host, installation, optional account, simulated source version and recording
+delay, followed by the signal, result, count, factual description and any gap.
+The publisher resolves effective network assignments, verifies local or passive
+coverage and binds exact revision references. Four counter blocks retain local
+flow readings separately from the passive alerts. On July 21 the sensor
+reported no inbound flows where the host counted six. The October 9 byte
+counters also disagree. The records leave these discrepancies unresolved.
 
 | Category | Alerts | Alerts with multiple signal types |
 | --- | ---: | ---: |
@@ -30,16 +39,16 @@ root for ingestion.
 | Evidence gaps | 12 | 6 |
 | Total | 86 | 40 |
 
-Priorities comprise 21 low, 38 medium, 24 high and 3 critical alerts. All
-229 original observations retain their content revisions and provenance.
-The refinement adds 28 surrounding readings and 15 observations across six
-new alerts for a total of 272. Original alerts keep stable IDs. Earlier
-readings retain the existing detection time. A later reading moves detection
-to 25 seconds after its availability. New sequences use that same delay.
-New observations have a ten-second recording delay followed by twenty seconds
-to availability. Alert recording and availability delays follow IK-05.
+Priorities comprise 21 low, 38 medium, 24 high and 3 critical alerts.
+The 272 observations span 14 hosts and 15 installations. The recording lag
+is 5–16 seconds. Availability follows after twice that lag. Detection follows
+the last contributing reading's availability by the scheduled delay. The
+alert register records the alert 15 seconds later and releases it after
+another 30 seconds. These simulated intervals model ordering only.
+Software alerts flag inventory discrepancies for review without deciding
+authorization. This curated sample cannot estimate real prevalence.
 
-The 179 evidence records are new extracts with fresh identities. Each sample
+There are 179 evidence records. Each sample
 appears in one of 134 telemetry extracts. Adjacent samples share an extract
 when they have the same health versus local journal context and gap status.
 Collection follows availability by five minutes. Missing fields and unknown
@@ -74,92 +83,8 @@ contacts and involved staff. For example, with only directly linked telemetry,
 ALT-0001 permits a Security review after Systems assessment. ALT-0008 allows
 a Systems review after Security assessment with documented primary recusal.
 ALT-0007 involves both administrators. Additional evidence or interests can
-remove eligibility. These are checks of role availability only. Neither
-release contains investigations, decisions, reviews or evaluation answers.
-
-## Original IK-05 snapshot
-
-IK-05 publishes [aster-vale-soc-2026.1](../../data/manifests/internal-aster-vale-soc-2026.1.json)
-using the IK-04b contracts. The [raw array](../../data/raw/internal/soc/aster-vale-soc-2026.1/history.json)
-contains 481 simulated records. Only observations, alerts and evidence are included.
-The later assessment types described below remain contract definitions.
-
-## Reproducing IK-05
-
-From the repository root in the Python 3.11 development environment, run
-
-```sh
-python scripts/publish_internal_soc.py --output-root /tmp/aster-vale-soc
-pytest -q tests/data/test_internal_soc.py
-```
-
-Omitting the output root targets the checkout. The publisher compares the new
-manifest against a pinned digest and refuses to overwrite different content.
-The output contains the SOC artifact and its manifest. Keep the repository as
-the ingestion root for access to the sealed dependencies. The manifest records
-their version IDs and manifest hashes. Its source version hashes the publisher
-bytes followed by the UTF-8 event schedule bytes. Preserve LF endings. Changes
-to either input require a new release.
-
-The [event schedule](../../scripts/soc_events.txt) contains individually written
-sequences grouped by playbook category. Each pipe-separated row gives the UTC
-start and host number (installation number for software), priority, title and
-ordered samples. Maintenance rows instead start with the executed order number.
-A sample gives an optional signal override, result, optional count, factual
-text and an optional limitation after a question mark. Counts describe entries
-in one sample, not the number of observations. The generator resolves the
-effective host, assignment, installation and local monitoring source. It uses
-the workstation primary account as the simulated named account for sign-ins.
-Activity on an account does not establish who was present.
-
-The schedule is sorted by event time before ID assignment. Samples are spaced
-one to three minutes apart. Each is recorded after 5–16 seconds and becomes
-available after a further two recording delays. Detection follows availability
-of the last contributing sample by 10–49 seconds. The alert register records
-the alert 15 seconds later and releases it after another 30 seconds. These
-synthetic delays model ordering only.
-
-| Playbook category | Alerts |
-| --- | ---: |
-| authentication_anomaly | 18 |
-| endpoint_security | 16 |
-| network_anomaly | 14 |
-| unauthorized_software | 10 |
-| maintenance_activity | 10 |
-| evidence_gap | 12 |
-
-The software category routes inventory discrepancies for review. It makes no
-finding about authorization. Alert counts from January through November are
-8, 8, 10, 8, 6, 8, 7, 7, 5, 7 and 6. Initial priorities are 19 low, 35 medium,
-23 high and 3 critical. Two alerts cite one observation, 18 cite two, 53 cite
-three and seven cite four. The 225 direct observations and four additional
-local network samples cover all 14 hosts and 15 monitoring installations.
-
-Each of the 229 observations appears in one of 147 telemetry extracts.
-Longer sequences and some partial exports preserve the last reading separately.
-Collection follows the last available sample in each extract by five minutes.
-Extracts with documented gaps receive low reliability, complete single samples
-medium and complete groups high. This measures extract completeness only.
-Multiple readings from one installation do not establish independence.
-Four passive windows have separate local readings. For example, on July 21
-the sensor reports no inbound flows where the host counts six. On October 9
-the two byte counters disagree. The snapshot leaves those differences open.
-
-Fifteen inventory extracts use the register available on December 14, including
-both sides of the PostgreSQL, Firefox and workstation lease changes. Ten
-maintenance sequences start two minutes into executed work. Their work logs
-enter evidence retrospectively at 16:00 UTC on December 15, with collection,
-recording and availability coincident at that inclusive cutoff. The SOC
-manifest publication time is the same cutoff. Work logs carry medium
-reliability and register extracts high reliability for their recorded state.
-Overall evidence reliability is 26 low, 62 medium and 84 high. The Security
-Administrator controls the evidence register. No policy or work order is
-cited by a historical alert. The playbooks supply retrospective vocabulary.
-
-This is a curated sample without continuous background data or raw packet
-contents. Counts and priorities cannot estimate real prevalence. Evidence
-identifies exact source revisions. Inventory and work logs can be associated
-by asset and time, with no asserted causal link or case membership.
+remove eligibility. These are checks of role availability only. The
+release contains no investigations, decisions, reviews or evaluation answers.
 
 ## Records and dependencies
 
@@ -229,8 +154,8 @@ IDs while revising content and all dependent links.
 Use the installed entry point on a nonempty JSON array of canonical envelopes
 after selecting the knowledge split. The dependency root must include the
 pinned releases. A new SOC release ID must be distinct from all existing
-manifest versions, including the archived security and operations releases.
-Production ingestion accepts only complete IK-05 or IK-05b snapshots. The
+manifest versions. Retired identifiers remain reserved.
+Production ingestion accepts only the complete IK-05 snapshot. The
 validator rebuilds canonical publisher order and verifies the manifest pin,
 record count and artifact digest even when input order differs.
 
@@ -265,9 +190,8 @@ all provenance and performs no model-facing transformation.
 ### Revision identity and migration
 
 Use the schema and release that produced each revision. Inventory 2026.2,
-security 2026.2, both operations releases and typed SOC payloads use the
+security 2026.2, operations 2026.2 and typed SOC payloads use the
 stable ID followed by a colon and the SHA-256 of the normalized full payload.
-Archived security 2026.1 used document ID and document version instead.
 For SOC, serialize the version's Pydantic model in JSON mode with defaults
 and nulls, UTC timestamps, sorted keys, compact separators, ASCII escaping
 and preserved list order. The envelope omits null attributes. Hashing those

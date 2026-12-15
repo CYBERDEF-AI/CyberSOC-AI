@@ -1,4 +1,4 @@
-"""Check the twelve IK-04b guards individually in disposable package copies."""
+"""Check the twelve IK-04 guards individually in disposable package copies."""
 
 import ast
 import os

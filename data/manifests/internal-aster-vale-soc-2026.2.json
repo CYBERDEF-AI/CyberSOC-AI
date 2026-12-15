@@ -5,8 +5,8 @@
   "partition": "raw",
   "provenance": {
     "origin": "simulated",
-    "source": "Aster Vale SOC refinement. aster-vale-soc-2026.1 SHA-256 41f0fef43b62ab0468c7dee480429c3d3db72481b65890ddf9b1ab9fe656ac4c. aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225. aster-vale-security-2026.2 SHA-256 266d29a80a4e1bd74dee62e70f337ac772f16da52e2b24217984ef443a311a49. aster-vale-operations-2026.2 SHA-256 d0c65d74cfa56781e71f819a2f2cb19c04243771853b861f1a414279a004d91e.",
-    "source_version": "1.1.0+sha256.d57cb6611fc83b844ad1f918520b4c3700ad5cafcf580b59352b3196b1bb143e",
+    "source": "Aster Vale SOC history. aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225. aster-vale-security-2026.2 SHA-256 3f586b8e51350131d50dd7ae41706dc0ec2576ac41961d31e15e9333cd0ae60c. aster-vale-operations-2026.2 SHA-256 763854a8a3e87063f4dd6c0fcc7daf4c81a89635bed74e1f078ed620de34e532.",
+    "source_version": "1.1.0+sha256.461b144150ac9602c9bcfbf3581571609cece789f747197de6fa92e2088463a6",
     "recorded_at": "2026-12-15T16:00:00Z"
   },
   "artifacts": [

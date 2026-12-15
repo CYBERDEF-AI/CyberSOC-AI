@@ -1,4 +1,4 @@
-"""Small offline examples only. No historical release is produced."""
+"""Offline fixtures for SOC contract, governance and ingestion checks."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -490,7 +490,14 @@ def test_guard_collision(context):
 
 
 @pytest.mark.parametrize(
-    "version", [SECURITY, OPERATIONS, "aster-vale-security-2026.1", "aster-vale-operations-2026.1"]
+    "version",
+    [
+        SECURITY,
+        OPERATIONS,
+        "aster-vale-security-2026.1",
+        "aster-vale-operations-2026.1",
+        "aster-vale-soc-2026.1",
+    ],
 )
 def test_other_reserved_releases(context, version):
     with pytest.raises(ValueError, match="collides"):

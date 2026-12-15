@@ -1,11 +1,8 @@
 # Aster Vale operational history
 
-IK-03b publishes [27 simulated work orders](../../data/raw/internal/operations/aster-vale-operations-2026.2/activities.json)
+IK-03 publishes [27 simulated work orders](../../data/raw/internal/operations/aster-vale-operations-2026.2/activities.json)
 for January through November 2026. The [2026.2 manifest](../../data/manifests/internal-aster-vale-operations-2026.2.json)
-pins inventory `aster-vale-2026.2`, security documents `aster-vale-security-2026.2`
-and the [archived 2026.1 register](../../data/manifests/internal-aster-vale-operations-2026.1.json).
-Use one operations release per assessment. The successor revises ACT-0001 through
-ACT-0025 and adds ACT-0026 and ACT-0027. Combining releases would count work twice.
+pins inventory `aster-vale-2026.2` and security documents `aster-vale-security-2026.2`.
 
 | Category | Count | Scope |
 | --- | ---: | --- |
@@ -18,7 +15,7 @@ ACT-0025 and adds ACT-0026 and ACT-0027. Combining releases would count work twi
 | Policy exception | 2 | Expiring urgent scheduling approvals |
 
 Twenty-five orders completed. ACT-0004 failed and ACT-0016 was cancelled before
-work. The archive's open November snapshots now have simulated follow-up.
+work.
 ACT-0024 documented compatibility without deployment and ACT-0025 confirmed
 capacity. Planned and approved states remain valid structurally.
 
@@ -53,7 +50,7 @@ No evaluation dataset is included.
 
 ## Authority and evidence
 
-The Systems Administrator owns the original 25 orders. The Security Administrator
+The Systems Administrator owns 25 orders. The Security Administrator
 owns the two monitoring windows. Their work requires the assigned Management
 workstation, effective lease, workstation and zone grants, and explicit host
 administration for host work. Monitoring also requires Wazuh Manager admin
@@ -76,18 +73,18 @@ references provide no independent telemetry or recovery files.
 
 ## Contracts and reproducibility
 
-The archived publisher and its schema 1.0.0 payloads remain reproducible.
-Schema 1.1.0 is scoped to the new operations records and raw internal manifest.
-The default for existing datasets stays 1.0.0. Older consumers must upgrade
-before reading 1.1.0. Both schemas use stable activity IDs and a SHA-256
-revision ID over the normalized activity. The raw artifact is a JSON array.
+Schema 1.1.0 covers operational records and the raw internal manifest. Each
+revision ID combines a stable activity ID and the SHA-256 of the normalized
+activity. The publisher combines the documented scope and schedule by work
+order ID and derives policy and inventory references from the pinned catalogs.
+The raw artifact is a JSON array.
 
-* `cybersoc.data.schemas.parse_operation_record` dispatches by schema version
+* `cybersoc.data.schemas.parse_operation_record` requires schema 1.1.0
   and checks structure, chronology, participants, revision and envelope.
 * `cybersoc.data.validators.OperationContext(root)` resolves scope against
   pinned releases. Use `validate_record(record)` for individual records or
-  `validate_history(records)` for the full successor and its ID set.
-* `cybersoc.data.validators.load_history(root)` verifies the successor manifest,
+  `validate_history(records)` for the full register and its ID set.
+* `cybersoc.data.validators.load_history(root)` verifies the release manifest,
   artifact and count before contextual validation. Supply a root containing
   the operations, inventory and security data trees. These checks target this
   release and do not authenticate the truth of simulated free text.
@@ -98,7 +95,7 @@ Reproduce from the repository root with the installed Python 3.11 package.
 python scripts/publish_internal_operations.py --output-root /tmp/aster-vale-operations
 ```
 
-The publisher checks the predecessor, pinned dependencies, manifest and a
+The publisher checks the pinned dependencies, manifest and a
 path-and-content digest. Explicit schedule inputs require no random seed.
 Only absent or byte-identical output files are accepted. The checksums and
 publisher share repository trust. They detect drift but provide no external
