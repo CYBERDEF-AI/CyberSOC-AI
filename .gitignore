@@ -62,3 +62,5 @@ htmlcov/
 # Sealed IK-03 operational history.
 !/data/raw/internal/operations/aster-vale-operations-2026.1/activities.json
 !/data/manifests/internal-aster-vale-operations-2026.1.json
+!/data/raw/internal/operations/aster-vale-operations-2026.2/activities.json
+!/data/manifests/internal-aster-vale-operations-2026.2.json

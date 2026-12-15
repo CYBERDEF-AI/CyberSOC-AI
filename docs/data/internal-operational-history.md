@@ -1,82 +1,106 @@
 # Aster Vale operational history
 
-IK-03 publishes 25 simulated work order snapshots for January through November
-2026 in [activities.json](../../data/raw/internal/operations/aster-vale-operations-2026.1/activities.json).
-The [manifest](../../data/manifests/internal-aster-vale-operations-2026.1.json)
-pins inventory `aster-vale-2026.2` and security documents
-`aster-vale-security-2026.2` by SHA-256.
+IK-03b publishes [27 simulated work orders](../../data/raw/internal/operations/aster-vale-operations-2026.2/activities.json)
+for January through November 2026. The [2026.2 manifest](../../data/manifests/internal-aster-vale-operations-2026.2.json)
+pins inventory `aster-vale-2026.2`, security documents `aster-vale-security-2026.2`
+and the [archived 2026.1 register](../../data/manifests/internal-aster-vale-operations-2026.1.json).
+Use one operations release per assessment. The successor revises ACT-0001 through
+ACT-0025 and adds ACT-0026 and ACT-0027. Combining releases would count work twice.
 
 | Category | Count | Scope |
 | --- | ---: | --- |
-| Scheduled maintenance | 5 | Directory, application and database host windows |
-| Software update | 5 | Readiness, two revision reconciliations, cancellation and planning |
-| Administrative activity | 4 | Ownership, capacity, roster and support records |
+| Scheduled maintenance | 7 | Directory, application, database and monitoring capacity and service checks |
+| Software update | 5 | Readiness, two revision reconciliations, cancellation and compatibility |
+| Administrative activity | 4 | Ownership, capacity, limited roster and support records |
 | Account lifecycle | 3 | Continued access reviews with existing grants |
-| Network and inventory change | 3 | Lease preparation and reconciliation, address worksheet amendment |
+| Network and inventory change | 3 | Lease preparation, reconciliation and worksheet amendment |
 | Backup and recovery | 3 | Recovery point and backup coverage checks |
-| Policy exception | 2 | Expiring emergency scheduling approvals under POL-0004 |
+| Policy exception | 2 | Expiring urgent scheduling approvals |
 
-## Reading a snapshot
+Twenty-five orders completed. ACT-0004 failed and ACT-0016 was cancelled before
+work. The archive's open November snapshots now have simulated follow-up.
+ACT-0024 documented compatibility without deployment and ACT-0025 confirmed
+capacity. Planned and approved states remain valid structurally.
 
-The raw JSON array contains internal `KnowledgeRecord` objects. The additive
-`operation` kind uses the existing 1.0.0 envelope. Consumers with a closed
-kind list need the updated contract. Pass an envelope to
-`parse_operation_record` to verify it against its typed `OperationalActivity`.
-The stable `ACT-NNNN` identity survives edits. The canonical record ID adds
-the SHA-256 of the entire normalized activity, including references, outcome,
-provenance and availability. Use the release validator for cross-record checks.
+## Retrospective assessment
 
-* The planned period bounds the work. Only completed (21) and failed (1)
-  activities have actual periods. Their `occurred_at` is the actual start.
-  The cancelled window retains its authorization and reason. The planned and
-  approved snapshots record intent only. Their later execution is unknown.
-* `provenance.recorded_at` dates the business entry. The exact enriched
-  revision first becomes available at 12:00 UTC on December 15, 2026.
-  Exclude it from earlier knowledge cutoffs, even after the work took place.
-* **No contemporaneous security release is available for these windows.**
-  The current policies are effective from January 1 but approved and released
-  on December 15. The archive also arrived in December. The inventory was
-  published on December 14. Consequently `policy_basis` is retrospective.
-  Each policy reference identifies the exact effective revision available at
-  enrichment. Work order signatures are simulated business facts. They cannot
-  establish that employees consulted these documents at the time.
+The initial benchmark uses an inclusive **assessment cutoff of
+2026-12-15T16:00:00Z**. Freeze the selected releases at that instant. Include
+a revision only if available by the cutoff and effective for the relevant
+period. Check half-open validity intervals against the activity, including
+both adjacent states when reviewing a transition.
 
-## Scope and limitations
+| Clock | Meaning |
+| --- | --- |
+| `requested_at`, review and approval | Original simulated business decisions before the reserved window |
+| `occurred_at` | Actual start of work, absent on cancellation |
+| `provenance.recorded_at` on an activity | Documentation of the outcome or cancellation |
+| `published_at` and manifest provenance time | Release publication at 15:00 UTC on December 15 |
+| `available_at` | First availability of the enriched revision at 16:00 UTC on December 15 |
 
-The Systems Administrator owns these orders. Host work requires an active
-privileged employee, assigned Management workstation, effective lease,
-workstation and zone grants, and explicit destination administration.
-The application and database contacts confirm workload scope. Inventory-only
-orders concern the register and confer no access to the affected host.
-ACT-0006, ACT-0007 and ACT-0014 link the preceding and succeeding revisions
-at the PostgreSQL, Firefox and Corporate lease boundaries respectively.
-These reviews do not identify an installer. No other deployment, account
-transition, live recovery or permanent entitlement change is asserted.
+The inventory arrived December 14. The effective dates of the policies extend
+back to January, but their approval and release occurred December 15. No
+contemporaneous policy release covers these orders. The separate
+`policy_refs` and `policy_basis` fields provide retrospective context. They
+cannot establish which documents were consulted during work. ACT-0009 and
+ACT-0019 record late business demands, same-day expedited review, manager
+approval before work and expiry at the end of the reserved window.
 
-The Security Administrator reviews scope before the General Manager approves
-business need. Neither can be an executor, affected account or workload
-contact. Exceptions expire at the end of the approved window. These decisions
-do not constitute independent assessment approval. Under POL-0005 a participant
-or evidence controller must recuse from a subsequent assessment decision.
-If neither administrator qualifies, the General Manager arranges independent
-review and the decision stays pending.
+Keep future evaluation answers, expected classifications, labels and
+answer-bearing material outside the retrieval corpus, indexes and fit-time
+inputs. Split by scenario before constructing knowledge and evaluation sets.
+No evaluation dataset is included.
 
-Inventory references substantiate recorded context only. Work order outcomes
-are simulated statements without underlying telemetry or backup files.
-As described in PB-0005, authorization alone cannot establish that an observed
-event is benign. No classification or evaluation labels are included.
+## Authority and evidence
 
-## Reproduction
+The Systems Administrator owns the original 25 orders. The Security Administrator
+owns the two monitoring windows. Their work requires the assigned Management
+workstation, effective lease, workstation and zone grants, and explicit host
+administration for host work. Monitoring also requires Wazuh Manager admin
+and the effective installation on HOST-0014. The other administrator reviews
+scope and the General Manager approves business need. ACT-0017 covers only
+USR-0009 and USR-0010. The executor, reviewer, approver and workload contacts
+cannot be subjects of their own review.
 
-From the repository root with the Python 3.11 project installed, run
+Scope review is separate from incident assessment. Under POL-0005, participants
+and evidence controllers must recuse from subsequent disposition approval.
+When both administrators are ineligible, the General Manager arranges independent
+review and the assessment stays pending. Authorization alone cannot establish
+that an observed event is benign.
+
+Inventory-only reviews confer no access to affected hosts. ACT-0006, ACT-0007
+and ACT-0014 reference both revisions at the PostgreSQL, Firefox and Corporate
+lease boundaries. Their `unresolved_question` fields identify missing attribution
+and authorization for the underlying changes. Work order statements and inventory
+references provide no independent telemetry or recovery files.
+
+## Contracts and reproducibility
+
+The archived publisher and its schema 1.0.0 payloads remain reproducible.
+Schema 1.1.0 is scoped to the new operations records and raw internal manifest.
+The default for existing datasets stays 1.0.0. Older consumers must upgrade
+before reading 1.1.0. Both schemas use stable activity IDs and a SHA-256
+revision ID over the normalized activity. The raw artifact is a JSON array.
+
+* `cybersoc.data.schemas.parse_operation_record` dispatches by schema version
+  and checks structure, chronology, participants, revision and envelope.
+* `cybersoc.data.validators.OperationContext(root)` resolves scope against
+  pinned releases. Use `validate_record(record)` for individual records or
+  `validate_history(records)` for the full successor and its ID set.
+* `cybersoc.data.validators.load_history(root)` verifies the successor manifest,
+  artifact and count before contextual validation. Supply a root containing
+  the operations, inventory and security data trees. These checks target this
+  release and do not authenticate the truth of simulated free text.
+
+Reproduce from the repository root with the installed Python 3.11 package.
 
 ```sh
-python scripts/create_internal_operations.py --output-root /tmp/aster-vale-operations
+python scripts/publish_internal_operations.py --output-root /tmp/aster-vale-operations
 ```
 
-The publisher verifies both manifests and all their artifacts, resolves
-half-open inventory and policy periods, and validates the generated register.
-It checks the independent path and content seal and the checked-in manifest,
-including the generator digest. Publication accepts absent or byte-identical
-files and refuses conflicting destinations. Changed content requires a new
-release identity, manifest and independently reviewed seal.
+The publisher checks the predecessor, pinned dependencies, manifest and a
+path-and-content digest. Explicit schedule inputs require no random seed.
+Only absent or byte-identical output files are accepted. The checksums and
+publisher share repository trust. They detect drift but provide no external
+signature or independent attestation. Changed content requires a new release
+identity, manifest and reviewed checksums.

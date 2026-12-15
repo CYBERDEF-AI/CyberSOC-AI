@@ -1,7 +1,7 @@
 """Offline activity snapshots with retrospective knowledge references."""
 
 import json
-from typing import Annotated, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -113,6 +113,7 @@ class WorkOrder(Contract):
 
 
 class OperationalActivity(WorkOrder):
+    version: ClassVar[str] = "1.0.0"
     policy_basis: Literal["retrospective"]
     policy_refs: list[RecordRef] = Field(min_length=1)
     evidence_refs: list[RecordRef] = Field(min_length=1)
@@ -134,7 +135,7 @@ class OperationalActivity(WorkOrder):
         return KnowledgeRecord(
             dataset="internal",
             dataset_version=dataset_version,
-            schema_version="1.0.0",
+            schema_version=self.version,
             kind="operation",
             record_id=self.revision_record_id,
             provenance=self.provenance,
@@ -145,8 +146,43 @@ class OperationalActivity(WorkOrder):
         )
 
 
+class RefinedWorkOrder(WorkOrder):
+    """Schema 1.1 adds release timing and explicit scope for retrospective review."""
+
+    published_at: Timestamp
+    requested_at: Timestamp
+    roster_subject_ids: list[UserId] = Field(default_factory=list)
+    unresolved_question: Text | None = None
+
+    @model_validator(mode="after")
+    def validate_lineage(self) -> Self:
+        if not self.provenance.recorded_at <= self.published_at <= self.available_at:
+            raise ValueError("publication must follow recording and precede availability")
+        if (
+            self.requested_at >= self.planned.start
+            or self.requested_at > self.provenance.recorded_at
+        ):
+            raise ValueError("request must precede work and documentation")
+        if self.authorization and self.requested_at > self.authorization.reviewed_at:
+            raise ValueError("scope review precedes request")
+        subjects = set(self.roster_subject_ids)
+        if len(subjects) != len(self.roster_subject_ids):
+            raise ValueError("duplicate roster subject")
+        participants = {self.executor_id, self.workload_contact_id}
+        if self.authorization:
+            participants.update([self.authorization.approver_id, self.authorization.reviewer_id])
+        if subjects & participants or (self.account_id and self.account_id in participants):
+            raise ValueError("account or roster self-review")
+        return self
+
+
+class RefinedActivity(OperationalActivity, RefinedWorkOrder):
+    version: ClassVar[str] = "1.1.0"
+
+
 def parse_operation_record(record: KnowledgeRecord) -> OperationalActivity:
-    activity = OperationalActivity.model_validate_json(json.dumps(record.attributes))
+    model = RefinedActivity if record.schema_version == "1.1.0" else OperationalActivity
+    activity = model.model_validate_json(json.dumps(record.attributes))
     if record != activity.to_record(record.dataset_version):
         raise ValueError("operation envelope does not match activity revision")
     return activity

@@ -75,7 +75,7 @@ class RecordRef(DatasetVersion):
 
 
 class KnowledgeRecord(RecordRef):
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["1.0.0", "1.1.0"]
     kind: RecordKind
     provenance: Provenance
     available_at: Timestamp
@@ -85,6 +85,8 @@ class KnowledgeRecord(RecordRef):
 
     @model_validator(mode="after")
     def check_knowledge(self) -> Self:
+        if self.schema_version == "1.1.0" and self.kind != "operation":
+            raise ValueError("schema 1.1.0 is reserved for operational history")
         if self.kind == "operation" and self.dataset != "internal":
             raise ValueError("operations belong in the internal dataset")
         if self.dataset == "external":
@@ -132,13 +134,15 @@ class DatasetArtifact(Contract):
 
 
 class DatasetManifest(DatasetVersion):
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["1.0.0", "1.1.0"]
     partition: Literal["raw", "processed", "evaluation"]
     provenance: Provenance
     artifacts: Annotated[list[DatasetArtifact], Field(min_length=1)]
 
     @model_validator(mode="after")
     def check_manifest(self) -> Self:
+        if self.schema_version == "1.1.0" and (self.dataset, self.partition) != ("internal", "raw"):
+            raise ValueError("schema 1.1.0 requires raw internal history")
         if self.partition == "evaluation" and self.dataset == "external":
             raise ValueError("external knowledge has no evaluation partition")
         if self.dataset == "internal" and self.provenance.origin != "simulated":

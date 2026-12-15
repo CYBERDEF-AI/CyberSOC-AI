@@ -54,3 +54,12 @@ within records, and manifest layout. Before releasing a dataset, the future
 validation stage must also verify identifier uniqueness, reference resolution in
 the pinned releases, subject availability by the cutoff, artifact checksums and
 counts, and split isolation across investigation or scenario groups.
+
+## Initial retrospective benchmark
+
+[IK-03b](internal-operational-history.md) uses schema 1.1.0 for its internal
+operation records and raw manifest. Other datasets and the earlier operational
+archive retain 1.0.0. The initial assessment cutoff is 2026-12-15T16:00:00Z
+inclusive. Apply availability at assessment time and validity at activity time.
+Retrospective references cannot demonstrate contemporaneous knowledge. Future
+evaluation answers must stay outside the retrieval corpus and all indexes.

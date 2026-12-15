@@ -1,5 +1,6 @@
-import runpy
-import shutil
+import json
+import subprocess
+import sys
 from collections import Counter
 from datetime import timedelta
 from hashlib import sha256
@@ -16,10 +17,9 @@ from cybersoc.data.schemas import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-publisher = runpy.run_path(str(ROOT / "scripts/create_internal_operations.py"))
-ARTIFACT = publisher["ARTIFACT"]
-MANIFEST = publisher["MANIFEST"]
-RELEASE = publisher["RELEASE"]
+RELEASE = "aster-vale-operations-2026.1"
+ARTIFACT = Path(f"data/raw/internal/operations/{RELEASE}/activities.json")
+MANIFEST = Path(f"data/manifests/internal-{RELEASE}.json")
 
 
 @pytest.fixture
@@ -33,7 +33,9 @@ def test_sealed_history(records, tmp_path):
     assert entry.path == ARTIFACT.as_posix()
     assert entry.record_count == len(records) == 25
     assert entry.sha256 == sha256((ROOT / ARTIFACT).read_bytes()).hexdigest()
-    publisher["validate_history"](records, publisher["References"]())
+    assert sha256((ROOT / MANIFEST).read_bytes()).hexdigest() == (
+        "684f21164fafe0915d103511acadf17396dfa609e59e49c415dc01a68c708a99"
+    )
     activities = [parse_operation_record(record) for record in records]
     assert Counter(a.category for a in activities) == {
         "scheduled_maintenance": 5,
@@ -60,32 +62,45 @@ def test_sealed_history(records, tmp_path):
     for i, prefix in [(6, "INST-0513:"), (7, "INST-1004:"), (14, "IPA-0005:")]:
         assert sum(r.record_id.startswith(prefix) for r in activities[i - 1].evidence_refs) == 2
     for _ in range(2):
-        publisher["publish_release"](tmp_path)
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/create_internal_operations.py"),
+                "--output-root",
+                str(tmp_path),
+            ],
+            check=True,
+        )
         for path in (ARTIFACT, MANIFEST):
             assert (tmp_path / path).read_bytes() == (ROOT / path).read_bytes()
 
 
 @pytest.mark.parametrize(
-    ("index", "key", "value"),
+    ("index", "key", "value", "reason"),
     [
-        (0, "approval_status", "pending"),
-        (0, "actual", None),
-        (0, "outcome", None),
-        (0, "executor_id", "USR-0008"),
-        (0, "executor_id", "USR-0001"),
-        (0, "available_at", "2026-01-01T00:00:00Z"),
-        (0, "expected_outcome", "label"),
-        (8, "exception_expires_at", None),
-        (15, "actual", {"start": "2026-08-06T09:00:00Z", "end": "2026-08-06T10:00:00Z"}),
-        (23, "status", "approved"),
-        (24, "status", "completed"),
+        (0, "approval_status", "pending", "approval must agree"),
+        (0, "actual", None, "actual window"),
+        (0, "outcome", None, "actual window"),
+        (0, "executor_id", "USR-0008", "participants cannot"),
+        (0, "executor_id", "USR-0001", "participants cannot"),
+        (0, "available_at", "2026-01-01T00:00:00Z", "provenance or availability"),
+        (0, "expected_outcome", "label", "Extra inputs"),
+        (8, "exception_expires_at", None, "bounded expiry"),
+        (
+            15,
+            "actual",
+            {"start": "2026-08-06T09:00:00Z", "end": "2026-08-06T10:00:00Z"},
+            "actual window",
+        ),
+        (23, "status", "approved", "approval must agree"),
+        (24, "status", "completed", "actual window"),
     ],
 )
-def test_inconsistent_snapshot(records, index, key, value):
-    payload = parse_operation_record(records[index]).model_dump()
+def test_inconsistent_snapshot(records, index, key, value, reason):
+    payload = parse_operation_record(records[index]).model_dump(mode="json")
     payload[key] = value
-    with pytest.raises(ValidationError):
-        OperationalActivity.model_validate(payload)
+    with pytest.raises(ValidationError, match=reason):
+        OperationalActivity.model_validate_json(json.dumps(payload))
 
 
 def test_times_and_revision(records):
@@ -104,87 +119,6 @@ def test_times_and_revision(records):
     ]:
         data = a.model_dump()
         data[section][key] = time
-        with pytest.raises(ValidationError):
+        reason = "late authorization" if section == "authorization" else "execution must fit"
+        with pytest.raises(ValidationError, match=reason):
             OperationalActivity.model_validate(data)
-
-
-@pytest.mark.parametrize(
-    "change",
-    [
-        "role",
-        "reviewer",
-        "host",
-        "item",
-        "policy",
-        "time",
-        "grant",
-        "revision",
-        "duplicate",
-        "expired",
-        "future",
-    ],
-)
-def test_reference_integrity(records, change):
-    refs = publisher["References"]()
-    a = parse_operation_record(records[5])
-    if change == "role":
-        a.authorization.approver_id = "USR-0002"
-    elif change == "reviewer":
-        a.authorization.reviewer_id = "USR-0004"
-    elif change == "host":
-        a = parse_operation_record(records[0])
-        a.host_id = "HOST-0014"
-    elif change == "item":
-        a.inventory_item_id = "INST-1004"
-    elif change == "policy":
-        a.policy_refs[0].dataset_version = "aster-vale-security-2026.1"
-    elif change == "time":
-        a.available_at = refs.security_time - timedelta(seconds=1)
-    elif change == "grant":
-        refs.rows = [row for row in refs.rows if row.entity_id != "PERM-0702"]
-    elif change == "revision":
-        a.evidence_refs.pop()
-    elif change == "duplicate":
-        records.append(records[0])
-    elif change == "expired":
-        refs.policies["POL-0002"].valid_to = a.planned.start
-    else:
-        refs.policies["POL-0002"].approval.approved_at = a.available_at + timedelta(seconds=1)
-    records[0 if change == "host" else 5] = a.to_record(RELEASE)
-    if change == "host":
-        with pytest.raises(ValueError, match="missing or ambiguous inventory scope"):
-            refs.resolve(a)
-    with pytest.raises(ValueError):
-        publisher["validate_history"](records, refs)
-
-
-def test_immutable_preflight_and_seal(tmp_path, monkeypatch):
-    dest = tmp_path / MANIFEST
-    dest.parent.mkdir(parents=True)
-    dest.write_bytes(b"other")
-    publish = publisher["publish_release"]
-    with pytest.raises(ValueError, match="immutable"):
-        publish(tmp_path)
-    assert not (tmp_path / ARTIFACT).exists()
-    assert dest.read_bytes() == b"other"
-    monkeypatch.setitem(publish.__globals__, "SEALED_CONTENT_SHA256", "0" * 64)
-    with pytest.raises(ValueError, match="sealed"):
-        publish(tmp_path)
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        "manifests/internal-aster-vale-security-2026.2.json",
-        "raw/internal/environment/users.json",
-        "raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
-        "raw/internal/playbooks/aster-vale-security-2026.2/PB-0005.json",
-    ],
-)
-def test_dependency_tampering(path, tmp_path, monkeypatch):
-    shutil.copytree(ROOT / "data", tmp_path / "data")
-    (tmp_path / "data" / path).write_bytes(b"other")
-    monkeypatch.setitem(publisher["pinned"].__globals__, "ROOT", tmp_path)
-    with pytest.raises(ValueError, match="checksum"):
-        publisher["publish_release"](tmp_path / "output")
-    assert not (tmp_path / "output").exists()

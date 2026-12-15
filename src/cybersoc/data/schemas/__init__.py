@@ -15,7 +15,7 @@ from .environment import (
     parse_environment_record,
 )
 from .inventory import CompanyProfile, MonitoringSource
-from .operations import OperationalActivity, parse_operation_record
+from .operations import OperationalActivity, RefinedActivity, parse_operation_record
 from .security_documents import (
     SecurityDocument,
     SecurityPolicy,
@@ -39,6 +39,7 @@ __all__ = [
     "Network",
     "OperationalActivity",
     "RecordRef",
+    "RefinedActivity",
     "SOCPlaybook",
     "SecurityDocument",
     "SecurityPolicy",
