@@ -1,0 +1,19 @@
+{
+  "dataset": "ait",
+  "dataset_version": "ait-ads-2026.12",
+  "schema_version": "1.0.0",
+  "partition": "evaluation",
+  "provenance": {
+    "origin": "derived",
+    "source": "scripts/publish_ait_evaluation.py",
+    "source_version": "ait-ads-2026.12",
+    "recorded_at": "2026-12-15T00:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/evaluation/ait/evaluation.jsonl",
+      "sha256": "4bd9e25b2087bf83778b120bbf43bd137e08c8636d9f66ca9d04f5946f816ad6",
+      "record_count": 17335
+    }
+  ]
+}
