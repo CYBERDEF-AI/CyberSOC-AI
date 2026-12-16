@@ -1,8 +1,8 @@
-# Using the data - Proposition !!!!
+# Using the data (proposal)
 
 This page says which data file to use for each job: RAG, GraphRAG, fine-tuning and
 evaluation. Every number comes from a manifest in `data/manifests/`, from the data
-file itself, or from a schema line. Points marked **to confirm with the friend** are
+file itself, or from a schema line. Points marked **to confirm (team)** are
 not decided yet.
 
 How to build the AIT and external files: [AIT alerts and external knowledge](ait-and-external.md).
@@ -12,7 +12,7 @@ The internal data is described in the [data README](../../data/README.md).
 
 | Drawer | What it is | Who built it | Manifests |
 | --- | --- | --- | --- |
-| `internal` | Aster Vale: a fictional, simulated company (inventory, policies, playbooks, work orders, SOC history) | the friend (ElrhAhmed); provenance origin `simulated` | 6 files `data/manifests/internal-*.json` |
+| `internal` | Aster Vale: a fictional, simulated company (inventory, policies, playbooks, work orders, SOC history) | ElrhAhmed; provenance origin `simulated` | 6 files `data/manifests/internal-*.json` |
 | `external` | Public security knowledge: MITRE ATT&CK, CISA KEV, CWE, CVE-2020-24186 | soulaimane-22, with `scripts/publish_external_knowledge.py` | `external-knowledge-2026.12-raw.json`, `-processed.json` |
 | `ait` | AIT Alert Data Set v1 (Zenodo 8263181, CC BY 4.0): alerts from simulated lab networks, grouped into incidents | soulaimane-22, with `scripts/publish_ait_*.py` | `ait-ads-2026.12-raw.json`, `-processed.json`, `-evaluation.json` |
 
@@ -36,21 +36,21 @@ The internal files are listed in part C.
 | --- | --- | --- |
 | RAG over public security knowledge | `data/processed/external/knowledge.jsonl` | Text to search: `attributes.name` and `attributes.text`. Types: technique 706, mitigation 44, malware 747, weakness 956, vulnerability 1,827. |
 | GraphRAG, external | the same file | Nodes: the 4,280 records. Edges: `related_records`, 26,157 links (see below). |
-| RAG over company context | his policies, playbooks, inventory and work orders (part C) | Which release (2026.2 or the 2026.5 revisions) and which fields to index: **to confirm with the friend**. His rules before indexing: [architecture.md:82-91](architecture.md). |
-| GraphRAG, internal | his SOC history and documents | The real edges are in the table below. |
-| Fine-tuning | `data/processed/ait/train.jsonl` | 1,884 lines, train networks only. `input` = the 7 `model_input()` fields: first_seen, last_seen, host, source, alert_name, alert_count, sample_logs ([validators/ait.py:29](../../src/cybersoc/data/validators/ait.py#L29)). `output` = `{is_attack, techniques}`. |
+| RAG over company context | internal policies, playbooks, inventory and work orders (part C) | Read them from `data/raw/internal/`: there are no processed internal files (part D). Which release (2026.2 or the 2026.5 revisions) and which fields to index: **to confirm (team)**. Internal rules before indexing: [architecture.md:82-91](architecture.md). |
+| GraphRAG, internal | internal SOC history and documents | The real edges are in the table below. |
+| Fine-tuning | `data/processed/ait/train.jsonl` | 1,884 lines, train networks only. `input` = the 7 `model_input()` fields: first_seen, last_seen, host, source, alert_name, alert_count, sample_logs ([validators/ait.py:29](../../src/cybersoc/data/validators/ait.py#L29)). `output` = `{is_attack, techniques}`. Proposal, to confirm (team): the fine-tuned model is the detector (attack or not, which technique); the agent makes the final verdict in the four outcomes, using the internal context. |
 | Detection evaluation | `data/evaluation/ait/evaluation.jsonl` | 17,335 records: wheeler 7,241 (validation); russellmitchell 2,383, shaw 3,475, wardbeck 4,236 (test). Each `subject.record_id` is an `incident_id` in `incidents.jsonl`. No overlap with `train.jsonl` (checked: 0 shared ids). |
-| Reasoning and explanation evaluation | his `data/raw/internal/soc/aster-vale-soc-2026.6/history.json` | 150 investigations and 150 conclusions (146 approved). There is no evaluation file for it yet: `data/evaluation/internal/` holds only `.gitkeep`. |
+| Reasoning and explanation evaluation | internal `data/raw/internal/soc/aster-vale-soc-2026.6/history.json` | Ground truth: the 146 approved cases (of 150 in total; see [the 146 approved cases](#the-146-approved-cases)). There is no evaluation file for it yet (part D). |
 | Prompt-injection tests | `sample_logs` in `data/processed/ait/incidents.jsonl` | 146,487 sample logs in 38,809 incidents. Which logs to use: to be selected later. |
 
 **Do not:**
 
 - Index `incidents.jsonl`, `labels.jsonl`, `incident_alerts.jsonl` or `evaluation.jsonl`
   records of the validation network (wheeler) or the test networks (russellmitchell,
-  shaw, wardbeck). His rule is the same: keep evaluation subjects out of retrieval
+  shaw, wardbeck). The internal rule is the same: keep evaluation subjects out of retrieval
   indexes, training and tuning ([architecture.md:101-107](architecture.md)).
 - Pool the scores of the two datasets. AIT only knows "attack" and "no labelled
-  attack step" ([label table](ait-and-external.md#labels)); his cases use all four outcomes.
+  attack step" ([label table](ait-and-external.md#labels)); internal cases use all four outcomes.
 
 ### External graph edges (`knowledge.jsonl`, counted in the file)
 
@@ -66,7 +66,7 @@ The internal files are listed in part C.
 Technique to malware and technique to mitigation are stored in both directions, so there
 are 13,941 distinct pairs. Every link points to a record in the same file.
 
-### Internal graph edges (his schemas)
+### Internal graph edges (internal schemas)
 
 Links between SOC records go into `related_records` ([soc.py:49](../../src/cybersoc/data/schemas/soc.py#L49),
 [soc.py:86](../../src/cybersoc/data/schemas/soc.py#L86)). Counts are from
@@ -95,14 +95,14 @@ Links between SOC records go into `related_records` ([soc.py:49](../../src/cyber
 Links from investigations and evidence to other releases (inventory, documents, work
 orders), counted in `history.json`: investigation 1,517, evidence 85. The 2026.5 revisions
 add 2 `related_policies`, 23 `policy_ids` and 49 `applicable_entities`. Which of the
-two document releases a graph should use: **to confirm with the friend**.
+two document releases a graph should use: **to confirm (team)**.
 
 AIT and internal records are not linked. External and internal records are not linked:
 no internal record carries an ATT&CK id (part D).
 
-## C. His internal data (not modified by us)
+## C. Internal data (ElrhAhmed; not modified by the AIT and external code)
 
-Files in `data/raw/internal/`, with counts from his manifests:
+Files in `data/raw/internal/`, with counts from the internal manifests:
 
 | Kind | Path | Count | Manifest |
 | --- | --- | ---: | --- |
@@ -115,11 +115,29 @@ Files in `data/raw/internal/`, with counts from his manifests:
 | SOC native files | `soc/aster-vale-soc-2026.6/{alerts,archives,eve}.json`, `source-index.jsonl`, `scenario-families.json` | no record count | same |
 | SOC history (archived) | `soc/aster-vale-soc-2026.2/history.json` | 537 | `internal-aster-vale-soc-2026.2.json` |
 
-Records that are retrieval eligible: 2,135. His function `ingest_soc_history`
-returns them ([internal-soc-history.md:374](internal-soc-history.md),
-[data README](../../data/README.md#frozen-soc-snapshot)).
+### The 146 approved cases
 
-His docs to read:
+The history has 150 cases (investigation, conclusion, human review). 146 reviews are
+`approved` and 4 are `rejected` (counted in `history.json`). Use the 146 approved
+cases for retrieval and as ground truth for reasoning evaluation.
+
+| Review | Decision | Conclusion | Classification | Investigation |
+| --- | --- | --- | --- | --- |
+| REV-0194 | rejected | CON-0194 | undetermined | INV-0194 |
+| REV-0210 | rejected | CON-0210 | undetermined | INV-0210 |
+| REV-0215 | rejected | CON-0215 | undetermined | INV-0215 |
+| REV-0233 | rejected | CON-0233 | undetermined | INV-0233 |
+
+Why the 4 are left out: the function `_approved_ids` keeps only conclusions whose
+review decision is `approved` ([validators/soc.py:667-672](../../src/cybersoc/data/validators/soc.py#L667)),
+and `ingest_soc_history` keeps case text only along that approval chain
+([validators/soc.py:675-685](../../src/cybersoc/data/validators/soc.py#L675),
+[:688-690](../../src/cybersoc/data/validators/soc.py#L688)). It returns 2,135 records
+([internal-soc-history.md:374](internal-soc-history.md),
+[data README](../../data/README.md#frozen-soc-snapshot)). The 4 rejected cases stay in
+the audit history.
+
+Internal docs to read:
 
 | Doc | Topic |
 | --- | --- |
@@ -130,22 +148,23 @@ His docs to read:
 | [internal-operational-history.md](internal-operational-history.md) | Work orders |
 | [internal-soc-history.md](internal-soc-history.md) | SOC history, classifications, retrieval |
 
-His four outcomes ([soc.py:23](../../src/cybersoc/data/schemas/soc.py#L23), meanings from
+The four internal outcomes ([soc.py:23](../../src/cybersoc/data/schemas/soc.py#L23), meanings from
 [soc.py:192-197](../../src/cybersoc/data/schemas/soc.py#L192) and the
 [data README](../../data/README.md#classification-and-review)):
 
-| Outcome | Meaning | Conclusions |
-| --- | --- | ---: |
-| `true_positive` | Genuine suspicious activity or a verified adverse condition. It alone does not prove a compromise. | 44 |
-| `benign_positive` | Correct detection of expected, legitimate activity | 37 |
-| `false_positive` | Incorrect detection or attribution | 34 |
-| `undetermined` | Insufficient evidence | 35 |
+| Outcome | Meaning | Conclusions | Approved |
+| --- | --- | ---: | ---: |
+| `true_positive` | Genuine suspicious activity or a verified adverse condition. It alone does not prove a compromise. | 44 | 44 |
+| `benign_positive` | Correct detection of expected, legitimate activity | 37 | 37 |
+| `false_positive` | Incorrect detection or attribution | 34 | 34 |
+| `undetermined` | Insufficient evidence | 35 | 31 |
 
 ## D. What does not exist yet
 
 | Missing | Evidence |
 | --- | --- |
+| Processed and evaluation files for internal data: `data/processed/internal/` and `data/evaluation/internal/` hold only `.gitkeep`. Both paths are reserved by the configuration, pending plan IK-07. Until then, internal RAG has to read `data/raw/internal/`. | [configs/data.yaml:15](../../configs/data.yaml#L15), [:18](../../configs/data.yaml#L18); [architecture.md:3-20](architecture.md) |
 | An index builder and an index loader (RAG, GraphRAG) | No such code in `src/` or `scripts/`; [architecture.md:19-20](architecture.md), [:113-114](architecture.md) |
-| ATT&CK ids in his playbooks | No `T1...` id in the 14 playbook files; the playbook schema has `alert_categories`, not techniques ([security_documents.py:248](../../src/cybersoc/data/schemas/security_documents.py#L248)) |
-| A train/validation/test split of his cases (his IK-07) | [internal-soc-history.md:238](internal-soc-history.md) "No splits were created"; [internal-soc-history.md:24](internal-soc-history.md) "IK-07 has not started" |
-| Approval of the AIT label format (`expected_outcome` strings) and of the external knowledge conventions | **to confirm with the friend** |
+| ATT&CK ids in the internal playbooks | No `T1...` id in the 14 playbook files; the playbook schema has `alert_categories`, not techniques ([security_documents.py:248](../../src/cybersoc/data/schemas/security_documents.py#L248)) |
+| A train/validation/test split of the internal cases (IK-07) | [internal-soc-history.md:238](internal-soc-history.md) "No splits were created"; [internal-soc-history.md:24](internal-soc-history.md) "IK-07 has not started" |
+| Approval of the AIT label format (`expected_outcome` strings) and of the external knowledge conventions | **to confirm (team)** |
