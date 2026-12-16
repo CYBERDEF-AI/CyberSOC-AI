@@ -1,12 +1,13 @@
 """DN-03 knowledge envelope and source payloads."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self, get_args
 
 from pydantic import (
     AnyHttpUrl,
     Field,
     IPvAnyAddress,
+    JsonValue,
     StringConstraints,
     TypeAdapter,
     ValidationInfo,
@@ -140,7 +141,7 @@ class Validity(Contract):
         return self
 
     def covers(self, instant: datetime) -> bool:
-        if instant < self.start.latest() or self.end == "unknown":
+        if instant < self.start.at or self.end == "unknown":
             return False
         return self.end == "open" or instant < self.end.at
 
@@ -184,8 +185,37 @@ class AITAlertPayload(Contract):
     host: Identifier
     address: IPvAnyAddress | None = None
     alert_count: Annotated[int, Field(strict=True, gt=0)] = 1
-    sample_logs: list[Text] = Field(default_factory=list)
+    sample_logs: list[Annotated[str, StringConstraints(min_length=1)]] = Field(default_factory=list)
     log_sources: list[Text] = Field(default_factory=list)
+    rule_ids: list[Identifier] = Field(default_factory=list)
+    rule_levels: list[Annotated[int, Field(strict=True, ge=0)]] = Field(default_factory=list)
+    rule_groups: list[Text] = Field(default_factory=list)
+    mitre_ids: list[Identifier] = Field(default_factory=list)
+    signature_ids: list[Identifier] = Field(default_factory=list)
+    severities: list[Text] = Field(default_factory=list)
+    categories: list[Text] = Field(default_factory=list)
+
+
+class AITScenarioPayload(Contract):
+    type: Literal["ait_scenario"] = "ait_scenario"
+    configuration: dict[str, JsonValue]
+
+
+class KEVDetails(Contract):
+    date_added: date
+    due_date: date
+    vendor_project: Text
+    product: Text
+    required_action: Text
+    known_ransomware_campaign_use: Literal["Known", "Unknown"]
+    notes: str | None = None
+    cwes: list[Identifier] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if self.due_date < self.date_added:
+            raise ValueError("KEV due date cannot precede catalog addition")
+        return self
 
 
 class ExternalPayload(Contract):
@@ -214,6 +244,19 @@ class ExternalPayload(Contract):
     source_url: AnyHttpUrl | None = None
     source_status: Text | None = None
     is_subtechnique: bool | None = None
+    published_at: TimeMark | None = None
+    modified_at: TimeMark | None = None
+    kev: KEVDetails | None = None
+
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if (
+            self.published_at is not None
+            and self.modified_at is not None
+            and self.modified_at.latest() < self.published_at.at
+        ):
+            raise ValueError("modification cannot precede publication")
+        return self
 
 
 class DocumentPayload(Contract):
@@ -230,6 +273,7 @@ NormalizedPayload = Annotated[
     | OperationPayload
     | PolicyPayload
     | AITAlertPayload
+    | AITScenarioPayload
     | ExternalPayload
     | DocumentPayload,
     Field(discriminator="type"),
@@ -266,6 +310,7 @@ class TeamInference(Contract):
 class AITAnnotations(Contract):
     """Author evidence, mappings and inferences are audit-only."""
 
+    sources: list[SourceLocation] = Field(default_factory=list)
     author_rows: list[AuthorAnnotation] = Field(default_factory=list)
     mappings: list[TechniqueMapping] = Field(default_factory=list)
     inferences: list[TeamInference] = Field(default_factory=list)
@@ -304,8 +349,9 @@ class Relationship(Contract):
     predicate: Identifier
     evidence: Annotated[list[SourceLocation], Field(min_length=1)]
     subject: NormalizedRef | None = None
-    target: NormalizedRef | None = None
+    target: NormalizedRef | EntityKey | None = None
     unresolved: UnresolvedTarget | None = None
+    basis: Literal["source", "annotation", "inference"] = "source"
     retrievable: bool = False
 
     @model_validator(mode="after")
@@ -314,12 +360,24 @@ class Relationship(Contract):
             raise ValueError("relationship requires one resolved or unresolved target")
         if self.unresolved is not None and self.retrievable:
             raise ValueError("unresolved relationships are audit-only")
+        if self.basis != "source" and self.retrievable:
+            raise ValueError("annotation and inference relationships are audit-only")
         return self
 
 
 class ModelContent(Contract):
     title: Text
     text: Text
+
+
+def _without_release_bindings(value: JsonValue) -> JsonValue:
+    if isinstance(value, list):
+        return [_without_release_bindings(entry) for entry in value]
+    if isinstance(value, dict):
+        if value.keys() == {"dataset", "dataset_version", "record_id"}:
+            return {key: item for key, item in value.items() if key != "dataset_version"}
+        return {key: _without_release_bindings(item) for key, item in value.items()}
+    return value
 
 
 class NormalizedKnowledgeRecord(KnowledgeRecord):
@@ -372,9 +430,12 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
         )
 
     def revision_id(self) -> str:
-        return content_revision_id(
-            "revision", self.model_dump(mode="json", exclude={"record_id", "dataset_version"})
-        )
+        payload = self.model_dump(mode="json", exclude={"record_id", "dataset_version"})
+        for field in ("provenance", "related_records", "annotations"):
+            payload[field] = _without_release_bindings(payload[field])
+        if isinstance(self.attributes, (SOCPayload, OperationPayload)):
+            payload["attributes"] = _without_release_bindings(payload["attributes"])
+        return content_revision_id("revision", payload)
 
     @model_validator(mode="after")
     def check_knowledge(self, info: ValidationInfo) -> Self:
@@ -384,6 +445,8 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             raise ValueError("original provenance does not match domain")
         if self.dataset == "external" and self.provenance.source != self.entity.namespace:
             raise ValueError("external provenance must identify the entity publisher")
+        if self.dataset in {"ait", "external"} and self.provenance.snapshot_at is None:
+            raise ValueError("published AIT and external records require snapshot_at")
         self.check_payload()
         self.check_times()
         if (self.model_content is None) != (self.visibility == "audit_only"):
@@ -425,6 +488,17 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             ):
                 raise ValueError("documents require internal or external document kind")
             return
+        if isinstance(payload, AITScenarioPayload):
+            if (self.dataset, self.kind, self.entity.namespace, identity) != (
+                "ait",
+                "environment",
+                "scenario",
+                self.entity.scope,
+            ) or self.visibility != "audit_only":
+                raise ValueError(
+                    "AIT scenario configuration requires an audit-only scenario identity"
+                )
+            return
         if isinstance(payload, AITAlertPayload):
             if (self.dataset, self.kind, self.entity.namespace) != ("ait", "alert", "alert"):
                 raise ValueError("AIT alert payload requires a scenario-scoped alert identity")
@@ -438,6 +512,22 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
                 raise ValueError("external payload requires a matching publisher-scoped identity")
             if payload.is_subtechnique is not None and payload.entity_type != "technique":
                 raise ValueError("sub-technique status applies to techniques")
+            if self.available_at is not None and any(
+                stamp is not None and stamp.at > self.latest_availability()
+                for stamp in (payload.published_at, payload.modified_at)
+            ):
+                raise ValueError("availability cannot precede the published external revision")
+            if payload.kev is not None and (
+                self.entity.namespace != "cisa_kev" or payload.entity_type != "vulnerability"
+            ):
+                raise ValueError("KEV details require a CISA KEV vulnerability")
+            if (
+                payload.source_status
+                and payload.source_status.lower()
+                in {"deprecated", "rejected", "revoked", "retired"}
+                and self.visibility != "audit_only"
+            ):
+                raise ValueError("inactive external records are audit-only")
             return
 
         if isinstance(payload, InventoryPayload):
@@ -453,27 +543,47 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
                 )
             else:
                 kind, native_id = ENVIRONMENT_RECORD_TYPES[value.entity_type][1], value.entity_id
+                self.check_native_validity(value.valid_from, value.valid_to)
         elif isinstance(payload, SOCPayload):
             value = payload.value
             namespace, kind, native_id = "soc", value.kind, value.stable_id
             if self.occurred_at != value.event_time or (
-                self.available_at is not None and self.available_at < value.available_at
+                self.available_at is None or self.available_at < value.available_at
             ):
                 raise ValueError("normalized SOC times cannot change or backdate the native event")
+            if self.visibility != "audit_only" and (
+                isinstance(value, HumanReview)
+                and value.decision != "approved"
+                or isinstance(value, Investigation)
+                and value.status != "assessed"
+            ):
+                raise ValueError("unapproved reviews and unassessed cases are audit-only")
         elif isinstance(payload, PolicyPayload):
             value = payload.value
             namespace, kind, native_id = "policy", "policy", value.document_id
-            if (
-                self.available_at is not None
-                and value.approval is not None
-                and self.available_at < value.approval.approved_at
+            self.check_native_validity(value.valid_from, value.valid_to)
+            if value.approval is not None and (
+                self.available_at is None or self.available_at < value.approval.approved_at
             ):
                 raise ValueError("availability cannot precede native policy approval")
+            if value.approval_status == "draft" and self.visibility != "audit_only":
+                raise ValueError("draft policies are audit-only")
         else:
             value = payload.value
             namespace, kind, native_id = "operation", "operation", value.activity_id
-            if self.available_at is not None and self.available_at < value.available_at:
+            if self.available_at is None or self.available_at < value.available_at:
                 raise ValueError("availability cannot precede native operation availability")
+            if value.actual is None:
+                if self.occurred_at is not None or self.temporal.occurrence_end is not None:
+                    raise ValueError("unexecuted operations must not declare occurrence")
+            elif (
+                self.occurred_at != value.actual.start
+                or self.temporal.occurrence_end is None
+                or self.temporal.occurrence_end.at != value.actual.end
+            ):
+                raise ValueError("occurrence must match native actual start and end")
+            if self.assessment_use != "retrospective":
+                raise ValueError("operations with retrospective policy require retrospective use")
         if (self.dataset, self.entity.namespace, self.kind, identity) != (
             "internal",
             namespace,
@@ -481,6 +591,19 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             native_id,
         ):
             raise ValueError("internal payload requires a matching kind and native identity")
+
+    def check_native_validity(self, start: datetime, end: datetime | None) -> None:
+        validity = self.temporal.validity
+        if (
+            validity is None
+            or validity.start.at != start
+            or (end is None and validity.end != "open")
+            or (
+                end is not None
+                and (not isinstance(validity.end, TimeMark) or validity.end.at != end)
+            )
+        ):
+            raise ValueError("normalized validity must match native effective dates")
 
     def check_times(self) -> None:
         temporal = self.temporal
@@ -508,13 +631,17 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
         ):
             raise ValueError("documented availability requires source evidence")
         if self.available_at is not None:
+            snapshot_locations = list(self.provenance.locations)
+            if self.annotations is not None:
+                snapshot_locations.extend(self.annotations.sources)
+                snapshot_locations.extend(row.source for row in self.annotations.author_rows)
             if (
                 self.provenance.snapshot_at is not None
                 and self.available_at < self.provenance.snapshot_at
                 and temporal.availability_evidence is not None
                 and any(
                     loc.sha256 == temporal.availability_evidence.sha256
-                    for loc in self.provenance.locations
+                    for loc in snapshot_locations
                 )
             ):
                 raise ValueError(

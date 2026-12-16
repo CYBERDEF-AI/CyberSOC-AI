@@ -6,12 +6,13 @@ observations scoped to eight scenarios. External records describe public
 knowledge in a publisher namespace. A public technique or matching address
 alone cannot establish an Aster Vale occurrence.
 
-DN-03 implements the contract, validation and retrieval eligibility. The
+DN-03 defines the shared contract. DN-03b tightens source authority, native
+time bindings, revision identity and model-facing retrieval. The
 [four example records](examples/normalized-records.json) are illustrative
 fixtures with synthetic artifact pins. They show an internal inventory entity,
 a Markdown document, an external ATT&CK technique, and a scenario-scoped AIT
-alert with original labels, a team mapping and a team inference. Conversion and
-publication of the frozen releases belong to DN-04.
+alert with original labels, a team mapping and a team inference. DN-04 prepares
+the internal domain. DN-05 and DN-06 handle AIT and external source conversion.
 
 ## Envelope and identity
 
@@ -32,18 +33,25 @@ seal a 2.0.0 record. Use `knowledge_record_adapter.validate_json(...)` to read
   identities from immutable source anchors. Group sequence numbers can change.
 - `record_id` is a SHA-256 revision over the canonical JSON record content,
   including its stable entity, provenance, relationships and visibility.
-  The record's own release membership and revision ID are excluded from the
-  revision hash. A reference still names `(dataset, dataset_version, record_id)`.
-  Multiple revisions of one entity can coexist. Duplicate revisions within
+  The record's own release membership, its revision ID, and release versions
+  inside exact references are excluded from the revision hash. Referenced
+  revision IDs, entity keys, predicates and transformation metadata still
+  contribute. Validation resolves exact references against
+  `(dataset, dataset_version, record_id)`, and the domain manifest hash
+  covers all release bindings. Multiple revisions of one entity can coexist.
+  Duplicate revisions within
   the release and reuse of one entity key across incompatible kinds fail
   validation.
 - `attributes.type` selects the typed payload. Internal inventory, operations,
   policy and SOC payloads reuse the existing Pydantic models. The supporting
   company profile and monitoring source use their own identity namespaces.
-  AIT alerts carry observed fields, native log sources and scoped host and address keys.
-  External reference payloads preserve native and public IDs, object type,
-  status, URL and sub-technique status where present. Documents carry the source
-  body, media format and optional language.
+  AIT alerts carry scoped host and address keys, native rule IDs, levels,
+  groups, signature IDs, severities, categories, log sources and verbatim log
+  samples. Scenario configurations are separate audit-only records backed by
+  the upstream configuration artifact. External payloads support native and
+  public IDs, source status, URL, precision-aware publication and modification
+  dates, and typed KEV catalog details. Documents carry the source body, media
+  format and optional language.
 
 ## Provenance and time
 
@@ -54,9 +62,12 @@ internal derivative of simulated data. Each contributing artifact has an ID,
 SHA-256 and source-native locator, such as a JSON pointer, CSV data row, or
 native log line. Preserve an original identifier where one exists. Parent
 references resolve against the pinned logical corpus. Cite historical source
-revisions using their original IDs and locators. Corpus validation checks
-artifact pins and exact parent references. Raw-release verification checks
-artifact bytes against the accepted manifests.
+revisions using their original IDs and locators. Supply a trusted
+`SourceAuthority` when validating a domain or corpus. In this checkout,
+`SourceAuthority.accepted(root)` verifies the eight accepted manifest seals
+and the exact active SOC and operations history bytes. Normalized source pins
+and locators must match authoritative raw artifact paths and digests.
+Historical release files keep their existing readers and integrity checks.
 
 | Field | Meaning |
 | --- | --- |
@@ -66,69 +77,88 @@ artifact bytes against the accepted manifests.
 | `provenance.recorded_at` | When this revision was recorded. Recording and availability may differ. |
 
 Known timestamps are timezone-aware and serialize in UTC. Precision can be
-day, second, or microsecond. Coarse availability must be wholly within the
-inclusive cutoff before a record becomes eligible. A dated CVE field can
-describe publication of an earlier revision. To claim historical availability,
-cite independent evidence that the exact selected revision was available at that
-time. The contract rejects claims before a known snapshot when the availability
-evidence comes from the snapshot artifacts themselves. An AIT alert's
-event time and the last event in a group supply no such evidence. The
-snapshot supplies the conservative bound when historical evidence is absent.
+day, second, or microsecond. Coarse availability must fall wholly within
+the inclusive cutoff. AIT and external records require `snapshot_at`, bounded
+by the authoritative raw snapshot. Pre-snapshot availability requires a locator
+for the exact revision in an independently sealed earlier source. Another
+artifact from the same snapshot, including a CSV annotation file, supplies no
+independent evidence of earlier access. A dated CVE or AIT event field describes
+the source event or publication, and the producer must separately attest
+availability of the selected revision.
 
-A point-in-time corpus selects historical material supported by the declared
-decision cutoff. A retrospective corpus may include retrospective assessments
-supported by its own cutoff. Its eligible evidence cannot be taken as evidence
-available at the original event. Both modes exclude unknown or future
-availability. A derived record's known parents must also be timely.
-Selection can separately apply a timezone-aware effective instant when a query
-needs proven validity. Records with unknown validity are excluded by that
-optional filter.
+Executed operations bind occurrence start and end to native `actual`.
+Unexecuted work orders carry no occurrence. Operations with retrospective
+policy references are eligible only in retrospective assessment, at or after
+their validated native availability. Versioned inventory and security
+documents bind normalized validity to their native inclusive start and
+exclusive end. Native inventory coverage dates remain evidence context.
+
+A corpus cutoff limits what knowledge was known. An optional `effective_at`
+limits state and policy validity. Events without validity remain eligible,
+and an optional half-open `event_window` filters occurrence separately. A
+point-in-time corpus uses historical material available by its decision
+cutoff. A retrospective corpus can also use later assessments by its
+declared cutoff. Both modes exclude unknown and future availability and
+enforce the timely parent lineage.
+
+### Policy succession and SOC authority
+
+Select an approved policy or playbook effective at the requested time and
+available by the corpus cutoff. Among overlapping versions of the same
+entity, the highest numeric native version supersedes earlier versions,
+even when a historical intermediate version is absent. Drafts are audit-only.
+A retired revision can be selected for its historical interval. The corpus
+cutoff supplies the effective instant when a caller omits one for policy
+selection.
+
+The active SOC normalization input is `aster-vale-soc-2026.6`. The
+`2026.2` archival SOC release remains available through the historical
+readers and reproduction workflows. Use stable native revision IDs to join
+the active canonical history and its native renderings. A normalized domain
+admits one visible rendering per native SOC revision and selects one timely
+revision per observation or alert entity. Visible
+investigations, conclusions, evidence and reviews require case dependency
+groups. Retrieval of case content requires the available, exact and
+independently approved review chain. Approval complements the holdout and
+timing checks.
 
 ## Relationships, visibility and holdouts
 
-Relationships are optional and outbound. Preserve the publisher's predicate
-and direction, including `subtechnique-of`, or use a meaningful internal
-predicate such as `observed-on`. Attach source evidence to the edge. A resolved
-edge has an exact versioned target. An unresolved edge retains a scoped
-identifier and a reason for audit. By default, the containing record is the
-subject. A source assertion may instead cite its subject revision explicitly
-from a separate evidence record in the same scope. This preserves reciprocal
-source edges while keeping endpoint revisions independently sealable. Targets resolve within the same domain and
-scope or to pinned external knowledge. AIT and Aster Vale entities cannot
-share relationships through matching names or addresses. Linkless records
-can participate in the corpus.
+A relationship can target an exact revision or a scoped entity. Use entity
+references when the predicate describes a stable entity. These references
+allow genuine reciprocal relationships without circular revision hashes or
+additional evidence records. Retrieval binds an entity target to an eligible
+revision, using the same policy succession rule where applicable. Exact
+references retain their release binding. A record can optionally cite an
+explicit subject from its own scope. Preserve original direction, predicate,
+evidence and scoped unresolved identifiers. Unresolved declarations must agree
+with the pinned corpus, and the projection omits unresolved edges.
 
-- `audit_only` keeps a record outside model inputs. `model_visible` allows an
-  explicitly curated view for a permitted direct input. `retrievable`
-  also allows shared retrieval selection. Use `model_view` to project only
-  the curated title and text. Raw payloads, annotations, provenance, original IDs,
-  native logs and grouping keys stay outside that projection. Producers must
-  check the curated text itself for leaked annotations, generator shortcuts and
-  later case findings.
-- `retrieval_eligible` uses a validated corpus manifest and applies the same
-  timing and exclusions for both retrieval methods. A caller can supply exact
-  excluded revision references or group names of the form
-  `<dataset>/<scope>/<group>`. AIT scenarios have an automatic `scenario`
-  group. Use internal groups for the connected case dependencies identified in
-  the [DN-02 audit](using-the-data.md#aster-vale). Exclusions propagate across
-  entity revisions, shared groups and transformation descendants. Visible
-  internal case records require a declared group.
-- Vector preparation can use the curated view for any eligible revision.
-  Graph preparation can use the same records and `visible_relationships`
-  for explicitly released edges whose endpoints are both eligible. That
-  projection supplies directed endpoint references and a predicate. Edge
-  evidence and unresolved targets remain in the audit envelope. A separate
-  evidence record must also be eligible before its edge can be projected.
-  Mark an edge retrievable only when its predicate and evidence were also
-  available within the source revision's
-  availability bound. Each method may index a subset of the eligible records
-  according to its own preparation policy.
+- Annotation- and inference-derived edges are audit-only. Annotation artifacts
+  and the AIT-to-ATT&CK technique links cannot supply visible relationships.
+  Authorized same-scope and external references remain available for source
+  facts.
+- `retrieval_eligible(..., authority=...)` returns a `RetrievalSelection`.
+  Each entry in `.records` contains a citation reference and curated title and
+  text. Use the curated content for model input. The selection's
+  `.relationships` supplies directed citation endpoints and public predicates
+  only when all involved records are eligible. Evidence supporting a
+  retrievable edge must have been sealed by the containing record's
+  availability bound. Source payloads, annotations, grouping keys, and
+  evidence remain in the validation and audit APIs.
+  Producers must check curated text for copied hidden labels or later findings.
+- Both retrieval methods use the same exclusions. Supply an exact revision or
+  a group name of the form `<dataset>/<scope>/<group>`. AIT scenarios have an
+  automatic `scenario` group. Exclusions propagate to entity revisions,
+  shared groups, dependent relationships and derived records. Native SOC case
+  references connect evidence, alerts and observations for holdout purposes.
+
 
 ## AIT annotations
 
 Retain each author's literal `event_label` and `time_label` with a CSV row
-locator. Keep team ATT&CK mappings and evidence-backed inferences in separate
-audit fields. Each mapped technique must resolve to the exact pinned ATT&CK
+locator. Separate annotation artifacts can be bound in `annotations.sources`.
+Keep team ATT&CK mappings and evidence-backed inferences in separate audit fields. Each mapped technique must resolve to the exact pinned ATT&CK
 technique. Inferences carry their rule version, evidence and uncertainty.
 Compare the number of available author rows to `alert_count` to measure row
 coverage. Count non-dash event labels separately to measure how many rows carry
@@ -163,17 +193,16 @@ to any unordered source collections.
 Create one `CorpusManifest` for the assessment. It pins exactly one manifest
 from each domain, including the domain manifest hash, its schema and record
 versions, and its content hash. It also declares the assessment mode and
-knowledge cutoff. Verify all three releases together before applying
-eligibility. Historical raw and canonical manifests continue to use their
-existing validators. [Validation API](../../src/cybersoc/data/validators/normalized.py)
+knowledge cutoff. Use `validate_domain(..., authority=...)` to validate one
+release independently. You can load only its accepted raw manifests with
+`SourceAuthority.accepted(root, domains=[...])`. Independent validation checks
+local references and source pins; complete corpus validation also resolves
+allowed cross-domain references. Use complete corpus validation for retrieval. [Validation API](../../src/cybersoc/data/validators/normalized.py)
 
 ## DN-04 handoff
 
-The frozen releases are ready inputs for source-specific adapters. DN-04 must
-define stable AIT group anchors, preserve per-row evidence and original time
-precision, bind internal case dependencies to exact revisions, and retain or
-record unresolved external endpoints. Adapters must decide availability from
-evidence, check validity and approvals carried by native payloads, and curate
-text and eligible edges. DN-03 validates those declarations and their
-cross-release bindings. Effective-date interpretation, case text approvals,
-dependency discovery and evaluation split assignment are downstream responsibilities.
+DN-04 can use the active internal native bindings, version-aware policies,
+independent validation and model-facing projection. The adapter must bind
+exact source locators and case dependencies, preserve native timestamps, and
+curate text and visible edges. DN-05 and DN-06 own AIT and external conversion.
+[DN-03b correction and verification report](dn-03b-review.md)

@@ -68,8 +68,9 @@ outcome corroborated by independent reliable monitoring installations.
 
 `valid_from` is inclusive and `valid_to` is exclusive. Omission of
 `valid_to` leaves the current policy or playbook effective until a successor
-takes effect or retirement supplies an end date. Select the successor known
-at the requested time. The November inventory coverage boundary constrains
+takes effect or retirement supplies an end date. Select the highest applicable
+approved native version that was available by the knowledge cutoff. The
+effective time can differ from the knowledge cutoff. The November inventory coverage boundary constrains
 evidence lookup and has no effect on document validity.
 
 The release's approval metadata identifies the simulated document approver

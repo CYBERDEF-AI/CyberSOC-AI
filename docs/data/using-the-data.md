@@ -63,9 +63,9 @@ the join, deduplication and grouping on the pinned sources yielded 38,809
 groups after dropping 306,635 paired copies, matching the historical group
 count. The retained `ait_incidents` builders can wrap a group as a derived v1.0
 `alert`. The incident and label checks cover payload shape, counts and the
-team technique mapping. The retired batch check assumed identical sampled
-text implied identical labels across contexts and resolved links by bare ID.
-Future validation needs scoped, versioned references and source bindings.
+team technique mapping. Legacy annotation binding checks resolve labels
+against one pinned ATT&CK release. The normalized corpus checks exact
+versioned mappings and keeps author- and inference-derived edges in audit.
 
 **Loss and semantics.** A group differs from a single detection. Its ordinal ID
 can shift when input changes. The reader truncates logs at 2,000 characters,

@@ -2,7 +2,7 @@
   {
     "dataset": "external",
     "dataset_version": "external-example",
-    "record_id": "revision:51996b58ad2aaa6e3658f58254853a660ee62623de72e5dfa6f69e75877659fc",
+    "record_id": "revision:94aab82b07f3ab8690c4c947e77de82733fdaf02f7cdc608bbef44bb60ab6d6f",
     "schema_version": "2.0.0",
     "kind": "external_knowledge",
     "provenance": {
@@ -12,7 +12,7 @@
       "recorded_at": "2026-12-16T00:00:00Z",
       "locations": [
         {
-          "artifact_id": "example-attack.json",
+          "artifact_id": "data/raw/external/example-attack.json",
           "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
           "locator": "/objects/0",
           "original_id": null
@@ -33,7 +33,10 @@
       "description": null,
       "source_url": null,
       "source_status": "active",
-      "is_subtechnique": null
+      "is_subtechnique": null,
+      "published_at": null,
+      "modified_at": null,
+      "kev": null
     },
     "entity": {
       "dataset": "external",
@@ -62,7 +65,7 @@
   {
     "dataset": "internal",
     "dataset_version": "internal-example",
-    "record_id": "revision:75bc6f86da98ef0e90029056c3a96e678da8bd5ef6d1ee6423c483aaaeaffe58",
+    "record_id": "revision:82e3454f853cbe0b3e0aacd1a75504cb881b840d890b02e07fb9db7056b25486",
     "schema_version": "2.0.0",
     "kind": "environment",
     "provenance": {
@@ -72,7 +75,7 @@
       "recorded_at": "2026-12-16T00:00:00Z",
       "locations": [
         {
-          "artifact_id": "example-inventory.json",
+          "artifact_id": "data/raw/internal/example-inventory.json",
           "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "locator": "/0",
           "original_id": "ORG-0001"
@@ -130,7 +133,7 @@
   {
     "dataset": "internal",
     "dataset_version": "internal-example",
-    "record_id": "revision:b9e5466ea8fa277a1fc828dfa052ff8e99b6b38c3e23df785d91e2f8b1fcafbf",
+    "record_id": "revision:6061269d70586acc67f0106597cdaab47587ba33120b0c26ce7f1cd73018a96c",
     "schema_version": "2.0.0",
     "kind": "document",
     "provenance": {
@@ -140,7 +143,7 @@
       "recorded_at": "2026-12-16T00:00:00Z",
       "locations": [
         {
-          "artifact_id": "example-notes.md",
+          "artifact_id": "data/raw/internal/example-notes.md",
           "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "locator": "lines:1-3",
           "original_id": null
@@ -156,7 +159,7 @@
         "predicate": "describes",
         "evidence": [
           {
-            "artifact_id": "example-notes.md",
+            "artifact_id": "data/raw/internal/example-notes.md",
             "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
             "locator": "lines:1-3",
             "original_id": null
@@ -166,9 +169,10 @@
         "target": {
           "dataset": "internal",
           "dataset_version": "internal-example",
-          "record_id": "revision:75bc6f86da98ef0e90029056c3a96e678da8bd5ef6d1ee6423c483aaaeaffe58"
+          "record_id": "revision:82e3454f853cbe0b3e0aacd1a75504cb881b840d890b02e07fb9db7056b25486"
         },
         "unresolved": null,
+        "basis": "source",
         "retrievable": true
       }
     ],
@@ -206,7 +210,7 @@
   {
     "dataset": "ait",
     "dataset_version": "ait-example",
-    "record_id": "revision:3f0d49f97ccec27547636b0d91dfc58280aea40d59ba5050e26211848dc71797",
+    "record_id": "revision:112d5494e8cbb630a9d6b43ba11c30ac8faed52debd872bc6eaf0c508fa477e0",
     "schema_version": "2.0.0",
     "kind": "alert",
     "provenance": {
@@ -216,7 +220,7 @@
       "recorded_at": "2026-12-16T00:00:00Z",
       "locations": [
         {
-          "artifact_id": "example-alerts.json",
+          "artifact_id": "data/raw/ait/example-alerts.json",
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "locator": "line:4",
           "original_id": "event-4"
@@ -238,7 +242,14 @@
       "sample_logs": [],
       "log_sources": [
         "/var/log/suricata/eve.json"
-      ]
+      ],
+      "rule_ids": [],
+      "rule_levels": [],
+      "rule_groups": [],
+      "mitre_ids": [],
+      "signature_ids": [],
+      "severities": [],
+      "categories": []
     },
     "entity": {
       "dataset": "ait",
@@ -256,10 +267,11 @@
       "recorded_precision": "microsecond"
     },
     "annotations": {
+      "sources": [],
       "author_rows": [
         {
           "source": {
-            "artifact_id": "example-labels.csv",
+            "artifact_id": "data/raw/ait/example-labels.csv",
             "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "locator": "data-row:4",
             "original_id": null
@@ -269,7 +281,7 @@
         },
         {
           "source": {
-            "artifact_id": "example-labels.csv",
+            "artifact_id": "data/raw/ait/example-labels.csv",
             "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "locator": "data-row:5",
             "original_id": null
@@ -285,7 +297,7 @@
           "target": {
             "dataset": "external",
             "dataset_version": "external-example",
-            "record_id": "revision:51996b58ad2aaa6e3658f58254853a660ee62623de72e5dfa6f69e75877659fc"
+            "record_id": "revision:94aab82b07f3ab8690c4c947e77de82733fdaf02f7cdc608bbef44bb60ab6d6f"
           },
           "mapping_version": "legacy-v1"
         }
@@ -296,7 +308,7 @@
           "rule_version": "test-1",
           "evidence": [
             {
-              "artifact_id": "example-alerts.json",
+              "artifact_id": "data/raw/ait/example-alerts.json",
               "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               "locator": "line:4",
               "original_id": "event-4"

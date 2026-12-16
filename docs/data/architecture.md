@@ -12,7 +12,8 @@ Collection ends with eight raw manifests. Vector and graph preparation will cons
 the same logical corpus after shared normalization. Only internal cases are eligible
 for future independent evaluation. Historical schema vocabulary remains readable.
 See the [DN-02 audit](using-the-data.md) and the
-[DN-03 shared normalization contract](normalization-contract.md).
+[shared normalization contract](normalization-contract.md) and its
+[DN-03b review resolutions](dn-03b-review.md).
 
 ## Canonical representation
 

@@ -1,8 +1,9 @@
-"""Validate a pinned logical corpus and apply a shared retrieval selection policy."""
+"""Validate a pinned logical corpus and return the shared model-facing projection."""
 
 import json
 from collections import defaultdict, deque
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 
@@ -11,12 +12,18 @@ from pydantic import BaseModel
 from cybersoc.data.schemas.contracts import RecordRef
 from cybersoc.data.schemas.normalized import (
     AITAlertPayload,
+    AITScenarioPayload,
+    DocumentPayload,
     EntityKey,
     ExternalPayload,
     ModelContent,
     NormalizedKnowledgeRecord,
     NormalizedRef,
+    OperationPayload,
+    PolicyPayload,
+    SOCPayload,
     SourceLocation,
+    TimeMark,
 )
 from cybersoc.data.schemas.normalized_manifests import (
     CorpusManifest,
@@ -24,8 +31,39 @@ from cybersoc.data.schemas.normalized_manifests import (
     DomainPin,
     require_domains,
 )
+from cybersoc.data.schemas.soc import (
+    Alert,
+    Conclusion,
+    Evidence,
+    HumanReview,
+    Investigation,
+    Observation,
+)
+
+from .soc import REVIEW_RELEASE
+from .source_authority import SourceAuthority
 
 RefKey = tuple[str, str, str]
+EntityIdentity = tuple[str, str, str, str]
+Edge = tuple[RefKey, str, RefKey]
+RecordIndex = dict[RefKey, NormalizedKnowledgeRecord]
+EntityIndex = dict[EntityIdentity, list[NormalizedKnowledgeRecord]]
+
+
+@dataclass(frozen=True)
+class RetrievalRecord:
+    reference: RefKey
+    content: ModelContent
+
+    @property
+    def record_id(self) -> str:
+        return self.reference[2]
+
+
+@dataclass(frozen=True)
+class RetrievalSelection:
+    records: tuple[RetrievalRecord, ...]
+    relationships: tuple[Edge, ...]
 
 
 def reference_key(ref: RecordRef) -> RefKey:
@@ -46,7 +84,7 @@ def canonical_bytes(model: BaseModel) -> bytes:
 
 
 def content_digest(records: Iterable[NormalizedKnowledgeRecord]) -> str:
-    """Hash canonical JSON lines in revision order; release membership is in each line."""
+    """Hash canonical JSON lines in revision order, including release bindings."""
     digest = sha256()
     for record in sorted(records, key=reference_key):
         digest.update(canonical_bytes(record))
@@ -64,15 +102,21 @@ def domain_pin(manifest: DomainManifest) -> DomainPin:
     )
 
 
+def _annotation_locations(record: NormalizedKnowledgeRecord) -> Iterator[SourceLocation]:
+    if record.annotations is not None:
+        yield from record.annotations.sources
+        for row in record.annotations.author_rows:
+            yield row.source
+
+
 def source_locations(record: NormalizedKnowledgeRecord) -> Iterator[SourceLocation]:
     yield from record.provenance.locations
     if record.temporal.availability_evidence is not None:
         yield record.temporal.availability_evidence
     for relationship in record.related_records:
         yield from relationship.evidence
+    yield from _annotation_locations(record)
     if record.annotations is not None:
-        for row in record.annotations.author_rows:
-            yield row.source
         for inference in record.annotations.inferences:
             yield from inference.evidence
 
@@ -82,75 +126,153 @@ def _parents(record: NormalizedKnowledgeRecord) -> list[NormalizedRef]:
     return transformation.parents if transformation else []
 
 
+def _entity_index(records: Iterable[NormalizedKnowledgeRecord]) -> EntityIndex:
+    entities = defaultdict(list)
+    for record in records:
+        entries = entities[record.entity.key()]
+        if entries and entries[0].kind != record.kind:
+            raise ValueError("stable entity identity is reused across incompatible kinds")
+        entries.append(record)
+    return entities
+
+
 def _check_scope(source: EntityKey, target: EntityKey) -> None:
-    if target.dataset == "external":
-        return
-    if (source.dataset, source.scope) != (target.dataset, target.scope):
+    if target.dataset != "external" and (source.dataset, source.scope) != (
+        target.dataset,
+        target.scope,
+    ):
         raise ValueError("reference must target external knowledge or the same domain and scope")
 
 
-def _resolve(
+def _targets(
     source: NormalizedKnowledgeRecord,
-    ref: NormalizedRef,
-    index: dict[RefKey, NormalizedKnowledgeRecord],
-) -> NormalizedKnowledgeRecord:
-    target = index.get(reference_key(ref))
-    if target is None:
-        raise ValueError(f"reference is not in the pinned corpus: {reference_key(ref)}")
-    _check_scope(source.entity, target.entity)
-    return target
+    ref: NormalizedRef | EntityKey,
+    index: RecordIndex,
+    entities: EntityIndex,
+    domains: set[str],
+) -> list[NormalizedKnowledgeRecord]:
+    if ref.dataset not in {source.dataset, "external"}:
+        raise ValueError("reference must target external knowledge or the same domain and scope")
+    if isinstance(ref, EntityKey):
+        _check_scope(source.entity, ref)
+    if ref.dataset not in domains:
+        return []
+    if isinstance(ref, EntityKey):
+        candidates = entities.get(ref.key(), [])
+    else:
+        target = index.get(reference_key(ref))
+        candidates = [] if target is None else [target]
+    if not candidates:
+        raise ValueError(f"reference is not in the pinned corpus: {ref}")
+    for candidate in candidates:
+        _check_scope(source.entity, candidate.entity)
+    return candidates
 
 
-def _check_relations(
-    record: NormalizedKnowledgeRecord, index: dict[RefKey, NormalizedKnowledgeRecord]
-) -> None:
-    seen = set()
-    for relationship in record.related_records:
-        subject = record
-        if relationship.subject is not None:
-            subject = _resolve(record, relationship.subject, index)
-            if (record.dataset, record.entity.scope) != (subject.dataset, subject.entity.scope):
-                raise ValueError("relationship subject must share the evidence record's scope")
+def _retired(record: NormalizedKnowledgeRecord) -> bool:
+    payload = record.attributes
+    if isinstance(payload, ExternalPayload):
+        return (payload.source_status or "").lower() in {
+            "retired",
+            "deprecated",
+            "revoked",
+            "rejected",
+        }
+    return isinstance(payload, PolicyPayload) and payload.value.approval_status == "retired"
 
-        if relationship.target is not None:
-            target = _resolve(subject, relationship.target, index)
-            target_key = reference_key(target)
-            if relationship.predicate == "subtechnique-of" and not (
-                subject.entity.namespace == target.entity.namespace == "mitre_attack"
-                and isinstance(subject.attributes, ExternalPayload)
-                and subject.attributes.entity_type == "technique"
-                and subject.attributes.is_subtechnique is True
-                and isinstance(target.attributes, ExternalPayload)
-                and target.attributes.entity_type == "technique"
-                and target.attributes.is_subtechnique is not True
-                and subject.entity != target.entity
-            ):
-                raise ValueError("sub-technique link requires a distinct ATT&CK parent technique")
-        else:
-            entity = relationship.unresolved.entity
-            _check_scope(subject.entity, entity)
-            target_key = entity.key()
-        key = reference_key(subject), relationship.predicate, target_key
-        if key in seen:
-            raise ValueError("duplicate relationship")
-        seen.add(key)
+
+def _check_references(index: RecordIndex, domains: set[str], entities: EntityIndex) -> None:
+    annotation_digests = {
+        loc.sha256 for record in index.values() for loc in _annotation_locations(record)
+    }
+    for record in index.values():
+        seen = set()
+        for edge in record.related_records:
+            subject = record
+            if edge.subject is not None:
+                if edge.subject.dataset != record.dataset:
+                    raise ValueError("relationship subject must share the evidence record's scope")
+                (subject,) = _targets(record, edge.subject, index, entities, domains)
+            if edge.target is not None:
+                candidates = _targets(subject, edge.target, index, entities, domains)
+                key = (
+                    edge.target.key()
+                    if isinstance(edge.target, EntityKey)
+                    else reference_key(edge.target)
+                )
+                if edge.retrievable and any(
+                    loc.sha256 in annotation_digests or "/alerts_csv/" in loc.artifact_id
+                    for loc in edge.evidence
+                ):
+                    raise ValueError("annotation evidence and its relationships are audit-only")
+                if (
+                    edge.retrievable
+                    and subject.dataset == "ait"
+                    and any(
+                        isinstance(target.attributes, ExternalPayload)
+                        and target.attributes.entity_type == "technique"
+                        for target in candidates
+                    )
+                ):
+                    raise ValueError("AIT technique relationships are audit-only")
+                if edge.predicate == "subtechnique-of" and any(
+                    not _is_technique_parent(subject, target) for target in candidates
+                ):
+                    raise ValueError(
+                        "sub-technique link requires a distinct ATT&CK parent technique"
+                    )
+            else:
+                unresolved = edge.unresolved
+                key = unresolved.entity.key()
+                _check_scope(subject.entity, unresolved.entity)
+                if unresolved.entity.dataset in domains:
+                    candidates = entities.get(key, [])
+                    reason = unresolved.reason
+                    if (
+                        (reason in {"outside_release", "missing_in_source"} and candidates)
+                        or (reason == "retired" and any(not _retired(r) for r in candidates))
+                        or (reason == "ambiguous" and len(candidates) < 2)
+                    ):
+                        raise ValueError("unresolved relationship contradicts the pinned corpus")
+            claim = reference_key(subject), edge.predicate, key
+            if claim in seen:
+                raise ValueError("duplicate relationship")
+            seen.add(claim)
+        for parent in _parents(record):
+            _targets(record, parent, index, entities, domains)
+        if record.annotations is not None:
+            _check_annotations(record, index, entities, domains)
+
+
+def _is_technique_parent(
+    subject: NormalizedKnowledgeRecord, target: NormalizedKnowledgeRecord
+) -> bool:
+    return (
+        subject.entity.namespace == target.entity.namespace == "mitre_attack"
+        and isinstance(subject.attributes, ExternalPayload)
+        and subject.attributes.entity_type == "technique"
+        and subject.attributes.is_subtechnique is True
+        and isinstance(target.attributes, ExternalPayload)
+        and target.attributes.entity_type == "technique"
+        and target.attributes.is_subtechnique is not True
+        and subject.entity != target.entity
+    )
 
 
 def _check_annotations(
-    record: NormalizedKnowledgeRecord, index: dict[RefKey, NormalizedKnowledgeRecord]
+    record: NormalizedKnowledgeRecord, index: RecordIndex, entities: EntityIndex, domains: set[str]
 ) -> None:
-    if record.annotations is None:
-        return
     seen = set()
     for mapping in record.annotations.mappings:
-        target = _resolve(record, mapping.target, index)
-        if not (
-            target.entity.namespace == "mitre_attack"
-            and isinstance(target.attributes, ExternalPayload)
-            and target.attributes.entity_type == "technique"
-            and (target.attributes.public_id or target.attributes.native_id) == mapping.technique_id
-        ):
-            raise ValueError("annotation mapping must target its exact ATT&CK technique")
+        for target in _targets(record, mapping.target, index, entities, domains):
+            if not (
+                target.entity.namespace == "mitre_attack"
+                and isinstance(target.attributes, ExternalPayload)
+                and target.attributes.entity_type == "technique"
+                and (target.attributes.public_id or target.attributes.native_id)
+                == mapping.technique_id
+            ):
+                raise ValueError("annotation mapping must target its exact ATT&CK technique")
         key = mapping.event_label, mapping.technique_id, mapping.mapping_version
         if key in seen:
             raise ValueError("duplicate annotation mapping")
@@ -158,17 +280,17 @@ def _check_annotations(
 
 
 def _lineage_order(
-    index: dict[RefKey, NormalizedKnowledgeRecord],
+    index: RecordIndex,
 ) -> Iterator[tuple[RefKey, NormalizedKnowledgeRecord]]:
-    """Topological order, with all parents visited before their children."""
     children = defaultdict(list)
     pending = {}
     for key, record in index.items():
         parents = [reference_key(ref) for ref in _parents(record)]
         if len(parents) != len(set(parents)):
             raise ValueError("duplicate parent revision")
-        pending[key] = len(parents)
-        for parent in parents:
+        local_parents = [parent for parent in parents if parent in index]
+        pending[key] = len(local_parents)
+        for parent in local_parents:
             children[parent].append(key)
     ready = deque(key for key, count in pending.items() if not count)
     visited = 0
@@ -181,135 +303,248 @@ def _lineage_order(
             if not pending[child]:
                 ready.append(child)
     if visited != len(index):
-        raise ValueError("transformation lineage has cyclic or missing parents")
+        raise ValueError("transformation lineage has cyclic parents")
+
+
+def _validate_members(
+    manifest: DomainManifest,
+    records: Iterable[NormalizedKnowledgeRecord],
+    authority: SourceAuthority,
+) -> RecordIndex:
+    index = {}
+    native_soc = set()
+    policy_versions = {}
+    pinned = {(pin.artifact_id, pin.sha256) for pin in manifest.source_artifacts}
+    for pin in manifest.source_artifacts:
+        authority.manifest_for(manifest.dataset, pin)
+    for record in records:
+        key = reference_key(record)
+        if key in index:
+            raise ValueError(f"duplicate normalized revision: {key}")
+        if (record.dataset, record.dataset_version) != (manifest.dataset, manifest.dataset_version):
+            raise ValueError("record is outside its pinned domain release")
+        if record.revision_id() != record.record_id:
+            raise ValueError("record_id does not match the immutable revision")
+        record = NormalizedKnowledgeRecord.model_validate_json(record.model_dump_json())
+        if isinstance(record.attributes, PolicyPayload):
+            native_policy = record.attributes.value
+            version_key = record.entity.key(), native_policy.version
+            native_id = native_policy.revision_record_id
+            if policy_versions.setdefault(version_key, native_id) != native_id:
+                raise ValueError("conflicting native policy revisions share the same version")
+        for loc in source_locations(record):
+            if (loc.artifact_id, loc.sha256) not in pinned:
+                raise ValueError(f"source artifact pin does not match: {loc.artifact_id}")
+        authority.check_record(record)
+        if isinstance(record.attributes, SOCPayload) and record.visibility != "audit_only":
+            native_id = record.attributes.value.revision_record_id
+            if native_id in native_soc:
+                raise ValueError("multiple visible renderings of the same native SOC revision")
+            native_soc.add(native_id)
+        index[key] = record
+    if (
+        len(index) != manifest.record_count
+        or content_digest(index.values()) != manifest.content_sha256
+    ):
+        raise ValueError(f"{manifest.dataset} records do not match their normalized manifest")
+    return index
+
+
+def validate_domain(
+    manifest: DomainManifest,
+    records: Iterable[NormalizedKnowledgeRecord],
+    *,
+    authority: SourceAuthority,
+) -> tuple[NormalizedKnowledgeRecord, ...]:
+    """Validate local membership, provenance and references before resolving external pins."""
+    index = _validate_members(manifest, records, authority)
+    _check_references(index, {manifest.dataset}, _entity_index(index.values()))
+    for _ in _lineage_order(index):
+        pass
+    return tuple(index[key] for key in sorted(index))
 
 
 def validate_corpus(
     corpus: CorpusManifest,
     manifests: Iterable[DomainManifest],
     records: Iterable[NormalizedKnowledgeRecord],
+    *,
+    authority: SourceAuthority,
 ) -> tuple[NormalizedKnowledgeRecord, ...]:
-    """Verify exact pins, artifact bindings, unique revisions and scoped references."""
+    """Validate every domain and resolve all cross-domain references."""
     manifests = list(manifests)
     require_domains(manifests)
     by_domain = {manifest.dataset: manifest for manifest in manifests}
     if [domain_pin(by_domain[pin.dataset]) for pin in corpus.releases] != corpus.releases:
         raise ValueError("normalized domain manifest does not match its corpus pin")
-
-    index = {}
-    grouped = defaultdict(list)
-    entity_kinds = {}
+    members = defaultdict(list)
     for record in records:
-        key = reference_key(record)
-        if key in index:
-            raise ValueError(f"duplicate normalized revision: {key}")
-        if record.revision_id() != record.record_id:
-            raise ValueError("record_id does not match the immutable revision")
-        if record.dataset_version != by_domain[record.dataset].dataset_version:
-            raise ValueError("record is outside its pinned domain release")
-        entity = record.entity.key()
-        if entity_kinds.setdefault(entity, record.kind) != record.kind:
-            raise ValueError("stable entity identity is reused across incompatible kinds")
-        index[key] = record
-        grouped[record.dataset].append(record)
-
-    for domain, manifest in by_domain.items():
-        members = grouped[domain]
-        if (
-            len(members) != manifest.record_count
-            or content_digest(members) != manifest.content_sha256
-        ):
-            raise ValueError(f"{domain} records do not match their normalized manifest")
-
-    for domain, manifest in by_domain.items():
-        source_pins = {pin.artifact_id: pin.sha256 for pin in manifest.source_artifacts}
-        for record in grouped[domain]:
-            for loc in source_locations(record):
-                if source_pins.get(loc.artifact_id) != loc.sha256:
-                    raise ValueError(f"source artifact pin does not match: {loc.artifact_id}")
-    for record in index.values():
-        _check_relations(record, index)
-        _check_annotations(record, index)
-        for parent in _parents(record):
-            _resolve(record, parent, index)
+        members[record.dataset].append(record)
+    index = {}
+    for manifest in manifests:
+        index.update(_validate_members(manifest, members[manifest.dataset], authority))
+    _check_references(index, set(by_domain), _entity_index(index.values()))
     for _ in _lineage_order(index):
         pass
     return tuple(index[key] for key in sorted(index))
 
 
-def model_view(record: NormalizedKnowledgeRecord) -> ModelContent | None:
-    """Return only the explicitly released text."""
-    return record.model_content if record.visibility != "audit_only" else None
+def _native_soc_index(records: Iterable[NormalizedKnowledgeRecord]) -> dict[str, set[RefKey]]:
+    revisions = defaultdict(set)
+    for record in records:
+        if isinstance(record.attributes, SOCPayload):
+            revisions[record.attributes.value.revision_record_id].add(reference_key(record))
+    return revisions
 
 
-def _holdout_groups(
-    records: Iterable[NormalizedKnowledgeRecord],
+def _declared_dependencies(
+    record: NormalizedKnowledgeRecord, entities: EntityIndex
+) -> Iterator[RefKey]:
+    for parent in _parents(record):
+        yield reference_key(parent)
+    for edge in record.related_records:
+        if edge.subject is not None:
+            yield reference_key(edge.subject)
+        if isinstance(edge.target, NormalizedRef):
+            yield reference_key(edge.target)
+        else:
+            entity = edge.target if isinstance(edge.target, EntityKey) else edge.unresolved.entity
+            for target in entities.get(entity.key(), []):
+                yield reference_key(target)
+
+
+def _is_case_record(record: NormalizedKnowledgeRecord) -> bool:
+    return isinstance(record.attributes, SOCPayload) and isinstance(
+        record.attributes.value, (HumanReview, Conclusion, Investigation, Evidence)
+    )
+
+
+def _holdouts(
+    index: RecordIndex,
+    entities: EntityIndex,
     excluded_groups: Iterable[str],
     excluded_revisions: Iterable[NormalizedRef],
 ) -> set[RefKey]:
-    # Entity revisions, shared groups and transformation descendants propagate exclusion.
     by_group = defaultdict(set)
     by_record = {}
-    descendants = defaultdict(set)
-    for record in records:
-        key = reference_key(record)
-        group_keys = [
-            (record.dataset, record.entity.scope, "group", group)
-            for group in record.dependency_groups
+    dependents = defaultdict(set)
+    native = _native_soc_index(index.values())
+    for key, record in index.items():
+        groups = [
+            f"{record.dataset}/{record.entity.scope}/{group}" for group in record.dependency_groups
         ]
-        if isinstance(record.attributes, AITAlertPayload):
-            group_keys.append(("ait", record.entity.scope, "group", "scenario"))
-        group_keys.append(("entity", *record.entity.key()))
-        by_record[key] = group_keys
-        for group_key in group_keys:
-            by_group[group_key].add(key)
-        for parent in _parents(record):
-            descendants[reference_key(parent)].add(key)
+        if isinstance(record.attributes, (AITAlertPayload, AITScenarioPayload)):
+            groups.append(f"ait/{record.entity.scope}/scenario")
+        by_record[key] = groups
+        for group in groups:
+            by_group[group].add(key)
+        for dependency in _declared_dependencies(record, entities):
+            dependents[dependency].add(key)
+            if (
+                _is_case_record(record)
+                and index[dependency].dataset == "internal"
+                and isinstance(
+                    index[dependency].attributes, (SOCPayload, DocumentPayload, OperationPayload)
+                )
+            ):
+                dependents[key].add(dependency)
+        if isinstance(record.attributes, SOCPayload):
+            for ref in record.attributes.value.references:
+                if ref.dataset_version == REVIEW_RELEASE:
+                    for dependency in native.get(ref.record_id, ()):
+                        dependents[dependency].add(key)
+                        dependents[key].add(dependency)
 
     names = set(excluded_groups)
-    queue = deque(reference_key(ref) for ref in excluded_revisions)
-    named_groups = {
-        f"{key[0]}/{key[1]}/{key[3]}": members
-        for key, members in by_group.items()
-        if len(key) == 4 and key[2] == "group"
-    }
-    if missing := names - named_groups.keys():
+    if missing := names - by_group.keys():
         raise ValueError(f"excluded groups are outside the pinned corpus: {sorted(missing)}")
+    queue = deque(reference_key(ref) for ref in excluded_revisions)
     for name in names:
-        queue.extend(named_groups[name])
-
+        queue.extend(by_group[name])
     blocked = set()
+    blocked_entities = set()
     while queue:
         key = queue.popleft()
         if key in blocked:
             continue
-        if key not in by_record:
+        if key not in index:
             raise ValueError(f"excluded revision is outside the pinned corpus: {key}")
         blocked.add(key)
-        queue.extend(descendants.pop(key, ()))
-        for group_key in by_record[key]:
-            queue.extend(by_group.pop(group_key, ()))
+        entity = index[key].entity.key()
+        if entity not in blocked_entities:
+            blocked_entities.add(entity)
+            queue.extend(reference_key(member) for member in entities[entity])
+        queue.extend(dependents[key])
+        for group in by_record[key]:
+            queue.extend(by_group.pop(group, ()))
     return blocked
 
 
-def retrieval_eligible(
-    corpus: CorpusManifest,
-    manifests: Iterable[DomainManifest],
-    records: Iterable[NormalizedKnowledgeRecord],
-    *,
-    excluded_groups: Iterable[str] = (),
-    excluded_revisions: Iterable[NormalizedRef] = (),
-    effective_at: datetime | None = None,
-) -> tuple[NormalizedKnowledgeRecord, ...]:
-    """Select corpus revisions for either retriever after validation and holdout exclusion."""
-    verified = validate_corpus(corpus, manifests, records)
-    blocked = _holdout_groups(verified, excluded_groups, excluded_revisions)
-    index = {reference_key(record): record for record in verified}
-    if effective_at is not None and effective_at.utcoffset() is None:
-        raise ValueError("effective_at must be timezone-aware")
+def _unapproved_cases(index: RecordIndex, timely: set[RefKey]) -> set[RefKey]:
+    native = {
+        index[key].attributes.value.revision_record_id: index[key].attributes.value
+        for key in timely
+        if isinstance(index[key].attributes, SOCPayload)
+    }
+    approved = set()
+    for record_id, review in native.items():
+        if not isinstance(review, HumanReview) or review.decision != "approved":
+            continue
+        conclusion = native.get(review.conclusion_ref.record_id)
+        if (
+            review.conclusion_ref.dataset_version != REVIEW_RELEASE
+            or not isinstance(conclusion, Conclusion)
+            or review.reviewer_id == conclusion.proposer_id
+            or review.reviewed_at < conclusion.concluded_at
+        ):
+            continue
+        investigation = native.get(conclusion.investigation_ref.record_id)
+        if (
+            conclusion.investigation_ref.dataset_version != REVIEW_RELEASE
+            or not isinstance(investigation, Investigation)
+            or investigation.status != "assessed"
+        ):
+            continue
+        approved.update(
+            (record_id, conclusion.revision_record_id, investigation.revision_record_id)
+        )
+        approved.update(
+            ref.record_id
+            for ref in investigation.evidence_refs
+            if ref.dataset_version == REVIEW_RELEASE
+        )
 
+    return {
+        key
+        for key in timely
+        if _is_case_record(index[key])
+        and index[key].attributes.value.revision_record_id not in approved
+    }
+
+
+def _rank(record: NormalizedKnowledgeRecord) -> tuple:
+    payload = record.attributes
+    native_version = ()
+    if isinstance(payload, PolicyPayload):
+        native_version = tuple(map(int, payload.value.version.split(".")))
+    return (
+        native_version,
+        record.latest_availability(),
+        record.provenance.recorded_at,
+        record.record_id,
+    )
+
+
+def _eligible_revisions(
+    index: RecordIndex,
+    corpus: CorpusManifest,
+    blocked: set[RefKey],
+    effective_at: datetime | None,
+    event_window: tuple[datetime, datetime] | None,
+) -> RecordIndex:
+    order = list(_lineage_order(index))
     timely = set()
-    for key, record in _lineage_order(index):
+    for key, record in order:
         available = record.latest_availability()
         if (
             key not in blocked
@@ -319,36 +554,107 @@ def retrieval_eligible(
             and all(reference_key(parent) in timely for parent in _parents(record))
         ):
             timely.add(key)
+    unapproved = _unapproved_cases(index, timely)
+    dependents = defaultdict(set)
+    entities = _entity_index(index.values())
+    for key in timely:
+        for dependency in _declared_dependencies(index[key], entities):
+            dependents[dependency].add(key)
+    queue = deque(unapproved)
+    while queue:
+        key = queue.popleft()
+        if key in timely:
+            timely.remove(key)
+            queue.extend(dependents[key])
 
-    return tuple(
-        record
-        for record in verified
-        if reference_key(record) in timely
-        and record.visibility == "retrievable"
-        and (
-            effective_at is None
-            or (
-                record.temporal.validity is not None
-                and record.temporal.validity.covers(effective_at)
+    selected = {}
+    current = {}
+    for key, record in order:
+        if key not in timely:
+            continue
+        if any(reference_key(ref) not in timely for ref in _parents(record)):
+            timely.remove(key)
+            continue
+        if record.visibility != "retrievable":
+            continue
+        if event_window is not None and record.occurred_at is not None:
+            lower, upper = event_window
+            occurrence_end = record.temporal.occurrence_end or TimeMark(
+                at=record.occurred_at, precision=record.temporal.occurrence_precision
             )
-        )
+            if record.occurred_at >= upper or occurrence_end.latest() < lower:
+                continue
+        validity = record.temporal.validity
+        policy = isinstance(record.attributes, PolicyPayload)
+        instant = effective_at or (corpus.knowledge_cutoff_at if policy else None)
+        if validity is not None and instant is not None and not validity.covers(instant):
+            continue
+        if policy or (
+            isinstance(record.attributes, SOCPayload)
+            and isinstance(record.attributes.value, (Observation, Alert))
+        ):
+            entity = record.entity.key()
+            prior = current.get(entity)
+            if prior is None or _rank(record) > _rank(prior):
+                current[entity] = record
+        else:
+            selected[key] = record
+    selected.update((reference_key(record), record) for record in current.values())
+    return selected
+
+
+def _project_relationships(records: RecordIndex) -> tuple[Edge, ...]:
+    entities = _entity_index(records.values())
+    projected = set()
+    for key, record in records.items():
+        for edge in record.related_records:
+            if not edge.retrievable or edge.target is None or edge.basis != "source":
+                continue
+            source = reference_key(edge.subject) if edge.subject is not None else key
+            if source not in records:
+                continue
+            if isinstance(edge.target, EntityKey):
+                candidates = entities.get(edge.target.key(), [])
+                if not candidates:
+                    continue
+                target = reference_key(max(candidates, key=_rank))
+            else:
+                target = reference_key(edge.target)
+            if target in records:
+                projected.add((source, edge.predicate, target))
+    return tuple(sorted(projected))
+
+
+def retrieval_eligible(
+    corpus: CorpusManifest,
+    manifests: Iterable[DomainManifest],
+    records: Iterable[NormalizedKnowledgeRecord],
+    *,
+    authority: SourceAuthority,
+    excluded_groups: Iterable[str] = (),
+    excluded_revisions: Iterable[NormalizedRef] = (),
+    effective_at: datetime | None = None,
+    event_window: tuple[datetime, datetime] | None = None,
+) -> RetrievalSelection:
+    """Validate the corpus and return only released text, citations and eligible edges."""
+    verified = validate_corpus(corpus, manifests, records, authority=authority)
+    index = {reference_key(record): record for record in verified}
+    if effective_at is not None and effective_at.utcoffset() is None:
+        raise ValueError("effective_at must be timezone-aware")
+    if event_window is not None:
+        start, end = event_window
+        if start.utcoffset() is None or end.utcoffset() is None or start >= end:
+            raise ValueError("event window requires ordered timezone-aware endpoints")
+    blocked = _holdouts(index, _entity_index(verified), excluded_groups, excluded_revisions)
+    selected = _eligible_revisions(index, corpus, blocked, effective_at, event_window)
+    return RetrievalSelection(
+        tuple(
+            RetrievalRecord(key, selected[key].model_content.model_copy(deep=True))
+            for key in sorted(selected)
+        ),
+        _project_relationships(selected),
     )
 
 
-def visible_relationships(
-    eligible: Iterable[NormalizedKnowledgeRecord],
-) -> Iterator[tuple[RefKey, str, RefKey]]:
-    """Project explicitly visible edges with both endpoints in the shared selection."""
-    records = {
-        reference_key(record): record for record in eligible if record.visibility == "retrievable"
-    }
-    seen = set()
-    for carrier, record in sorted(records.items()):
-        for edge in record.related_records:
-            if edge.retrievable and edge.target is not None:
-                source = reference_key(edge.subject) if edge.subject is not None else carrier
-                target = reference_key(edge.target)
-                claim = source, edge.predicate, target
-                if source in records and target in records and claim not in seen:
-                    seen.add(claim)
-                    yield claim
+def visible_relationships(eligible: RetrievalSelection) -> Iterator[Edge]:
+    return iter(eligible.relationships)
