@@ -185,6 +185,7 @@ class AITAlertPayload(Contract):
     address: IPvAnyAddress | None = None
     alert_count: Annotated[int, Field(strict=True, gt=0)] = 1
     sample_logs: list[Text] = Field(default_factory=list)
+    log_sources: list[Text] = Field(default_factory=list)
 
 
 class ExternalPayload(Contract):

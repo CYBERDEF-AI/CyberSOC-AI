@@ -164,6 +164,7 @@ def make_examples():
             host="lab-host",
             address="192.0.2.4",
             alert_count=2,
+            log_sources=["/var/log/suricata/eve.json"],
         ),
         ALERT_SOURCE,
         occurred_at=OCCURRENCE,
@@ -411,6 +412,7 @@ def test_annotations_have_no_benign_verdict_or_model_projection(examples):
     assert labels.author_rows[0].time_label == "false_positive"
     assert labels.author_rows[1].event_label == "-"
     assert labels.inferences[0].signal == "dns_exfiltration"
+    assert alert.attributes.log_sources == ["/var/log/suricata/eve.json"]
     assert model_view(alert).model_dump() == {
         "title": "Representative entry",
         "text": "Reviewed example text.",

@@ -40,7 +40,7 @@ seal a 2.0.0 record. Use `knowledge_record_adapter.validate_json(...)` to read
 - `attributes.type` selects the typed payload. Internal inventory, operations,
   policy and SOC payloads reuse the existing Pydantic models. The supporting
   company profile and monitoring source use their own identity namespaces.
-  AIT alerts carry observed fields and scoped host and address keys.
+  AIT alerts carry observed fields, native log sources and scoped host and address keys.
   External reference payloads preserve native and public IDs, object type,
   status, URL and sub-technique status where present. Documents carry the source
   body, media format and optional language.
@@ -136,13 +136,19 @@ an upstream step. A dash means no step was annotated. Neither a dash nor a
 `false_positive` time label establishes benign activity. The AIT schema carries
 no internal investigation verdict.
 
-Of the 891,240 rows whose time label is `false_positive`, 819,028 (91.90%,
-about 92%) have a dash event label. The remaining 72,212 rows carry a specific
-event label, so a time-window classification cannot substitute for an event
-annotation. Across all 2,655,821 rows, 68.43% carry a non-dash event label.
-Across 38,809 reconstructed groups, 4,246 (10.94%) have at least one author
-attack-step label. Among the non-dash rows, 92.94% are `dirb`, a separate
-measure of label concentration. [Source recount](using-the-data.md#ait-ads-v1)
+The coverage limitation applies to **17,919 of 19,440 unlabelled Wazuh
+and AMiner groups (92.18%)**. None of those groups' host-name and native
+log-source pairs appears in an author-labelled group across the eight
+scenarios. This is a group-level coverage finding and leaves those groups'
+activity uncertain. Preserve `log_sources` in the audit payload so the
+comparison can be reproduced. Keep entity identity scoped to each scenario.
+[Audit and counting method](using-the-data.md#ait-ads-v1)
+
+Other denominators answer different questions. Of 891,240 raw rows with the
+`false_positive` time label, 72,212 still carry a specific event label.
+Across 2,655,821 raw rows, 68.43% have a non-dash event label. Across 38,809
+reconstructed groups, 4,246 (10.94%) carry an author attack-step label.
+Among the non-dash rows, 92.94% have the `dirb` annotation.
 
 ## Release and corpus manifests
 

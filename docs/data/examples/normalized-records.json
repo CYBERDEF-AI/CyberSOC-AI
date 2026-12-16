@@ -206,7 +206,7 @@
   {
     "dataset": "ait",
     "dataset_version": "ait-example",
-    "record_id": "revision:e90d5f9237f96acd0bc490cc14b660b82098aaed2a6b847bdd05fcee8abc5d01",
+    "record_id": "revision:3f0d49f97ccec27547636b0d91dfc58280aea40d59ba5050e26211848dc71797",
     "schema_version": "2.0.0",
     "kind": "alert",
     "provenance": {
@@ -235,7 +235,10 @@
       "host": "lab-host",
       "address": "192.0.2.4",
       "alert_count": 2,
-      "sample_logs": []
+      "sample_logs": [],
+      "log_sources": [
+        "/var/log/suricata/eve.json"
+      ]
     },
     "entity": {
       "dataset": "ait",

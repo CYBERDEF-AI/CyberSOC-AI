@@ -79,13 +79,26 @@ rows. Of those, 1,817,250 carry a non-dash event label, including 72,212 with
 time window and 819,028 with `time_label=false_positive`. Only 4,246 of the
 38,809 deduplicated groups contain a non-dash event label. These counts measure
 annotation coverage. Among the 891,240 rows with `time_label=false_positive`,
-819,028 (91.90%, about 92%) have a dash event label and 72,212 (8.10%) have a
+819,028 (91.90%) have a dash event label and 72,212 (8.10%) have a
 specific event label. Event-label coverage over all raw rows is 68.43%, and
 10.94% of deduplicated groups contain an author attack-step label. Annotation
 concentration is also high. `dirb` accounts for 1,688,945 of the 1,817,250
 non-dash labels (92.94%). A dash or `is_attack=False` indicates the
 absence of an annotated step. The fields cannot establish benign activity or
 an Aster Vale verdict.
+
+**Host and log-source coverage.** Of the 19,440 Wazuh and AMiner groups with
+no original attack-step label (15,646 Wazuh and 3,794 AMiner), 17,919 (92.18%)
+have no `(host name, native log source)` pair in any group carrying an original
+attack-step label. Reproduce the count by joining the raw streams to the author
+CSV in row order, removing paired fast.log copies, and grouping by host and
+alert name within each scenario. Collect the native log sources from all rows
+in each group and mark groups where at least one original `event_label` is
+non-dash. Compare each unlabelled Wazuh or AMiner group's pairs with the union
+from all author-labelled groups across the eight scenarios and all detectors.
+Adding scenario to the comparison key gives 17,940 of 19,440 groups
+(92.28%). AIT identities stay scenario-scoped, and the absence of an annotated
+counterpart leaves the group's underlying activity uncertain.
 
 **Time and isolation.** First and last event times describe a window. Last event
 time alone cannot establish when a closed group was observable. Sequence-derived
