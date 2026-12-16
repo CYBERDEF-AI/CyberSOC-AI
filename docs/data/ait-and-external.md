@@ -3,6 +3,7 @@
 This page explains the AIT and external data code: what each file does, how to run it,
 and where it is used. The internal Aster Vale data is described in the
 [data README](../../data/README.md) and is not changed by this code.
+Which file to use for RAG, GraphRAG, fine-tuning and evaluation: [Using the data](using-the-data.md).
 
 ## Two datasets
 
