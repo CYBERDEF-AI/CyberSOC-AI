@@ -2,10 +2,13 @@
 
 Intelligent Cybersecurity SOC Assistant using SLMs, Hybrid RAG, Agentic AI and LLMOps.
 
-This baseline establishes the project and its data contracts. The two experimental
-approaches share external knowledge from MITRE ATT&CK, CVE, CWE, CISA KEV, and threat
-intelligence. Approach A pairs it with internal SOC knowledge. Approach B pairs it
-with AIT-ADS. Each approach has a dedicated evaluation partition.
+CyberSOC combines three independent knowledge domains. Aster Vale supplies enterprise
+facts and reviewed SOC history. AIT ADS supplies supplementary lab alerts. Public
+sources supply reference material. Collection ends at verified raw snapshots.
+Both planned retrieval pipelines will consume one logical normalized corpus.
+
+Start with the [collection guide](docs/data/ait-and-external.md) and
+[normalization audit](docs/data/using-the-data.md).
 
 ## Setup
 
@@ -16,8 +19,8 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --constraint requirements/dev.txt '.[dev]'
 python -m pip check
-ruff check src tests
-ruff format --check src tests
+ruff check src scripts tests
+ruff format --check src scripts tests
 python -m pytest
 ```
 
@@ -33,13 +36,13 @@ docker compose run --rm data
 
 ## Layout
 
-- `configs/` declares source, path, and approach settings.
+- `configs/` declares source origins, identity scopes and paths.
 - `data/` contains the directory layout and local data handling rules.
 - `src/cybersoc/data/schemas/` contains the Pydantic data contracts.
-- `src/cybersoc/data/` reserves directories for later data engineering work.
+- `src/cybersoc/data/` contains collectors, validators and deferred conversion helpers.
 - `tests/data/` checks the contracts and dataset configuration.
 - `requirements/` pins runtime and development dependency versions.
-- `scripts/` is reserved for future project commands.
+- `scripts/` contains collection, integrity and internal reproduction commands.
 
 See the [data layout](data/README.md), [contracts and methodology](docs/data/architecture.md),
 and [contribution guide](CONTRIBUTING.md).

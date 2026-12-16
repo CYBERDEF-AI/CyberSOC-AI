@@ -1,7 +1,6 @@
 """Independent release checks and contextual rejection cases for IK-03."""
 
 import json
-import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -249,11 +248,10 @@ def test_specific_rejections(records, change):
         Path("data/raw/internal/playbooks/aster-vale-security-2026.2/PB-0005.json"),
     ],
 )
-def test_tamper_rejection(path, tmp_path):
-    shutil.copytree(ROOT / "data", tmp_path / "data")
-    (tmp_path / path).write_bytes(b"altered")
+def test_tamper_rejection(path, operations_source):
+    (operations_source / path).write_bytes(b"altered")
     with pytest.raises(ValueError, match="checksum"):
-        load_history(tmp_path)
+        load_history(operations_source)
 
 
 def test_complete_register(records):

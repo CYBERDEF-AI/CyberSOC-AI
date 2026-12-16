@@ -3,7 +3,6 @@
 import csv
 import json
 import re
-import shutil
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -222,8 +221,8 @@ def test_native_formats_and_bindings(audit):
 
 
 @pytest.mark.parametrize("name", ["alerts.json", "archives.json", "eve.json", "source-index.jsonl"])
-def test_native_integrity_fails_closed(tmp_path, name):
-    shutil.copytree(ROOT / "data", tmp_path / "data")
+def test_native_integrity_fails_closed(tmp_path, name, copy_internal):
+    copy_internal(tmp_path)
     path = tmp_path / RELEASE / name
     path.write_bytes(path.read_bytes() + b" ")
     with pytest.raises(ValueError, match="native source checksum"):
@@ -233,8 +232,10 @@ def test_native_integrity_fails_closed(tmp_path, name):
         ingest_soc_history(tmp_path, DATA)
 
 
-def test_invalid_eve_shape_and_binding_with_valid_artifact_checksums(tmp_path, audit):
-    shutil.copytree(ROOT / "data", tmp_path / "data")
+def test_invalid_eve_shape_and_binding_with_valid_artifact_checksums(
+    tmp_path, audit, copy_internal
+):
+    copy_internal(tmp_path)
     context = SOCContext(tmp_path, REVIEW_CUTOFF)
     manifest = DatasetManifest.model_validate_json((ROOT / REVIEW_MANIFEST).read_bytes())
     path = tmp_path / RELEASE / "eve.json"
@@ -502,12 +503,12 @@ def test_normalized_scenario_diversity_and_family_grouping(audit):
     assert all("scenario_family" not in record.attributes for record in RECORDS.validate_json(DATA))
 
 
-def test_incomplete_or_early_release_fails_closed(tmp_path):
+def test_incomplete_or_early_release_fails_closed(tmp_path, copy_internal):
     with pytest.raises(ValueError, match="sealed SOC snapshot"):
         ingest_soc_history(ROOT, json.dumps(json.loads(DATA)[:-1]))
     with pytest.raises(ValueError, match="cutoff"):
         ingest_soc_history(ROOT, DATA, cutoff=REVIEW_CUTOFF - timedelta(seconds=1))
-    shutil.copytree(ROOT / "data", tmp_path / "data")
+    copy_internal(tmp_path)
     (tmp_path / REVIEW_MANIFEST).write_bytes((ROOT / REVIEW_MANIFEST).read_bytes() + b" ")
     with pytest.raises(ValueError, match="manifest checksum"):
         ingest_soc_history(tmp_path, DATA)

@@ -15,7 +15,7 @@ from typing import NamedTuple
 
 HEADER = ["time", "name", "ip", "host", "short", "time_label", "event_label"]
 LOG_LIMIT = 2000
-NO_ATTACK = "-"  # event_label of a normal alert
+NO_ATTACK = "-"  # no annotated step, no benign verdict
 FAST_LOG = "/var/log/suricata/fast.log"
 FAST_LINE = re.compile(r"\[\*\*\] \[(\d+):(\d+):\d+\] .* \[\*\*\] .*\{([^}]+)\} (\S+) -> (\S+)$")
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -62,7 +62,7 @@ class Alert(NamedTuple):
     timestamp_us: int | None
     flow: Flow | None
     native: Native
-    relabelled: bool = False
+    inferred_label: str | None = None
 
 
 def microseconds(timestamp: str) -> int:

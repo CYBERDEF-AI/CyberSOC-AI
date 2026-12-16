@@ -1,31 +1,16 @@
-"""AIT label spec (the ONE mapping to the project outcomes) and quality checks.
-
-expected_outcome = project outcomes joined by "|" (any one is correct); attacks add
-";techniques=<sorted technique ids>":
-  attack incident                 -> "true_positive;techniques=T1595.002,T1595.003"
-  normal incident, scanner_trace  -> "undetermined"
-  other normal incident           -> "benign_positive|false_positive"
-Evaluation provenance origin: "published" for author labels, "derived" for relabelled
-and scanner_trace ones. "Normal" means "no labelled attack step", not verified benign.
-"""
+"""Checks for deferred AIT incident candidates and their separate annotations."""
 
 import re
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Literal, NamedTuple, get_args
 
 from cybersoc.data.schemas.ait import TECHNIQUES, AitIncident, AitLabel
-from cybersoc.data.schemas.soc import Classification
 
 SCANNER_AGENTS = ("Nmap Scripting Engine", "WPScan")
-ATTACK_OUTCOME = "true_positive"
-SCANNER_OUTCOMES = ("undetermined",)
-NORMAL_OUTCOMES = ("benign_positive", "false_positive")
-TECHNIQUE_ID = re.compile(r"T\d{4}(\.\d{3})?")
 INCIDENT_KEYS = set(AitIncident.model_fields)
 LABEL_KEYS = set(AitLabel.model_fields)
-# The incident fields a model may see, in the order of the training file.
+# The incident fields a model may see, excluding labels and native metadata.
 MODEL_INPUT_KEYS = (
     "first_seen",
     "last_seen",
@@ -37,49 +22,14 @@ MODEL_INPUT_KEYS = (
 )
 
 
-class ExpectedOutcome(NamedTuple):
-    outcomes: tuple[str, ...]
-    technique_ids: tuple[str, ...]
-
-
 def model_input(incident: dict) -> dict:
     """Return the model input of an incident payload: no native metadata, no labels."""
     return {key: incident[key] for key in MODEL_INPUT_KEYS}
 
 
 def scanner_trace(is_attack: bool, logs: Iterable[str]) -> bool:
-    """True for a normal incident whose alert logs show the attacker's scanners."""
+    """True for a unlabelled incident whose alert logs show the attacker's scanners."""
     return not is_attack and any(agent in log for log in logs for agent in SCANNER_AGENTS)
-
-
-def expected_outcome(label: AitLabel) -> str:
-    if label.is_attack:
-        return f"{ATTACK_OUTCOME};techniques={','.join(label.technique_ids)}"
-    return "|".join(SCANNER_OUTCOMES if label.scanner_trace else NORMAL_OUTCOMES)
-
-
-def parse_expected_outcome(text: str) -> ExpectedOutcome:
-    """Parse an expected_outcome string; raise on anything outside the spec."""
-    head, sep, tail = text.partition(";")
-    outcomes = tuple(head.split("|"))
-    if len(set(outcomes)) != len(outcomes) or not set(outcomes) <= set(get_args(Classification)):
-        raise ValueError(f"unknown or repeated outcome in {text!r}")
-    if not sep:
-        if ATTACK_OUTCOME in outcomes:
-            raise ValueError(f"{ATTACK_OUTCOME} without techniques in {text!r}")
-        return ExpectedOutcome(outcomes, ())
-    if outcomes != (ATTACK_OUTCOME,) or not tail.startswith("techniques="):
-        raise ValueError(f"techniques only follow {ATTACK_OUTCOME} alone: {text!r}")
-    techniques = tuple(tail.removeprefix("techniques=").split(","))
-    if not all(TECHNIQUE_ID.fullmatch(t) for t in techniques):
-        raise ValueError(f"bad technique id in {text!r}")
-    return ExpectedOutcome(outcomes, techniques)
-
-
-def evaluation_origin(label: AitLabel) -> Literal["published", "derived"]:
-    if label.label_origin == "relabelled" or label.scanner_trace:
-        return "derived"
-    return "published"
 
 
 def seconds(incident: dict) -> float:
@@ -119,17 +69,15 @@ def check_label(incident: dict, label: dict) -> dict[str, bool]:
         "every attack step is known": set(steps) <= set(TECHNIQUES),
         "technique_ids match attack_steps": sorted(label["technique_ids"])
         == sorted({TECHNIQUES.get(step) for step in steps}),
-        "scanner_trace only on normal incidents": not (
+        "scanner_trace only on unlabelled incidents": not (
             label["scanner_trace"] and label["is_attack"]
         ),
-        "relabelled incidents are attacks": label["label_origin"] != "relabelled"
-        or label["is_attack"],
     }
 
 
 def check_all(incidents: list[dict], labels: list[dict], knowledge: list[dict]) -> dict:
     """Return {failed rule: [items]} for incident payloads, labels and knowledge records
-    (the friend's KnowledgeRecord as dicts)."""
+    (the KnowledgeRecord as dicts)."""
     failures = defaultdict(list)
     ids = [i["incident_id"] for i in incidents]
     by_id = {label["incident_id"]: label for label in labels}

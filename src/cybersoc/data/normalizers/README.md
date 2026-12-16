@@ -1,11 +1,11 @@
-# normalizers
+# Deferred conversion helpers
 
-What it is: code that turns the raw AIT alerts into incidents.
+These modules have no publication entry point. The collectors never import them.
 
-- `ait_read.py` joins each raw alert to its row in the label file and keeps its native metadata.
-- `ait_filter.py` drops the Wazuh fast.log alerts that pair one-to-one with a Suricata alert.
-- `ait_relabel.py` labels unlabelled DNS exfiltration as dnsteal and marks it relabelled.
-- `ait_group.py` groups alerts into incidents (same host and name, less than 300 s).
+- `ait_read` aligns source rows and preserves event and time annotations.
+- `ait_filter` pairs duplicate alerts. `ait_group` builds five-minute groups.
+- `ait_relabel` proposes an optional inferred label without changing the author fields.
+- `ait_incidents` constructs candidate payloads, separate annotations and row traces.
+- `external` reads pinned formats and returns candidate records and unresolved links.
 
-How to run: you do not run it directly. `scripts/publish_ait_incidents.py` uses it.
-Tests: `tests/data/test_ait_normalizers.py`.
+See the [normalization audit](../../../../docs/data/using-the-data.md) before reuse.

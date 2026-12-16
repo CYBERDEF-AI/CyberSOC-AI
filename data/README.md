@@ -72,19 +72,17 @@ General Manager. No reviews are pending in this release.
 
 ## Data layout
 
-`raw/internal` and `manifests` contain published data. AIT ADS and external
-knowledge files are rebuilt by the `scripts/download_*`, `scripts/publish_ait_*` and
-`scripts/publish_external_knowledge.py` commands and checked by
-`scripts/check_ait_manifests.py`. The [IK-07 proposal](../docs/data/architecture.md#pending-ik-07-decision)
-awaits team agreement.
-
-| Directory | Purpose |
+| Directory | Responsibility |
 | --- | --- |
-| `raw/internal/` | Frozen Aster Vale artifacts and pinned dependencies |
-| `manifests/` | Release identities, provenance, paths and SHA-256 digests |
-| `raw/{external,ait}/` | Reserved source locations |
-| `processed/{external,internal,ait}/` | Reserved for processed knowledge |
-| `evaluation/{internal,ait}/` | Reserved for isolated evaluation |
+| `raw/internal/` | Frozen Aster Vale sources and dependencies tracked in Git |
+| `raw/ait/` | Original alert streams, annotation files and scenario configurations |
+| `raw/external/` | Pinned ATT&CK, KEV, CWE and CVE files |
+| `manifests/` | Six internal and two public source manifests |
+| `processed/{internal,ait,external}/` | Reserved for shared normalization |
+| `evaluation/internal/` | Reserved for independent held-out cases |
+
+See [collection and attribution](../docs/data/ait-and-external.md) and
+[the three-domain audit](../docs/data/using-the-data.md).
 
 ## Authoritative internal releases
 
@@ -143,8 +141,8 @@ none of the 32 replacement cases is undetermined, so a provenance marker
 could reveal information about the label. Keep provenance, synthetic IDs and
 scenario metadata in the audit view and exclude them from model inputs.
 Group related cases, revisions, repeated patterns and shared event evidence
-before splitting. Keep held-out groups and later findings out of retrieval
-and training. See the [evaluation safeguards](../docs/data/architecture.md#classification-shortcuts-and-isolation).
+before splitting. Keep held-out groups and later findings out of retrieval.
+See the [evaluation safeguards](../docs/data/architecture.md#classification-shortcuts-and-isolation).
 No evaluation split has been created.
 
 ## Isolated reproduction

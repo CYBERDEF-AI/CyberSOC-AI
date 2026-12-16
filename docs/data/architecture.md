@@ -1,40 +1,17 @@
 # Data contracts and experimental methodology
 
-## Pending IK-07 decision
+## Three knowledge domains
 
-The implementation ends at validated, versioned internal history and the
-approved retrieval projection. The team is considering shared normalization
-with three separate sources of knowledge.
+[Configuration](../../configs/data.yaml) declares one set of sources with separate
+entity scopes. Aster Vale is authoritative for its assets, authorization and SOC
+decisions. AIT scenarios are independent lab environments. External references
+describe public knowledge. Shared names, addresses or techniques cannot establish
+a common entity or prove that an event occurred in another domain.
 
-| Domain | Proposed role | Current state |
-| --- | --- | --- |
-| Aster Vale | Enterprise inventory, policy, work orders and SOC evidence | Frozen internal releases |
-| AIT ADS | Independent supplementary alert reference, with its own identities and provenance | Reserved paths and contract vocabulary only |
-| External cybersecurity knowledge | Common published reference material | Configured source names only |
-
-AIT alerts would provide comparative context. They cannot establish an event,
-asset identity or authorization at Aster Vale. External references likewise
-cannot establish internal occurrence. The team still needs to agree on shared
-fields, domain-specific mappings, allowed links and evaluation boundaries.
-There is no shared normalizer, AIT integration, collector, retrieval service,
-agent or evaluation pipeline in this branch.
-
-## Existing experiment configuration
-
-The original experiment plan proposed comparing internal and AIT inputs while
-holding external knowledge constant. [The configuration](../../configs/data.yaml)
-retains these partition names and the contracts still enforce the reference
-boundaries. The table describes reserved paths for that comparison. It does
-not commit IK-07 to either experimental design.
-
-| Approach | Knowledge | Evaluation |
-| --- | --- | --- |
-| A | `processed/external` and `processed/internal` | `evaluation/internal` |
-| B | `processed/external` and `processed/ait` | `evaluation/ait` |
-
-Paths are relative to `data/`. Configured external sources include MITRE
-ATT&CK, CVE, CWE, CISA KEV and threat intelligence. Only the internal raw
-partition contains published records.
+Collection ends with eight raw manifests. Vector and graph preparation will consume
+the same logical corpus after shared normalization. Only internal cases are eligible
+for future independent evaluation. Historical schema vocabulary remains readable.
+See the [DN-02 audit and DN-03 recommendations](using-the-data.md).
 
 ## Canonical representation
 
@@ -79,14 +56,14 @@ All 35 undetermined proposals fall outside that subset. Storage maintenance
 also has only benign outcomes. These associations describe this fixture.
 They do not establish how well a model reasons about evidence.
 
-Subsequent phases must apply the following controls before fitting or indexing.
+Subsequent phases must apply the following controls before indexing.
 
 1. **Separate lineage from content.** Preserve full provenance, exact identifiers,
    checksums, source paths, generator versions, sample ordering and scenario
    metadata in the audit view. Exclude provenance at every nesting level,
    replacement markers, synthetic IDs, revision hashes, family and pattern keys,
    file positions and generator metadata from model inputs, prompts, embeddings,
-   search text, ranking features and training examples. Use internal keys for
+   search text, ranking features and demonstrations. Use internal keys for
    joins and citations. Retain relevant observed facts, product semantics and
    source time uncertainty. Enforce cutoffs outside the model.
 2. **Group related cases before assigning partitions.** Start with the sealed
@@ -99,8 +76,7 @@ Subsequent phases must apply the following controls before fitting or indexing.
    event-specific information. General company policies, playbooks and reusable
    inventory facts alone do not link otherwise independent incidents.
 3. **Isolate evaluation subjects.** Withhold the entire evaluation group and its
-   derivatives from training, demonstrations, retrieval indexes, caches and
-   tuning. Supply only the task's permitted observations and evidence available
+   derivatives from demonstrations, retrieval indexes and caches. Supply only the task's permitted observations and evidence available
    by the decision cutoff. Keep labels, analyst rationales, evidence role
    assignments, later findings and reviews out of the evaluation input.
    Approval determines historical retrieval eligibility before split filtering.

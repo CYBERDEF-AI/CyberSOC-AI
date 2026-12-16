@@ -21,7 +21,7 @@ and IK-06 are complete.** The accepted repository baseline is `5bfdff6`.
 SOC 2026.6 (schema 1.5.0) and security 2026.5 are frozen. Preserve the original
 bytes, manifests, revision IDs and checksums. The 2026.2 SOC input remains
 pinned for traceability. Future derived records must remain separate from
-the sealed sources. IK-07 has not started.
+the sealed sources.
 
 The remaining limitations are non-blocking. Five more cases than targeted
 remain undetermined. The scenarios are simulated, some families are small or
@@ -286,7 +286,7 @@ Vendor engine replay remains unverified.
 
 ## Contracts, provenance and candidate mappings
 
-| Native field or canonical layer | Current meaning | Candidate IK-07 mapping |
+| Native field or canonical layer | Current meaning | Candidate DN-03 mapping |
 | --- | --- | --- |
 | Wazuh event `id`, EVE `flow_id` and alert signature | Native event identity or flow correlation, scoped by installation and artifact | Event metadata and correlation identifiers |
 | Wazuh `agent`, EVE tuple and sensor installation | Observed device, endpoint and producer identity | Device and endpoint objects |
@@ -295,7 +295,7 @@ Vendor engine replay remains unverified.
 | Canonical observation and alert | Observed facts and scoped detection with a project category | Candidate activity and finding classes, selected by signal |
 | Canonical evidence, case, proposal and review | Analyst evidence, investigation findings and independently governed disposition | Separate lifecycle or case objects with exact evidence references |
 
-These OCSF-inspired mappings are illustrative. The [IK-07 design](architecture.md#pending-ik-07-decision)
+These OCSF-inspired mappings are illustrative. The [DN-03 contract](using-the-data.md#dn-03-recommendations)
 remains pending. Validate source meaning before selecting classes or enumerations.
 Preserve product version, simulation origin, recording time, source paths and
 exact revisions in the

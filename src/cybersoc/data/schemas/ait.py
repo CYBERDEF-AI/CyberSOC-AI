@@ -1,7 +1,7 @@
-"""AIT Alert Data Set contracts: incident payload (model input) and label (answer key).
+"""AIT Alert Data Set contracts: incident payload (model input) and annotation.
 
 The incident payload is stored in the attributes of a KnowledgeRecord (dataset ait).
-Labels are a separate answer key and never appear in the payload.
+Labels are separate annotations and never appear in the payload.
 """
 
 from typing import Literal
@@ -20,11 +20,6 @@ NETWORKS = (
     "wheeler",
     "wilson",
 )
-SPLITS = {
-    "train": ("fox", "harrison", "santos", "wilson"),
-    "validation": ("wheeler",),
-    "test": ("russellmitchell", "shaw", "wardbeck"),
-}
 # event_label -> ATT&CK technique id
 TECHNIQUES = {
     "dns_scan": "T1590.002",
@@ -50,7 +45,7 @@ class AitHost(AitContract):
 
 
 class AitIncident(AitContract):
-    """Model-visible incident payload. Native metadata: sorted distinct values of its alerts."""
+    """Candidate incident payload. Native metadata: sorted distinct values of its alerts."""
 
     incident_id: str
     scenario: str
@@ -79,7 +74,7 @@ class AitIncidentAlerts(AitContract):
 
 
 class AitLabel(AitContract):
-    """Answer key of one incident; never model-visible."""
+    """Author annotations. is_attack=False means unlabelled, never verified benign."""
 
     incident_id: str
     is_attack: bool
@@ -87,5 +82,5 @@ class AitLabel(AitContract):
     attack_steps: list[str]
     technique_ids: list[str]
     time_labels: list[str] = Field(min_length=1)
-    label_origin: Literal["author", "relabelled"]
+    label_origin: Literal["author"]
     scanner_trace: bool

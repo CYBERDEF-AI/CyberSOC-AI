@@ -104,10 +104,10 @@ def test_relabel_marks_aminer_exfiltration_queries():
     match = alert(2, "aminer", log=f"dnsmasq[12]: query[A] {EXFIL} from 10.0.0.2")
     other = alert(3, "aminer", log="dnsmasq[12]: query[A] aGVs-.ZG8-.f.txt.other.org from x")
     out = label_dns_exfiltration("net", [dnsteal, match, other])
-    assert [(a.event_label, a.relabelled) for a in out] == [
-        ("dnsteal", False),
-        ("dnsteal", True),
-        ("-", False),
+    assert [(a.event_label, a.inferred_label) for a in out] == [
+        ("dnsteal", None),
+        ("-", "dnsteal"),
+        ("-", None),
     ]
 
 

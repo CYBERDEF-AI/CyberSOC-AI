@@ -116,7 +116,9 @@ class KnowledgeRecord(RecordRef):
             raise ValueError("occurred_at must be at or before available_at")
         allowed = {"external", self.dataset}
         if any(ref.dataset not in allowed for ref in self.related_records):
-            raise ValueError("knowledge references must stay in the same approach")
+            raise ValueError(
+                "knowledge references must target the same domain or external knowledge"
+            )
         return self
 
 
@@ -132,7 +134,7 @@ class EvaluationRecord(DatasetVersion):
     @model_validator(mode="after")
     def check_evaluation(self) -> Self:
         if self.subject.dataset != self.dataset:
-            raise ValueError("the subject must belong to the evaluation approach")
+            raise ValueError("the subject must belong to the evaluation dataset")
         if self.dataset == "internal" and self.provenance.origin != "simulated":
             raise ValueError("internal evaluation must declare simulated origin")
         if self.knowledge_cutoff_at > self.provenance.recorded_at:

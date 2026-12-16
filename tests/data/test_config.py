@@ -11,13 +11,16 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_data_config_partitions_and_sources():
     config = yaml.safe_load((ROOT / "configs/data.yaml").read_text(encoding="utf-8"))
     paths = config["paths"]
-    assert config["approaches"] == {
-        "A": {"knowledge": ["external", "internal"], "evaluation": "internal"},
-        "B": {"knowledge": ["external", "ait"], "evaluation": "ait"},
+    domains = config["knowledge_domains"]
+    assert set(domains) == set(paths["raw"])
+    assert len({domain["entity_scope"] for domain in domains.values()}) == 3
+    assert domains["internal"]["origin"] == "simulated"
+    assert domains["ait"]["origin"] == domains["external"]["origin"] == "published"
+    assert set(config["external_sources"]) == set(get_args(ExternalSource)) - {
+        "threat_intelligence"
     }
-    assert set(config["external_sources"]) == set(get_args(ExternalSource))
     assert set(paths["raw"]) == set(paths["processed"]) == {"external", "internal", "ait"}
-    assert set(paths["evaluation"]) == {"internal", "ait"}
+    assert set(paths["evaluation"]) == {"internal"}
 
     directories = [paths["manifests"]]
     for partition in ("raw", "processed", "evaluation"):

@@ -1,12 +1,5 @@
-"""Publish data/processed/external/knowledge.jsonl from the pinned sources in data/raw/external.
+"""Deferred external conversion helpers. Collection never calls these."""
 
-One record per live ATT&CK technique, mitigation and malware, CWE weakness, KEV entry
-and CVE-2020-24186, written as the friend's KnowledgeRecord (kind external_knowledge).
-Revoked and deprecated entries are left out. A link to a record that is not in the
-output is left out and reported.
-"""
-
-import argparse
 import json
 import xml.etree.ElementTree as ET
 import zipfile
@@ -16,9 +9,6 @@ from cybersoc.data.collectors.external import CVE_COMMIT, CWE_VERSION
 from cybersoc.data.releases import EXTERNAL_VERSION, RECORDED_AT
 from cybersoc.data.schemas.contracts import KnowledgeRecord, Provenance, RecordRef
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW = Path("data/raw/external")
-OUT = Path("data/processed/external/knowledge.jsonl")
 CWE_NS = "{http://cwe.mitre.org/cwe-8}"
 TYPE_ORDER = ["technique", "mitigation", "malware", "weakness", "vulnerability"]
 EXPECTED = {"technique": 706, "mitigation": 44, "malware": 747, "vulnerability": 1826 + 1}
@@ -32,7 +22,7 @@ ATTACK_LINKS = {
     "mitigates": ("course-of-action", "attack-pattern"),
     "uses": ("malware", "attack-pattern"),
 }
-# source name in the raw files -> the friend's ExternalSource
+# source name in the raw files -> the ExternalSource
 SOURCES = {
     "Enterprise ATT&CK": "mitre_attack",
     "CWE": "cwe",
@@ -186,7 +176,7 @@ def drop_missing_links(records: list[dict], ids: set[str]) -> list[str]:
 
 
 def to_knowledge_record(row: dict) -> KnowledgeRecord:
-    """Map one record to the friend's KnowledgeRecord (CLAUDE.md section 8)."""
+    """Map one record to the KnowledgeRecord."""
     return KnowledgeRecord(
         dataset="external",
         dataset_version=EXTERNAL_VERSION,
@@ -208,8 +198,8 @@ def to_knowledge_record(row: dict) -> KnowledgeRecord:
     )
 
 
-def publish(output_root: Path) -> None:
-    raw = ROOT / RAW
+def read_records(raw: Path) -> tuple[list[KnowledgeRecord], list[str]]:
+    """Return deterministic candidate records and diagnostics for unresolved links."""
     attack, missing_attack = read_attack(raw)
     weaknesses = read_cwe(raw)
     vulnerabilities = read_kev(raw) + read_cve(raw)
@@ -224,24 +214,4 @@ def publish(output_root: Path) -> None:
             raise ValueError(f"{kind}: {got} records, expected {n}")
 
     records.sort(key=lambda r: (TYPE_ORDER.index(r["type"]), r["doc_id"]))
-    out = output_root / OUT
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        for r in records:
-            f.write(to_knowledge_record(r).model_dump_json() + "\n")
-
-    counts = {k: sum(r["type"] == k for r in records) for k in TYPE_ORDER}
-    print(f"records: {len(records)} {counts}")
-    print(f"links to missing records, left out: {len(missing_attack) + len(missing_vuln)}")
-    for m in missing_attack + missing_vuln:
-        print(f"  {m}")
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-root", type=Path, default=ROOT, help="root for output paths")
-    publish(parser.parse_args().output_root)
-
-
-if __name__ == "__main__":
-    main()
+    return [to_knowledge_record(row) for row in records], missing_attack + missing_vuln

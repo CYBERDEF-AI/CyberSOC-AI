@@ -1,14 +1,4 @@
-"""Label DNS exfiltration that the dataset left unlabelled, after the copies are dropped and
-before grouping.
-
-An alert labelled "-" gets the label dnsteal if its log has a DNS query in the
-exfiltration format (chunks ending in "-.", then a file name and a domain) and
-the domain is one that dnsteal-labelled alerts of the same network use. The
-dataset labels dnsteal mainly on Suricata ".biz" alerts, so in networks whose
-exfiltration domain is not .biz the AMiner DNS alerts on the same queries were
-left as "-". Only AMiner alerts are expected to change; anything else is an error.
-Changed alerts are marked relabelled.
-"""
+"""Optional DNS inference kept separate from published event and time labels."""
 
 import json
 import re
@@ -46,7 +36,7 @@ def exfil_domains(alert: Alert) -> set[str]:
 
 
 def label_dns_exfiltration(network: str, alerts: list[Alert]) -> list[Alert]:
-    """Return the alerts with unlabelled exfiltration relabelled dnsteal; print how many
+    """Return the alerts with a separate DNS inference; print how many
     changed."""
     alerts = list(alerts)
     domains = set().union(*(exfil_domains(a) for a in alerts if a.event_label == DNSTEAL))
@@ -59,9 +49,9 @@ def label_dns_exfiltration(network: str, alerts: list[Alert]) -> list[Alert]:
                     f"{network}: exfiltration alert from {a.source}, not aminer: "
                     f"{a.name}: {a.log[:200]}"
                 )
-            a = a._replace(event_label=DNSTEAL, relabelled=True)
+            a = a._replace(inferred_label=DNSTEAL)
             changed += 1
         out.append(a)
     listed = ", ".join(sorted(domains)) or "none"
-    print(f"{network}: labelled {changed} alerts dnsteal (domains: {listed})")
+    print(f"{network}: inferred {changed} alerts dnsteal (domains: {listed})")
     return out

@@ -1,10 +1,4 @@
-"""Release constants and manifests of the AIT and external datasets.
-
-The ONE place for dataset_version, recorded_at and knowledge_cutoff_at. They are
-constants, never the clock, so every build gives the same bytes.
-A manifest lists every file under data/<partition>/<dataset>/ (except .gitkeep)
-with its sha256, and the line count of each .jsonl file outside the raw partition.
-"""
+"""Deterministic source manifests for the pinned AIT and external releases."""
 
 import hashlib
 from datetime import UTC, datetime
@@ -23,13 +17,12 @@ from cybersoc.data.schemas.contracts import DatasetArtifact, DatasetManifest, Pr
 EXTERNAL_VERSION = "external-knowledge-2026.12"
 AIT_VERSION = "ait-ads-2026.12"
 RECORDED_AT = datetime(2026, 12, 15, tzinfo=UTC)
-KNOWLEDGE_CUTOFF_AT = RECORDED_AT
 
 AIT_SOURCE = "AIT Alert Data Set v1 (Zenodo record 8263181, CC BY 4.0)"
 AIT_SOURCE_VERSION = f"ait_ads.zip md5 {ALERTS_MD5}; labels commit {REPO_COMMIT}"
 
 Dataset = Literal["external", "ait"]
-Partition = Literal["raw", "processed", "evaluation"]
+Partition = Literal["raw"]
 
 # (dataset, partition) -> (dataset_version, provenance origin, source, source_version)
 MANIFESTS: dict[tuple[Dataset, Partition], tuple[str, str, str, str]] = {
@@ -39,25 +32,7 @@ MANIFESTS: dict[tuple[Dataset, Partition], tuple[str, str, str, str]] = {
         "MITRE ATT&CK, CISA KEV, CWE and CVE List V5 (pinned downloads)",
         f"attack {ATTACK_COMMIT}; kev {KEV_COMMIT}; cwe {CWE_VERSION}; cve {CVE_COMMIT}",
     ),
-    ("external", "processed"): (
-        EXTERNAL_VERSION,
-        "derived",
-        "scripts/publish_external_knowledge.py",
-        EXTERNAL_VERSION,
-    ),
     ("ait", "raw"): (AIT_VERSION, "published", AIT_SOURCE, AIT_SOURCE_VERSION),
-    ("ait", "processed"): (
-        AIT_VERSION,
-        "derived",
-        "scripts/publish_ait_incidents.py and scripts/publish_ait_training.py",
-        AIT_VERSION,
-    ),
-    ("ait", "evaluation"): (
-        AIT_VERSION,
-        "derived",
-        "scripts/publish_ait_evaluation.py",
-        AIT_VERSION,
-    ),
 }
 CHUNK = 1 << 20
 
@@ -73,11 +48,6 @@ def file_sha256(path: Path) -> str:
         while chunk := f.read(CHUNK):
             h.update(chunk)
     return h.hexdigest()
-
-
-def line_count(path: Path) -> int:
-    with open(path, "rb") as f:
-        return sum(1 for _ in f)
 
 
 def release_files(root: Path, dataset: Dataset, partition: Partition) -> list[PurePosixPath]:
@@ -100,7 +70,6 @@ def build_manifest(root: Path, dataset: Dataset, partition: Partition) -> Datase
         DatasetArtifact(
             path=path.as_posix(),
             sha256=file_sha256(root / path),
-            record_count=None if partition == "raw" else line_count(root / path),
         )
         for path in release_files(root, dataset, partition)
     ]
