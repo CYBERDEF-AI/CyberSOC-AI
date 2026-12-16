@@ -6,12 +6,17 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from cybersoc.data.schemas.contracts import Dataset, DatasetManifest, KnowledgeRecord
+from cybersoc.data.schemas.contracts import Dataset, DatasetManifest, KnowledgeRecord, RecordRef
 from cybersoc.data.schemas.normalized import (
     ArtifactPin,
+    InventoryPayload,
     NormalizedKnowledgeRecord,
+    NormalizedRef,
     OperationPayload,
+    PolicyPayload,
+    Relationship,
     SOCPayload,
+    SourceLocation,
 )
 
 from .operations import ARTIFACT as OPERATIONS_ARTIFACT
@@ -52,6 +57,7 @@ class SourceAuthority:
     def __init__(self, manifests: Iterable[DatasetManifest]) -> None:
         self.artifacts = {}
         self.native_revisions: dict[str, frozenset[str]] = {}
+        self._soc_rows: dict[str, int] = {}
         for manifest in manifests:
             if manifest.partition != "raw":
                 raise ValueError("source authority requires raw manifests")
@@ -91,6 +97,8 @@ class SourceAuthority:
                 raise ValueError(f"accepted native history seal mismatch: {path}")
             records = TypeAdapter(list[KnowledgeRecord]).validate_json(contents)
             self.native_revisions[path] = frozenset(record.record_id for record in records)
+            if path == ACTIVE_SOC_HISTORY:
+                self._soc_rows = {record.record_id: n for n, record in enumerate(records)}
 
     def manifest_for(self, dataset: str, pin: ArtifactPin) -> DatasetManifest:
         key = dataset, pin.artifact_id, pin.sha256
@@ -120,16 +128,6 @@ class SourceAuthority:
         snapshot = record.provenance.snapshot_at
         if snapshot is not None and snapshot < max(m.provenance.recorded_at for m in primary):
             raise ValueError("snapshot_at precedes the authoritative raw snapshot")
-        available = record.latest_availability()
-        if available is not None:
-            for edge in record.related_records:
-                if edge.retrievable and any(
-                    self.manifest_for(record.dataset, loc).provenance.recorded_at > available
-                    for loc in edge.evidence
-                ):
-                    raise ValueError(
-                        "retrievable relationship evidence postdates record availability"
-                    )
         evidence = record.temporal.availability_evidence
         if evidence is None:
             return
@@ -152,3 +150,73 @@ class SourceAuthority:
                 )
         if not native_attestation and source.provenance.recorded_at > record.available_at:
             raise ValueError("availability evidence was sealed after the claimed availability")
+
+    def check_relationship_evidence(
+        self,
+        record: NormalizedKnowledgeRecord,
+        edge: Relationship,
+        target: NormalizedKnowledgeRecord | None,
+    ) -> None:
+        available = record.latest_availability()
+        if available is None:
+            return
+        late = [
+            loc
+            for loc in edge.evidence
+            if self.manifest_for(record.dataset, loc).provenance.recorded_at > available
+        ]
+        if late and not self._attests_historical_soc_edge(record, edge, target, late):
+            raise ValueError("retrievable relationship evidence postdates record availability")
+
+    def _attests_historical_soc_edge(
+        self,
+        record: NormalizedKnowledgeRecord,
+        edge: Relationship,
+        target: NormalizedKnowledgeRecord | None,
+        late: list[SourceLocation],
+    ) -> bool:
+        payload = record.attributes
+        if (
+            not isinstance(payload, SOCPayload)
+            or edge.basis != "source"
+            or edge.subject is not None
+            or not isinstance(edge.target, NormalizedRef)
+            or target is None
+            or not isinstance(
+                target.attributes, (SOCPayload, OperationPayload, PolicyPayload, InventoryPayload)
+            )
+        ):
+            return False
+
+        native_id = payload.value.revision_record_id
+        row = self._soc_rows.get(native_id)
+        if row is None or not edge.predicate.endswith(("_ref", "_refs")):
+            return False
+        pointer = f"/{row}"
+        if not any(
+            loc.artifact_id == ACTIVE_SOC_HISTORY
+            and loc.original_id == native_id
+            and loc.locator == pointer
+            for loc in record.provenance.locations
+        ):
+            return False
+        if any(
+            loc.artifact_id != ACTIVE_SOC_HISTORY
+            or loc.original_id != native_id
+            or loc.locator not in {pointer, f"{pointer}/attributes/{edge.predicate}"}
+            for loc in late
+        ):
+            return False
+
+        # The original field attests the predicate, direction and exact native target.
+        field = getattr(payload.value, edge.predicate, None)
+        refs = [field] if isinstance(field, RecordRef) else field or []
+        target_id = getattr(target.attributes.value, "revision_record_id", None)
+        return any(
+            ref.record_id == target_id
+            and any(
+                self.manifest_for(target.dataset, loc).dataset_version == ref.dataset_version
+                for loc in target.provenance.locations
+            )
+            for ref in refs
+        )

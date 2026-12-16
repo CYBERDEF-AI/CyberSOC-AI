@@ -181,7 +181,9 @@ def _retired(record: NormalizedKnowledgeRecord) -> bool:
     return isinstance(payload, PolicyPayload) and payload.value.approval_status == "retired"
 
 
-def _check_references(index: RecordIndex, domains: set[str], entities: EntityIndex) -> None:
+def _check_references(
+    index: RecordIndex, domains: set[str], entities: EntityIndex, authority: SourceAuthority
+) -> None:
     annotation_digests = {
         loc.sha256 for record in index.values() for loc in _annotation_locations(record)
     }
@@ -221,6 +223,13 @@ def _check_references(index: RecordIndex, domains: set[str], entities: EntityInd
                     raise ValueError(
                         "sub-technique link requires a distinct ATT&CK parent technique"
                     )
+                if edge.retrievable:
+                    exact = (
+                        candidates[0]
+                        if isinstance(edge.target, NormalizedRef) and candidates
+                        else None
+                    )
+                    authority.check_relationship_evidence(record, edge, exact)
             else:
                 unresolved = edge.unresolved
                 key = unresolved.entity.key()
@@ -358,7 +367,7 @@ def validate_domain(
 ) -> tuple[NormalizedKnowledgeRecord, ...]:
     """Validate local membership, provenance and references before resolving external pins."""
     index = _validate_members(manifest, records, authority)
-    _check_references(index, {manifest.dataset}, _entity_index(index.values()))
+    _check_references(index, {manifest.dataset}, _entity_index(index.values()), authority)
     for _ in _lineage_order(index):
         pass
     return tuple(index[key] for key in sorted(index))
@@ -383,7 +392,7 @@ def validate_corpus(
     index = {}
     for manifest in manifests:
         index.update(_validate_members(manifest, members[manifest.dataset], authority))
-    _check_references(index, set(by_domain), _entity_index(index.values()))
+    _check_references(index, set(by_domain), _entity_index(index.values()), authority)
     for _ in _lineage_order(index):
         pass
     return tuple(index[key] for key in sorted(index))
@@ -586,10 +595,12 @@ def _eligible_revisions(
                 continue
         validity = record.temporal.validity
         policy = isinstance(record.attributes, PolicyPayload)
-        instant = effective_at or (corpus.knowledge_cutoff_at if policy else None)
+        instant = effective_at
+        if policy and instant is None and corpus.assessment_mode == "point_in_time":
+            instant = corpus.knowledge_cutoff_at
         if validity is not None and instant is not None and not validity.covers(instant):
             continue
-        if policy or (
+        if (policy and instant is not None) or (
             isinstance(record.attributes, SOCPayload)
             and isinstance(record.attributes.value, (Observation, Alert))
         ):

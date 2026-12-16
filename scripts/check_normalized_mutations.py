@@ -32,9 +32,23 @@ GUARDS = [
     (
         "relationship evidence cutoff",
         AUTHORITY,
-        "if edge.retrievable and any(",
-        "if False and any(",
+        "if late and not self._attests_historical_soc_edge(record, edge, target, late):",
+        "if False:",
         "visible_relationship_cannot_use_evidence_from_future_snapshot",
+    ),
+    (
+        "historical SOC relationship attestation",
+        AUTHORITY,
+        "if late and not self._attests_historical_soc_edge(record, edge, target, late):",
+        "if late:",
+        "native_soc_relationship_retains_historical_availability",
+    ),
+    (
+        "exact native relationship target",
+        AUTHORITY,
+        "ref.record_id == target_id",
+        "True",
+        "native_soc_exception_rejects_unattested_relationships",
     ),
     (
         "native operation occurrence",

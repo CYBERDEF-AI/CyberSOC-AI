@@ -48,6 +48,7 @@ from cybersoc.data.validators.normalized import (
     canonical_bytes,
     content_digest,
     domain_pin,
+    reference_key,
     validate_domain,
     visible_relationships,
 )
@@ -58,8 +59,8 @@ from cybersoc.data.validators.normalized import (
     validate_corpus as check_corpus,
 )
 from cybersoc.data.validators.operations import load_history
-from cybersoc.data.validators.soc import REVIEW_RELEASE
-from cybersoc.data.validators.source_authority import SourceAuthority
+from cybersoc.data.validators.soc import REVIEW_CUTOFF, REVIEW_RELEASE
+from cybersoc.data.validators.source_authority import ACTIVE_SOC_HISTORY, SourceAuthority
 
 ROOT = Path(__file__).resolve().parents[2]
 OCCURRENCE = datetime(2022, 1, 15, tzinfo=UTC)
@@ -1492,3 +1493,191 @@ def test_visible_relationship_cannot_use_evidence_from_future_snapshot(examples)
     records = (technique, internal, revise(early, related_records=[audit_edge]), alert)
     corpus, manifests = make_manifests(records)
     assert not retrieval_eligible(corpus, manifests, records).relationships
+
+
+@pytest.fixture(scope="module")
+def native_soc_edge():
+    path = ROOT / ACTIVE_SOC_HISTORY
+    authority = SourceAuthority.accepted(ROOT)
+    raw = TypeAdapter(list[KnowledgeRecord]).validate_json(path.read_bytes())
+    rows = {record.record_id: (n, record) for n, record in enumerate(raw)}
+    alert = next(record for record in raw if record.kind == "alert")
+    observation_id = alert.related_records[0].record_id
+    unrelated = next(
+        record
+        for record in raw
+        if record.kind == "observation"
+        and record.record_id not in {ref.record_id for ref in alert.related_records}
+    )
+    digest = file_sha256(path)
+
+    def wrapped(native, **kwargs):
+        row, record = rows[native.record_id]
+        value = parse_soc_record(record)
+        location = SourceLocation(
+            artifact_id=ACTIVE_SOC_HISTORY,
+            sha256=digest,
+            locator=f"/{row}",
+            original_id=record.record_id,
+        )
+        return make_record(
+            "internal",
+            "soc",
+            value.stable_id,
+            value.kind,
+            SOCPayload(value=value),
+            location,
+            occurred_at=record.occurred_at,
+            available_at=record.available_at,
+            provenance=NormalizedProvenance(
+                origin="simulated",
+                source=REVIEW_RELEASE,
+                source_version=record.provenance.source_version,
+                recorded_at=record.provenance.recorded_at,
+                locations=[location],
+            ),
+            temporal=TemporalMetadata(
+                occurrence_precision="microsecond",
+                availability_basis="documented",
+                availability_precision="microsecond",
+                availability_evidence=location,
+            ),
+            **kwargs,
+        )
+
+    observation = wrapped(rows[observation_id][1])
+    other = wrapped(unrelated)
+    source = wrapped(alert)
+    edge = Relationship(
+        predicate="observation_refs",
+        target=observation.reference(),
+        evidence=source.provenance.locations,
+        retrievable=True,
+    )
+    public_manifests = {
+        raw.dataset: raw
+        for path in sorted((ROOT / "data/manifests").glob("*-raw.json"))
+        if (raw := DatasetManifest.model_validate_json(path.read_bytes())).dataset != "internal"
+    }
+
+    def corpus_for(records, cutoff=REVIEW_CUTOFF):
+        manifests = [
+            DomainManifest(
+                dataset=domain,
+                dataset_version="internal-example" if domain == "internal" else "empty-example",
+                record_count=len(records) if domain == "internal" else 0,
+                content_sha256=content_digest(records if domain == "internal" else ()),
+                source_artifacts=[
+                    ArtifactPin(artifact_id=ACTIVE_SOC_HISTORY, sha256=digest)
+                    if domain == "internal"
+                    else ArtifactPin(
+                        artifact_id=public_manifests[domain].artifacts[0].path,
+                        sha256=public_manifests[domain].artifacts[0].sha256,
+                    )
+                ],
+            )
+            for domain in ("internal", "ait", "external")
+        ]
+        corpus = CorpusManifest(
+            corpus_version="native-edge-example",
+            knowledge_cutoff_at=cutoff,
+            assessment_mode="retrospective",
+            releases=[domain_pin(m) for m in manifests],
+        )
+        return corpus, manifests
+
+    return authority, source, observation, other, edge, corpus_for
+
+
+def test_native_soc_relationship_retains_historical_availability(native_soc_edge):
+    authority, source, observation, _, edge, corpus_for = native_soc_edge
+    location = edge.evidence[0]
+    # Even the carrier's exact availability is earlier than the artifact seal.
+    cutoff = max(source.available_at, observation.available_at)
+    assert cutoff < authority.manifest_for("internal", location).provenance.recorded_at
+    field_location = location.model_copy(
+        update={"locator": f"{location.locator}/attributes/observation_refs"}
+    )
+    connected = revise(
+        source, related_records=[edge.model_copy(update={"evidence": [field_location]})]
+    )
+    assert connected.occurred_at == source.attributes.value.event_time
+    assert connected.available_at == source.attributes.value.available_at
+    records = (connected, observation)
+    corpus, manifests = corpus_for(records, cutoff)
+    selected = select_retrieval(corpus, manifests, records, authority=authority)
+    claim = (reference_key(connected), "observation_refs", reference_key(observation))
+    assert selected.relationships == (claim,)
+
+    held = select_retrieval(
+        corpus,
+        manifests,
+        records,
+        authority=authority,
+        excluded_revisions=[observation.reference()],
+    )
+    assert not held.records and not held.relationships
+    early, manifests = corpus_for(records, source.available_at - timedelta(microseconds=1))
+    selection = select_retrieval(early, manifests, records, authority=authority)
+    assert connected.record_id not in selected_ids(selection)
+    assert not selection.relationships
+
+
+@pytest.mark.parametrize(
+    "change", ["predicate", "other_revision", "other_row", "floating_target", "unverified_carrier"]
+)
+def test_native_soc_exception_rejects_unattested_relationships(native_soc_edge, change):
+    authority, source, observation, other, edge, corpus_for = native_soc_edge
+    changes = {}
+    if change == "predicate":
+        edge = edge.model_copy(update={"predicate": "caused"})
+    elif change == "other_revision":
+        edge = edge.model_copy(update={"target": other.reference()})
+    elif change == "other_row":
+        edge = edge.model_copy(
+            update={
+                "evidence": [
+                    edge.evidence[0].model_copy(
+                        update={"locator": other.provenance.locations[0].locator}
+                    )
+                ]
+            }
+        )
+    elif change == "floating_target":
+        edge = edge.model_copy(update={"target": observation.entity})
+    else:
+        wrong = source.provenance.locations[0].model_copy(
+            update={
+                "locator": other.provenance.locations[0].locator,
+            }
+        )
+        changes = {
+            "provenance": source.provenance.model_copy(update={"locations": [wrong]}),
+            "temporal": source.temporal.model_copy(update={"availability_evidence": wrong}),
+        }
+    records = (revise(source, related_records=[edge], **changes), observation, other)
+    corpus, manifests = corpus_for(records)
+    with pytest.raises(ValueError, match="relationship evidence postdates record availability"):
+        check_corpus(corpus, manifests, records, authority=authority)
+
+
+def test_retrospective_policy_validity_is_query_dependent(examples):
+    old, new = policy_versions()
+    records = (*examples, old, new)
+    corpus, manifests = make_manifests(records, cutoff=new.available_at, mode="retrospective")
+    unfiltered = selected_ids(retrieval_eligible(corpus, manifests, records))
+    assert {old.record_id, new.record_id, examples[-1].record_id} <= unfiltered
+
+    selected = selected_ids(
+        retrieval_eligible(
+            corpus,
+            manifests,
+            records,
+            effective_at=new.attributes.value.valid_from,
+        )
+    )
+    assert new.record_id in selected and old.record_id not in selected
+
+    point_in_time = corpus.model_copy(update={"assessment_mode": "point_in_time"})
+    selected = selected_ids(retrieval_eligible(point_in_time, manifests, records))
+    assert new.record_id in selected and old.record_id not in selected

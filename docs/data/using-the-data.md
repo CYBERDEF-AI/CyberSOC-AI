@@ -32,9 +32,10 @@ references alongside the validated selection.
 
 **Time and isolation.** `ingest_soc_history` validates all 2,190 records before
 projecting 2,135 eligible records. Rejected proposals and unused evidence belong
-in the audit view. Approval alone cannot clear a holdout. Apply validity at event
-time and availability at decision time. Separate retrospective policy and review
-from contemporaneous evidence. Withhold connected scenario families, shared
+in the audit view. Approval alone cannot clear a holdout. In the fixed
+retrospective corpus, apply availability at the declared cutoff. Apply
+validity at the query's effective time for applicable-state questions.
+Separate retrospective policy and review from contemporaneous evidence. Withhold connected scenario families, shared
 work orders, revisions, reviews and alternate renderings together. Exclude
 generator markers and identifiers from searchable text.
 
@@ -108,7 +109,7 @@ rows. The original author data is the per-row CSV. In the legacy group summary,
 lists. The group verdict flag, counts, ATT&CK mapping and scanner flag are team
 calculations. The scanner flag is a log-text heuristic and DNS suggestions are
 optional inferences. Give these signals separate attribution and versioning in
-DN-03, keeping them out of visible observations. Keep row traces and the original
+DN-05, using the shared contract to keep them out of visible observations. Keep row traces and the original
 CSV values so that group summaries can be checked against their evidence. Use AIT
 only as supplementary historical context.
 
@@ -134,9 +135,9 @@ the reader’s three selected types. It also omits 38 data source objects
 supplies snapshot metadata. Of the 706 retained attack patterns, 479 are
 sub-techniques. The source has 481 `subtechnique-of` edges, 479 with both
 endpoints retained. The reader drops all of these edges and has no explicit
-sub-technique flag or parent field. DN-03 needs a policy for representing
-these entities and for retaining typed parent edges and status when an
-endpoint is excluded.
+sub-technique flag or parent field. The shared contract supports sub-technique
+status, directional edges and explicit unresolved endpoints. DN-06 must decide
+which omitted entities to convert and retain the original status and links.
 
 **Loss and isolation.** Bidirectional ATT&CK links lose direction and predicate.
 CWE hierarchy, structured KEV fields, non-English CVE text and lifecycle history

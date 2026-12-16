@@ -6,8 +6,9 @@ observations scoped to eight scenarios. External records describe public
 knowledge in a publisher namespace. A public technique or matching address
 alone cannot establish an Aster Vale occurrence.
 
-DN-03 defines the shared contract. DN-03b tightens source authority, native
-time bindings, revision identity and model-facing retrieval. The
+DN-03 is complete, including the native SOC relationship timing correction.
+The shared contract covers source authority, native time bindings, revision
+identity and model-facing retrieval. The
 [four example records](examples/normalized-records.json) are illustrative
 fixtures with synthetic artifact pins. They show an internal inventory entity,
 a Markdown document, an external ATT&CK technique, and a scenario-scoped AIT
@@ -93,13 +94,28 @@ their validated native availability. Versioned inventory and security
 documents bind normalized validity to their native inclusive start and
 exclusive end. Native inventory coverage dates remain evidence context.
 
-A corpus cutoff limits what knowledge was known. An optional `effective_at`
-limits state and policy validity. Events without validity remain eligible,
-and an optional half-open `event_window` filters occurrence separately. A
-point-in-time corpus uses historical material available by its decision
-cutoff. A retrospective corpus can also use later assessments by its
-declared cutoff. Both modes exclude unknown and future availability and
-enforce the timely parent lineage.
+The primary RAG benchmark uses one pinned retrospective knowledge snapshot.
+Its declared corpus cutoff determines which revisions, parent lineage and
+approved case knowledge can be retrieved. Historical similarity can compare
+alerts across occurrence dates. The alert under investigation supplies no
+implicit event window or effective instant. The snapshot can contain material
+that became available after an individual incident. Retrieval from it
+supports retrospective analysis of that incident.
+
+Use `effective_at` when a query asks which inventory, software or policy
+revision applied at a particular instant. An optional half-open
+`event_window` filters occurrence independently. An event can remain
+eligible without a validity interval. The source event, evidence and
+investigation times remain distinct from record availability and the
+dataset seal. External publication and modification metadata retain their
+own dates and precision.
+
+For a point-in-time experiment, pin a decision cutoff and use
+`assessment_mode="point_in_time"`. It limits selection to historical
+material known by that cutoff and excludes retrospective-only work order
+knowledge. Both modes exclude future and unknown availability and enforce
+approvals and holdouts. Exact historical availability outside the sealed
+sources still depends on independent evidence.
 
 ### Policy succession and SOC authority
 
@@ -107,9 +123,10 @@ Select an approved policy or playbook effective at the requested time and
 available by the corpus cutoff. Among overlapping versions of the same
 entity, the highest numeric native version supersedes earlier versions,
 even when a historical intermediate version is absent. Drafts are audit-only.
-A retired revision can be selected for its historical interval. The corpus
-cutoff supplies the effective instant when a caller omits one for policy
-selection.
+A retired revision can be selected for its historical interval. With no
+`effective_at`, the retrospective snapshot retains the known policy history.
+Point-in-time policy selection defaults to the decision cutoff for its
+effective instant.
 
 The active SOC normalization input is `aster-vale-soc-2026.6`. The
 `2026.2` archival SOC release remains available through the historical
@@ -142,9 +159,15 @@ with the pinned corpus, and the projection omits unresolved edges.
   Each entry in `.records` contains a citation reference and curated title and
   text. Use the curated content for model input. The selection's
   `.relationships` supplies directed citation endpoints and public predicates
-  only when all involved records are eligible. Evidence supporting a
-  retrievable edge must have been sealed by the containing record's
-  availability bound. Source payloads, annotations, grouping keys, and
+  only when all involved records are eligible. An ordinary retrievable edge
+  requires evidence sealed by the containing record's availability bound.
+  The sealed active SOC history can attest an earlier assertion when its
+  exact source row and native reference field match the directed edge's
+  predicate and target revision. Use the native field name as the predicate
+  and cite the row or field JSON pointer. This preserves the record's
+  historical availability even when publication sealed the artifact later.
+  Entity targets, inferred claims and alternative source rows use the
+  ordinary evidence rule. Source payloads, annotations, grouping keys, and
   evidence remain in the validation and audit APIs.
   Producers must check curated text for copied hidden labels or later findings.
 - Both retrieval methods use the same exclusions. Supply an exact revision or
@@ -205,4 +228,4 @@ DN-04 can use the active internal native bindings, version-aware policies,
 independent validation and model-facing projection. The adapter must bind
 exact source locators and case dependencies, preserve native timestamps, and
 curate text and visible edges. DN-05 and DN-06 own AIT and external conversion.
-[DN-03b correction and verification report](dn-03b-review.md)
+[DN-03 final correction and verification](dn-03-final-review.md)

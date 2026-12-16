@@ -1,5 +1,9 @@
 # DN-03b correction report
 
+The [final DN-03 follow-up](dn-03-final-review.md) resolves the subsequent
+native relationship timing regression and defines the primary retrospective
+benchmark. The verification below records the DN-03b baseline.
+
 The shared v2 envelope and all historical v1 readers are preserved. The v2
 example records use the corrected revision hash. The accepted raw files and
 manifests have identical bytes to the DN-03 baseline.

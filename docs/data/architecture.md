@@ -13,7 +13,7 @@ the same logical corpus after shared normalization. Only internal cases are elig
 for future independent evaluation. Historical schema vocabulary remains readable.
 See the [DN-02 audit](using-the-data.md) and the
 [shared normalization contract](normalization-contract.md) and its
-[DN-03b review resolutions](dn-03b-review.md).
+[DN-03 final review](dn-03-final-review.md).
 
 ## Canonical representation
 
@@ -79,7 +79,7 @@ Subsequent phases must apply the following controls before indexing.
    inventory facts alone do not link otherwise independent incidents.
 3. **Isolate evaluation subjects.** Withhold the entire evaluation group and its
    derivatives from demonstrations, retrieval indexes and caches. Supply only the task's permitted observations and evidence available
-   by the decision cutoff. Keep labels, analyst rationales, evidence role
+   by the applicable corpus cutoff. Keep labels, analyst rationales, evidence role
    assignments, later findings and reviews out of the evaluation input.
    Approval determines historical retrieval eligibility before split filtering.
    It never overrides a holdout or time boundary.
@@ -103,9 +103,12 @@ verify subject availability and isolation across dependency groups.
 operation records and raw manifest. Inventory and security documents use
 schema 1.0.0. The initial operational assessment cutoff is 2026-12-15T16:00:00Z
 inclusive. The complete retrospective SOC release uses 2026-12-15T22:00:00Z
-after proposals and reviews. Apply availability at assessment time and validity at activity time.
-Retrospective references cannot demonstrate contemporaneous knowledge. Future
-evaluation answers must stay outside the retrieval corpus and all indexes.
+after proposals and reviews. The primary benchmark uses a fixed retrospective
+corpus at the declared cutoff. Apply effective dates and event windows when
+the query calls for them. Historical similarity uses eligible alerts across
+occurrence dates. Point-in-time experiments can instead pin a decision cutoff
+and use historical material available by that time. Future evaluation answers
+must stay outside the retrieval corpus and all indexes.
 
 [Historical SOC contracts](internal-soc-history.md) use schema 1.5.0 for
 typed internal knowledge. Observations and alerts retain factual content.
