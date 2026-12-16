@@ -20,7 +20,7 @@ NETWORKS = (
     "wheeler",
     "wilson",
 )
-# event_label -> ATT&CK technique id
+# Team mapping from an upstream event_label to an ATT&CK technique ID.
 TECHNIQUES = {
     "dns_scan": "T1590.002",
     "service_scan": "T1046",
@@ -74,7 +74,12 @@ class AitIncidentAlerts(AitContract):
 
 
 class AitLabel(AitContract):
-    """Author annotations. is_attack=False means unlabelled, never verified benign."""
+    """Group summary derived from upstream event and time labels.
+
+    label_origin describes the inputs to attack_steps and time_labels. Counts,
+    is_attack, technique_ids and scanner_trace are computed by the team pipeline.
+    is_attack=False means no annotated attack step, never verified benign.
+    """
 
     incident_id: str
     is_attack: bool

@@ -3,7 +3,13 @@ import pytest
 from cybersoc.data.normalizers.ait_incidents import build_label, build_trace
 from cybersoc.data.normalizers.ait_read import Alert, Native
 from cybersoc.data.schemas.ait import AitIncident
-from cybersoc.data.validators.ait import LABEL_KEYS, MODEL_INPUT_KEYS, model_input, scanner_trace
+from cybersoc.data.validators.ait import (
+    LABEL_KEYS,
+    MODEL_INPUT_KEYS,
+    check_label,
+    model_input,
+    scanner_trace,
+)
 
 
 def alert(row, log="log", label="-", time_label="false_positive", inferred_label=None):
@@ -87,3 +93,14 @@ def test_annotated_step_stays_in_annotation():
     assert built.attack_steps == ["dnsteal"]
     assert built.technique_ids == ["T1048"]
     assert built.label_origin == "author"
+
+
+def test_label_validator_reports_unknown_step_alongside_known_step():
+    built = build_label("fox-000001", [alert(1, label="dnsteal")]).model_dump()
+    incident = {"alert_count": 1}
+    assert all(check_label(incident, built).values())
+
+    built["attack_steps"].append("unknown")
+    checks = check_label(incident, built)
+    assert not checks["every attack step is known"]
+    assert not checks["technique_ids match attack_steps"]

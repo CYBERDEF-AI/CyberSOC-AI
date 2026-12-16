@@ -1,7 +1,6 @@
 """Checks for deferred AIT incident candidates and their separate annotations."""
 
 import re
-from collections import defaultdict
 from collections.abc import Iterable
 from datetime import datetime
 
@@ -51,14 +50,15 @@ def check_incident(incident: dict) -> dict[str, bool]:
         "no empty sample log": all(log.strip() for log in logs),
         "no sample log over 2000 characters": all(len(log) <= 2000 for log in logs),
         "no repeated sample log": len(set(logs)) == len(logs),
-        "no technique ID visible to the model": not re.search(
+        "no technique ID in the alert name": not re.search(
             r"\bT1\d{3}(\.\d{3})?\b", incident["alert_name"]
         ),
     }
 
 
 def check_label(incident: dict, label: dict) -> dict[str, bool]:
-    steps = label["attack_steps"]
+    steps = set(label["attack_steps"])
+    known_steps = steps <= TECHNIQUES.keys()
     return {
         "label has exactly the expected fields": set(label) == LABEL_KEYS,
         "is_attack agrees with attack_steps": label["is_attack"] == bool(steps),
@@ -66,56 +66,10 @@ def check_label(incident: dict, label: dict) -> dict[str, bool]:
         == (label["attack_alert_count"] > 0),
         "attack_alert_count not above alert_count": label["attack_alert_count"]
         <= incident["alert_count"],
-        "every attack step is known": set(steps) <= set(TECHNIQUES),
-        "technique_ids match attack_steps": sorted(label["technique_ids"])
-        == sorted({TECHNIQUES.get(step) for step in steps}),
+        "every attack step is known": known_steps,
+        "technique_ids match attack_steps": known_steps
+        and sorted(label["technique_ids"]) == sorted({TECHNIQUES[step] for step in steps}),
         "scanner_trace only on unlabelled incidents": not (
             label["scanner_trace"] and label["is_attack"]
         ),
     }
-
-
-def check_all(incidents: list[dict], labels: list[dict], knowledge: list[dict]) -> dict:
-    """Return {failed rule: [items]} for incident payloads, labels and knowledge records
-    (the KnowledgeRecord as dicts)."""
-    failures = defaultdict(list)
-    ids = [i["incident_id"] for i in incidents]
-    by_id = {label["incident_id"]: label for label in labels}
-    doc_ids = [doc["record_id"] for doc in knowledge]
-    known = set(doc_ids)
-
-    if len(set(ids)) != len(ids):
-        failures["incident ids are unique"].append("incidents.jsonl")
-    if len(by_id) != len(labels) or set(by_id) != set(ids):
-        failures["one label for each incident"].append("labels.jsonl")
-        return failures
-    if len(known) != len(doc_ids):
-        failures["knowledge ids are unique"].append("knowledge.jsonl")
-
-    for incident in incidents:
-        label = by_id[incident["incident_id"]]
-        results = check_incident(incident) | check_label(incident, label)
-        for rule, passed in results.items():
-            if not passed:
-                failures[rule].append(incident["incident_id"])
-        for technique in label["technique_ids"]:
-            if technique not in known:
-                failures["every labelled technique is in the knowledge"].append(technique)
-
-    for doc in knowledge:
-        if not doc["attributes"]["text"].strip():
-            failures["every knowledge record has text"].append(doc["record_id"])
-        for link in doc["related_records"]:
-            if link["record_id"] not in known:
-                failures["every knowledge link points to a record"].append(
-                    f"{doc['record_id']}->{link['record_id']}"
-                )
-
-    seen = defaultdict(set)
-    for incident in incidents:
-        key = (incident["alert_name"], tuple(incident["sample_logs"]))
-        seen[key].add(by_id[incident["incident_id"]]["is_attack"])
-    for (name, _), verdicts in seen.items():
-        if len(verdicts) > 1:
-            failures["identical incidents have the same label"].append(name)
-    return failures

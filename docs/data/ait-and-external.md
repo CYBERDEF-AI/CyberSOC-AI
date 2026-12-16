@@ -26,12 +26,22 @@ Internal mutation tests copy only the internal dependencies declared by their fi
 
 ## Attribution
 
-Max Landauer, Florian Skopik and Markus Wurzenberger, AIT Austrian Institute
-of Technology, [AIT Alert Data Set v1](https://doi.org/10.5281/zenodo.8263181)
-(2023), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The collector extracts original JSON files and preserves the bytes of the
-[annotations and server configurations](https://github.com/ait-aecid/alert-data-set/tree/ce927ddaeaa674f6909e1de676fa7dc293e393bd).
-Archive directories are flattened. Annotations remain separate from inferred claims.
+- **Alert archive.** Max Landauer, Florian Skopik and Markus Wurzenberger,
+  AIT Austrian Institute of Technology, [AIT Alert Data Set v1](https://doi.org/10.5281/zenodo.8263181)
+  (2023), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  [Zenodo record metadata](https://zenodo.org/api/records/8263181) declares `cc-by-4.0`.
+  The collector extracts the original JSON files and flattens archive directories.
+- **Annotations and server configurations.** The collector preserves the bytes
+  from [ait-aecid/alert-data-set at ce927dd](https://github.com/ait-aecid/alert-data-set/tree/ce927ddaeaa674f6909e1de676fa7dc293e393bd).
+  The [repository LICENSE at that commit](https://github.com/ait-aecid/alert-data-set/blob/ce927ddaeaa674f6909e1de676fa7dc293e393bd/LICENSE)
+  is GNU GPL v3. The CSV-formatted `alerts_csv/*.txt` and YAML files are
+  collected from this repository. See the [normalization audit](using-the-data.md#ait-ads-v1)
+  for the distinction between upstream annotations and team-derived fields.
+
+The upstream repository requests citation of Landauer, Skopik and Wurzenberger
+(2024), *Introducing a New Alert Data Set for Multi-Step Attack Analysis*,
+Proceedings of the 17th Cyber Security Experimentation and Test Workshop.
+[Upstream citation](https://github.com/ait-aecid/alert-data-set#ait-alert-data-set-ait-ads)
 
 ElrhAhmed produced the simulated Aster Vale releases. soulaimane-22 contributed
 the AIT and public knowledge pipelines. The [collector](../../src/cybersoc/data/collectors/external.py)

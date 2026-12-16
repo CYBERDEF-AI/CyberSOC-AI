@@ -4,7 +4,7 @@ The [collection workflow](ait-and-external.md) ends at verified sources. Eight
 manifests cover 76 files. The three historical derived manifests at `f21c28c`
 describe an earlier experiment. Its incident, training, review, external JSONL
 and AIT evaluation outputs are excluded from the active release. The counts
-below describe that experiment where explicitly indicated.
+below were checked in memory against the frozen sources, without publishing outputs.
 
 ## Aster Vale
 
@@ -35,6 +35,18 @@ time and availability at decision time. Separate retrospective policy and review
 from contemporaneous evidence. Withhold connected scenario families, shared
 work orders, revisions, reviews and alternate renderings together. Exclude
 generator markers and identifiers from searchable text.
+
+**Evaluation grouping limits.** The sealed 2026.6 index has 150 investigation
+revisions, 11 scenario families and 146 distinct patterns. Four patterns and
+eight exact event-source IDs appear in multiple cases. Joining on family,
+pattern or exact event-source ID gives eight connected components of 47, 24,
+20, 17, 15, 14, 12 and 1 cases. These are counts from the index, before
+resolving other dependencies. The index does not assign partitions, resolve
+shared work orders cited through distinct extracts, or detect equivalent
+native renderings, later revisions or template wording. Inspect background
+orders and shared inventory for event-specific overlap before deciding what
+links cases, and measure outcome coverage after grouping. The 2,135 eligible
+records are a retrieval projection and cannot serve as an independent holdout.
 [Isolation rules](architecture.md#classification-shortcuts-and-isolation)
 
 ## AIT ADS v1
@@ -44,10 +56,14 @@ JSON streams (Wazuh including Suricata, and AMiner), a CSV annotation file with
 a `.txt` suffix and a YAML configuration. `ait_read` joins rows in Wazuh then
 AMiner order, checking cardinality, name and IP. `ait_filter` pairs duplicate
 fast.log reports by host, flow and microsecond time. `ait_group` groups a host
-and alert name within 300 seconds of the first event. The prior publisher produced
-38,809 grouped alerts plus separate labels and row traces. The retained
-`ait_incidents` builders can wrap a group as a derived v1.0 `alert`.
-`validators/ait.py` checks shape, counts and technique references.
+and alert name within 300 seconds of the first event. Replaying
+the join, deduplication and grouping on the pinned sources yielded 38,809
+groups after dropping 306,635 paired copies, matching the historical group
+count. The retained `ait_incidents` builders can wrap a group as a derived v1.0
+`alert`. The incident and label checks cover payload shape, counts and the
+team technique mapping. The retired batch check assumed identical sampled
+text implied identical labels across contexts and resolved links by bare ID.
+Future validation needs scoped, versioned references and source bindings.
 
 **Loss and semantics.** A group differs from a single detection. Its ordinal ID
 can shift when input changes. The reader truncates logs at 2,000 characters,
@@ -55,16 +71,26 @@ takes one AMiner log and drops the CSV short field. Grouping samples five distin
 logs and merges metadata, losing per-row associations. Preserve native file and
 row locators, duplicate bindings, scenario configuration, timestamp precision
 and grouping rule version. Scope every host and address to its AIT scenario.
-Keep `event_label` and `time_label` verbatim. A dash means unlabelled, including
-when a time window has a label. The helper's `is_attack=False` only indicates
-no annotated attack step. Neither state establishes a benign event or an
-Aster Vale verdict.
+Keep `event_label` and `time_label` verbatim. The joined source has 2,655,821
+rows. Of those, 1,817,250 carry a non-dash event label, including 72,212 with
+`time_label=false_positive`. The 838,571 dash rows include 19,543 with a named
+time window and 819,028 with `time_label=false_positive`. Only 4,246 of the
+38,809 deduplicated groups contain a non-dash event label. These counts measure
+annotation coverage. A dash or `is_attack=False` indicates the absence of an
+annotated step. The fields cannot establish benign activity or an Aster Vale
+verdict.
 
 **Time and isolation.** First and last event times describe a window. Last event
 time alone cannot establish when a closed group was observable. Sequence-derived
 DNS suggestions use labels from the entire scenario, including potentially later
-rows. Keep those suggestions, scanner hints, mapped techniques and author annotations
-separate from visible observations. Use AIT only as supplementary historical context.
+rows. The original author data is the per-row CSV. In the legacy group summary,
+`label_origin=author` describes the input to the unique attack-step and time-label
+lists. The group verdict flag, counts, ATT&CK mapping and scanner flag are team
+calculations. The scanner flag is a log-text heuristic and DNS suggestions are
+optional inferences. Give these signals separate attribution and versioning in
+DN-03, keeping them out of visible observations. Keep row traces and the original
+CSV values so that group summaries can be checked against their evidence. Use AIT
+only as supplementary historical context.
 
 ## External references
 
@@ -73,9 +99,24 @@ ATT&CK STIX JSON bundle, zipped CWE XML, the CISA KEV JSON catalog and one
 CVE List V5 JSON record. The deferred `normalizers/external.py` readers select
 live entries, flatten descriptions and sort candidates deterministically.
 `to_knowledge_record` uses v1.0 `external_knowledge`, published source/version,
-type, name, text and versioned references. The earlier build yielded 4,280
-records and omitted 63 links to absent targets. Reuse its duplicate checks,
-source dispatch and link diagnostics. Expected counts are specific to this pin.
+type, name, text and versioned references. Running `read_records` confirmed
+4,280 candidates (706 techniques, 44 mitigations, 747 malware, 956 weaknesses,
+1,826 KEV entries and one CVE List entry). All 63 unresolved link diagnostics
+were vulnerability-to-CWE references. None came from the two selected ATT&CK
+relationship types. Reuse the duplicate checks, source dispatch and link
+diagnostics. Expected counts are specific to this pin.
+
+**ATT&CK omissions.** Counting STIX entries after excluding revoked and
+deprecated objects gives 178 groups, 95 tools, 57 campaigns, 15 tactics,
+706 detection strategies, 1,773 analytics and 106 data components outside
+the reader’s three selected types. It also omits 38 data source objects
+(all deprecated), the matrix, identity and marking definition. The collection
+supplies snapshot metadata. Of the 706 retained attack patterns, 479 are
+sub-techniques. The source has 481 `subtechnique-of` edges, 479 with both
+endpoints retained. The reader drops all of these edges and has no explicit
+sub-technique flag or parent field. DN-03 needs a policy for representing
+these entities and for retaining typed parent edges and status when an
+endpoint is excluded.
 
 **Loss and isolation.** Bidirectional ATT&CK links lose direction and predicate.
 CWE hierarchy, structured KEV fields, non-English CVE text and lifecycle history
@@ -85,6 +126,37 @@ share a CVE ID. Scope claims by publisher and link them explicitly. The fixed
 2026-12-15 snapshot time cannot establish earlier public availability. Keep
 publication, modification and catalog inclusion dates separately. Exclude later
 revisions at cutoff. A public reference cannot establish an internal occurrence.
+
+## Existing contract restrictions
+
+- `Provenance` permits only `origin`, `source`, `source_version` and
+  `recorded_at`. It lacks per-artifact origin or licence, source locators,
+  digest bindings and transformation lineage. The raw AIT manifest uses one
+  provenance block for two upstreams. Its CC BY 4.0 wording describes the
+  Zenodo release. The annotation commit and separate licence are documented
+  in the [source attribution](ait-and-external.md#attribution). Internal
+  records and manifests require simulated origin. External records require
+  published origin and a recognized source, even when text has been adapted.
+- `KnowledgeRecord` permits same-domain or external references through
+  `RecordRef`. The tuple carries neither a predicate nor proof that a target
+  exists. Attributes accept JSON values. Version and kind rules reserve 1.1.0
+  for operational history and 1.2.0–1.5.0 for internal SOC record kinds.
+  Timestamps are timezone-aware, with `occurred_at <= available_at` when
+  occurrence is present. The envelope has no interval or precision fields.
+- `DatasetManifest` has a single dataset, partition and provenance block. It
+  requires at least one artifact with a unique canonical path beneath
+  `data/<partition>/<dataset>/` and a SHA-256 digest. Processed and evaluation
+  artifacts must use JSONL and declare a nonnegative record count. Raw formats
+  and counts follow the source. Version 1.1.0 requires raw internal history,
+  and versions 1.2.0–1.5.0 are restricted to internal knowledge partitions.
+  External evaluation is disallowed. The manifest shape has no declared
+  dependency graph, run lineage or split assignments. Membership and hash
+  verification are performed by checkers outside the schema.
+- The legacy `EvaluationRecord` accepts internal and AIT subjects in their
+  own domain, and checks the cutoff against the recording time. Independent
+  evaluation in this project is reserved for internal cases. The evaluation
+  contract cannot itself verify subject availability, group isolation or
+  that protected evidence is absent from retrieval.
 
 ## DN-03 recommendations
 

@@ -84,6 +84,7 @@ def build_record(incident: AitIncident, alerts: list[Alert]) -> KnowledgeRecord:
 
 
 def build_label(incident_id: str, alerts: list[Alert]) -> AitLabel:
+    """Summarize author labels and calculate separate team-derived signals."""
     attack = [a.event_label for a in alerts if a.event_label != NO_ATTACK]
     steps = sorted(set(attack))
     return AitLabel(
