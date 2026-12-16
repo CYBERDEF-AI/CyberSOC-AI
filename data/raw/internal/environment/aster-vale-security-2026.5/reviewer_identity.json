@@ -1,0 +1,12 @@
+{
+  "entity_id": "USR-0011",
+  "valid_from": "2026-12-15T16:00:00Z",
+  "company_id": "ORG-0001",
+  "entity_type": "user",
+  "username": "rquinn-review",
+  "display_name": "Rowan Quinn",
+  "account_type": "contractor",
+  "organization": "External Security Services",
+  "account_status": "active",
+  "is_privileged": false
+}

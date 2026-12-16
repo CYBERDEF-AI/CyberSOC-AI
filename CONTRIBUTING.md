@@ -6,5 +6,8 @@ metadata when updating direct dependencies.
 
 Treat contract changes as schema changes. Document the intended compatibility,
 add focused contract tests, and update the configuration when introducing a
-schema version. Keep dataset payloads, generated manifests, and credentials
-in local or approved external storage.
+schema version.
+
+The [sealed Aster Vale releases](data/README.md) are the tracked data exception. Keep their bytes, manifests, publication inputs and revision IDs
+unchanged. Use a disposable output directory for reproduction checks. Keep
+credentials, local environments, experimental data and derived outputs out of Git.

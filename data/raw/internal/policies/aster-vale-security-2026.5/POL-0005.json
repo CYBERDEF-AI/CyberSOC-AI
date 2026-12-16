@@ -1,0 +1,170 @@
+{
+  "document_id": "POL-0005",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Security Monitoring and Incident Management",
+  "description": "Evidence-led review and human decisions.",
+  "version": "1.4.0",
+  "supersedes_version": "1.3.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator",
+    "Systems Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "host",
+      "entity_id": "HOST-0014"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1114"
+    },
+    {
+      "entity_type": "monitoring_source",
+      "entity_id": "INST-1214"
+    },
+    {
+      "entity_type": "network",
+      "entity_id": "NET-0002"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0011"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0012"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0013"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T16:00:00Z"
+  },
+  "document_type": "security_policy",
+  "related_policies": [
+    {
+      "policy_id": "POL-0001",
+      "relationship": "complements"
+    },
+    {
+      "policy_id": "POL-0004",
+      "relationship": "complements"
+    }
+  ],
+  "sections": {
+    "purpose": "Maintain defensible classifications that account for monitoring scope and evidence gaps.",
+    "scope": "Applies to Wazuh endpoint and manager-local evidence, observable Servers-segment Suricata evidence, and assessment handoffs.",
+    "responsibilities": [
+      {
+        "role": "Security Administrator",
+        "duty": "Coordinate assessment, preserve evidence and serve as primary reviewer only when qualified and independent of the case and the material evidence."
+      },
+      {
+        "role": "Systems Administrator",
+        "duty": "Verify inventory, directory or maintenance facts and serve as backup reviewer only when qualified and independent of the case and the material evidence."
+      },
+      {
+        "role": "General Manager",
+        "duty": "Record referral and arrange a qualified independent reviewer when both administrators are ineligible or unavailable. Own business decisions without substituting for independent assessment approval."
+      },
+      {
+        "role": "External SOC Analyst",
+        "duty": "Independently assess the evidence and approve or reject conclusions when eligible."
+      }
+    ],
+    "authorized_activities": [
+      "Review existing evidence with appropriate access. Record relevance, provenance, time and limitations.",
+      "Use the endpoint agent for the observed host, the manager source for manager-local evidence, and the Suricata sensor for observable Servers traffic.",
+      "External Security Services may read case-relevant investigation records and evidence under the review assignment."
+    ],
+    "restrictions": [
+      "Do not equate missing telemetry with a clean result or a single signal with a confirmed incident.",
+      "Assessment documents authorize evidence review and recommendations only. Operational decisions require human authorization.",
+      "The external reviewer has no infrastructure administration or evidence modification privileges.",
+      "Retrospective policy and playbook references guide assessment. They cannot attest an event or establish contemporaneous authorization.",
+      "Assess actual work-order status, asset, scope, window and outcome. A cancelled window cannot establish authorization for completed work."
+    ],
+    "exceptions": [
+      "Record evidence gaps, alternative sources, limitations and next review time. Only a qualified independent reviewer may approve a disposition with limitations. Review independence cannot be waived."
+    ],
+    "escalation_requirements": [
+      "Use the assessment standards for review targets and escalation. Refer conflicted or unavailable reviewers through the independent review path and keep the case pending until approval is recorded."
+    ],
+    "independent_review": {
+      "primary_role": "Security Administrator",
+      "backup_role": "Systems Administrator",
+      "referral_role": "General Manager",
+      "external_role": "External SOC Analyst",
+      "disqualifying_involvement": [
+        "subject",
+        "participant",
+        "assessor",
+        "evidence_controller",
+        "personal_interest"
+      ],
+      "no_eligible_reviewer": "pending",
+      "rules": [
+        "Use a named reviewer who has suitable SOC assessment competence and is independent of the assessment, the subjects, the activity and control of the material evidence.",
+        "Both administrators must recuse when their own activity, prior assessment, personal interest or material evidence they control is in scope. A reviewer cannot approve their own assessment or investigate and approve the same case.",
+        "Document all conflicts and recusals. Consider the primary and backup internal reviewers in order. When neither can act, assign the qualified External SOC Analyst if authorized and independent. Refer to the General Manager when the external reviewer is also ineligible or unavailable.",
+        "The General Manager arranges independent review and decides business impact. The referral role alone cannot approve a case and does not waive qualifications or recusal.",
+        "Keep review pending when no eligible reviewer is available. Record the referral, owner and deadline. An eligible reviewer may approve an undetermined conclusion when its limits are accurately documented or reject a conclusion whose claims exceed the evidence."
+      ]
+    },
+    "assessment_standards": {
+      "severity": {
+        "critical": {
+          "criteria": "Credible ongoing or imminent material impact to a critical service or privileged control.",
+          "review_target_hours": 1
+        },
+        "high": {
+          "criteria": "Credible unauthorized privileged activity, critical asset involvement or material business impact.",
+          "review_target_hours": 4
+        },
+        "medium": {
+          "criteria": "A meaningful discrepancy with bounded potential impact and no credible critical exposure.",
+          "review_target_hours": 24
+        },
+        "low": {
+          "criteria": "Limited potential impact, routine validation or documented follow-up with no critical signal.",
+          "review_target_hours": 48
+        }
+      },
+      "confidence": {
+        "high": "Independent relevant sources corroborate material facts and resolve significant contradictions.",
+        "medium": "Reliable evidence supports the assessment, with independent corroboration or material context still missing.",
+        "low": "Evidence is sparse, conflicting, weakly attributed or outside documented visibility."
+      },
+      "escalation": [
+        "Review targets are elapsed hours from the recorded referral time in UTC and apply to initial qualified review, not closure. Route critical cases immediately to the Security Administrator and General Manager, using PB-0006.",
+        "Route high cases to the Security Administrator promptly. Involve the General Manager when a business decision or independent referral is needed. Track medium and low cases with a named owner and deadline.",
+        "Missing a review target requires escalation to the accountable manager and a new recorded follow-up time. It never grants authority to close."
+      ],
+      "evidence_preservation": [
+        "Retain originals and controlled read-only references. Record origin, collection time, scope, access restrictions and evidence handling history.",
+        "Record who handled evidence and preserve available integrity hashes. Work from approved copies and limit access to designated reviewers."
+      ],
+      "uncertainty": [
+        "Record confidence separately from severity. Mark severity provisional when impact is unresolved and explain the plausible impact used.",
+        "Keep unsupported claims unresolved and request corroborating evidence through PB-0007. Low confidence never delays escalation of credible urgent risk.",
+        "Use true_positive for genuine suspicious activity or a verified adverse security condition, benign_positive for accurately detected legitimate or expected activity, false_positive for incorrect detection or attribution, and undetermined when evidence cannot settle the outcome. Require separate evidence for compromise.",
+        "Rate confidence in the scoped assessment separately from severity and source reliability. An established gap can support medium confidence in an undetermined finding. Use low for sparse or conflicting evidence. Reserve high for settled outcomes with independent, reliable monitoring installations corroborating the same event and material conflicts resolved.",
+        "Document the detector claim. Verify an adverse condition through an effective access, placement or integrity violation, loss of required visibility, or failure of a service control or delivery obligation. A timing coincidence, missing authorization record or unexplained volume alone is insufficient.",
+        "Record policy violations in findings and rationale. Record a successful compromise only if independently supported. A true positive may describe activity that was blocked or whose outcome remains unverified."
+      ]
+    }
+  }
+}

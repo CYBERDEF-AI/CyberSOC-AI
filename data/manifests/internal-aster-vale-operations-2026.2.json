@@ -1,0 +1,19 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-operations-2026.2",
+  "schema_version": "1.1.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale work orders. aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225. aster-vale-security-2026.2 SHA-256 3f586b8e51350131d50dd7ae41706dc0ec2576ac41961d31e15e9333cd0ae60c.",
+    "source_version": "1.1.0+sha256.ad0dee57a6d5f59610cca0aa33ffa6d8151bd6381f8c44b93c020183839e3b73",
+    "recorded_at": "2026-12-15T15:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+      "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4",
+      "record_count": 27
+    }
+  ]
+}

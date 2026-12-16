@@ -1,0 +1,44 @@
+case|order|use|finding
+0003|0001|support|The directory report and free-space samples match the completed capacity check during its actual window.
+0013|0004|support|The failed rehearsal explains why recovery was under review. Its stop for an unsigned index does not establish a recoverable point.
+0020|0005|background|The earlier readiness review recorded a pause with no deployment. It precedes the acceptance window by six days.
+0020|0006|support|Acceptance documents the register and recovery of reporting. It does not identify an installer or the installation time.
+0023|0007|support|The reconciliation records a version change. Its unresolved installer question extends beyond the actual window.
+0029|0008|support|The housekeeping outcome and observed temporary storage decrease agree on expired copies. Individual deletions cannot be verified.
+0047|0013|support|The June preparation recorded the .15 baseline while it still applied.
+0047|0014|support|July reconciliation confirms the address change on the same workstation and leaves the initiator unresolved.
+0058|0027|support|The work completed a capacity sampling exercise and explicitly recorded no configuration changes.
+0063|0018|support|The recovery checklist covers inventory reads and records production unchanged.
+0072|0022|support|The service health check and local retry agree on availability during the actual window.
+0078|0024|background|Feasibility review on November 19 requested no deployment. It does not explain the November 21 additional display row.
+0081|0002|context|The approved review retained the account and grants. It does not explain why a validation timed out.
+0082|0005|remove|Readiness notes cover the database pause and do not address a folder timestamp.
+0083|0019|remove|The exception was a space review. Its outcome provides no interface measurements or polling times.
+0084|0024|context|The contemporaneous feasibility outcome records no Python deployment. The package origin remains missing.
+0087|0002|remove|A renewal review with unchanged grants cannot identify the rejected requests or their source.
+0088|0012|remove|Retaining read scope does not account for interactive console retries.
+0089|0017|remove|The roster review does not identify the session or account for repeated broker refresh entries.
+0092|0021|remove|The account continuation concerns role and grant status. It does not identify session-creation records.
+0123|0008|context|Housekeeping scoped expired copies. Its success does not establish approval for protected-folder permission changes.
+0126|0010|remove|Capacity reporting provides no monitored file identifier, digest or listing criteria.
+0129|0013|remove|A lease baseline does not contain a protected file revision or authorize its replacement.
+0130|0014|remove|An address reconciliation cannot substantiate the folder baseline receipt.
+0133|0015|context|The work confirms reporting-host capacity. The permission changes fall outside the documented work.
+0137|0019|context|The urgent exception addresses available export space. It does not extend to altered folder permissions. ALT-0140 follows the 16:17 UTC end.
+0156|0003|remove|An application contact update establishes neither source-zone permission nor the recorded connection attempt.
+0157|0020|remove|The unchanged address and zone in the worksheet do not establish the treatment of individual connection attempts.
+0160|0023|remove|Support handover does not define listener bindings or map the observed destination port.
+0186|0005|remove|A no-deployment readiness review does not establish which alias was returned by the package database.
+0187|0006|contrary|The PostgreSQL acceptance establishes reporting recovery and a registered version. The abbreviated entry could reflect that transition.
+0191|0007|contrary|Firefox reconciliation is a competing explanation for the early samples. ALT-0193 falls after execution ended at 01:09 UTC.
+0194|0016|contrary|ACT-0016 was cancelled before execution. Its planned dates provide no authority or proof of work on any package.
+0198|0024|remove|The feasibility record says no Python deployment was requested. It does not explain alias resolution.
+0210|0001|context|The completed order confirms directory storage capacity. It documents no service configuration revision or matching execution authority.
+0211|0004|remove|The rehearsal stopped over a missing signed recovery point. Restart attribution comes from the process and collector ledgers.
+0214|0009|context|The urgent directory window authorized capacity verification only. The record gives no coverage for the separate configuration revision.
+0215|0011|context|The signed item was a recovery point. The work order records review and no live restore, with no authorized configuration execution. ALT-0218 follows the 14:11 UTC end.
+0219|0018|contrary|The recovery checklist records unchanged production. The reported service revision has no verifiable link to the checklist.
+0220|0022|contrary|Availability was checked and the order records no configuration change. The incomplete transition report does not identify the service action.
+0228|0025|remove|The storage reservation does not contain the receipt positions the dashboard omitted.
+0232|0026|remove|Continued collection is compatible with the local journal but the maintenance order does not verify the exact positions missing from the view.
+0233|0027|contrary|The capacity order reports unchanged configuration. The local edit summary lacks an effective time for comparison.

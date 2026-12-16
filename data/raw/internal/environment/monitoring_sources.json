@@ -1,0 +1,92 @@
+[
+  {
+    "installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_manager"
+  },
+  {
+    "installation_id": "INST-1214",
+    "observed_network_ids": [
+      "NET-0002"
+    ],
+    "source_type": "suricata_sensor"
+  },
+  {
+    "installation_id": "INST-1301",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1302",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1303",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1304",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1305",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1306",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1307",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1308",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1309",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1310",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1311",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1312",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  },
+  {
+    "installation_id": "INST-1313",
+    "manager_installation_id": "INST-1114",
+    "observed_network_ids": [],
+    "source_type": "wazuh_agent"
+  }
+]

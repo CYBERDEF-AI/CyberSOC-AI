@@ -1,0 +1,153 @@
+[
+  {
+    "address": "10.10.10.11",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0001",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0001",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.12",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0002",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0002",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.13",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0003",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0003",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.14",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0004",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0004",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.15",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0005",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0005",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "valid_to": "2026-07-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.25",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0005",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0005",
+    "network_id": "NET-0001",
+    "valid_from": "2026-07-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.16",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0006",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0006",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.30.17",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0007",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0007",
+    "network_id": "NET-0003",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.30.18",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0008",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0008",
+    "network_id": "NET-0003",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.19",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0009",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0009",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.10.20",
+    "assignment_type": "dhcp",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0010",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0010",
+    "network_id": "NET-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.20.11",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0011",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0011",
+    "network_id": "NET-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.20.12",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0012",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0012",
+    "network_id": "NET-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.20.13",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0013",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0013",
+    "network_id": "NET-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "address": "10.10.20.14",
+    "assignment_type": "static",
+    "company_id": "ORG-0001",
+    "entity_id": "IPA-0014",
+    "entity_type": "ip_assignment",
+    "host_id": "HOST-0014",
+    "network_id": "NET-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  }
+]

@@ -1,0 +1,102 @@
+{
+  "document_id": "PB-0004",
+  "company_id": "ORG-0001",
+  "inventory_version": "aster-vale-2026.2",
+  "title": "Unauthorized Software Assessment",
+  "description": "Assess suspected software discrepancies against effective placements and approvals.",
+  "version": "1.4.0",
+  "supersedes_version": "1.3.0",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "responsible_department": "IT and Security",
+  "responsible_roles": [
+    "Security Administrator"
+  ],
+  "scope_level": "company_wide",
+  "applicable_entities": [
+    {
+      "entity_type": "company",
+      "entity_id": "ORG-0001"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0005"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0009"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0010"
+    },
+    {
+      "entity_type": "software",
+      "entity_id": "SW-0013"
+    }
+  ],
+  "approval_status": "approved",
+  "approval": {
+    "approver_id": "USR-0001",
+    "approver_role": "General Manager",
+    "approved_at": "2026-12-15T16:00:00Z"
+  },
+  "document_type": "soc_playbook",
+  "alert_categories": [
+    "unauthorized_software",
+    "endpoint_security"
+  ],
+  "policy_ids": [
+    "POL-0002",
+    "POL-0004",
+    "POL-0005"
+  ],
+  "review_policy_id": "POL-0005",
+  "precedence": 50,
+  "sections": {
+    "required_context": [
+      "Identify the host and compare product, version and date with the catalog and host-specific effective installation.",
+      "Check who may use the software, any applicable scope exception and whether a documented change covers the observation."
+    ],
+    "evidence_requirements": [
+      "Record a reliable product and version observation with host, time and source. Obtain installation, entitlement and change evidence where available.",
+      "Distinguish observed presence, use and administrative authorization in the evidence notes."
+    ],
+    "assessment_criteria": [
+      {
+        "outcome": "expected_activity",
+        "condition": "The installed product and use match effective host records or a verified valid exception."
+      },
+      {
+        "outcome": "requires_review",
+        "condition": "Product or version is credible, but approval, host placement or intended use is unresolved."
+      },
+      {
+        "outcome": "suspected_incident",
+        "condition": "Corroborated evidence shows an unapproved installation or use and no applicable approval."
+      },
+      {
+        "outcome": "insufficient_evidence",
+        "condition": "Host placement, product identity or the governing authorization cannot be resolved."
+      }
+    ],
+    "uncertainty_handling": [
+      "Do not rely on a display name, catalog inclusion or an application use grant alone. Record alternate product or version candidates.",
+      "Apply the severity, confidence, evidence preservation and escalation standards in POL-0005. Route material evidence gaps to PB-0007 without delaying urgent escalation under PB-0006."
+    ],
+    "escalation_requirements": [
+      "Route credible discrepancies to the Security Administrator. Ask the Systems Administrator to verify placement and consult the affected workload contact."
+    ],
+    "human_approval_requirements": [
+      "Apply POL-0005. Document conflicts, recuse ineligible reviewers and route through Security, Systems and the External SOC Analyst in order of eligibility. Keep review pending and refer to management when the roster is exhausted.",
+      "The General Manager decides business-impacting actions within governance authority. That decision does not substitute for independent assessment approval.",
+      "Give the external reviewer read-only access to the relevant evidence and case record. Record the decision separately from evidence custody.",
+      "Use true_positive for genuine suspicious activity or a verified adverse security condition, benign_positive for accurately detected legitimate or expected activity, false_positive for incorrect detection or attribution, and undetermined when evidence cannot settle the outcome. Require separate evidence for compromise.",
+      "Rate confidence in the scoped assessment separately from severity and source reliability. An established gap can support medium confidence in an undetermined finding. Use low for sparse or conflicting evidence. Reserve high for settled outcomes with independent, reliable monitoring installations corroborating the same event and material conflicts resolved.",
+      "Apply the four classifications in POL-0005 to the final assessment. Document the evidence for the classification and any unresolved impact."
+    ],
+    "expected_documentation": [
+      "Record observed and expected products and versions, the relevant effective interval, source provenance, exception or change references and confidence.",
+      "Record severity, confidence, review deadline, assessor and reviewer identities, conflict disclosures, any recusal or referral, and the approval or pending decision."
+    ]
+  }
+}

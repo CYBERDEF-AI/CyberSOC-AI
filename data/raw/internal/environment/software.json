@@ -1,0 +1,125 @@
+[
+  {
+    "category": "operating_system",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:o:microsoft:windows_11_24h2:-:*:*:*:*:*:x64:*",
+    "entity_id": "SW-0001",
+    "entity_type": "software",
+    "name": "Windows 11",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Microsoft"
+  },
+  {
+    "category": "operating_system",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0002",
+    "entity_type": "software",
+    "name": "Windows Server",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Microsoft"
+  },
+  {
+    "category": "operating_system",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:o:canonical:ubuntu_linux:24.04:*:*:*:lts:*:*:*",
+    "entity_id": "SW-0003",
+    "entity_type": "software",
+    "name": "Ubuntu",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Canonical"
+  },
+  {
+    "category": "service",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0004",
+    "entity_type": "software",
+    "name": "Active Directory",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Microsoft"
+  },
+  {
+    "category": "service",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0005",
+    "entity_type": "software",
+    "name": "PostgreSQL",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "PostgreSQL Global Development Group"
+  },
+  {
+    "category": "service",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:f5:nginx:1.28.0:*:*:*:*:*:*:*",
+    "entity_id": "SW-0006",
+    "entity_type": "software",
+    "name": "Nginx",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "F5"
+  },
+  {
+    "category": "application",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:python:python:3.12.12:*:*:*:*:*:*:*",
+    "entity_id": "SW-0007",
+    "entity_type": "software",
+    "name": "Python",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Python Software Foundation"
+  },
+  {
+    "category": "application",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:git-scm:git:2.43.0:-:*:*:*:*:*:*",
+    "entity_id": "SW-0008",
+    "entity_type": "software",
+    "name": "Git",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Git project"
+  },
+  {
+    "category": "application",
+    "company_id": "ORG-0001",
+    "cpe": "cpe:2.3:a:microsoft:office_2024:-:*:*:*:ltsc:-:x64:*",
+    "entity_id": "SW-0009",
+    "entity_type": "software",
+    "name": "Microsoft Office",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Microsoft"
+  },
+  {
+    "category": "application",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0010",
+    "entity_type": "software",
+    "name": "Firefox",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Mozilla"
+  },
+  {
+    "category": "security_tool",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0011",
+    "entity_type": "software",
+    "name": "Wazuh Manager",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Wazuh"
+  },
+  {
+    "category": "security_tool",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0012",
+    "entity_type": "software",
+    "name": "Suricata",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "OISF"
+  },
+  {
+    "category": "security_tool",
+    "company_id": "ORG-0001",
+    "entity_id": "SW-0013",
+    "entity_type": "software",
+    "name": "Wazuh Agent",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vendor": "Wazuh"
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-soc-2026.6",
+  "schema_version": "1.5.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale assessment register. aster-vale-soc-2026.2 manifest SHA-256 3479c196e281d96b89e8469fed7cb81f95b30261a326a1595a88ba5123a12c0a. Source history SHA-256 2ccb26f734bfba83bcc8f559eb3f3a48f468bd768bcf57fb52cf941ca406cafc. aster-vale-security-2026.5 manifest SHA-256 2a1ecc3bf1483d690ca102ed8f90a13f9f0b47feb0944566e029ac570c92fd67.",
+    "source_version": "1.0.0+sha256.eab5e16f050ce489d3f28abea3d06819c8867e6b9a2d58cf3d4ce78dd0aecb9b",
+    "recorded_at": "2026-12-15T22:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+      "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de",
+      "record_count": 2190
+    },
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/alerts.json",
+      "sha256": "a56c5843254ad60be92be0fddd490d934112b6acb396f81114189c8a495e79a7",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/archives.json",
+      "sha256": "c192d944ebca3fda23c503e29f22d3fc85b9dac30076b4081881e4e98ba6145e",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/eve.json",
+      "sha256": "a45e19a55561cb2d1f4bf492b05fb01233c82f4b9ff0274c6e12238c1461f952",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/source-index.jsonl",
+      "sha256": "d766c82f8a65414e129f7d1b411922704e82fdfcde4e045c39d92fc81846eece",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json",
+      "sha256": "ed35627c4fde76428ecb200b78625a813685c372080c81517c9b62a4abf4cf16",
+      "record_count": null
+    }
+  ]
+}

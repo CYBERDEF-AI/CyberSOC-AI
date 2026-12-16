@@ -1,0 +1,32 @@
+[
+  {
+    "cidr": "10.10.10.0/24",
+    "company_id": "ORG-0001",
+    "entity_id": "NET-0001",
+    "entity_type": "network",
+    "name": "Corporate",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vlan_id": 10,
+    "zone": "corporate"
+  },
+  {
+    "cidr": "10.10.20.0/24",
+    "company_id": "ORG-0001",
+    "entity_id": "NET-0002",
+    "entity_type": "network",
+    "name": "Servers",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vlan_id": 20,
+    "zone": "server"
+  },
+  {
+    "cidr": "10.10.30.0/24",
+    "company_id": "ORG-0001",
+    "entity_id": "NET-0003",
+    "entity_type": "network",
+    "name": "Management",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "vlan_id": 30,
+    "zone": "management"
+  }
+]

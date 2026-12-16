@@ -1,0 +1,10 @@
+# Preserve exact Git blob bytes for sealed manifests and raw release artifacts.
+# Recursive rules also cover nested reviewer records, native JSONL and sidecars.
+/data/manifests/** -text
+/data/raw/internal/** -text
+
+# Publishers hash their own source and fixture inputs. Keep those bytes LF on
+# every checkout, including when core.autocrlf=true.
+/scripts/*.py text eol=lf
+/scripts/*.psv text eol=lf
+/scripts/*.txt text eol=lf

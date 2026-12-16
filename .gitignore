@@ -8,6 +8,13 @@
 /.agents/
 /.codex/
 
+# Local editor settings, OS metadata and logs
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
 # Python and local build outputs
 __pycache__/
 *.py[cod]
@@ -22,11 +29,46 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
+/artifacts/
+/outputs/
 
 # Local datasets, manifests and derived artifacts
 /data/**
 !/data/**/
 !/data/**/.gitkeep
 !/data/README.md
-/artifacts/
-/outputs/
+# Versioned Aster Vale reference release.
+!/data/raw/internal/environment/access_permissions.json
+!/data/raw/internal/environment/companies.json
+!/data/raw/internal/environment/company_profile.json
+!/data/raw/internal/environment/hosts.json
+!/data/raw/internal/environment/ip_assignments.json
+!/data/raw/internal/environment/monitoring_sources.json
+!/data/raw/internal/environment/networks.json
+!/data/raw/internal/environment/software.json
+!/data/raw/internal/environment/software_installations.json
+!/data/raw/internal/environment/users.json
+!/data/manifests/internal-environment-aster-vale-2026.2.json
+# Baseline policies and playbooks required by operations and SOC reproduction.
+!/data/raw/internal/policies/aster-vale-security-2026.2/POL-000[1-5].json
+!/data/raw/internal/playbooks/aster-vale-security-2026.2/PB-000[1-7].json
+!/data/manifests/internal-aster-vale-security-2026.2.json
+# Sealed IK-03 operational history.
+!/data/raw/internal/operations/aster-vale-operations-2026.2/activities.json
+!/data/manifests/internal-aster-vale-operations-2026.2.json
+# Pinned archival IK-05 source for the active SOC publisher.
+!/data/raw/internal/soc/aster-vale-soc-2026.2/history.json
+!/data/manifests/internal-aster-vale-soc-2026.2.json
+# Current retrospective assessment policy and SOC snapshot.
+!/data/raw/internal/policies/aster-vale-security-2026.5/POL-0005.json
+!/data/raw/internal/playbooks/aster-vale-security-2026.5/PB-000[1-7].json
+!/data/manifests/internal-aster-vale-security-2026.5.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/history.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/alerts.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/archives.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/eve.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/source-index.jsonl
+!/data/manifests/internal-aster-vale-soc-2026.6.json
+!/data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json
+!/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_identity.json
+!/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_access.json

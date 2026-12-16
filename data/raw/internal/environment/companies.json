@@ -1,0 +1,9 @@
+[
+  {
+    "dns_domain": "astervale.example",
+    "entity_id": "ORG-0001",
+    "entity_type": "company",
+    "name": "Aster Vale",
+    "valid_from": "2026-01-01T00:00:00Z"
+  }
+]

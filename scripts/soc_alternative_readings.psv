@@ -1,0 +1,98 @@
+observation|fact
+OBS-0011|Two heartbeat buckets were empty in the hourly view.
+OBS-0012|The raw receipt list includes both beats on time under the adjacent hour offset.
+OBS-0024|The desktop accepted a sign-in at the welcome screen.
+OBS-0025|The broker recorded a second acceptance during its scheduled desktop handoff.
+OBS-0026|No additional interactive seat appears in the completed handoff record.
+OBS-0235|An interactive session was listed on the directory host.
+OBS-0031|The protected index changed from restricted access to general read access.
+OBS-0032|Two inherited restrictions were replaced by unrestricted entries on the live index.
+OBS-0033|The directory service remained active.
+OBS-0034|The sensor counted 93 short flows on the registered directory polling channel at its scheduled minute.
+OBS-0035|No destination outside the polling group appeared in the burst.
+OBS-0044|The template grew by one embedded language table during its scheduled locale refresh.
+OBS-0045|The template manifest lists the new locale under the retained publication signature.
+OBS-0049|The outbound summary contained no rows after a direction filter refresh.
+OBS-0050|Seven outgoing flows for the omitted minute appear under the reversed interface in the capture index.
+OBS-0051|The full duplex view lists twelve subsequent flows.
+OBS-0062|The settings digest changed on the live audit profile.
+OBS-0063|The file retained its original owner.
+OBS-0064|The revision removed the sole required audit destination from the effective settings.
+OBS-0065|The header cuts off before the revision author.
+OBS-0071|Thirty-six application exchanges crossed the monitored bidirectional link.
+OBS-0072|Thirty-one established exchanges lack the required return heartbeat through the full deadline on that link.
+OBS-0073|The final close time is unavailable.
+OBS-0074|A weekend console sign-in used the registered shift credential.
+OBS-0075|The console ledger shows an active relief shift and its assigned workstation for this sign-in.
+OBS-0084|Twenty-three build entries disappeared from the disposable cache.
+OBS-0085|The retention manifest marks all 23 as expired build intermediates.
+OBS-0086|The cache journal recorded its scheduled expiry pass for that batch.
+OBS-0243|Git remained listed in the local inventory.
+OBS-0087|A long flow remained open on the reserved replication circuit.
+OBS-0088|Its byte counter rose within the circuit's scheduled weekly allocation.
+OBS-0089|The closing summary identifies only the registered replica pair during the window.
+OBS-0097|The protected audit folder acquired a write grant for the general staff group outside its restricted writer list.
+OBS-0098|The owner number is missing from the permissions export.
+OBS-0102|Fifty-four directory flows crossed the restricted replication boundary.
+OBS-0103|Sixteen destination labels fall outside the circuit's permitted replica set.
+OBS-0104|Three external-to-set destinations returned bytes to the directory host.
+OBS-0245|A loopback exchange appeared in the desktop broker.
+OBS-0105|The broker accepted one local console sign-in.
+OBS-0106|Two session rows carry the same seat token and the mirror flag on the second row.
+OBS-0107|There is no second allocation in the complete seat journal.
+OBS-0119|Three sign-ins completed in the scheduled station rotation.
+OBS-0120|Two seat releases precede the subsequent assignments in the rotation ledger.
+OBS-0121|The broker declined an unlock against the released first seat.
+OBS-0122|The dashboard input rate changed from 4 to 32 in adjacent samples.
+OBS-0123|Two flow rows show 4 MiB per minute rendered as 32 Mib per minute in the second view.
+OBS-0124|The raw byte series shows no increase.
+OBS-0125|A profile timestamp changed during an idle interval.
+OBS-0126|The group display name changed after a directory alias refresh.
+OBS-0127|The full profile retains the same numeric group and permissions.
+OBS-0128|Two Git entries appeared in the software panel.
+OBS-0129|Both rows share one installation key and differ only by display locale.
+OBS-0130|The package register contains no second installation key.
+OBS-0247|The filesystem listing contains no second program directory.
+OBS-0144|The broker accepted a console ticket beyond its recorded hard expiry.
+OBS-0145|No extension was present in the ticket history.
+OBS-0146|Three later validations failed on the expired ticket.
+OBS-0249|The console service switched to its locked state.
+OBS-0154|Forty-two restricted output entries appeared in the shared publication tree.
+OBS-0155|Their effective read scope changed from project only to all staff.
+OBS-0156|The summary omits individual file digests.
+OBS-0159|Six validations exceeded the identity service's enforced response deadline.
+OBS-0160|One request has no duration in the summary.
+OBS-0161|A later sign-in succeeded after the deadline series.
+OBS-0252|The local response backlog grew during validation.
+OBS-0162|The scheduled report circuit carried 28 outbound data flows to the distribution relay.
+OBS-0163|The circuit had no traffic in its reserved inter-batch pause.
+OBS-0164|Twenty-seven index flows followed on the relay's scheduled second leg.
+OBS-0168|The prior export identifier disappeared at the weekly rotation.
+OBS-0169|The current publication manifest lists a new object under the recurring export name.
+OBS-0170|The journal advanced the active pointer to that publication on schedule.
+OBS-0174|The console declined a factor unavailable on this seat.
+OBS-0175|The broker accepted the registered fallback factor.
+OBS-0176|Two background checks failed against the unavailable factor.
+OBS-0177|The same console completed validation on its configured fallback.
+OBS-0195|Three documents changed from read only to editable under a timed checkout.
+OBS-0196|The collaboration ledger lists an active editing lease covering the three document identifiers.
+OBS-0255|The workspace accepted the lease holder's session check.
+OBS-0201|Four distinct interactive seats were accepted simultaneously against a two-seat account limit.
+OBS-0202|Closing entries are absent from the opening ledger.
+OBS-0209|A sealed directory export changed digest after its write freeze.
+OBS-0210|The retained seal lists the original digest for this immutable object.
+OBS-0211|The required reseal record is absent from the complete seal ledger.
+OBS-0212|The monitoring summary reports 74 connection starts.
+OBS-0213|Seventy-two rows carry continuation flags and their previous flow identifiers.
+OBS-0214|The start counter reset at the interval boundary and included continuations.
+OBS-0215|Two status frames share one sequence number.
+OBS-0216|Their partition labels changed between frames.
+OBS-0217|Neither partition contains a repeated position in its own sequence.
+OBS-0218|Eleven restricted workspace entries acquired inherited public write access.
+OBS-0219|The policy marker still requires project-only writes for this subtree.
+OBS-0220|Two descendants changed effective writer lists to include nonmembers.
+OBS-0227|Nineteen incoming exchanges appeared in the sampled database view.
+OBS-0228|Fifteen rows omit return traffic under the one-direction sampling flag.
+OBS-0229|The complete flow totals contain response bytes for all nineteen exchanges.
+OBS-0261|The report directory timestamp advanced during its scheduled index compaction with unchanged child identifiers.
+OBS-0262|The scheduler recorded completion of that directory's index-only compaction job.

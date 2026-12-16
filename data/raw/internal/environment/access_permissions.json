@@ -1,0 +1,342 @@
+[
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0101",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0001",
+    "resource_type": "host",
+    "user_id": "USR-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0102",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "write",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0103",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0009",
+    "resource_type": "software",
+    "user_id": "USR-0001",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0201",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0002",
+    "resource_type": "host",
+    "user_id": "USR-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0202",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "write",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0203",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0009",
+    "resource_type": "software",
+    "user_id": "USR-0002",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0301",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0003",
+    "resource_type": "host",
+    "user_id": "USR-0003",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0302",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0003",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "write",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0303",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0009",
+    "resource_type": "software",
+    "user_id": "USR-0003",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0401",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0004",
+    "resource_type": "host",
+    "user_id": "USR-0004",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0402",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0004",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "read",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0403",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0012",
+    "resource_type": "host",
+    "user_id": "USR-0004",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0501",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0005",
+    "resource_type": "host",
+    "user_id": "USR-0005",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0502",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0005",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "read",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0503",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0012",
+    "resource_type": "host",
+    "user_id": "USR-0005",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0601",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0006",
+    "resource_type": "host",
+    "user_id": "USR-0006",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0602",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0006",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "read",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0603",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0013",
+    "resource_type": "host",
+    "user_id": "USR-0006",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "read",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0604",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0005",
+    "resource_type": "software",
+    "user_id": "USR-0006",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0701",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0007",
+    "resource_type": "host",
+    "user_id": "USR-0007",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0702",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0003",
+    "resource_type": "network",
+    "user_id": "USR-0007",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "admin",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0703",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0011",
+    "resource_type": "host",
+    "user_id": "USR-0007",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "admin",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0704",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0012",
+    "resource_type": "host",
+    "user_id": "USR-0007",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "admin",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0705",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0013",
+    "resource_type": "host",
+    "user_id": "USR-0007",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0801",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0008",
+    "resource_type": "host",
+    "user_id": "USR-0008",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0802",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0003",
+    "resource_type": "network",
+    "user_id": "USR-0008",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "admin",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0803",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0014",
+    "resource_type": "host",
+    "user_id": "USR-0008",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "admin",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0804",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0011",
+    "resource_type": "software",
+    "user_id": "USR-0008",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0901",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0009",
+    "resource_type": "host",
+    "user_id": "USR-0009",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0902",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0009",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "write",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-0903",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0009",
+    "resource_type": "software",
+    "user_id": "USR-0009",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-1001",
+    "entity_type": "access_permission",
+    "resource_id": "HOST-0010",
+    "resource_type": "host",
+    "user_id": "USR-0010",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "connect",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-1002",
+    "entity_type": "access_permission",
+    "resource_id": "NET-0001",
+    "resource_type": "network",
+    "user_id": "USR-0010",
+    "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+    "access_level": "write",
+    "company_id": "ORG-0001",
+    "entity_id": "PERM-1003",
+    "entity_type": "access_permission",
+    "resource_id": "SW-0009",
+    "resource_type": "software",
+    "user_id": "USR-0010",
+    "valid_from": "2026-01-01T00:00:00Z"
+  }
+]

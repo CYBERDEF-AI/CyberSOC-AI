@@ -1,0 +1,19 @@
+{
+  "dataset": "internal",
+  "dataset_version": "aster-vale-soc-2026.2",
+  "schema_version": "1.3.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "simulated",
+    "source": "Aster Vale SOC history. aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225. aster-vale-security-2026.2 SHA-256 3f586b8e51350131d50dd7ae41706dc0ec2576ac41961d31e15e9333cd0ae60c. aster-vale-operations-2026.2 SHA-256 763854a8a3e87063f4dd6c0fcc7daf4c81a89635bed74e1f078ed620de34e532.",
+    "source_version": "1.1.0+sha256.461b144150ac9602c9bcfbf3581571609cece789f747197de6fa92e2088463a6",
+    "recorded_at": "2026-12-15T16:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/internal/soc/aster-vale-soc-2026.2/history.json",
+      "sha256": "2ccb26f734bfba83bcc8f559eb3f3a48f468bd768bcf57fb52cf941ca406cafc",
+      "record_count": 537
+    }
+  ]
+}

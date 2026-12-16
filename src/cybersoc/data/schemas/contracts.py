@@ -1,6 +1,8 @@
 """Version 1 canonical data contracts."""
 
+import json
 from datetime import UTC
+from hashlib import sha256
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self, get_args
 
@@ -22,6 +24,16 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Timestamp = Annotated[
     AwareDatetime, Field(strict=True), AfterValidator(lambda value: value.astimezone(UTC))
 ]
+
+
+def content_revision_id(entity_id: str, payload: dict[str, JsonValue]) -> str:
+    """Hash a normalized JSON payload using the shared revision convention."""
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+    )
+    return f"{entity_id}:{sha256(canonical.encode('utf-8')).hexdigest()}"
+
+
 ExternalSource = Literal["mitre_attack", "cve", "cwe", "cisa_kev", "threat_intelligence"]
 RecordKind = Literal[
     "external_knowledge",
@@ -33,9 +45,11 @@ RecordKind = Literal[
     "policy",
     "alert",
     "observation",
+    "operation",
     "evidence",
     "investigation",
     "conclusion",
+    "human_review",
 ]
 
 
@@ -62,7 +76,7 @@ class RecordRef(DatasetVersion):
 
 
 class KnowledgeRecord(RecordRef):
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"]
     kind: RecordKind
     provenance: Provenance
     available_at: Timestamp
@@ -72,6 +86,22 @@ class KnowledgeRecord(RecordRef):
 
     @model_validator(mode="after")
     def check_knowledge(self) -> Self:
+        if self.schema_version in {"1.2.0", "1.3.0", "1.4.0", "1.5.0"}:
+            if self.dataset != "internal" or self.kind not in {
+                "observation",
+                "alert",
+                "evidence",
+                "investigation",
+                "conclusion",
+                "human_review",
+            }:
+                raise ValueError("SOC schema requires internal SOC history")
+        elif self.kind == "human_review":
+            raise ValueError("human review requires a SOC schema")
+        if self.schema_version == "1.1.0" and self.kind != "operation":
+            raise ValueError("schema 1.1.0 is reserved for operational history")
+        if self.kind == "operation" and self.dataset != "internal":
+            raise ValueError("operations belong in the internal dataset")
         if self.dataset == "external":
             if self.kind != "external_knowledge" or (
                 self.provenance.origin != "published"
@@ -117,13 +147,19 @@ class DatasetArtifact(Contract):
 
 
 class DatasetManifest(DatasetVersion):
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"]
     partition: Literal["raw", "processed", "evaluation"]
     provenance: Provenance
     artifacts: Annotated[list[DatasetArtifact], Field(min_length=1)]
 
     @model_validator(mode="after")
     def check_manifest(self) -> Self:
+        if self.schema_version in {"1.2.0", "1.3.0", "1.4.0", "1.5.0"} and (
+            self.dataset != "internal" or self.partition == "evaluation"
+        ):
+            raise ValueError("SOC schema requires internal knowledge")
+        if self.schema_version == "1.1.0" and (self.dataset, self.partition) != ("internal", "raw"):
+            raise ValueError("schema 1.1.0 requires raw internal history")
         if self.partition == "evaluation" and self.dataset == "external":
             raise ValueError("external knowledge has no evaluation partition")
         if self.dataset == "internal" and self.provenance.origin != "simulated":
