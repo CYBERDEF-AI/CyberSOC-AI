@@ -546,10 +546,12 @@ def _rank(record: NormalizedKnowledgeRecord) -> tuple:
 
 def _eligible_revisions(
     index: RecordIndex,
-    corpus: CorpusManifest,
+    knowledge_cutoff_at: datetime,
+    assessment_mode: str,
     blocked: set[RefKey],
     effective_at: datetime | None,
     event_window: tuple[datetime, datetime] | None,
+    event_associations: dict[RefKey, tuple[tuple[datetime, datetime], ...]],
 ) -> RecordIndex:
     order = list(_lineage_order(index))
     timely = set()
@@ -558,8 +560,8 @@ def _eligible_revisions(
         if (
             key not in blocked
             and available is not None
-            and available <= corpus.knowledge_cutoff_at
-            and (corpus.assessment_mode == "retrospective" or record.assessment_use == "historical")
+            and available <= knowledge_cutoff_at
+            and (assessment_mode == "retrospective" or record.assessment_use == "historical")
             and all(reference_key(parent) in timely for parent in _parents(record))
         ):
             timely.add(key)
@@ -591,13 +593,14 @@ def _eligible_revisions(
             occurrence_end = record.temporal.occurrence_end or TimeMark(
                 at=record.occurred_at, precision=record.temporal.occurrence_precision
             )
-            if record.occurred_at >= upper or occurrence_end.latest() < lower:
+            windows = event_associations.get(key, ((record.occurred_at, occurrence_end.latest()),))
+            if not any(start < upper and end >= lower for start, end in windows):
                 continue
         validity = record.temporal.validity
         policy = isinstance(record.attributes, PolicyPayload)
         instant = effective_at
-        if policy and instant is None and corpus.assessment_mode == "point_in_time":
-            instant = corpus.knowledge_cutoff_at
+        if policy and instant is None and assessment_mode == "point_in_time":
+            instant = knowledge_cutoff_at
         if validity is not None and instant is not None and not validity.covers(instant):
             continue
         if (policy and instant is not None) or (
@@ -649,7 +652,34 @@ def retrieval_eligible(
 ) -> RetrievalSelection:
     """Validate the corpus and return only released text, citations and eligible edges."""
     verified = validate_corpus(corpus, manifests, records, authority=authority)
+    return project_verified_records(
+        verified,
+        knowledge_cutoff_at=corpus.knowledge_cutoff_at,
+        assessment_mode=corpus.assessment_mode,
+        excluded_groups=excluded_groups,
+        excluded_revisions=excluded_revisions,
+        effective_at=effective_at,
+        event_window=event_window,
+    )
+
+
+def project_verified_records(
+    verified: tuple[NormalizedKnowledgeRecord, ...],
+    *,
+    knowledge_cutoff_at: datetime,
+    assessment_mode: str,
+    excluded_groups: Iterable[str] = (),
+    excluded_revisions: Iterable[NormalizedRef] = (),
+    effective_at: datetime | None = None,
+    event_window: tuple[datetime, datetime] | None = None,
+    event_associations: dict[RefKey, tuple[tuple[datetime, datetime], ...]] | None = None,
+) -> RetrievalSelection:
+    """Apply eligibility once the caller has validated the release and its source claims."""
     index = {reference_key(record): record for record in verified}
+    if knowledge_cutoff_at.utcoffset() is None:
+        raise ValueError("knowledge_cutoff_at must be timezone-aware")
+    if assessment_mode not in {"point_in_time", "retrospective"}:
+        raise ValueError("unknown assessment mode")
     if effective_at is not None and effective_at.utcoffset() is None:
         raise ValueError("effective_at must be timezone-aware")
     if event_window is not None:
@@ -657,7 +687,15 @@ def retrieval_eligible(
         if start.utcoffset() is None or end.utcoffset() is None or start >= end:
             raise ValueError("event window requires ordered timezone-aware endpoints")
     blocked = _holdouts(index, _entity_index(verified), excluded_groups, excluded_revisions)
-    selected = _eligible_revisions(index, corpus, blocked, effective_at, event_window)
+    selected = _eligible_revisions(
+        index,
+        knowledge_cutoff_at,
+        assessment_mode,
+        blocked,
+        effective_at,
+        event_window,
+        event_associations or {},
+    )
     return RetrievalSelection(
         tuple(
             RetrievalRecord(key, selected[key].model_content.model_copy(deep=True))

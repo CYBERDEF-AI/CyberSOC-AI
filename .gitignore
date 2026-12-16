@@ -75,3 +75,6 @@ htmlcov/
 # Source manifests for locally collected datasets
 !/data/manifests/external-knowledge-2026.12-raw.json
 !/data/manifests/ait-ads-2026.12-raw.json
+# DN-04 normalized internal release.
+!/data/processed/internal/aster-vale-internal-2026.12/manifest.json
+!/data/processed/internal/aster-vale-internal-2026.12/records.jsonl
