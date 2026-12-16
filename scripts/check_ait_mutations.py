@@ -1,4 +1,4 @@
-"""Verify DN-05 guard coverage without editing the workspace package."""
+"""Verify DN-05 and DN-05b guard coverage without editing the workspace package."""
 
 from pathlib import Path
 
@@ -12,6 +12,7 @@ GROUP = Path("normalizers/ait_group.py")
 READ = Path("normalizers/ait_read.py")
 RELEASE = Path("validators/ait_release.py")
 SCHEMA = Path("schemas/normalized.py")
+LOCATORS = Path("schemas/ait.py")
 
 # (guard, module, original, mutation, test that must fail)
 GUARDS = [
@@ -53,8 +54,8 @@ GUARDS = [
     (
         "label-free model text",
         AIT,
-        "model_content=render(members, reports)",
-        "model_content=render([m._replace(log=m.log + m.time_label) for m in members], reports)",
+        "render(members, reports, identity)",
+        "render([m._replace(log=m.log + m.time_label) for m in members], reports, identity)",
         "changed_annotations_change_nothing_a_model_can_see",
     ),
     (
@@ -67,8 +68,8 @@ GUARDS = [
     (
         "ambiguous citations",
         AIT,
-        "get(len(holders), ",
-        "get(min(len(holders), 1), ",
+        "get(len(owners), ",
+        "get(min(len(owners), 1), ",
         "ambiguous_and_missing_citations_stay_unlinked",
     ),
     (
@@ -121,11 +122,123 @@ GUARDS = [
         "source_verification_rejects_resealed_forgery",
     ),
     (
-        "correlation comparison with the source",
+        "relationship completeness",
         RELEASE,
-        'raise ValueError(f"{name}: correlation target holds no cited log entry")',
+        "sorted(relationships[index]),",
+        "sorted(map(_relationship_view, record.related_records)),",
+        "omitted_relationship_is_detected_with_consistent_lineage",
+    ),
+    (
+        "basis of the same-signature rule",
+        AIT,
+        '"20162": "signature_id"',
+        '"20162": "source_address"',
+        "signature_correlation_across_hosts_is_kept_for_audit_only",
+    ),
+    (
+        "shared value of every cited entry",
+        AIT,
+        "if value is None or any(getattr(r.detail, field) != value for r in reports):",
+        "if False:",
+        "correlation_basis_must_hold_for_every_cited_entry",
+    ),
+    (
+        "signature-only visibility in the contract",
+        SCHEMA,
+        'and self.correlation.basis == "signature_id"',
+        "and False",
+        "signature_correlation_across_hosts_is_kept_for_audit_only",
+    ),
+    (
+        "signature-only visibility in the release",
+        AIT,
+        'retrievable=not (basis == "signature_id" and link.cross_host)',
+        'retrievable=basis != "signature_id"',
+        "signature_correlation_within_one_host_is_visible",
+    ),
+    (
+        "hostname conflicts in AMiner",
+        READ,
+        "reported_host=named(syslog_host(log)),",
+        "reported_host=None,",
+        "host_conflicts_are_flagged_in_both_products_without_resolution",
+    ),
+    (
+        "hostname conflicts in Wazuh",
+        READ,
+        'reported_host=named(d.get("predecoder", {}).get("hostname")),',
+        "reported_host=None,",
+        "host_conflicts_are_flagged_in_both_products_without_resolution",
+    ),
+    (
+        "no definitive key for a contested host",
+        SCHEMA,
+        'identity is not None and identity.attribution != "uncontested"',
+        "False",
+        "host_conflicts_are_flagged_in_both_products_without_resolution",
+    ),
+    (
+        "agent-wide host uncertainty",
+        SCHEMA,
+        'return "uncertain" if agent_conflicts else "uncontested"',
+        'return "uncontested"',
+        "host_conflicts_are_flagged_in_both_products_without_resolution",
+    ),
+    (
+        "consistent agent flags",
+        RELEASE,
+        "if identity.agent_conflicts != agent.conflicts:",
+        "if False:",
+        "hidden_host_conflict_is_detected",
+    ),
+    (
+        "host identity comparison with the source",
+        RELEASE,
+        "_expected_identity(payload, seen, agents[payload.host]),",
+        'payload.identity.model_dump(mode="json"),',
+        "hidden_host_conflict_is_detected",
+    ),
+    (
+        "text comparison with the source",
+        RELEASE,
+        "        _check_text(record, seen)\n",
+        "",
+        "source_check_rejects_altered_text",
+    ),
+    (
+        "complete re-derivation",
+        RELEASE,
+        "if canonical_bytes(record) != canonical_bytes(source):",
+        "if False:",
+        "reproduction_covers_every_line_of_text",
+    ),
+    (
+        "inference comparison with the source",
+        RELEASE,
+        "        _check_inferences(record, seen, domains, streams)\n",
+        "",
+        "source_check_rejects_missing_and_invented_inferences",
+    ),
+    (
+        "annotation locator unit",
+        LOCATORS,
+        "if found != unit:",
+        "if False:",
+        "malformed_annotation_locators_are_rejected",
+    ),
+    (
+        "annotation row overlap",
+        SCHEMA,
+        'check_disjoint(runs, "author annotation rows must be unique")',
         "pass",
-        "source_verification_rejects_omissions_and_forged_links",
+        "overlapping_annotation_rows_are_rejected",
+    ),
+    (
+        "optional field omission",
+        SCHEMA,
+        "return value is None",
+        "return False",
+        "records_without_ait_extensions_keep_their_serialized_form",
     ),
     (
         "release membership",

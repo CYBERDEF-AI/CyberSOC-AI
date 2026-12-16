@@ -44,6 +44,7 @@ ROW_LOCATOR = re.compile(
     r"(?P<unit>line|duplicate-line|data-row|duplicate-data-row)"
     r":(?P<runs>[1-9]\d*(?:-[1-9]\d*)?(?:,[1-9]\d*(?:-[1-9]\d*)?)*)"
 )
+ROW_UNIT = re.compile(r"(?:duplicate-)?(?:line|data-row)(?![A-Za-z])")
 
 
 def row_locator(unit: LocatorUnit, rows: Iterable[int]) -> str:
@@ -76,14 +77,31 @@ def locator_runs(locator: str) -> tuple[str, list[tuple[int, int]]]:
     return match["unit"], runs
 
 
+def unit_runs(locator: str, unit: LocatorUnit) -> list[tuple[int, int]]:
+    """Parse a row locator that must count in one given unit."""
+    found, runs = locator_runs(locator)
+    if found != unit:
+        raise ValueError(f"expected a {unit} locator: {locator[:80]}")
+    return runs
+
+
+def check_disjoint(runs: Iterable[tuple[int, int]], message: str) -> None:
+    ordered = sorted(runs)
+    if any(left[1] >= right[0] for left, right in zip(ordered, ordered[1:], strict=False)):
+        raise ValueError(message)
+
+
 def locator_rows(locator: str) -> Iterator[int]:
     for first, last in locator_runs(locator)[1]:
         yield from range(first, last + 1)
 
 
 def locator_size(locator: str) -> int:
-    """Count the rows a locator names. Other locator styles name one location."""
-    if ROW_LOCATOR.fullmatch(locator) is None:
+    """Count the rows a locator names. Other locator styles name one location.
+
+    A malformed row locator is an error. It never counts as another style.
+    """
+    if ROW_UNIT.match(locator) is None:
         return 1
     return sum(last - first + 1 for first, last in locator_runs(locator)[1])
 

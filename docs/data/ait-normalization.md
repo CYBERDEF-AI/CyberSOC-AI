@@ -1,20 +1,22 @@
 # AIT ADS v1 normalization
 
-DN-05 release `ait-ads-normalized-2026.12` holds 38,809 alert aggregates and eight
+Release `ait-ads-normalized-2026.12.1` (DN-05b) is the only active AIT release. It holds 38,809 alert aggregates and eight
 scenario configurations from the [AIT Alert Data Set](ait-and-external.md#attribution).
 It uses the [v2 normalization contract](normalization-contract.md) and serves as
 supplementary historical reference material. The records describe lab alerts. They
 carry no investigation, verdict or human review, and they establish nothing about Aster Vale.
 
-See the [implementation report](dn-05-report.md) for statistics and limitations.
+See the [DN-05b report](dn-05b-report.md) for the changes from DN-05 and the limitations, and
+the [DN-05 report](dn-05-report.md) for the original statistics. The superseded release
+`ait-ads-normalized-2026.12` stays sealed for traceability. Do not index or cite it.
 
 ## Files
 
-| File in [the release](../../data/processed/ait/ait-ads-normalized-2026.12) | Content |
+| File in [the release](../../data/processed/ait/ait-ads-normalized-2026.12.1) | Content |
 | --- | --- |
-| [`manifest.json`](../../data/processed/ait/ait-ads-normalized-2026.12/manifest.json) | Domain manifest with all 32 source pins and the logical content digest |
+| [`manifest.json`](../../data/processed/ait/ait-ads-normalized-2026.12.1/manifest.json) | Domain manifest with all 32 source pins and the logical content digest |
 | `records/<scenario>.jsonl` | Canonical records, one file per scenario, sorted by revision ID |
-| [`audit.json`](../../data/processed/ait/ait-ads-normalized-2026.12/audit.json) | Processing counts, annotation summary, repetition profile and the unbound technique mapping. For audit only. |
+| [`audit.json`](../../data/processed/ait/ait-ads-normalized-2026.12.1/audit.json) | Processing counts, annotation summary, repetition profile and the unbound technique mapping. For audit only. |
 
 The records are split by scenario so that each file stays below GitHub's size limit.
 `content_sha256` covers all records merged in revision order, as the contract defines.
@@ -22,19 +24,26 @@ The records are split by scenario so that each file stays below GitHub's size li
 ## Reproduce and verify
 
 ```sh
-python scripts/publish_normalized_ait.py                  # needs the raw files, about 2 minutes
+python scripts/publish_normalized_ait.py                  # needs the raw files, about 3 minutes
 python scripts/publish_normalized_ait.py --output /tmp/ait-reproduction
 python scripts/publish_normalized_ait.py --check          # no raw files needed
-python scripts/publish_normalized_ait.py --check-sources  # compares every raw row
+python scripts/publish_normalized_ait.py --check-sources  # compares every raw row, about 5 minutes
+python scripts/publish_normalized_ait.py --check-archive  # validates the superseded release
 python scripts/check_ait_mutations.py
 ```
 
 Publication verifies all 32 raw artifacts first and never replaces a different existing
 release. `--check` verifies the release seals, canonical encoding, the shared contract and
-the AIT rules. `--check-sources` also reads each raw alert and annotation row with a
-separate parser. It compares lineage, labels, times, metadata, logs, identity, grouping
-windows and correlation links with the released records. It does not re-derive the model
-text. A byte-for-byte reproduction covers that. Publishing peaks at about 2.2 GB of memory.
+the AIT rules. `--check-sources` adds two comparisons with the raw files:
+
+- A separate parser reads each alert and annotation row. It checks lineage, locator units,
+  labels, times, metadata, logs, host evidence, inferences and grouping windows. It derives
+  the complete set of correlations, so a missing link fails as well as a false one. It also
+  rebuilds the parts of the text that state the detector, count, host, times, host conflicts,
+  duplicate reports and log entries.
+- The normalizer runs again, and every record must be identical. This covers the remaining
+  lines of text, which list observed values. An error in how the normalizer reads those
+  values would not show here.
 
 ## From alerts to aggregates
 
@@ -56,15 +65,19 @@ states the number of distinct log entries when it is lower.
 | Need | Where |
 | --- | --- |
 | Stable identity | `entity`: the scenario scope and `aggregate:<hash>` over scenario, host, alert name and native start time. Row numbers, labels and release versions play no part. |
-| Scoped host and address | `attributes.host`, `attributes.address`, `ait_host_key()`, `ait_address_key()` |
+| Configured agent | `attributes.host`, `attributes.address`, `ait_agent_key()`. It names the agent that delivered the alerts. |
+| Host evidence | `attributes.identity`. See [Host identity](#host-identity). |
+| Host or address for linking | `ait_host_key()`, `ait_address_key()`. Both return nothing when the host is contested. |
 | Exact original alerts | First entry in `provenance.locations`. `line:3,5-9` lists the lines of the raw JSON file. `original_id` is the Wazuh ID of the first alert. AMiner assigns no IDs. |
 | Suppressed copies | `duplicate-line:` in `provenance.locations`, `duplicate-data-row:` in `annotations.sources` |
 | Author labels | `annotations.author_rows`. Each entry has one literal label pair and the exact `data-row:` set carrying it. Use `annotated_count` and `row_count` to count rows. |
 | Team inferences | `annotations.inferences`, with rule version, certainty and source lines |
-| Correlated alerts | `related_records`, predicate `previous_output` |
+| Correlated alerts | `related_records`. See [Correlations](#correlations). |
 | Text for retrieval | `model_content` |
 
-`cybersoc.data.schemas.ait.locator_rows` expands a locator into row numbers.
+`cybersoc.data.schemas.ait.locator_rows` expands a locator into row numbers. Malformed
+locators, repeated rows and wrong units are errors. The [native field inventory](ait-native-fields.md)
+lists every source field, including those the records omit.
 
 **Time.** `occurred_at` and `occurrence_end` keep native values and their precision.
 Suricata and Apache error logs have microseconds and other Wazuh sources have seconds.
@@ -90,19 +103,72 @@ technique IDs that Wazuh assigns to its own rules are native and stay in
 `attributes.mitre_ids`. They describe the rule. For instance, Wazuh attaches T1078 to every
 successful Dovecot login.
 
-## Text and relationships
+## Host identity
+
+In five scenarios, 14 mail server agents deliver logs that name another mail server. The
+configured agent and the reported name are both kept, and neither is preferred.
+
+| `identity.attribution` | Meaning | Aggregates |
+| --- | --- | ---: |
+| `disputed` | At least one alert of the aggregate names a host other than the configured one | 5,558 |
+| `uncertain` | The aggregate has weaker conflicting evidence, or the conflict appears only in other alerts of the same agent | 1,242 |
+| `uncontested` | No conflicting evidence was seen. This is not a verification. | 32,009 |
+
+`conflicts` lists the kinds of evidence within the aggregate, and `agent_conflicts` those seen
+anywhere for the agent:
+
+- `reported_hostname`: the syslog header names another host. Wazuh and AMiner both show this.
+- `local_address`: a Dovecot message gives a server address (`lip`) that is not configured for
+  the agent.
+- `relayed_telemetry`: the agent forwards measurements of another machine. The `monitoring`
+  agents relay CPU data of `intranet-server`.
+
+The scenario record repeats this evidence for every agent in `attributes.agents`. Do not derive
+host nodes or host edges from `attributes.host` when the attribution is `disputed` or
+`uncertain`. Use `ait_agent_key()` to link such alerts to the agent. The text says "through
+agent" instead of "on monitored host" and states the conflict.
+
+## Text
 
 The text comes from native alert fields only. It covers the detector, rule or signature,
 severity, host, interval, log files, observed addresses, accounts, requests, DNS names,
 anomaly evidence and up to three log entries. Shortened values state their full length.
 The text omits rule groups and technique IDs because tags such as `attack` apply to every
-HTTP 404 response. Both remain in `attributes`. The text also omits the scenario name. Use
-the citation's dataset and entity scope to present a result as a lab observation.
+HTTP 404 response. Both remain in `attributes`. The text also omits the scenario name.
+Each retrieval result gives it in `scope`, next to the citation, so that a result can be presented
+as a lab observation. Results carry no annotation field.
 
-`previous_output` links an aggregate to the aggregates that hold the log entries its Wazuh
-correlation alerts cite. The match is exact and stays inside one scenario. Wazuh correlates
-a source address across agents, so some links join two hosts. The dataset supports no other
-links between aggregates, and none are inferred from shared names or times.
+## Correlations
+
+Some Wazuh rules fire when several log entries share a value, and list those entries in
+`previous_output`. A relationship links the citing aggregate to each aggregate that holds a
+cited entry. `correlation` records why:
+
+| Rule | Shared value (`basis`) | Same agent | Different agents |
+| --- | --- | ---: | ---: |
+| 5551 PAM failed logins | Source address | 47 | 0 |
+| 9751 Dovecot authentication failures | Source address | 36 | 0 |
+| 20161 IDS events from one source | Source address | 297 | 0 |
+| 31151 Web 400 errors from one source | Source address | 46 | 19 |
+| 31510 CMS login attempts | Source address | 3 | 0 |
+| 20162 IDS alerts for one ID | Signature ID | 216 | **1,445, audit only** |
+
+The predicates are `wazuh-correlated-by-source-address` and `wazuh-correlated-by-signature-id`.
+`evidence` names the citing alerts first and the cited alerts second. `shared_values` holds the
+addresses or signature IDs. The dataset does not include the Wazuh rule set, so the basis of each
+rule was confirmed on all 123,544 citing alerts.
+
+A correlation shows that a detector saw the same value repeatedly. It does not show that two
+hosts communicated, that one attack reached both, or that one event caused another:
+
+- Rule 20162 matches a signature whatever the addresses. Any two agents that see a
+  common TLS anomaly are linked by it. Links of this kind between agents are therefore
+  `retrievable=False` and never reach a retrieval result.
+- `previous_output` does not promise an order. 623 citing alerts name an entry with a later
+  event time, and 1,395 do not list entries from newest to oldest. Use `occurred_at` for order.
+- `cross_host` compares configured agents. It says nothing about a disputed host.
+
+No other links are inferred, for example from shared names or times.
 
 ## Preparing retrieval
 

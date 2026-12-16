@@ -1,5 +1,9 @@
 # DN-05 implementation report
 
+> Superseded by the [DN-05b report](dn-05b-report.md), which corrects the meaning of the
+> correlation links, the treatment of contradictory hostnames and the compression figure below.
+> The counts in this report remain valid for the sealed release unless marked.
+
 DN-05 publishes `ait-ads-normalized-2026.12`, 38,817 records covering all eight AIT
 scenarios. Every reference count reproduced exactly, and no grouping or filtering rule
 changed. The [normalization guide](ait-normalization.md) explains the record format.
@@ -53,14 +57,14 @@ annotation rows count the rows named. Accepted Aster Vale records are unaffected
 | AMiner evidence (values, characters, frequencies) | Summarized in the text. The earlier pipeline dropped it. |
 | Wazuh findings on suppressed copies | Named in the text of the Suricata aggregate. They include 11,689 alerts from rules other than the generic `IDS event`, with levels from 8 to 11. |
 | Correlation context (`previous_output`) | Converted to links |
-| Compliance tags, decoder names, geolocation, firing counters, the CSV `short` code | Not copied. Available through the line references. |
+| Compliance tags, decoder names, geolocation, firing counters, the CSV `short` code and [other fields](ait-native-fields.md) | Not copied. Available through the line references. |
 | Scenario configurations | Complete, audit only. They identify the attacker machines. |
 
 In 1,809 aggregates the text shortens at least one long value and states its full length.
 
 ## Data quality findings
 
-- **Contradictory hostnames.** In 80,183 alerts from five scenarios, the log entry names a
+- **Contradictory hostnames.** (Wazuh only. DN-05b adds 111 AMiner alerts.) In 80,183 alerts from five scenarios, the log entry names a
   different mail server than the one configured for the reporting agent. The mismatch looks
   like a swap of mail hosts in the upstream setup. The records keep the configured host,
   which the author CSV also uses. The text of all 5,518 affected aggregates states the conflict.
@@ -68,7 +72,7 @@ In 1,809 aggregates the text shortens at least one long value and states its ful
   login alerts represent about a third as many events.
 - **AMiner training.** 4,739 of 55,558 AMiner alerts were raised in training mode, when
   many ordinary values count as new. The text says so where it applies.
-- **Correlation.** 123,544 Wazuh alerts cite 1,355,318 earlier log entries. All were matched,
+- **Correlation.** 123,544 Wazuh alerts cite 1,355,318 log entries, not always earlier ones. All were matched,
   which gives 2,108 links between aggregates.
 
 ## Retrieval suitability
@@ -98,7 +102,9 @@ scenario. The annotated aggregates are also skewed, with `dnsteal` present in 3,
   before the snapshot returns nothing.
 - The raw files are not in Git. CI checks the sealed release and synthetic scenarios. Full
   source verification needs a local download.
-- The release adds about 207 MB of JSON to a checkout. It compresses to roughly 7% of that.
+- The release adds about 207 MB of JSON to a checkout. Corrected in
+  DN-05b: Git stores it in about 34 MB (15.5%) before packing and 23 MB (11%) after. The
+  earlier figure of 7% was wrong.
 
 ## Verification
 

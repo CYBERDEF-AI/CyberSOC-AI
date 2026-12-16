@@ -887,7 +887,8 @@ def test_model_projection_and_annotation_edges(examples):
     result = retrieval_eligible(corpus, manifests, good)
     projected = next(record for record in result.records if record.record_id == alert.record_id)
     assert projected.content.model_dump() == alert.model_content.model_dump()
-    assert set(vars(projected)) == {"reference", "content"}
+    assert set(vars(projected)) == {"reference", "content", "scope"}
+    assert projected.scope == alert.entity.scope
     projected.content.text = "Consumer copy"
     assert alert.model_content.text != projected.content.text
     assert not any(edge[0][-1] == alert.record_id for edge in result.relationships)

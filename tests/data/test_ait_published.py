@@ -1,8 +1,9 @@
-"""Check the published DN-05 release. Raw comparisons run only where the raw files exist."""
+"""Check the published DN-05b release. Raw comparisons run only where the raw files exist."""
 
 import json
 import re
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -10,8 +11,10 @@ import pytest
 from cybersoc.data.normalizers.ait import normalize_scenario
 from cybersoc.data.schemas.ait import NETWORKS, NO_ATTACK, TECHNIQUES, locator_size
 from cybersoc.data.schemas.contracts import DatasetManifest
-from cybersoc.data.schemas.normalized import AITAlertPayload, AITScenarioPayload
+from cybersoc.data.schemas.normalized import AITAlertPayload, AITScenarioPayload, EntityKey
 from cybersoc.data.validators.ait_release import (
+    ARCHIVE_PATH,
+    ARCHIVED,
     AUDIT_FILE,
     PUBLISHED,
     RAW_MANIFEST,
@@ -85,18 +88,69 @@ def test_identities_are_unique_and_scoped(aggregates):
     assert len({r.entity.key() for r in aggregates}) == len(aggregates)
     assert all(re.fullmatch(r"aggregate:[0-9a-f]{32}", r.entity.local_id) for r in aggregates)
     for record in aggregates:
-        host, address = record.ait_host_key(), record.ait_address_key()
-        assert host.scope == address.scope == record.entity.scope
+        agent, host, address = (
+            record.ait_agent_key(),
+            record.ait_host_key(),
+            record.ait_address_key(),
+        )
+        assert agent.scope == record.entity.scope
+        contested = record.attributes.identity.attribution != "uncontested"
+        assert (host is None) == (address is None) == contested
 
 
 def test_relationships_stay_native_and_inside_one_scenario(aggregates):
     scopes = {r.entity.key(): r.entity.scope for r in aggregates}
     edges = [(r, e) for r in aggregates for e in r.related_records]
-    assert len(edges) > 600
+    assert len({(r.entity.key(), e.target.key()) for r, e in edges}) == 2_108
     for record, edge in edges:
-        assert (edge.predicate, edge.basis) == ("previous_output", "source")
+        assert edge.basis == "source"
         assert scopes[edge.target.key()] == record.entity.scope
+        signature = edge.correlation.rule_id == "20162"
+        assert edge.correlation.basis == ("signature_id" if signature else "source_address")
+        assert edge.predicate.endswith("signature-id" if signature else "source-address")
+        assert edge.retrievable == (not signature or not edge.correlation.cross_host)
     assert not any(r.annotations.mappings for r in aggregates)
+
+
+def test_host_identity_findings(aggregates):
+    disputed = [r for r in aggregates if r.attributes.identity.attribution == "disputed"]
+    assert len(disputed) == 5_558
+    assert sum(r.attributes.identity.hostname_conflict_alerts for r in disputed) == 80_294
+    assert len({(r.entity.scope, r.attributes.host) for r in disputed}) == 14
+    products = {r.attributes.detector == "aminer" for r in disputed}
+    assert products == {True, False}
+    for record in disputed:
+        identity = record.attributes.identity
+        assert record.attributes.host.replace("_", "-") not in identity.reported_hostnames
+        assert all(name in record.model_content.text for name in identity.reported_hostnames)
+
+
+def test_superseded_release_is_unchanged_and_keeps_the_same_entities(release):
+    """Compare the sealed DN-05 lines with the active records without a full load."""
+    for name, digest in ARCHIVED.items():
+        assert sha256((ROOT / ARCHIVE_PATH / name).read_bytes()).hexdigest() == digest
+    active = {r.entity.key(): r for r in release[1]}
+    lines = []
+    for network in NETWORKS:
+        lines += (ROOT / ARCHIVE_PATH / f"records/{network}.jsonl").read_bytes().splitlines(True)
+    old = [json.loads(line) for line in lines]
+    order = sorted(range(len(old)), key=lambda n: old[n]["record_id"])
+    manifest = json.loads((ROOT / ARCHIVE_PATH / "manifest.json").read_bytes())
+    digest = sha256(b"".join(lines[n] for n in order)).hexdigest()
+    assert digest == manifest["content_sha256"]
+    for before in old:
+        after = active.pop(EntityKey(**before["entity"]).key())
+        assert after.record_id != before["record_id"]
+        now = after.model_dump(mode="json")
+        assert now["annotations"] == before["annotations"]
+        assert now["provenance"]["locations"] == before["provenance"]["locations"]
+        targets = {edge["target"]["local_id"] for edge in before["related_records"]}
+        assert {edge.target.local_id for edge in after.related_records} == targets
+        # Only the host evidence was added to the native fields.
+        now["attributes"].pop("identity", None)
+        now["attributes"].pop("agents", None)
+        assert now["attributes"] == before["attributes"]
+    assert not active
 
 
 def test_labels_stay_out_of_model_text(aggregates):
@@ -117,7 +171,7 @@ def test_labels_stay_out_of_model_text(aggregates):
     assert found == {"wpscan", "service_stop"}
 
 
-def test_projection_returns_all_aggregates_and_native_links(release):
+def test_projection_returns_all_aggregates_and_eligible_links(release):
     _, records = release
 
     def select(cutoff):
@@ -127,7 +181,10 @@ def test_projection_returns_all_aggregates_and_native_links(release):
 
     selection = select(datetime(2026, 12, 15, 22, tzinfo=UTC))
     assert len(selection.records) == 38_809
-    assert len(selection.relationships) == sum(len(r.related_records) for r in records)
+    assert {r.scope for r in selection.records} == set(NETWORKS)
+    assert len(selection.relationships) == sum(
+        edge.retrievable for r in records for edge in r.related_records
+    )
     # Event dates do not establish when the dataset was available.
     assert select(datetime(2022, 12, 31, tzinfo=UTC)).records == ()
 

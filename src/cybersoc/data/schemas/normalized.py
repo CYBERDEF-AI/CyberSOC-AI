@@ -14,7 +14,16 @@ from pydantic import (
     model_validator,
 )
 
-from .ait import NETWORKS, NO_ATTACK, TECHNIQUES, locator_size
+from .ait import (
+    NETWORKS,
+    NO_ATTACK,
+    ROW_UNIT,
+    TECHNIQUES,
+    check_disjoint,
+    locator_runs,
+    locator_size,
+    unit_runs,
+)
 from .contracts import (
     Contract,
     Dataset,
@@ -40,6 +49,11 @@ RevisionId = Annotated[Identifier, StringConstraints(pattern=r"^revision:[0-9a-f
 Precision = Literal["day", "second", "microsecond"]
 NormalizedKind = RecordKind | Literal["document"]
 _BUILD_REVISION = object()
+
+
+def _absent(value) -> bool:
+    """Leave optional AIT extensions out of records without them, so sealed bytes hold."""
+    return value is None
 
 
 class EntityKey(Contract):
@@ -177,6 +191,63 @@ class PolicyPayload(Contract):
     value: SecurityDocument
 
 
+HostConflict = Literal["reported_hostname", "local_address", "relayed_telemetry"]
+
+
+class AITHostIdentity(Contract):
+    """What the native logs say about the host behind an agent. Nothing is resolved here.
+
+    The payload's `host` and `address` identify the configured agent.
+    """
+
+    # Names as written: in syslog headers, and in telemetry relayed from another host.
+    reported_hostnames: list[Text] = Field(default_factory=list)
+    relayed_hostnames: list[Text] = Field(default_factory=list)
+    # The server's own end of logged mail connections (Dovecot "lip").
+    local_addresses: list[IPvAnyAddress] = Field(default_factory=list)
+    hostname_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
+    address_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
+    conflicts: list[HostConflict] = Field(default_factory=list)
+    # Conflicts anywhere in the scenario for the same agent.
+    agent_conflicts: list[HostConflict] = Field(default_factory=list)
+    # "uncontested" means that no conflicting evidence was seen. It is not a verification.
+    attribution: Literal["uncontested", "uncertain", "disputed"]
+
+    @model_validator(mode="after")
+    def check_identity(self) -> Self:
+        if not set(self.conflicts) <= set(self.agent_conflicts):
+            raise ValueError("an aggregate's host conflicts are also conflicts of its agent")
+        for count, conflict in (
+            (self.hostname_conflict_alerts, "reported_hostname"),
+            (self.address_conflict_alerts, "local_address"),
+        ):
+            if (count > 0) != (conflict in self.conflicts):
+                raise ValueError("host conflicts must match their alert counts")
+        if self.attribution != host_attribution(self.conflicts, self.agent_conflicts):
+            raise ValueError("host attribution must follow from the recorded conflicts")
+        return self
+
+
+def host_attribution(conflicts: list[str], agent_conflicts: list[str]) -> str:
+    if "reported_hostname" in conflicts:
+        return "disputed"
+    return "uncertain" if agent_conflicts else "uncontested"
+
+
+class AITAgentIdentity(Contract):
+    """Scenario-wide host evidence for one configured agent."""
+
+    host: Identifier
+    addresses: Annotated[list[IPvAnyAddress], Field(min_length=1)]
+    reported_hostnames: list[Text] = Field(default_factory=list)
+    relayed_hostnames: list[Text] = Field(default_factory=list)
+    local_addresses: list[IPvAnyAddress] = Field(default_factory=list)
+    alerts: Annotated[int, Field(strict=True, gt=0)]
+    hostname_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
+    address_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
+    conflicts: list[HostConflict] = Field(default_factory=list)
+
+
 class AITAlertPayload(Contract):
     type: Literal["ait_alert"] = "ait_alert"
     detector: Literal["wazuh", "suricata", "aminer"]
@@ -194,11 +265,13 @@ class AITAlertPayload(Contract):
     signature_ids: list[Identifier] = Field(default_factory=list)
     severities: list[Text] = Field(default_factory=list)
     categories: list[Text] = Field(default_factory=list)
+    identity: AITHostIdentity | None = Field(default=None, exclude_if=_absent)
 
 
 class AITScenarioPayload(Contract):
     type: Literal["ait_scenario"] = "ait_scenario"
     configuration: dict[str, JsonValue]
+    agents: list[AITAgentIdentity] | None = Field(default=None, exclude_if=_absent)
 
 
 class KEVDetails(Contract):
@@ -335,9 +408,18 @@ class AITAnnotations(Contract):
 
     @model_validator(mode="after")
     def check_annotations(self) -> Self:
-        rows = [(row.source.artifact_id, row.source.locator) for row in self.author_rows]
-        if len(rows) != len(set(rows)):
-            raise ValueError("author annotation rows must be unique")
+        rows = {}
+        for row in self.author_rows:
+            rows.setdefault(row.source.artifact_id, []).extend(
+                unit_runs(row.source.locator, "data-row")
+            )
+        for source in self.sources:
+            if ROW_UNIT.match(source.locator):
+                unit, runs = locator_runs(source.locator)
+                if unit == "duplicate-data-row":
+                    rows.setdefault(source.artifact_id, []).extend(runs)
+        for runs in rows.values():
+            check_disjoint(runs, "author annotation rows must be unique")
         for mapping in self.mappings:
             if mapping.event_label not in self.annotated_steps:
                 raise ValueError("technique mapping requires supporting author annotations")
@@ -353,6 +435,19 @@ class UnresolvedTarget(Contract):
     reason: Literal["outside_release", "retired", "ambiguous", "missing_in_source"]
 
 
+class NativeCorrelation(Contract):
+    """Why a Wazuh frequency rule cited the target's log entries.
+
+    It records a shared field value. It shows no communication, shared attack or cause,
+    and the order of the cited entries is not chronological evidence.
+    """
+
+    rule_id: Identifier
+    basis: Literal["source_address", "signature_id"]
+    shared_values: Annotated[list[Text], Field(min_length=1)]
+    cross_host: bool  # the two aggregates come from different configured agents
+
+
 class Relationship(Contract):
     """An outbound predicate with evidence from the source that asserts it."""
 
@@ -363,6 +458,7 @@ class Relationship(Contract):
     unresolved: UnresolvedTarget | None = None
     basis: Literal["source", "annotation", "inference"] = "source"
     retrievable: bool = False
+    correlation: NativeCorrelation | None = Field(default=None, exclude_if=_absent)
 
     @model_validator(mode="after")
     def check_resolution(self) -> Self:
@@ -372,6 +468,15 @@ class Relationship(Contract):
             raise ValueError("unresolved relationships are audit-only")
         if self.basis != "source" and self.retrievable:
             raise ValueError("annotation and inference relationships are audit-only")
+        if self.correlation is not None:
+            if self.basis != "source":
+                raise ValueError("native correlations have a source basis")
+            if (
+                self.retrievable
+                and self.correlation.cross_host
+                and self.correlation.basis == "signature_id"
+            ):
+                raise ValueError("signature-only correlations across hosts are audit-only")
         return self
 
 
@@ -421,15 +526,32 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             dataset=self.dataset, dataset_version=self.dataset_version, record_id=self.record_id
         )
 
-    def ait_host_key(self) -> EntityKey | None:
+    def ait_agent_key(self) -> EntityKey | None:
+        """Identify the configured agent that delivered the alerts, whichever host it ran on."""
         if not isinstance(self.attributes, AITAlertPayload):
+            return None
+        return EntityKey(
+            dataset="ait", scope=self.entity.scope, namespace="agent", local_id=self.attributes.host
+        )
+
+    def _host_is_contested(self) -> bool:
+        identity = self.attributes.identity
+        return identity is not None and identity.attribution != "uncontested"
+
+    def ait_host_key(self) -> EntityKey | None:
+        """Identify the host, unless native evidence contradicts the configured agent."""
+        if not isinstance(self.attributes, AITAlertPayload) or self._host_is_contested():
             return None
         return EntityKey(
             dataset="ait", scope=self.entity.scope, namespace="host", local_id=self.attributes.host
         )
 
     def ait_address_key(self) -> EntityKey | None:
-        if not isinstance(self.attributes, AITAlertPayload) or self.attributes.address is None:
+        if (
+            not isinstance(self.attributes, AITAlertPayload)
+            or self.attributes.address is None
+            or self._host_is_contested()
+        ):
             return None
         # Prefix accommodates IPv6 addresses whose first character is a colon.
         return EntityKey(

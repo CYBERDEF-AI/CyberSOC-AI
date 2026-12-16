@@ -30,8 +30,10 @@ from cybersoc.data.validators.ait_release import (
     MANIFEST_FILE,
     assemble,
     check_aggregate,
+    check_release,
     read_release,
     records_file,
+    reproduce_scenario,
     verify_scenario,
 )
 from cybersoc.data.validators.normalized import canonical_bytes, project_verified_records
@@ -102,23 +104,28 @@ def eve(seconds, port="5000"):
     return entry
 
 
-def fast(seconds, port="5000", *, rule="20101", name="IDS event.", level=6):
+def fast(seconds, port="5000", *, rule="20101", name="IDS event.", level=6, **fields):
     log = (
         f"01/15/2022-x  [**] [1:77:3] SIG Example [**] [Classification: Odd Traffic] "
         f"[Priority: 2] {{UDP}} {CLIENT}:{port} -> 10.1.1.1:53"
     )
     data = {"srcip": CLIENT, "dstip": "10.1.1.1:53", "id": "1:77:3"}
     place = "/var/log/suricata/fast.log"
-    return wazuh(seconds, GATEWAY, rule, name, place, "snort", log, level=level, data=data)
+    return wazuh(
+        seconds, GATEWAY, rule, name, place, "snort", log, level=level, data=data, **fields
+    )
 
 
 def mail(seconds, place, session):
-    log = f"Jan 15 other-mail dovecot: Login: user=<ann>, rip={CLIENT}, session=<{session}>"
+    log = (
+        f"Jan 15 03:02:10 other-mail dovecot: Login: user=<ann>, rip={CLIENT}, "
+        f"lip=10.0.0.6, session=<{session}>"
+    )
     header = {"hostname": "other-mail", "program_name": "dovecot"}
     return wazuh(seconds, MAIL, "9701", "Dovecot login.", place, "dovecot", log, predecoder=header)
 
 
-def aminer(seconds, log, ip=WEB, **component):
+def aminer(seconds, log, ip=WEB, source="/var/log/apache2/access.log", **component):
     entry = {
         "AnalysisComponentType": "NewMatchPathValueDetector",
         "AnalysisComponentName": "AMiner: New status code.",
@@ -132,7 +139,7 @@ def aminer(seconds, log, ip=WEB, **component):
         "LogData": {
             "RawLogData": [log],
             "Timestamps": [START.timestamp() + seconds if seconds % 1 else 1642215600 + seconds],
-            "LogResources": ["/var/log/apache2/access.log"],
+            "LogResources": [source],
         },
         "AMiner": {"ID": ip},
     }
@@ -283,6 +290,9 @@ def test_every_alert_keeps_its_exact_source_lines(tmp_path, built):
         "annotated": 6,
         "unpaired": 1,
         "aggregates": 7,
+        "contradictory_hostnames": 2,
+        "disputed_aggregates": 1,
+        "relationships": 1,
     }
 
 
@@ -360,10 +370,15 @@ def test_model_text_reports_repetition_and_host_contradiction(built):
     assert record.attributes.host == "smith_mail"
     text = record.model_content.text
     assert "The 2 alerts cover 1 distinct log entry." in text
-    assert "name the host other-mail, while the reporting agent is configured as smith_mail" in text
+    assert "name the host other-mail and the local address 10.0.0.6, while" in text
     assert "Accounts: ann" in text
     assert built.audit["hostname_contradictions"] == [
-        {"configured_host": "smith_mail", "reported_host": "other-mail", "alerts": 2}
+        {
+            "configured_host": "smith_mail",
+            "reported_host": "other-mail",
+            "product": "wazuh",
+            "alerts": 2,
+        }
     ]
 
 
@@ -419,10 +434,23 @@ def test_correlation_links_the_cited_alerts_across_hosts(built):
     (edge,) = record.related_records
     first = min(alerts_of(built.records), key=lambda r: r.occurred_at)
     assert (record.attributes.host, first.attributes.host) == ("inet-firewall", "intranet_server")
-    assert (edge.predicate, edge.target, edge.basis) == ("previous_output", first.entity, "source")
-    assert [loc.locator for loc in edge.evidence] == ["line:13"]
+    assert edge.predicate == "wazuh-correlated-by-source-address"
+    assert (edge.target, edge.basis, edge.retrievable) == (first.entity, "source", True)
+    assert edge.correlation.model_dump() == {
+        "rule_id": "31151",
+        "basis": "source_address",
+        "shared_values": [CLIENT],
+        "cross_host": True,
+    }
+    # The citing alert, then the alerts that hold the cited entries.
+    assert [loc.locator for loc in edge.evidence] == ["line:13", "line:1-2"]
     assert all(not r.related_records for r in built.records if r is not record)
-    assert built.audit["correlation"] == {"citing_alerts": 1, "resolved_entries": 2}
+    assert built.audit["correlation"] == {
+        "citing_alerts": 1,
+        "resolved_entries": 2,
+        "alerts_citing_a_later_event": 0,
+        "alerts_citing_out_of_order": 1,
+    }
 
 
 def test_ambiguous_and_missing_citations_stay_unlinked(tmp_path):
@@ -434,6 +462,8 @@ def test_ambiguous_and_missing_citations_stay_unlinked(tmp_path):
     built = normalize(tmp_path, ([(same, none), (twin, none), (citing, none)], []))
     assert all(not r.related_records for r in built.records)
     assert built.audit["correlation"] == {
+        "alerts_citing_a_later_event": 0,
+        "alerts_citing_out_of_order": 0,
         "ambiguous_entries": 1,
         "citing_alerts": 1,
         "unresolved_entries": 1,
@@ -518,6 +548,9 @@ def test_scenario_holdout_leaves_other_scenarios(release):
     assert len(everything.records) == 14 and len(everything.relationships) == 2
     assert {scope[r.reference] for r in kept.records} == {"shaw"}
     assert len(kept.records) == 7 and len(kept.relationships) == 1
+    # Results name their scenario, and carry no annotation field.
+    assert {r.reference: r.scope for r in everything.records}.items() <= scope.items()
+    assert set(vars(everything.records[0])) == {"reference", "content", "scope"}
 
 
 @pytest.mark.parametrize("damage", ["extra", "line", "audit", "shard"])
@@ -583,7 +616,7 @@ def test_source_verification_rejects_omissions_and_forged_links(tmp_path, built)
     other = named(built.records, "Dovecot").entity
     edge = record.related_records[0].model_copy(update={"target": other})
     records = [revise(r, related_records=[edge]) if r is record else r for r in built.records]
-    with pytest.raises(ValueError, match="holds no cited log entry"):
+    with pytest.raises(ValueError, match="relationships"):
         verify_scenario(tmp_path, "fox", records)
 
 
@@ -635,3 +668,317 @@ def test_canonical_lines_round_trip(built):
     for record in built.records:
         line = canonical_bytes(record)
         assert canonical_bytes(NormalizedKnowledgeRecord.model_validate_json(line)) == line
+
+
+NONE = ("-", "false_positive")
+
+
+def signature_scenario():
+    """Rule 20162 on one agent cites the same signature from another agent and address."""
+    other = eve(0, "1111")
+    other["agent"] = {"ip": WEB, "name": "wazuh-client", "id": "2"}
+    other["data"]["src_ip"] = "10.7.7.7"
+    copy = fast(0, "1111")
+    copy["agent"] = other["agent"]
+    copy["full_log"] = copy["full_log"].replace(CLIENT, "10.7.7.7")
+    copy["data"]["srcip"] = "10.7.7.7"
+    citing = fast(
+        9,
+        rule="20162",
+        name="Multiple IDS alerts for same id.",
+        level=11,
+        previous_output=copy["full_log"],
+    )
+    return [(entry, NONE) for entry in (other, copy, eve(9), citing)], []
+
+
+def test_signature_correlation_across_hosts_is_kept_for_audit_only(tmp_path):
+    built = normalize(tmp_path, signature_scenario())
+    ((record, edge),) = [(r, e) for r in built.records for e in r.related_records]
+    assert record.attributes.host == "inet-firewall"
+    assert edge.predicate == "wazuh-correlated-by-signature-id"
+    assert edge.correlation.model_dump() == {
+        "rule_id": "20162",
+        "basis": "signature_id",
+        "shared_values": ["1:77:3"],
+        "cross_host": True,
+    }
+    assert edge.retrievable is False
+    assert [loc.locator for loc in edge.evidence] == ["line:4", "line:2"]
+    selection = project_verified_records(
+        tuple(built.records), knowledge_cutoff_at=SNAPSHOT, assessment_mode="retrospective"
+    )
+    assert len(selection.records) == 2 and selection.relationships == ()
+    assert verify_scenario(tmp_path, "fox", built.records)["relationships"] == 1
+    with pytest.raises(ValueError, match="signature-only correlations"):
+        Relationship.model_validate(edge.model_dump() | {"retrievable": True})
+
+
+def test_signature_correlation_within_one_host_is_visible(tmp_path):
+    first = fast(0, "1111")
+    citing = fast(
+        400,
+        rule="20162",
+        name="Multiple IDS alerts for same id.",
+        previous_output=first["full_log"],
+    )
+    built = normalize(
+        tmp_path, ([(e, NONE) for e in (eve(0, "1111"), first, eve(400), citing)], [])
+    )
+    (edge,) = [e for r in built.records for e in r.related_records]
+    assert (edge.correlation.basis, edge.correlation.cross_host) == ("signature_id", False)
+    assert edge.retrievable
+
+
+@pytest.mark.parametrize("rule", ["31151", "99999"])
+def test_correlation_basis_must_hold_for_every_cited_entry(tmp_path, rule):
+    cited = web(0, "/a")
+    cited["data"]["srcip"] = "10.7.7.7"
+    citing = web(5, "/b", rule=rule, name="Multiple.", previous_output=cited["full_log"])
+    with pytest.raises(ValueError, match="cites an entry without|unknown correlation rule"):
+        normalize(tmp_path, ([(cited, NONE), (citing, NONE)], []))
+
+
+def test_cited_entries_need_not_be_earlier(tmp_path):
+    later = web(400, "/later")
+    citing = web(0, "/b", rule="31151", name="Multiple.", previous_output=later["full_log"])
+    built = normalize(tmp_path, ([(citing, NONE), (later, NONE)], []))
+    assert built.audit["correlation"]["alerts_citing_a_later_event"] == 1
+    (record,) = [r for r in built.records if r.related_records]
+    target = next(r for r in built.records if r.entity == record.related_records[0].target)
+    assert target.occurred_at > record.occurred_at
+
+
+def test_omitted_relationship_is_detected_with_consistent_lineage(tmp_path, built):
+    record = named(built.records, "Multiple errors.")
+    records = [revise(r, related_records=[]) if r is record else r for r in built.records]
+    check_release(records)  # consistent by itself, so only the sources can tell
+    with pytest.raises(ValueError, match="relationships"):
+        verify_scenario(tmp_path, "fox", records)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"rule_id": "20162"},
+        {"basis": "signature_id"},
+        {"shared_values": ["10.1.2.3"]},
+        {"cross_host": False},
+    ],
+)
+def test_altered_correlation_claims_are_rejected(tmp_path, built, change):
+    record = named(built.records, "Multiple errors.")
+    edge = record.related_records[0]
+    link = edge.correlation.model_copy(update=change)
+    forged = edge.model_copy(update={"correlation": link, "retrievable": "basis" not in change})
+    records = [revise(r, related_records=[forged]) if r is record else r for r in built.records]
+    with pytest.raises(ValueError, match="relationships"):
+        verify_scenario(tmp_path, "fox", records)
+
+
+def identity_scenario():
+    telemetry = json.dumps({"agent": {"hostname": "other-server"}, "host": {}})
+    alerts = [
+        (mail(0, "/var/log/mail.log", "s1"), NONE),
+        (wazuh(5, MAIL, "1", "Plain.", "/var/log/horde/x.log", "x", "no name"), NONE),
+        (web(10, "/a"), NONE),
+        (
+            wazuh(
+                20,
+                WEB,
+                "2",
+                "Cron.",
+                "/var/log/syslog",
+                "cron",
+                "Jan 15 03:00:20 INTRANET-server cron: x",
+                predecoder={"hostname": "INTRANET-server"},
+            ),
+            NONE,
+        ),
+    ]
+    anomalies = [
+        (aminer(900, "Jan 15 03:15:00 other-mail su: x", MAIL, "/var/log/auth.log"), NONE),
+        (
+            aminer(
+                901,
+                "Jan 15 03:15:01 dnsmasq[7]: query[A] a.b from 1",
+                GATEWAY,
+                "/var/log/dnsmasq.log",
+            ),
+            NONE,
+        ),
+        (aminer(1900, telemetry, "10.0.1.1", "/var/log/logstash/other-server/cpu.log"), NONE),
+    ]
+    return alerts, anomalies
+
+
+def test_host_conflicts_are_flagged_in_both_products_without_resolution(tmp_path):
+    built = normalize(tmp_path, identity_scenario())
+    verify_scenario(tmp_path, "fox", built.records)
+    check_release(built.records)
+
+    def identity(record):
+        found = record.attributes.identity
+        return found.attribution, found.conflicts, found.agent_conflicts
+
+    both = ["local_address", "reported_hostname"]
+    by_log = {r.attributes.log_sources[0]: r for r in alerts_of(built.records)}
+    wazuh_mail, aminer_mail = by_log["/var/log/mail.log"], by_log["/var/log/auth.log"]
+    assert identity(wazuh_mail) == ("disputed", both, both)
+    assert identity(aminer_mail) == ("disputed", ["reported_hostname"], both)
+    # The same agent's silent logs cannot be attributed with certainty either.
+    silent = by_log["/var/log/horde/x.log"]
+    assert identity(silent) == ("uncertain", [], both)
+    relayed = by_log["/var/log/logstash/other-server/cpu.log"]
+    assert identity(relayed)[:2] == ("uncertain", ["relayed_telemetry"])
+    # A program tag is no hostname, and case or separators make no conflict.
+    assert by_log["/var/log/dnsmasq.log"].attributes.identity.reported_hostnames == []
+    assert identity(by_log["/var/log/syslog"]) == ("uncontested", [], [])
+
+    for record in (wazuh_mail, aminer_mail, silent, relayed):
+        # The configured agent stays recorded. No definitive host or address key exists.
+        assert record.ait_host_key() is None and record.ait_address_key() is None
+        assert record.ait_agent_key().local_id == record.attributes.host
+        assert "on monitored host" not in record.model_content.text
+        assert " on " not in record.model_content.title
+    assert wazuh_mail.attributes.host == "smith_mail"
+    assert wazuh_mail.attributes.identity.reported_hostnames == ["other-mail"]
+    assert "host identity disputed" in aminer_mail.model_content.title
+    assert by_log["/var/log/syslog"].ait_host_key().local_id == "intranet_server"
+    agent = next(a for a in built.records[0].attributes.agents if a.host == "smith_mail")
+    assert (agent.alerts, agent.hostname_conflict_alerts, agent.address_conflict_alerts) == (
+        3,
+        2,
+        1,
+    )
+
+
+def test_hidden_host_conflict_is_detected(tmp_path, built):
+    record = named(built.records, "Dovecot")
+    with pytest.raises(ValueError, match="follow from the recorded conflicts"):
+        record.attributes.identity.model_validate(
+            record.attributes.identity.model_dump() | {"attribution": "uncontested"}
+        )
+    clean = record.attributes.identity.model_copy(
+        update={
+            "conflicts": [],
+            "agent_conflicts": [],
+            "hostname_conflict_alerts": 0,
+            "address_conflict_alerts": 0,
+            "attribution": "uncontested",
+        }
+    )
+    payload = record.attributes.model_copy(update={"identity": clean})
+    records = [revise(r, attributes=payload) if r is record else r for r in built.records]
+    with pytest.raises(ValueError, match="disagree with the scenario"):
+        check_release(records)
+    with pytest.raises(ValueError, match="host identity: release has"):
+        verify_scenario(tmp_path, "fox", records)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("4 alerts", "5 alerts"),
+        ("on monitored host", "near host"),
+        ("GET /c", "GET /invented"),
+        ("10.0.0.4", "10.0.0.9"),
+    ],
+)
+def test_source_check_rejects_altered_text(tmp_path, built, old, new):
+    record = min(alerts_of(built.records), key=lambda r: r.occurred_at)
+    content = record.model_content
+    assert old in content.text
+    altered = content.model_copy(update={"text": content.text.replace(old, new)})
+    records = [revise(r, model_content=altered) if r is record else r for r in built.records]
+    with pytest.raises(ValueError):
+        verify_scenario(tmp_path, "fox", records)
+
+
+def test_reproduction_covers_every_line_of_text(tmp_path, built):
+    raw = seal(tmp_path)
+    assert reproduce_scenario(tmp_path, raw, "fox", built.records) == built.audit
+    record = named(built.records, "AMiner")
+    content = record.model_content
+    altered = content.model_copy(update={"text": content.text.replace("= 404", "= 500")})
+    assert altered != content
+    records = [revise(r, model_content=altered) if r is record else r for r in built.records]
+    with pytest.raises(ValueError, match=r"differs from its sources in \['model_content'"):
+        reproduce_scenario(tmp_path, raw, "fox", records)
+    with pytest.raises(ValueError, match="omits 1 derived"):
+        reproduce_scenario(tmp_path, raw, "fox", built.records[:-1])
+
+
+def test_source_check_rejects_missing_and_invented_inferences(tmp_path):
+    scan = web(1, "/x")
+    scan["full_log"] = scan["full_log"].replace("agent/1.0", "WPScan v3")
+    built = normalize(tmp_path, ([(scan, NONE)], []))
+    (record,) = alerts_of(built.records)
+    verify_scenario(tmp_path, "fox", built.records)
+    notes = record.annotations
+    (inference,) = notes.inferences
+    for inferences in ([], [inference.model_copy(update={"certainty": "likely"})]):
+        altered = revise(record, annotations=notes.model_copy(update={"inferences": inferences}))
+        with pytest.raises(ValueError, match="inferences"):
+            verify_scenario(tmp_path, "fox", [built.records[0], altered])
+
+
+@pytest.mark.parametrize(
+    "locator",
+    [
+        "data-row:2,1",
+        "data-row:1,,11",
+        "data-row:1-",
+        "data-row:0",
+        "data-row:11-1",
+        "data-row:",
+        "data-row",
+        "duplicate-data-row:1",
+        "line:1,11",
+        "/rows/1",
+    ],
+)
+def test_malformed_annotation_locators_are_rejected(built, locator):
+    record = min(alerts_of(built.records), key=lambda r: r.occurred_at)
+    notes = record.annotations.model_dump()
+    notes["author_rows"][0]["source"]["locator"] = locator
+    with pytest.raises(ValueError):
+        type(record.annotations).model_validate(notes)
+
+
+def test_overlapping_annotation_rows_are_rejected(built):
+    record = min(alerts_of(built.records), key=lambda r: r.occurred_at)
+    notes = record.annotations.model_dump()
+    assert [r["source"]["locator"] for r in notes["author_rows"]] == [
+        "data-row:1,11",
+        "data-row:2,8",
+    ]
+    notes["author_rows"][1]["source"]["locator"] = "data-row:8,11"
+    with pytest.raises(ValueError, match="unique"):
+        type(record.annotations).model_validate(notes)
+    copied = named(built.records, "SIG Example").annotations.model_dump()
+    copied["sources"][0]["locator"] = "duplicate-data-row:3,6"
+    with pytest.raises(ValueError, match="unique"):
+        type(record.annotations).model_validate(copied)
+
+
+def test_source_check_requires_the_annotation_unit(tmp_path, built):
+    record = named(built.records, "SIG Example")
+    notes = record.annotations.model_copy(deep=True)
+    notes.sources[0].locator = "line:4,6"
+    altered = revise(record, annotations=notes)
+    with pytest.raises(ValueError, match="expected a duplicate-data-row"):
+        check_aggregate(altered)
+    with pytest.raises(ValueError, match="expected a duplicate-data-row"):
+        verify_scenario(tmp_path, "fox", [altered if r is record else r for r in built.records])
+
+
+def test_records_without_ait_extensions_keep_their_serialized_form(built):
+    """Accepted releases predate the optional fields, and their bytes must not change."""
+    record = named(built.records, "AMiner")
+    plain = revise(record, attributes=record.attributes.model_copy(update={"identity": None}))
+    line = json.loads(canonical_bytes(plain))
+    assert "identity" not in line["attributes"]
+    assert plain.ait_host_key() is not None
+    edge = named(built.records, "Multiple errors.").related_records[0]
+    assert "correlation" not in edge.model_copy(update={"correlation": None}).model_dump()

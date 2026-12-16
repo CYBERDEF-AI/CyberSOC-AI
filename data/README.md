@@ -79,7 +79,7 @@ General Manager. No reviews are pending in this release.
 | `raw/external/` | Pinned ATT&CK, KEV, CWE and CVE files |
 | `manifests/` | Six internal and two public source manifests |
 | `processed/internal/` | Versioned Aster Vale normalized corpus. [DN-04b](../docs/data/internal-normalization.md) is active for retrieval. |
-| `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references |
+| `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references. `ait-ads-normalized-2026.12.1` is the only active release. |
 | `processed/external/` | Reserved for shared normalization |
 | `evaluation/internal/` | Reserved for independent held-out cases |
 

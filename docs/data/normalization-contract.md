@@ -46,7 +46,8 @@ seal a 2.0.0 record. Use `knowledge_record_adapter.validate_json(...)` to read
 - `attributes.type` selects the typed payload. Internal inventory, operations,
   policy and SOC payloads reuse the existing Pydantic models. The supporting
   company profile and monitoring source use their own identity namespaces.
-  AIT alerts carry scoped host and address keys, native rule IDs, levels,
+  AIT alerts carry a scoped agent key, scoped host and address keys where no native
+  evidence contests them, the host evidence itself, native rule IDs, levels,
   groups, signature IDs, severities, categories, log sources and verbatim log
   samples. Scenario configurations are separate audit-only records backed by
   the upstream configuration artifact. External payloads support native and
@@ -156,7 +157,8 @@ with the pinned corpus, and the projection omits unresolved edges.
   Authorized same-scope and external references remain available for source
   facts.
 - `retrieval_eligible(..., authority=...)` returns a `RetrievalSelection`.
-  Each entry in `.records` contains a citation reference and curated title and
+  Each entry in `.records` contains a citation reference, the entity scope (an AIT
+  scenario, the enterprise or `public`) and curated title and
   text. Use the curated content for model input. The selection's
   `.relationships` supplies directed citation endpoints and public predicates
   only when all involved records are eligible. An ordinary retrievable edge
@@ -170,6 +172,10 @@ with the pinned corpus, and the projection omits unresolved edges.
   ordinary evidence rule. Source payloads, annotations, grouping keys, and
   evidence remain in the validation and audit APIs.
   Producers must check curated text for copied hidden labels or later findings.
+- `Relationship.correlation` qualifies an AIT link with the native rule, the shared value
+  and its basis. Links between agents that share only a signature ID are audit-only.
+  This field, `AITAlertPayload.identity` and `AITScenarioPayload.agents` are optional and are
+  left out of the serialized record when absent, so earlier records keep their exact bytes.
 - Both retrieval methods use the same exclusions. Supply an exact revision or
   a group name of the form `<dataset>/<scope>/<group>`. AIT scenarios have an
   automatic `scenario` group. Exclusions propagate to entity revisions,
@@ -184,7 +190,8 @@ with the pinned corpus, and the projection omits unresolved edges.
 
 Retain each author's literal `event_label` and `time_label` with a CSV row
 locator. One entry may name the exact set of rows that carry the same pair, such as
-`data-row:1-4,9`, and `row_count` and `annotated_count` count the rows named. Separate annotation artifacts can be bound in `annotations.sources`.
+`data-row:1-4,9`, and `row_count` and `annotated_count` count the rows named. Author rows must use
+canonical `data-row` locators, and no row may appear twice. A malformed row locator is an error. Separate annotation artifacts can be bound in `annotations.sources`.
 Keep team ATT&CK mappings and evidence-backed inferences in separate audit fields. Each mapped technique must resolve to the exact pinned ATT&CK
 technique. Inferences carry their rule version, evidence and uncertainty.
 Compare `row_count` to `alert_count` to measure row

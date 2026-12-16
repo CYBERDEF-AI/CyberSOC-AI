@@ -18,7 +18,16 @@ from typing import NamedTuple
 
 from cybersoc.data.schemas.ait import NO_ATTACK as NO_ATTACK
 
-from .ait_content import EPOCH, Fact, aminer_facts, suricata_facts, wazuh_facts
+from .ait_content import (
+    EPOCH,
+    Fact,
+    aminer_facts,
+    local_address,
+    relayed_host,
+    suricata_facts,
+    syslog_host,
+    wazuh_facts,
+)
 
 HEADER = ["time", "name", "ip", "host", "short", "time_label", "event_label"]
 FAST_LOG = "/var/log/suricata/fast.log"
@@ -50,7 +59,11 @@ class Detail(NamedTuple):
     precision: str = "second"  # what the native timestamp resolves
     facts: tuple[Fact, ...] = ()
     previous_output: tuple[str, ...] = ()  # log entries a Wazuh correlation rule cites
+    source_address: str | None = None  # decoded "srcip" of a Wazuh alert
+    signature: str | None = None  # decoded IDS signature ID of a fast.log alert
     reported_host: str | None = None  # hostname written in the syslog header
+    relayed_host: str | None = None  # machine named by telemetry of another agent
+    local_address: str | None = None  # server end of a logged Dovecot connection
 
 
 class RawAlert(NamedTuple):
@@ -89,10 +102,6 @@ class Alert(NamedTuple):
     @property
     def facts(self) -> tuple[Fact, ...]:
         return self.detail.facts
-
-    @property
-    def reported_host(self) -> str | None:
-        return self.detail.reported_host
 
 
 def microseconds(timestamp: str) -> int:
@@ -156,15 +165,24 @@ def shared(facts: Iterator[Fact]) -> tuple[Fact, ...]:
     return tuple((label, intern(value)) for label, value in facts)
 
 
+def named(value: str | None) -> str | None:
+    return intern(value) if value else None
+
+
 def wazuh_detail(number: int, d: dict, facts: Iterator[Fact]) -> Detail:
     previous = d.get("previous_output")
+    data = d.get("data", {})
     return Detail(
         line=number,
         native_id=d["id"],
         precision=wazuh_precision(d),
         facts=shared(facts),
         previous_output=tuple(previous.split("\n")) if previous else (),
-        reported_host=d.get("predecoder", {}).get("hostname"),
+        source_address=named(data.get("srcip")),
+        # Other decoders use the same field for other values, such as the HTTP status.
+        signature=named(data["id"]) if d["decoder"].get("name") == "snort" else None,
+        reported_host=named(d.get("predecoder", {}).get("hostname")),
+        local_address=named(local_address(d.get("full_log", ""))),
     )
 
 
@@ -233,6 +251,9 @@ def aminer_alerts(path: Path) -> Iterator[RawAlert]:
                     # AMiner rounds fractions to 10 ms. The contract has no unit between.
                     precision="microsecond" if isinstance(stamp, float) else "second",
                     facts=shared(aminer_facts(d)),
+                    reported_host=named(syslog_host(log)),
+                    relayed_host=named(relayed_host(log)),
+                    local_address=named(local_address(log)),
                 ),
             )
 

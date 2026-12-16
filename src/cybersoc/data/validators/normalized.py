@@ -54,6 +54,8 @@ EntityIndex = dict[EntityIdentity, list[NormalizedKnowledgeRecord]]
 class RetrievalRecord:
     reference: RefKey
     content: ModelContent
+    # The entity scope: an AIT scenario, the enterprise, or "public". Never a label.
+    scope: str
 
     @property
     def record_id(self) -> str:
@@ -733,7 +735,11 @@ def project_verified_records(
     )
     return RetrievalSelection(
         tuple(
-            RetrievalRecord(key, selected[key].model_content.model_copy(deep=True))
+            RetrievalRecord(
+                key,
+                selected[key].model_content.model_copy(deep=True),
+                selected[key].entity.scope,
+            )
             for key in sorted(selected)
         ),
         _project_relationships(selected),

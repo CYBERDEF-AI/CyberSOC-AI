@@ -20,8 +20,8 @@ See the [DN-02 audit](using-the-data.md) and the
 The [Pydantic models](../../src/cybersoc/data/schemas/contracts.py) support
 versioned envelopes. Schema 1.0.0 covers inventory, security documents and
 the evaluation contract. Operations use 1.1.0, archived SOC inputs use 1.3.0
-and active SOC history uses 1.5.0. The [active internal release](internal-normalization.md)
-uses the v2 normalization envelope. Processed and evaluation
+and active SOC history uses 1.5.0. The active [internal](internal-normalization.md) and [AIT](ait-normalization.md) releases
+use the v2 normalization envelope. Processed and evaluation
 formats use one UTF-8 JSON object per line. Each manifest is a single JSON
 object. Raw artifacts retain their source format. Each record declares its dataset and dataset version. Knowledge
 references use the tuple `(dataset, dataset_version, record_id)`. Evaluation

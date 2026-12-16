@@ -1,4 +1,4 @@
-"""Publish, load and independently verify the DN-05 normalized AIT release."""
+"""Publish, load and independently verify the DN-05b normalized AIT release."""
 
 import csv
 import json
@@ -14,16 +14,24 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from cybersoc.data.normalizers.ait import AGGREGATION, CORRELATION, VERSION, normalize_scenario
+from cybersoc.data.normalizers.ait import (
+    AGGREGATION,
+    CORRELATION_RULES,
+    PREDICATES,
+    VERSION,
+    normalize_scenario,
+)
 from cybersoc.data.normalizers.ait_group import WINDOW
 from cybersoc.data.releases import check_manifest
 from cybersoc.data.schemas.ait import (
     NETWORKS,
     NO_ATTACK,
     TECHNIQUES,
+    check_disjoint,
     locator_rows,
-    locator_runs,
     locator_size,
+    row_locator,
+    unit_runs,
 )
 from cybersoc.data.schemas.contracts import DatasetManifest
 from cybersoc.data.schemas.normalized import (
@@ -32,6 +40,7 @@ from cybersoc.data.schemas.normalized import (
     ArtifactPin,
     EntityKey,
     NormalizedKnowledgeRecord,
+    host_attribution,
 )
 from cybersoc.data.schemas.normalized_manifests import DomainManifest
 
@@ -44,6 +53,13 @@ MANIFEST_FILE = "manifest.json"
 AUDIT_FILE = "audit.json"
 # Pins of the published release. A changed release needs a new version and new pins.
 PUBLISHED = {
+    MANIFEST_FILE: "4f76a10679701faad3a97f984a776ef359429eb129aac50b669209015d728cb5",
+    AUDIT_FILE: "65ae96e3d94b5128310e72742f737ec20558c422cf677c61467c097e46f268f3",
+}
+# The superseded DN-05 release. It stays sealed and readable, and is not for new use.
+ARCHIVE_VERSION = "ait-ads-normalized-2026.12"
+ARCHIVE_PATH = Path("data/processed/ait") / ARCHIVE_VERSION
+ARCHIVED = {
     MANIFEST_FILE: "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11",
     AUDIT_FILE: "afa662c6a1b070c000d6ba0b6f52bbc906f1e9fe5eba0d67e7a69fea880e2ba9",
 }
@@ -74,6 +90,7 @@ def check_aggregate(record: NormalizedKnowledgeRecord) -> None:
 
     if isinstance(payload, AITScenarioPayload):
         require(record.annotations is None and not record.related_records, "bare configuration")
+        require(payload.agents is not None, "a configuration describes its agents")
         return
     require(isinstance(payload, AITAlertPayload), "AIT releases hold alerts and configurations")
     stream = "aminer" if payload.detector == "aminer" else "wazuh"
@@ -91,10 +108,11 @@ def check_aggregate(record: NormalizedKnowledgeRecord) -> None:
         expected.append((native, "duplicate-line"))
     expected.append((f"data/raw/ait/server_configs/{network}.yaml", f"/{payload.host}"))
     require(locations == expected, "lineage must name the alerts, copies and configured host")
-    require(
-        locator_size(record.provenance.locations[0].locator) == payload.alert_count,
-        "alert count differs from its source lines",
-    )
+    own = unit_runs(record.provenance.locations[0].locator, "line")
+    require(_size(own) == payload.alert_count, "alert count differs from its source lines")
+    copies = [run for loc in duplicates for run in unit_runs(loc.locator, "duplicate-line")]
+    check_disjoint(own + copies, f"{record.entity.local_id}: a source line is named twice")
+    require(payload.identity is not None, "aggregates state their host evidence")
 
     notes = record.annotations
     require(notes is not None and notes.row_count == payload.alert_count, "each alert needs a row")
@@ -103,18 +121,20 @@ def check_aggregate(record: NormalizedKnowledgeRecord) -> None:
         and all(row.source.artifact_id == labels for row in notes.author_rows),
         "annotations come from the author file",
     )
-    runs = sorted(run for row in notes.author_rows for run in locator_runs(row.source.locator)[1])
+    runs = [run for row in notes.author_rows for run in unit_runs(row.source.locator, "data-row")]
+    copied = [run for loc in notes.sources for run in unit_runs(loc.locator, "duplicate-data-row")]
+    check_disjoint(runs + copied, f"{record.entity.local_id}: a source row carries one label pair")
     require(
-        all(left[1] < right[0] for left, right in zip(runs, runs[1:], strict=False)),
-        "a source row carries one label pair",
-    )
-    copied = [locator_size(loc.locator) for loc in notes.sources]
-    require(
-        copied == [locator_size(loc.locator) for loc in duplicates]
-        and copied[1:] == []
-        and (not copied or copied[0] <= payload.alert_count),
+        len(notes.sources) == len(duplicates) <= 1
+        and _size(copied) == _size(copies) <= payload.alert_count,
         "each suppressed copy keeps its annotation row",
     )
+    for inference in notes.inferences:
+        require(
+            [loc.artifact_id for loc in inference.evidence] == [native]
+            and _within(unit_runs(inference.evidence[0].locator, "line"), own),
+            "inferences cite alerts of their own aggregate",
+        )
     # An ATT&CK mapping needs an exact external revision, which this domain does not have.
     require(not notes.mappings, "technique mappings require a pinned external release")
 
@@ -126,14 +146,74 @@ def check_aggregate(record: NormalizedKnowledgeRecord) -> None:
         whole = end.at.replace(microsecond=0) - start.replace(microsecond=0)
         require(whole < timedelta(seconds=WINDOW), "aggregate exceeds the grouping window")
     for edge in record.related_records:
+        link = edge.correlation
         require(
-            edge.predicate == CORRELATION
+            link is not None
+            and CORRELATION_RULES.get(link.rule_id) == link.basis
+            and edge.predicate == PREDICATES[link.basis]
             and edge.basis == "source"
             and isinstance(edge.target, EntityKey)
             and edge.target != record.entity
-            and [loc.artifact_id for loc in edge.evidence] == [native],
+            and [loc.artifact_id for loc in edge.evidence] == [native, native]
+            and _within(unit_runs(edge.evidence[0].locator, "line"), own + copies),
             "relationships restate a native correlation",
         )
+        require(
+            edge.retrievable == (link.basis == "source_address" or not link.cross_host),
+            "signature-only correlations across hosts are audit-only and others are visible",
+        )
+
+
+def _size(runs: Iterable[tuple[int, int]]) -> int:
+    return sum(last - first + 1 for first, last in runs)
+
+
+def _within(inner: Iterable[tuple[int, int]], outer: list[tuple[int, int]]) -> bool:
+    return all(any(a <= first and last <= b for a, b in outer) for first, last in inner)
+
+
+def check_release(records: Iterable[NormalizedKnowledgeRecord]) -> None:
+    """Check every record, then the claims that involve several records of a scenario."""
+    aggregates, agents = {}, {}
+    records = tuple(records)
+    for record in records:
+        check_aggregate(record)
+        if isinstance(record.attributes, AITScenarioPayload):
+            agents |= {(record.entity.scope, a.host): a for a in record.attributes.agents}
+        else:
+            aggregates[record.entity.key()] = record
+    totals = defaultdict(Counter)
+    for record in aggregates.values():
+        payload, name = record.attributes, record.entity.local_id
+        identity, agent = payload.identity, agents.get((record.entity.scope, payload.host))
+        if agent is None or payload.address not in agent.addresses:
+            raise ValueError(f"{name}: agent is not described by its scenario")
+        if identity.agent_conflicts != agent.conflicts:
+            raise ValueError(f"{name}: host conflicts disagree with the scenario's agent")
+        seen = totals[record.entity.scope, payload.host]
+        seen["alerts"] += payload.alert_count
+        seen["alerts"] += sum(locator_size(loc.locator) for loc in record.annotations.sources)
+        seen["hostname"] += identity.hostname_conflict_alerts
+        seen["address"] += identity.address_conflict_alerts
+        for edge in record.related_records:
+            target = aggregates[edge.target.key()]
+            held = [
+                run
+                for loc in target.provenance.locations[:-1]
+                for run in unit_runs(loc.locator, loc.locator.partition(":")[0])
+            ]
+            if not _within(unit_runs(edge.evidence[1].locator, "line"), held):
+                raise ValueError(f"{name}: cited lines lie outside the correlation target")
+            if edge.correlation.cross_host != (target.attributes.host != payload.host):
+                raise ValueError(f"{name}: correlation misstates whether the agents differ")
+    for key, agent in agents.items():
+        seen = totals[key]
+        if (agent.alerts, agent.hostname_conflict_alerts, agent.address_conflict_alerts) != (
+            seen["alerts"],
+            seen["hostname"],
+            seen["address"],
+        ):
+            raise ValueError(f"{key}: agent totals disagree with the aggregates")
 
 
 def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
@@ -143,10 +223,17 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
     by_detector, names, name_alerts, sizes, lengths = Counter(), Counter(), Counter(), [], []
     texts, titles, shapes = Counter(), Counter(), defaultdict(Counter)
     steps, inferences = Counter(), Counter()
-    annotated = mixed = excerpts = edges = suppressed = 0
+    annotated = mixed = excerpts = suppressed = 0
+    links, linked = Counter(), set()
+    attribution, conflicts, agents = Counter(), Counter(), []
     for record in records:
         payload = record.attributes
         if not isinstance(payload, AITAlertPayload):
+            agents.extend(
+                {"scenario": record.entity.scope} | agent.model_dump(mode="json")
+                for agent in payload.agents
+                if agent.conflicts
+            )
             continue
         scope, notes = record.entity.scope, record.annotations
         pairs = {(payload.host, source) for source in payload.log_sources}
@@ -164,7 +251,15 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
         sizes.append(payload.alert_count)
         inferences.update(inference.signal for inference in notes.inferences)
         suppressed += sum(locator_size(loc.locator) for loc in notes.sources)
-        edges += len(record.related_records)
+        for edge in record.related_records:
+            link = edge.correlation
+            links[link.rule_id, link.basis, link.cross_host, edge.retrievable] += 1
+            linked.add((record.entity.key(), edge.target.key()))
+        identity = payload.identity
+        attribution[identity.attribution] += 1
+        conflicts.update(identity.conflicts)
+        conflicts["hostname_alerts"] += identity.hostname_conflict_alerts
+        conflicts["address_alerts"] += identity.address_conflict_alerts
         content = record.model_content
         lengths.append(len(content.text))
         excerpts += "[excerpt, " in content.text
@@ -187,7 +282,29 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
         "alerts": alerts,
         "suppressed_copies": suppressed,
         "aggregates_by_detector": dict(sorted(by_detector.items())),
-        "correlation_relationships": edges,
+        "correlation": {
+            "relationships": links.total(),
+            "linked_aggregate_pairs": len(linked),
+            "by_rule": [
+                {
+                    "rule_id": rule,
+                    "basis": basis,
+                    "cross_host": cross,
+                    "retrievable": shown,
+                    "relationships": n,
+                }
+                for (rule, basis, cross, shown), n in sorted(links.items())
+            ],
+        },
+        "host_identity": {
+            "aggregates_by_attribution": dict(sorted(attribution.items())),
+            "aggregates_with_contradicting_hostname": conflicts["reported_hostname"],
+            "aggregates_with_contradicting_local_address": conflicts["local_address"],
+            "aggregates_with_relayed_telemetry": conflicts["relayed_telemetry"],
+            "alerts_with_contradicting_hostname": conflicts["hostname_alerts"],
+            "alerts_with_contradicting_local_address": conflicts["address_alerts"],
+            "contested_agents": sorted(agents, key=lambda a: (a["scenario"], a["host"])),
+        },
         "annotation": {
             "aggregates_with_author_step": annotated,
             "aggregates_by_step": dict(sorted(steps.items())),
@@ -256,9 +373,8 @@ def assemble(
     )
     records = validate_domain(manifest, _read_lines(line for _, line in lines), authority=authority)
     files[MANIFEST_FILE] = canonical_bytes(manifest)
+    check_release(records)
     files[AUDIT_FILE] = _json_bytes(audit_document(manifest, processing, records))
-    for record in records:
-        check_aggregate(record)
     return files
 
 
@@ -319,19 +435,34 @@ def _members(directory: Path) -> set[str]:
 
 
 def load_ait(root: Path, directory: Path | None = None) -> tuple[DomainManifest, Records]:
-    """Validate the published release without the raw dataset, which Git does not hold."""
+    """Validate the active release without the raw dataset, which Git does not hold."""
     directory = root / RELEASE_PATH if directory is None else directory
-    for name, digest in PUBLISHED.items():
-        if sha256((directory / name).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"published AIT release seal mismatch: {name}")
+    _check_seals(directory, PUBLISHED)
     authority = SourceAuthority.accepted(root, domains=("ait",))
     return read_release(directory, authority, NETWORKS)
 
 
+def load_archived_ait(root: Path) -> tuple[DomainManifest, Records]:
+    """Validate the superseded DN-05 release against its seals and the shared contract."""
+    _check_seals(root / ARCHIVE_PATH, ARCHIVED)
+    authority = SourceAuthority.accepted(root, domains=("ait",))
+    return read_release(root / ARCHIVE_PATH, authority, NETWORKS, producer_rules=False)
+
+
+def _check_seals(directory: Path, seals: dict[str, str]) -> None:
+    for name, digest in seals.items():
+        if sha256((directory / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"published AIT release seal mismatch: {name}")
+
+
 def read_release(
-    directory: Path, authority: SourceAuthority, networks: Iterable[str]
+    directory: Path,
+    authority: SourceAuthority,
+    networks: Iterable[str],
+    *,
+    producer_rules: bool = True,
 ) -> tuple[DomainManifest, Records]:
-    """Check encoding, membership, hashes, the shared contract and the AIT rules."""
+    """Check encoding, membership, hashes, the shared contract and the current AIT rules."""
     shards = {records_file(network): network for network in networks}
     if _members(directory) != {MANIFEST_FILE, AUDIT_FILE, *shards}:
         raise ValueError("AIT release has missing or unexpected files")
@@ -353,8 +484,9 @@ def read_release(
                 yield record
 
     records = validate_domain(manifest, lines(), authority=authority)
-    for record in records:
-        check_aggregate(record)
+    if not producer_rules:
+        return manifest, records
+    check_release(records)
     audit = json.loads((directory / AUDIT_FILE).read_bytes())
     if audit != audit_document(manifest, audit["processing"], records):
         raise ValueError("AIT audit does not describe the released records")
@@ -362,8 +494,11 @@ def read_release(
 
 
 # Independent verification. It reads the raw files with its own parsing and shares only the
-# locator grammar with the normalizer.
+# locator grammar, the published identifiers and the attribution rule with the normalizer.
 FAST_REPORT = re.compile(r"\[(\d+):(\d+):\d+\] .*\{([^}]+)\} (\S+) -> (\S+)$")
+SYSLOG_FILES = {"auth.log", "kern.log", "mail.info", "mail.log", "messages", "syslog", "user.log"}
+SIGNATURE_RULES = {"20162"}  # every other correlation rule must share the source address
+SCANNERS = ("Nmap Scripting Engine", "WPScan")
 
 
 def _microseconds(stamp) -> int:
@@ -388,6 +523,10 @@ class _Observed:
         self.first = self.last = None
         self.ids = {}
         self.detections, self.copies = Counter(), Counter()
+        self.reports, self.conflicts = Counter(), Counter()
+        self.logs = set()
+        self.exfiltration, self.scans = defaultdict(set), []
+        self.labelled = False
 
 
 def _expect(actual, expected, what: str) -> None:
@@ -395,17 +534,32 @@ def _expect(actual, expected, what: str) -> None:
         raise ValueError(f"{what}: release has {actual!r:.200}, source has {expected!r:.200}")
 
 
+def _host_view(log: str, source: str) -> dict:
+    """Read the host evidence of one log entry: syslog name, relaying host, local address."""
+    view = {}
+    if source.rsplit("/", 1)[-1] in SYSLOG_FILES:
+        view["reported"] = log.split()[3]
+    if source.startswith("/var/log/logstash/"):
+        view["relayed"] = json.loads(log)["agent"]["hostname"]
+    if "dovecot: " in log and ", lip=" in log:
+        view["local"] = log.rpartition(", lip=")[2].split(",")[0].split()[0]
+    return view
+
+
 def _native_view(d: dict) -> dict:
     """Read one raw alert. Keys follow the payload fields."""
     if "AMiner" in d:
         (stamp,), (log,) = d["LogData"]["Timestamps"], d["LogData"]["RawLogData"]
-        return {
+        (source,) = d["LogData"]["LogResources"]
+        queries = re.findall(r"(?:query\[\w+\]|forwarded|reply|cached) (\S+)", log)
+        return _host_view(log, source) | {
             "detector": "aminer",
             "alert_name": d["AnalysisComponent"]["AnalysisComponentName"],
             "address": d["AMiner"]["ID"],
             "time": (_microseconds(stamp), isinstance(stamp, float)),
             "log": log,
-            "log_sources": d["LogData"]["LogResources"],
+            "log_sources": [source],
+            "queries": queries if "dnsmasq[" in log else [],
         }
     rule, place = d["rule"], d["location"]
     view = {
@@ -434,15 +588,30 @@ def _native_view(d: dict) -> dict:
             "severities": [alert["severity"]],
             "categories": [alert["category"]] if "category" in alert else [],
             "flow": (alert["gid"], alert["signature_id"], data["proto"], *ends),
+            "queries": [q["rrname"] for q in data.get("dns", {}).get("query", [])],
         }
-    view |= {
+    data = d.get("data", {})
+    view |= _host_view(d["full_log"], place) | {
         "detector": "wazuh",
         "alert_name": f"Wazuh: {rule['description']}",
         "log": d["full_log"],
+        "source": data.get("srcip"),
+        "signature": None,
     }
     if place.endswith("/fast.log"):
         view["flow"] = FAST_REPORT.search(d["full_log"]).groups()
+        view["signature"] = data["id"]
     return view
+
+
+def _exfiltration_domains(view: dict) -> set[str]:
+    """Find queries made of chunks ending in a dash, a file name and a domain."""
+    domains = set()
+    for query in view.get("queries", ()):
+        labels = query.split(".")
+        if labels[0].endswith("-") and len(labels) >= 5 and all(labels[1:]):
+            domains.add(".".join(query.lower().rstrip(".").split(".")[-2:]))
+    return domains
 
 
 LISTS = (
@@ -457,18 +626,130 @@ LISTS = (
 )
 
 
+def _written(us: int, fine: bool) -> str:
+    at = datetime.fromtimestamp(us // 10**6, UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    return at + (f".{us % 10**6:06d}" if fine else "") + "Z"
+
+
+def _check_text(record: NormalizedKnowledgeRecord, seen: _Observed) -> None:
+    """Rebuild the statements of the text that identify the alerts, host and log entries.
+
+    The observed-value lines between them are covered by the complete re-derivation.
+    """
+    payload, content = record.attributes, record.model_content
+    name, attribution = record.entity.local_id, payload.identity.attribution
+    detector = {"aminer": "AMiner", "suricata": "Suricata", "wazuh": "Wazuh"}[payload.detector]
+    alert = re.sub(r"^[^:]*: (Alert - )?", "", payload.alert_name).removesuffix(".")
+    where = f"{payload.host} ({payload.address})"
+    rule = {
+        "aminer": lambda: "",
+        "wazuh": lambda: f" through rule {payload.rule_ids[0]}, level {payload.rule_levels[0]}",
+        "suricata": lambda: (
+            f" through signature {payload.signature_ids[0]}, severity {payload.severities[0]}"
+            + (f", category {payload.categories[0]}" if payload.categories else "")
+        ),
+    }[payload.detector]()
+    many = payload.alert_count > 1
+    when = f"at {_written(*seen.first)}"
+    if many:
+        when = f"between {_written(*seen.first)} and {_written(*seen.last[1:])}"
+    place = "on monitored host" if attribution == "uncontested" else "through agent"
+    title = "on " if attribution == "uncontested" else "from agent "
+    title += payload.host + (" (host identity disputed)" if attribution == "disputed" else "")
+    _expect(
+        content.title,
+        f"{alert} ({detector}) {title}, {_written(seen.first[0], False)}",
+        f"{name} title",
+    )
+    expected = [
+        f'{detector} raised {payload.alert_count:,} alert{"s" if many else ""} "{alert}"{rule}, '
+        f"{place} {where} {when}.",
+        f"Log source: {', '.join(sorted(seen.values['log_sources']))}.",
+    ]
+    if len(seen.logs) < payload.alert_count:
+        noun = "entry" if len(seen.logs) == 1 else "entries"
+        expected[1] += (
+            f" The {payload.alert_count:,} alerts cover {len(seen.logs):,} distinct log {noun}."
+        )
+    lines = content.text.split("\n")
+    _expect(lines[:2], expected, f"{name} text")
+    notices = [n for n in lines if n.startswith(("Host identity", "Host attribution"))]
+    phrase = {
+        "uncontested": [],
+        "uncertain": ["Host attribution is uncertain: "],
+        "disputed": ["Host identity is disputed: "],
+    }[attribution]
+    _expect([n[: len(p)] for n, p in zip(notices, phrase, strict=False)], phrase, f"{name} text")
+    _expect(len(notices), len(phrase), f"{name} host notices")
+    stated = {
+        str(value)
+        for kind, values in (
+            ("reported_hostname", payload.identity.reported_hostnames),
+            ("relayed_telemetry", payload.identity.relayed_hostnames),
+            ("local_address", payload.identity.local_addresses),
+        )
+        if kind in payload.identity.conflicts
+        for value in values
+    }
+    if any(value not in notices[0] for value in stated | ({where} if notices else set())):
+        raise ValueError(f"{name}: text omits the conflicting host evidence")
+    if payload.detector != "suricata":
+        heading = "Log entries:" if len(seen.logs) > 1 else "Log entry:"
+        shown = [
+            log if len(log) <= 600 else f"{log[:600]} [excerpt, 600 of {len(log)} characters]"
+            for log in payload.sample_logs
+        ]
+        if not content.text.endswith("\n".join(["", heading, *shown])):
+            raise ValueError(f"{name}: text does not quote its sample log entries")
+    copies = [n for n in lines if n.startswith("Wazuh also reported the same detections")]
+    _expect(len(copies), bool(seen.reports), f"{name} duplicate reports")
+    for (description, rule_id, level), count in seen.reports.items():
+        stated_report = f"{description.rstrip('.')}, rule {rule_id}, level {level} ({count:,})"
+        if stated_report not in copies[0]:
+            raise ValueError(f"{name}: text omits a suppressed report")
+
+
+def _expected_identity(payload: AITAlertPayload, seen: _Observed, agent: Counter) -> dict:
+    kinds = ("local_address", "relayed_telemetry", "reported_hostname")
+    own = [kind for kind in kinds if seen.conflicts[kind]]
+    across = [kind for kind in kinds if agent[kind]]
+    return {
+        "reported_hostnames": sorted(seen.values["reported"]),
+        "relayed_hostnames": sorted(seen.values["relayed"]),
+        "local_addresses": sorted(seen.values["local"]),
+        "hostname_conflict_alerts": seen.conflicts["reported_hostname"],
+        "address_conflict_alerts": seen.conflicts["local_address"],
+        "conflicts": own,
+        "agent_conflicts": across,
+        "attribution": host_attribution(own, across),
+    }
+
+
+def _conflicts(view: dict, host: str, addresses: set[str]) -> Iterator[str]:
+    def same(name):
+        return name.casefold().replace("_", "-") == host.casefold().replace("_", "-")
+
+    if "reported" in view and not same(view["reported"]):
+        yield "reported_hostname"
+    if "relayed" in view and not same(view["relayed"]):
+        yield "relayed_telemetry"
+    if "local" in view and view["local"] not in addresses:
+        yield "local_address"
+
+
 def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowledgeRecord]) -> dict:
     """Compare every raw alert and annotation row of a scenario with the released records."""
     base = root / "data/raw/ait"
     configuration = yaml.safe_load((base / f"server_configs/{network}.yaml").read_bytes())
     hosts = {ip: name for name, h in configuration.items() for ip in h["ipv4_addresses"]}
+    addresses = {name: set(h["ipv4_addresses"]) for name, h in configuration.items()}
     streams = {kind: f"data/raw/ait/ait_ads/{network}_{kind}.json" for kind in ("wazuh", "aminer")}
     aggregates, line_owner, row_owner = [], defaultdict(dict), {}
     configurations = []
     for record in records:
         _expect(record.entity.scope, network, "scenario")
         if isinstance(record.attributes, AITScenarioPayload):
-            configurations.append(record.attributes.configuration)
+            configurations.append(record.attributes)
             continue
         index = len(aggregates)
         aggregates.append(record)
@@ -478,34 +759,37 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                 if line_owner[loc.artifact_id].setdefault(line, owned) is not owned:
                     raise ValueError(f"{network}: source line {line} belongs to two aggregates")
         marks = [
-            (row.source, (index, False, row.event_label, row.time_label))
+            (row.source, "data-row", (index, False, row.event_label, row.time_label))
             for row in record.annotations.author_rows
         ]
-        marks += [(loc, (index, True, None, None)) for loc in record.annotations.sources]
-        for loc, owned in marks:
-            for row in locator_rows(loc.locator):
-                if row_owner.setdefault(row, owned) is not owned:
-                    raise ValueError(f"{network}: annotation row {row} belongs to two aggregates")
-    _expect(configurations, [configuration], "scenario configuration")
+        marks += [
+            (loc, "duplicate-data-row", (index, True, None, None))
+            for loc in record.annotations.sources
+        ]
+        for loc, unit, owned in marks:
+            _expect(loc.artifact_id, f"data/raw/ait/alerts_csv/{network}_alerts.txt", "labels")
+            for first, last in unit_runs(loc.locator, unit):
+                for row in range(first, last + 1):
+                    if row_owner.setdefault(row, owned) is not owned:
+                        raise ValueError(
+                            f"{network}: annotation row {row} belongs to two aggregates"
+                        )
+    _expect([c.configuration for c in configurations], [configuration], "scenario configuration")
 
-    # Correlation evidence first, so one later pass can find the entries it cites.
-    evidence = {
-        int(loc.locator.removeprefix("line:")): loc.original_id
-        for record in aggregates
-        for edge in record.related_records
-        for loc in edge.evidence
-    }
-    cited, wanted = {}, {}
+    # Every citing alert first, so the main pass can find all holders of the cited entries.
+    citing, wanted = {}, {}
     with open(root / streams["wazuh"], "rb") as source:
         for number, line in enumerate(source, 1):
-            if number in evidence:
-                d = json.loads(line)
-                _expect(evidence[number], d["id"], "correlation evidence")
-                entries = d["previous_output"].split("\n")
-                cited[number] = (d["agent"]["ip"], d["location"]), entries
-                wanted.update({entry: [] for entry in entries})
+            if b'"previous_output"' not in line:
+                continue
+            d = json.loads(line)
+            if entries := d.get("previous_output"):
+                citing[number] = d["rule"]["id"], tuple(entries.split("\n"))
+                wanted.update((entry, []) for entry in citing[number][1])
 
     observed = [_Observed() for _ in aggregates]
+    agents, domains, citers = defaultdict(Counter), set(), {}
+    evidence = defaultdict(lambda: defaultdict(set))
     remaining, totals = Counter(), Counter()
     row = 0
     with open(base / f"alerts_csv/{network}_alerts.txt", encoding="utf-8", newline="") as labels:
@@ -529,17 +813,26 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                     )
                     _expect((note["ip"], note["host"]), (view["address"], payload.host), where)
                     flow = (payload.host, view["time"][0], view.get("flow"))
-                    if kind == "wazuh" and view["log"] in wanted:
+                    if kind == "wazuh" and (number in citing or view["log"] in wanted):
                         origin = view["address"], view["log_sources"][0]
-                        wanted[view["log"]].append((number, origin, index))
+                        shared = view.get("source"), view.get("signature")
+                        held = number, origin, index, view["id"], shared
+                        if view["log"] in wanted and view["detector"] == "wazuh":
+                            wanted[view["log"]].append(held)
+                        if number in citing:
+                            citers[number] = held
                     seen.ids[number, duplicate] = view.get("id")
                     totals["alerts"] += 1
+                    agent = agents[payload.host]
+                    agent["alerts"] += 1
                     if duplicate:
                         totals["suppressed"] += 1
                         _expect(view["log_sources"], ["/var/log/suricata/fast.log"], where)
                         _expect(note["event_label"], NO_ATTACK, f"{where} copy annotation")
                         seen.copies[flow] += 1
                         remaining[flow] -= 1
+                        report = view["alert_name"].removeprefix("Wazuh: ")
+                        seen.reports[report, view["rule_ids"][0], view["rule_levels"][0]] += 1
                         continue
                     _expect(marked[2:], (note["event_label"], note["time_label"]), where)
                     totals["annotated"] += note["event_label"] != NO_ATTACK
@@ -555,6 +848,23 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                         seen.values["unpaired"].add(flow)
                     for field in LISTS:
                         seen.values[field].update(view.get(field, ()))
+                    for field in ("reported", "relayed", "local"):
+                        if field in view:
+                            seen.values[field].add(view[field])
+                            evidence[payload.host][field].add(view[field])
+                    found = list(_conflicts(view, payload.host, addresses[payload.host]))
+                    seen.conflicts.update(found)
+                    agent.update(found)
+                    seen.logs.add(sha256(view["log"].encode()).digest())
+                    exfiltrated = _exfiltration_domains(view)
+                    if note["event_label"] == "dnsteal":
+                        domains |= exfiltrated
+                    elif note["event_label"] == NO_ATTACK:
+                        for domain in exfiltrated:
+                            seen.exfiltration[domain].add(number)
+                    seen.labelled |= note["event_label"] != NO_ATTACK
+                    if any(scanner in view["log"] for scanner in SCANNERS):
+                        seen.scans.append(number)
                     if view["log"] in payload.sample_logs:
                         seen.values["sample_logs"].add(view["log"])
                     at, fine = view["time"]
@@ -564,12 +874,38 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
         if next(rows, None) is not None or row_owner or any(line_owner.values()):
             raise ValueError(f"{network}: release names rows that the source does not have")
 
+    _expect(
+        [a.model_dump(mode="json") for c in configurations for a in c.agents],
+        [
+            {
+                "host": host,
+                "addresses": sorted(addresses[host]),
+                "reported_hostnames": sorted(evidence[host]["reported"]),
+                "relayed_hostnames": sorted(evidence[host]["relayed"]),
+                "local_addresses": sorted(evidence[host]["local"]),
+                "alerts": agent["alerts"],
+                "hostname_conflict_alerts": agent["reported_hostname"],
+                "address_conflict_alerts": agent["local_address"],
+                "conflicts": sorted(kind for kind, n in agent.items() if n and kind != "alerts"),
+            }
+            for host, agent in sorted(agents.items())
+        ],
+        f"{network} agents",
+    )
+    relationships = _expected_relationships(aggregates, citing, citers, wanted)
     starts = defaultdict(list)
     for index, (record, seen) in enumerate(zip(aggregates, observed, strict=True)):
         payload, name = record.attributes, record.entity.local_id
         for field in LISTS:
             _expect(getattr(payload, field), sorted(seen.values[field]), f"{name} {field}")
         _expect(set(payload.sample_logs), seen.values["sample_logs"], f"{name} sample logs")
+        _expect(
+            payload.identity.model_dump(mode="json"),
+            _expected_identity(payload, seen, agents[payload.host]),
+            f"{name} host identity",
+        )
+        totals["contradictory_hostnames"] += payload.identity.hostname_conflict_alerts
+        totals["disputed_aggregates"] += payload.identity.attribution == "disputed"
         precision = ("second", "microsecond")
         _expect(
             (_instant(record.occurred_at), record.temporal.occurrence_precision),
@@ -598,22 +934,14 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
         starts[payload.host, payload.alert_name].append(
             (seen.first[0] // 10**6, seen.last[1] // 10**6)
         )
-        for edge in record.related_records:
-            number = int(edge.evidence[0].locator.removeprefix("line:"))
-            if (number, False) not in seen.ids and (number, True) not in seen.ids:
-                raise ValueError(f"{name}: correlation evidence lies outside the aggregate")
-            origin, entries = cited[number]
-
-            def holder(entry):
-                others = [(place, i) for line, place, i in wanted[entry] if line != number]
-                local = {i for place, i in others if place == origin}
-                return local or {i for _, i in others}
-
-            if not any(
-                len(found) == 1 and aggregates[min(found)].entity == edge.target
-                for found in map(holder, entries)
-            ):
-                raise ValueError(f"{name}: correlation target holds no cited log entry")
+        _check_inferences(record, seen, domains, streams)
+        _expect(
+            sorted(map(_relationship_view, record.related_records)),
+            sorted(relationships[index]),
+            f"{name} relationships",
+        )
+        totals["relationships"] += len(relationships[index])
+        _check_text(record, seen)
     for windows in starts.values():
         windows.sort()
         for (first, last), following in zip(
@@ -625,11 +953,106 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
     return dict(totals) | {"aggregates": len(aggregates)}
 
 
+def _check_inferences(record, seen: _Observed, domains: set[str], streams: dict) -> None:
+    artifact = streams["aminer" if record.attributes.detector == "aminer" else "wazuh"]
+    expected = []
+    if lines := set().union(*(seen.exfiltration[d] for d in domains & seen.exfiltration.keys())):
+        expected.append(("dns_exfiltration", "dns-exfiltration-format-1.0.0", "likely", lines))
+    if seen.scans and not seen.labelled:
+        expected.append(("scanner_trace", "scanner-user-agent-1.0.0", "possible", seen.scans))
+    _expect(
+        [
+            (
+                i.signal,
+                i.rule_version,
+                i.certainty,
+                [(e.artifact_id, e.locator) for e in i.evidence],
+            )
+            for i in record.annotations.inferences
+        ],
+        [(*head, [(artifact, row_locator("line", lines))]) for *head, lines in expected],
+        f"{record.entity.local_id} inferences",
+    )
+
+
+def _relationship_view(edge) -> tuple:
+    link = edge.correlation
+    return (
+        edge.predicate,
+        edge.target.local_id,
+        edge.retrievable,
+        (link.rule_id, link.basis, tuple(link.shared_values), link.cross_host),
+        tuple((loc.locator, loc.original_id) for loc in edge.evidence),
+    )
+
+
+def _expected_relationships(aggregates, citing: dict, citers: dict, holders: dict) -> dict:
+    """Derive every correlation from the raw citations, whatever the release claims."""
+    found = defaultdict(lambda: (set(), {}, {}))
+    for number, (rule, entries) in citing.items():
+        _, origin, index, native_id, values = citers[number]
+        by_signature = rule in SIGNATURE_RULES
+        for entry in entries:
+            others = [held for held in holders[entry] if held[0] != number]
+            others = [held for held in others if held[1] == origin] or others
+            if len({held[2] for held in others}) != 1:
+                continue
+            for line, _, target, cited_id, cited in others:
+                if values[by_signature] is None or cited[by_signature] != values[by_signature]:
+                    raise ValueError(f"line {number}: rule {rule} has another correlation basis")
+                if target != index:
+                    shared, left, right = found[index, rule, target]
+                    shared.add(values[by_signature])
+                    left[number] = native_id
+                    right[line] = cited_id
+    result = defaultdict(list)
+    for (index, rule, target), (shared, left, right) in found.items():
+        basis = "signature_id" if rule in SIGNATURE_RULES else "source_address"
+        cross = aggregates[index].attributes.host != aggregates[target].attributes.host
+        result[index].append(
+            (
+                f"wazuh-correlated-by-{basis.replace('_', '-')}",
+                aggregates[target].entity.local_id,
+                basis == "source_address" or not cross,
+                (rule, basis, tuple(sorted(shared)), cross),
+                tuple((row_locator("line", lines), lines[min(lines)]) for lines in (left, right)),
+            )
+        )
+    return result
+
+
+def reproduce_scenario(
+    root: Path, raw: DatasetManifest, network: str, records: Iterable[NormalizedKnowledgeRecord]
+) -> dict:
+    """Re-derive a scenario and require identical records, including every line of text."""
+    built = normalize_scenario(root, raw, network)
+    expected = {record.entity.key(): record for record in built.records}
+    for record in records:
+        source = expected.pop(record.entity.key(), None)
+        if source is None:
+            raise ValueError(f"{record.entity.local_id}: the sources yield no such record")
+        if canonical_bytes(record) != canonical_bytes(source):
+            released, derived = record.model_dump(mode="json"), source.model_dump(mode="json")
+            changed = sorted(k for k in derived if released.get(k) != derived[k])
+            raise ValueError(f"{record.entity.local_id}: differs from its sources in {changed}")
+    if expected:
+        raise ValueError(f"{network}: release omits {len(expected)} derived records")
+    return built.audit
+
+
 def verify_ait(root: Path, directory: Path | None = None) -> dict[str, dict]:
-    """Check all raw artifacts, the release and every raw row against it."""
+    """Check all raw artifacts, the release, every raw row against it and a re-derivation."""
     check_manifest(root, "ait", "raw")
+    directory = root / RELEASE_PATH if directory is None else directory
     _, records = load_ait(root, directory)
+    raw = DatasetManifest.model_validate_json((root / RAW_MANIFEST).read_bytes())
+    processing = json.loads((directory / AUDIT_FILE).read_bytes())["processing"]
     by_network = defaultdict(list)
     for record in records:
         by_network[record.entity.scope].append(record)
-    return {network: verify_scenario(root, network, by_network[network]) for network in NETWORKS}
+    totals = {}
+    for network in NETWORKS:
+        totals[network] = verify_scenario(root, network, by_network[network])
+        audit = reproduce_scenario(root, raw, network, by_network[network])
+        _expect(processing[network], audit, f"{network} processing audit")
+    return totals

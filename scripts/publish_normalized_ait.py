@@ -1,9 +1,15 @@
-"""Reproduce or check the versioned DN-05 AIT corpus."""
+"""Reproduce or check the active DN-05b AIT corpus."""
 
 import argparse
 from pathlib import Path
 
-from cybersoc.data.validators.ait_release import RELEASE_PATH, load_ait, publish_ait, verify_ait
+from cybersoc.data.validators.ait_release import (
+    RELEASE_PATH,
+    load_ait,
+    load_archived_ait,
+    publish_ait,
+    verify_ait,
+)
 
 
 def main():
@@ -15,7 +21,10 @@ def main():
     mode.add_argument(
         "--check-sources",
         action="store_true",
-        help="Also compare the release with every raw alert and annotation row",
+        help="Also compare the release with every raw row and with a fresh derivation",
+    )
+    mode.add_argument(
+        "--check-archive", action="store_true", help="Validate the superseded DN-05 release"
     )
     args = parser.parse_args()
     directory = args.output if args.output is not None else args.root / RELEASE_PATH
@@ -23,7 +32,9 @@ def main():
         for network, totals in verify_ait(args.root, directory).items():
             print(f"{network}: " + ", ".join(f"{k} {n:,}" for k, n in sorted(totals.items())))
         return
-    if args.check:
+    if args.check_archive:
+        manifest, _ = load_archived_ait(args.root)
+    elif args.check:
         manifest, _ = load_ait(args.root, directory)
     else:
         manifest = publish_ait(args.root, directory)
