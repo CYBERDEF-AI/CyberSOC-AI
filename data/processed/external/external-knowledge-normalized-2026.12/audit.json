@@ -1,0 +1,897 @@
+{
+ "content_sha256": "522078686b964ae3c4bffc645a2b171a98c8f87fa94d4a717ee148f511017e19",
+ "dataset_version": "external-knowledge-normalized-2026.12",
+ "release": {
+  "dates": {
+   "cisa_kev date_added": {
+    "first": "2021-11-03",
+    "last": "2026-12-11"
+   },
+   "cve modified_at": {
+    "first": "2024-08-04",
+    "last": "2024-08-04"
+   },
+   "cve published_at": {
+    "first": "2020-08-24",
+    "last": "2020-08-24"
+   },
+   "cwe modified_at": {
+    "first": "2023-06-29",
+    "last": "2026-10-28"
+   },
+   "cwe published_at": {
+    "first": "2006-07-19",
+    "last": "2026-10-28"
+   },
+   "mitre_attack modified_at": {
+    "first": "2023-09-27",
+    "last": "2026-11-05"
+   },
+   "mitre_attack published_at": {
+    "first": "2017-05-31",
+    "last": "2026-11-03"
+   }
+  },
+  "entities": [
+   {
+    "entity_type": "vulnerability",
+    "publisher": "cisa_kev",
+    "records": 1826,
+    "source_status": "none stated",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "vulnerability",
+    "publisher": "cve",
+    "records": 1,
+    "source_status": "PUBLISHED",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "category",
+    "publisher": "cwe",
+    "records": 35,
+    "source_status": "Deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "category",
+    "publisher": "cwe",
+    "records": 70,
+    "source_status": "Draft",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "category",
+    "publisher": "cwe",
+    "records": 185,
+    "source_status": "Incomplete",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "category",
+    "publisher": "cwe",
+    "records": 86,
+    "source_status": "Obsolete",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "category",
+    "publisher": "cwe",
+    "records": 55,
+    "source_status": "Stable",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "view",
+    "publisher": "cwe",
+    "records": 4,
+    "source_status": "Deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "view",
+    "publisher": "cwe",
+    "records": 18,
+    "source_status": "Draft",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "view",
+    "publisher": "cwe",
+    "records": 18,
+    "source_status": "Incomplete",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "view",
+    "publisher": "cwe",
+    "records": 12,
+    "source_status": "Obsolete",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "view",
+    "publisher": "cwe",
+    "records": 10,
+    "source_status": "Stable",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "weakness",
+    "publisher": "cwe",
+    "records": 28,
+    "source_status": "Deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "weakness",
+    "publisher": "cwe",
+    "records": 432,
+    "source_status": "Draft",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "weakness",
+    "publisher": "cwe",
+    "records": 498,
+    "source_status": "Incomplete",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "weakness",
+    "publisher": "cwe",
+    "records": 26,
+    "source_status": "Stable",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "analytic",
+    "publisher": "mitre_attack",
+    "records": 1773,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "campaign",
+    "publisher": "mitre_attack",
+    "records": 57,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "data_component",
+    "publisher": "mitre_attack",
+    "records": 106,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "data_component",
+    "publisher": "mitre_attack",
+    "records": 3,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "data_source",
+    "publisher": "mitre_attack",
+    "records": 38,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "detection_strategy",
+    "publisher": "mitre_attack",
+    "records": 706,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "detection_strategy",
+    "publisher": "mitre_attack",
+    "records": 2,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "group",
+    "publisher": "mitre_attack",
+    "records": 178,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "group",
+    "publisher": "mitre_attack",
+    "records": 9,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "group",
+    "publisher": "mitre_attack",
+    "records": 6,
+    "source_status": "revoked",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "malware",
+    "publisher": "mitre_attack",
+    "records": 747,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "malware",
+    "publisher": "mitre_attack",
+    "records": 1,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "malware",
+    "publisher": "mitre_attack",
+    "records": 2,
+    "source_status": "revoked",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "matrix",
+    "publisher": "mitre_attack",
+    "records": 1,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "mitigation",
+    "publisher": "mitre_attack",
+    "records": 44,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "mitigation",
+    "publisher": "mitre_attack",
+    "records": 224,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "other",
+    "publisher": "mitre_attack",
+    "records": 3,
+    "source_status": "active",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "tactic",
+    "publisher": "mitre_attack",
+    "records": 15,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "technique",
+    "publisher": "mitre_attack",
+    "records": 706,
+    "source_status": "active",
+    "visibility": "retrievable"
+   },
+   {
+    "entity_type": "technique",
+    "publisher": "mitre_attack",
+    "records": 12,
+    "source_status": "deprecated",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "technique",
+    "publisher": "mitre_attack",
+    "records": 149,
+    "source_status": "revoked",
+    "visibility": "audit_only"
+   },
+   {
+    "entity_type": "tool",
+    "publisher": "mitre_attack",
+    "records": 95,
+    "source_status": "active",
+    "visibility": "retrievable"
+   }
+  ],
+  "public_ids_shared_by_several_entities": 224,
+  "records": 8181,
+  "relationships": 42320,
+  "relationships_by_claim": [
+   {
+    "predicate": "cveID",
+    "publisher": "cisa_kev",
+    "relationships": 1826,
+    "retrievable": false,
+    "source": "vulnerability",
+    "state": "outside_release",
+    "target": "vulnerability",
+    "with_text": 0
+   },
+   {
+    "predicate": "cwes",
+    "publisher": "cisa_kev",
+    "relationships": 63,
+    "retrievable": true,
+    "source": "vulnerability",
+    "state": "resolved",
+    "target": "category",
+    "with_text": 0
+   },
+   {
+    "predicate": "cwes",
+    "publisher": "cisa_kev",
+    "relationships": 1725,
+    "retrievable": true,
+    "source": "vulnerability",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "CanAlsoBe",
+    "publisher": "cwe",
+    "relationships": 28,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "CanPrecede",
+    "publisher": "cwe",
+    "relationships": 148,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "ChildOf",
+    "publisher": "cwe",
+    "relationships": 3,
+    "retrievable": false,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "ChildOf",
+    "publisher": "cwe",
+    "relationships": 1173,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Has_Member",
+    "publisher": "cwe",
+    "relationships": 108,
+    "retrievable": true,
+    "source": "category",
+    "state": "resolved",
+    "target": "category",
+    "with_text": 0
+   },
+   {
+    "predicate": "Has_Member",
+    "publisher": "cwe",
+    "relationships": 33,
+    "retrievable": false,
+    "source": "category",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Has_Member",
+    "publisher": "cwe",
+    "relationships": 4209,
+    "retrievable": true,
+    "source": "category",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Has_Member",
+    "publisher": "cwe",
+    "relationships": 322,
+    "retrievable": true,
+    "source": "view",
+    "state": "resolved",
+    "target": "category",
+    "with_text": 0
+   },
+   {
+    "predicate": "Has_Member",
+    "publisher": "cwe",
+    "relationships": 491,
+    "retrievable": true,
+    "source": "view",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Observed_Example",
+    "publisher": "cwe",
+    "relationships": 3172,
+    "retrievable": false,
+    "source": "weakness",
+    "state": "outside_release",
+    "target": "vulnerability",
+    "with_text": 3172
+   },
+   {
+    "predicate": "Overlaps",
+    "publisher": "cwe",
+    "relationships": 3,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "PeerOf",
+    "publisher": "cwe",
+    "relationships": 103,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Requires",
+    "publisher": "cwe",
+    "relationships": 1,
+    "retrievable": false,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "Requires",
+    "publisher": "cwe",
+    "relationships": 12,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "StartsWith",
+    "publisher": "cwe",
+    "relationships": 3,
+    "retrievable": true,
+    "source": "weakness",
+    "state": "resolved",
+    "target": "weakness",
+    "with_text": 0
+   },
+   {
+    "predicate": "attributed-to",
+    "publisher": "mitre_attack",
+    "relationships": 26,
+    "retrievable": true,
+    "source": "campaign",
+    "state": "resolved",
+    "target": "group",
+    "with_text": 7
+   },
+   {
+    "predicate": "detects",
+    "publisher": "mitre_attack",
+    "relationships": 706,
+    "retrievable": true,
+    "source": "detection_strategy",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 0
+   },
+   {
+    "predicate": "kill_chain_phases",
+    "publisher": "mitre_attack",
+    "relationships": 218,
+    "retrievable": false,
+    "source": "technique",
+    "state": "resolved",
+    "target": "tactic",
+    "with_text": 0
+   },
+   {
+    "predicate": "kill_chain_phases",
+    "publisher": "mitre_attack",
+    "relationships": 881,
+    "retrievable": true,
+    "source": "technique",
+    "state": "resolved",
+    "target": "tactic",
+    "with_text": 0
+   },
+   {
+    "predicate": "mitigates",
+    "publisher": "mitre_attack",
+    "relationships": 1477,
+    "retrievable": true,
+    "source": "mitigation",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 1477
+   },
+   {
+    "predicate": "revoked-by",
+    "publisher": "mitre_attack",
+    "relationships": 6,
+    "retrievable": false,
+    "source": "group",
+    "state": "resolved",
+    "target": "group",
+    "with_text": 0
+   },
+   {
+    "predicate": "revoked-by",
+    "publisher": "mitre_attack",
+    "relationships": 1,
+    "retrievable": false,
+    "source": "malware",
+    "state": "resolved",
+    "target": "malware",
+    "with_text": 0
+   },
+   {
+    "predicate": "revoked-by",
+    "publisher": "mitre_attack",
+    "relationships": 1,
+    "retrievable": false,
+    "source": "malware",
+    "state": "resolved",
+    "target": "tool",
+    "with_text": 0
+   },
+   {
+    "predicate": "revoked-by",
+    "publisher": "mitre_attack",
+    "relationships": 149,
+    "retrievable": false,
+    "source": "technique",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 0
+   },
+   {
+    "predicate": "subtechnique-of",
+    "publisher": "mitre_attack",
+    "relationships": 2,
+    "retrievable": false,
+    "source": "technique",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 0
+   },
+   {
+    "predicate": "subtechnique-of",
+    "publisher": "mitre_attack",
+    "relationships": 479,
+    "retrievable": true,
+    "source": "technique",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 0
+   },
+   {
+    "predicate": "tactic_refs",
+    "publisher": "mitre_attack",
+    "relationships": 15,
+    "retrievable": true,
+    "source": "matrix",
+    "state": "resolved",
+    "target": "tactic",
+    "with_text": 0
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 92,
+    "retrievable": true,
+    "source": "campaign",
+    "state": "resolved",
+    "target": "malware",
+    "with_text": 47
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 1213,
+    "retrievable": true,
+    "source": "campaign",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 1213
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 81,
+    "retrievable": true,
+    "source": "campaign",
+    "state": "resolved",
+    "target": "tool",
+    "with_text": 49
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 691,
+    "retrievable": true,
+    "source": "group",
+    "state": "resolved",
+    "target": "malware",
+    "with_text": 93
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 4815,
+    "retrievable": true,
+    "source": "group",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 4815
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 475,
+    "retrievable": true,
+    "source": "group",
+    "state": "resolved",
+    "target": "tool",
+    "with_text": 65
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 10739,
+    "retrievable": true,
+    "source": "malware",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 10739
+   },
+   {
+    "predicate": "uses",
+    "publisher": "mitre_attack",
+    "relationships": 869,
+    "retrievable": true,
+    "source": "tool",
+    "state": "resolved",
+    "target": "technique",
+    "with_text": 869
+   },
+   {
+    "predicate": "x_mitre_analytic_refs",
+    "publisher": "mitre_attack",
+    "relationships": 13,
+    "retrievable": false,
+    "source": "detection_strategy",
+    "state": "resolved",
+    "target": "analytic",
+    "with_text": 0
+   },
+   {
+    "predicate": "x_mitre_analytic_refs",
+    "publisher": "mitre_attack",
+    "relationships": 1758,
+    "retrievable": true,
+    "source": "detection_strategy",
+    "state": "resolved",
+    "target": "analytic",
+    "with_text": 0
+   },
+   {
+    "predicate": "x_mitre_data_component_ref",
+    "publisher": "mitre_attack",
+    "relationships": 4190,
+    "retrievable": true,
+    "source": "analytic",
+    "state": "resolved",
+    "target": "data_component",
+    "with_text": 0
+   }
+  ],
+  "retrievable_records": 7665,
+  "retrievable_relationships": 36895,
+  "text_characters": {
+   "cisa_kev": {
+    "maximum": 1560,
+    "median": 590.0
+   },
+   "cve": {
+    "maximum": 500,
+    "median": 500
+   },
+   "cwe": {
+    "maximum": 13491,
+    "median": 759.0
+   },
+   "mitre_attack": {
+    "maximum": 4252,
+    "median": 480.0
+   }
+  },
+  "unresolved_targets": {
+   "cisa_kev cveID": 1826,
+   "cwe Observed_Example": 2202
+  }
+ },
+ "sources": {
+  "cisa_kev": {
+   "artifact": "data/raw/external/known_exploited_vulnerabilities.json",
+   "entries_without_cwe": 175,
+   "objects": {
+    "vulnerabilities": 1826
+   },
+   "relationships": {
+    "cveID": 1826,
+    "cwes": 1788
+   },
+   "released": "2026-12-11T20:18:40.5654Z",
+   "version": "2026.12.11"
+  },
+  "cve": {
+   "artifact": "data/raw/external/CVE-2020-24186.json",
+   "objects": {
+    "records": 1
+   },
+   "relationships": {
+    "problemTypes": 0
+   },
+   "released": "2024-08-04T15:05:11.853Z",
+   "version": "5.1"
+  },
+  "cwe": {
+   "artifact": "data/raw/external/cwec_v5.0.xml.zip",
+   "external_references": 1081,
+   "external_references_cited_and_undefined": [],
+   "external_references_cited_by_no_entry": [
+    "REF-664",
+    "REF-1045",
+    "REF-1128",
+    "REF-1173",
+    "REF-1174",
+    "REF-1195",
+    "REF-1196",
+    "REF-1263",
+    "1300",
+    "REF-1306",
+    "REF-1474"
+   ],
+   "kept_as_attributes": {
+    "capec_references": 1212,
+    "mapping_suggestions": 67,
+    "observed_examples_citing_documents": [
+     "CWE-1260 [REF-1100]",
+     "CWE-1277 [REF-1095]",
+     "CWE-1391 [REF-1374]",
+     "CWE-1429 [REF-1468]",
+     "CWE-1473 [REF-1581]",
+     "CWE-1476 [REF-1586]",
+     "CWE-332 [REF-1374]",
+     "CWE-392 [REF-1374]",
+     "CWE-703 [REF-1374]",
+     "CWE-755 [REF-1374]"
+    ],
+    "observed_examples_with_invalid_cve_id": [
+     "CWE-837 CVE-2002-216"
+    ]
+   },
+   "objects": {
+    "Groupings": 431,
+    "Views": 62,
+    "Weaknesses": 984
+   },
+   "relationships": {
+    "CanAlsoBe": 28,
+    "CanPrecede": 148,
+    "ChildOf": 1324,
+    "Has_Member": 5163,
+    "Observed_Example": 3172,
+    "Overlaps": 3,
+    "PeerOf": 103,
+    "Requires": 13,
+    "StartsWith": 3
+   },
+   "released": "2026-10-28",
+   "version": "5.0"
+  },
+  "mitre_attack": {
+   "artifact": "data/raw/external/enterprise-attack.json",
+   "collection_entries_checked_and_not_copied": 26697,
+   "field_references": {
+    "kill_chain_phases": 1099,
+    "tactic_refs": 15,
+    "x_mitre_analytic_refs": 1771,
+    "x_mitre_data_component_ref": 4209
+   },
+   "fields_recorded_here_only": {
+    "created_by_ref": {
+     "absent": 16,
+     "identity--c78cb6e5-0c4b-4611-8297-d1b8b55e40b5": 26683
+    },
+    "object_marking_refs": {
+     "absent": 1,
+     "marking-definition--fa42a846-8d90-4e51-bc29-71d5b4802168": 26698
+    },
+    "spec_version": {
+     "2.1": 26699
+    },
+    "x_mitre_modified_by_ref": {
+     "absent": 3,
+     "identity--c78cb6e5-0c4b-4611-8297-d1b8b55e40b5": 26696
+    }
+   },
+   "kept_as_attributes": {
+    "analytics_outside_every_strategy": [
+     "AN2070",
+     "AN2074"
+    ],
+    "capec_references": 36
+   },
+   "objects": {
+    "attack-pattern": 867,
+    "campaign": 57,
+    "course-of-action": 268,
+    "identity": 1,
+    "intrusion-set": 193,
+    "malware": 750,
+    "marking-definition": 1,
+    "tool": 95,
+    "x-mitre-analytic": 1773,
+    "x-mitre-collection": 1,
+    "x-mitre-data-component": 109,
+    "x-mitre-data-source": 38,
+    "x-mitre-detection-strategy": 708,
+    "x-mitre-matrix": 1,
+    "x-mitre-tactic": 15
+   },
+   "relationships": {
+    "attributed-to": 26,
+    "detects": 706,
+    "mitigates": 1477,
+    "revoked-by": 157,
+    "subtechnique-of": 481,
+    "uses": 18975
+   },
+   "released": "2026-11-05T15:11:27.678Z",
+   "version": "20.1"
+  },
+  "previous_selection": {
+   "dropped_links": 63,
+   "records": {
+    "malware": 747,
+    "mitigation": 44,
+    "technique": 706,
+    "vulnerability": 1827,
+    "weakness": 956
+   },
+   "undirected_attack_links": 12216,
+   "vulnerability_weakness_links": 1725
+  }
+ }
+}

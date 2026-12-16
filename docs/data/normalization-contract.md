@@ -176,6 +176,11 @@ with the pinned corpus, and the projection omits unresolved edges.
   and its basis. Links between agents that share only a signature ID are audit-only.
   This field, `AITAlertPayload.identity` and `AITScenarioPayload.agents` are optional and are
   left out of the serialized record when absent, so earlier records keep their exact bytes.
+- `Relationship.statement` holds what an external publisher says about a link: its description,
+  status, dates and native qualifiers. `ExternalPayload.native` holds publisher attributes without
+  a typed field, and `KEVDetails.forensic_triage` the KEV field of that name. CWE categories and
+  views have their own entity types. These DN-06 additions are optional in the same way. A
+  withdrawn statement cannot be retrievable, and only external records carry statements.
 - Both retrieval methods use the same exclusions. Supply an exact revision or
   a group name of the form `<dataset>/<scope>/<group>`. AIT scenarios have an
   automatic `scenario` group. Exclusions propagate to entity revisions,
@@ -239,5 +244,5 @@ DN-04 can use the active internal native bindings, version-aware policies,
 independent validation and model-facing projection. The adapter must bind
 exact source locators and case dependencies, preserve native timestamps, and
 curate text and visible edges. [DN-05](ait-normalization.md) publishes the AIT domain.
-DN-06 owns external conversion.
+[DN-06](external-normalization.md) publishes the external domain.
 [DN-03 final correction and verification](dn-03-final-review.md)

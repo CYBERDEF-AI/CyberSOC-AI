@@ -12,3 +12,4 @@
 # Preserve the canonical normalized release bytes and content digests.
 /data/processed/internal/** -text
 /data/processed/ait/** -text
+/data/processed/external/** -text

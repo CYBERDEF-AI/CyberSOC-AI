@@ -9,7 +9,8 @@ Both planned retrieval pipelines will consume one logical normalized corpus.
 
 Start with the [collection guide](docs/data/ait-and-external.md) and
 [normalization audit](docs/data/using-the-data.md). Normalized releases exist for
-[Aster Vale](docs/data/internal-normalization.md) and [AIT ADS](docs/data/ait-normalization.md).
+[Aster Vale](docs/data/internal-normalization.md), [AIT ADS](docs/data/ait-normalization.md) and
+[public knowledge](docs/data/external-normalization.md).
 
 ## Setup
 

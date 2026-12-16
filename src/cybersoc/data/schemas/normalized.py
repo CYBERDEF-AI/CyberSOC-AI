@@ -51,9 +51,16 @@ NormalizedKind = RecordKind | Literal["document"]
 _BUILD_REVISION = object()
 
 
+INACTIVE_STATUSES = frozenset({"deprecated", "rejected", "revoked", "retired"})
+
+
 def _absent(value) -> bool:
-    """Leave optional AIT extensions out of records without them, so sealed bytes hold."""
+    """Leave optional extensions out of records without them, so sealed bytes hold."""
     return value is None
+
+
+def is_inactive(source_status: str | None) -> bool:
+    return (source_status or "").lower() in INACTIVE_STATUSES
 
 
 class EntityKey(Contract):
@@ -283,6 +290,7 @@ class KEVDetails(Contract):
     known_ransomware_campaign_use: Literal["Known", "Unknown"]
     notes: str | None = None
     cwes: list[Identifier] = Field(default_factory=list)
+    forensic_triage: Literal["Yes", "No"] | None = Field(default=None, exclude_if=_absent)
 
     @model_validator(mode="after")
     def check_dates(self) -> Self:
@@ -307,6 +315,8 @@ class ExternalPayload(Contract):
         "data_source",
         "matrix",
         "weakness",
+        "category",
+        "view",
         "vulnerability",
         "other",
     ]
@@ -320,6 +330,8 @@ class ExternalPayload(Contract):
     published_at: TimeMark | None = None
     modified_at: TimeMark | None = None
     kev: KEVDetails | None = None
+    # Publisher attributes without a typed field, under their native names.
+    native: dict[str, JsonValue] | None = Field(default=None, exclude_if=_absent)
 
     @model_validator(mode="after")
     def check_dates(self) -> Self:
@@ -448,6 +460,17 @@ class NativeCorrelation(Contract):
     cross_host: bool  # the two aggregates come from different configured agents
 
 
+class ExternalStatement(Contract):
+    """What an external publisher states about one relationship, beyond its endpoints."""
+
+    text: Text | None = None  # the publisher's description without markup
+    source_status: Text | None = None
+    published_at: TimeMark | None = None
+    modified_at: TimeMark | None = None
+    # Native qualifiers, and the original description with its references.
+    native: dict[str, JsonValue] = Field(default_factory=dict)
+
+
 class Relationship(Contract):
     """An outbound predicate with evidence from the source that asserts it."""
 
@@ -459,6 +482,7 @@ class Relationship(Contract):
     basis: Literal["source", "annotation", "inference"] = "source"
     retrievable: bool = False
     correlation: NativeCorrelation | None = Field(default=None, exclude_if=_absent)
+    statement: ExternalStatement | None = Field(default=None, exclude_if=_absent)
 
     @model_validator(mode="after")
     def check_resolution(self) -> Self:
@@ -468,6 +492,11 @@ class Relationship(Contract):
             raise ValueError("unresolved relationships are audit-only")
         if self.basis != "source" and self.retrievable:
             raise ValueError("annotation and inference relationships are audit-only")
+        if self.statement is not None:
+            if self.basis != "source":
+                raise ValueError("publisher statements have a source basis")
+            if self.retrievable and is_inactive(self.statement.source_status):
+                raise ValueError("withdrawn relationships are audit-only")
         if self.correlation is not None:
             if self.basis != "source":
                 raise ValueError("native correlations have a source basis")
@@ -606,6 +635,10 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             )
         ):
             raise ValueError("visible case records require a dependency group")
+        if self.dataset != "external" and any(
+            edge.statement is not None for edge in self.related_records
+        ):
+            raise ValueError("publisher statements belong to external records")
         if self.annotations is not None:
             if not isinstance(self.attributes, AITAlertPayload):
                 raise ValueError("only AIT alerts can carry annotations")
@@ -663,12 +696,7 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
                 self.entity.namespace != "cisa_kev" or payload.entity_type != "vulnerability"
             ):
                 raise ValueError("KEV details require a CISA KEV vulnerability")
-            if (
-                payload.source_status
-                and payload.source_status.lower()
-                in {"deprecated", "rejected", "revoked", "retired"}
-                and self.visibility != "audit_only"
-            ):
+            if is_inactive(payload.source_status) and self.visibility != "audit_only":
                 raise ValueError("inactive external records are audit-only")
             return
 

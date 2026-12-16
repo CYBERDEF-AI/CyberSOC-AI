@@ -24,6 +24,7 @@ from cybersoc.data.schemas.normalized import (
     SOCPayload,
     SourceLocation,
     TimeMark,
+    is_inactive,
 )
 from cybersoc.data.schemas.normalized_manifests import (
     CorpusManifest,
@@ -174,12 +175,7 @@ def _targets(
 def _retired(record: NormalizedKnowledgeRecord) -> bool:
     payload = record.attributes
     if isinstance(payload, ExternalPayload):
-        return (payload.source_status or "").lower() in {
-            "retired",
-            "deprecated",
-            "revoked",
-            "rejected",
-        }
+        return is_inactive(payload.source_status)
     return isinstance(payload, PolicyPayload) and payload.value.approval_status == "retired"
 
 

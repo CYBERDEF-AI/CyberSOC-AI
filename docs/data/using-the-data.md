@@ -139,8 +139,9 @@ supplies snapshot metadata. Of the 706 retained attack patterns, 479 are
 sub-techniques. The source has 481 `subtechnique-of` edges, 479 with both
 endpoints retained. The reader drops all of these edges and has no explicit
 sub-technique flag or parent field. The shared contract supports sub-technique
-status, directional edges and explicit unresolved endpoints. DN-06 must decide
-which omitted entities to convert and retain the original status and links.
+status, directional edges and explicit unresolved endpoints.
+[DN-06](external-normalization.md) converts every entity type and retains the
+original status and links. This section describes the earlier readers.
 
 **Loss and isolation.** Bidirectional ATT&CK links lose direction and predicate.
 CWE hierarchy, structured KEV fields, non-English CVE text and lifecycle history

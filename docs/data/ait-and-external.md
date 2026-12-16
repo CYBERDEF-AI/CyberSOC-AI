@@ -19,7 +19,8 @@ reads the checkout. For reproducibility, `publish_ait_manifests.py --output-root
 requires a separate destination with no existing manifest files. Compare the
 result with the committed originals.
 
-Collection stops at raw files. The [audit](using-the-data.md) explains why prior
+Collection stops at raw files. The [external guide](external-normalization.md) describes the
+normalized release, which carries the notices below in its `NOTICE.md`. The [audit](using-the-data.md) explains why prior
 processed, training, review and evaluation outputs are outside this release.
 On older checkouts move any such ignored files outside `data/` for safekeeping.
 Internal mutation tests copy only the internal dependencies declared by their fixtures.

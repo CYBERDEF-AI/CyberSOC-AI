@@ -89,3 +89,8 @@ htmlcov/
 !/data/processed/ait/ait-ads-normalized-2026.12.1/manifest.json
 !/data/processed/ait/ait-ads-normalized-2026.12.1/audit.json
 !/data/processed/ait/ait-ads-normalized-2026.12.1/records/*.jsonl
+# DN-06 active external release.
+!/data/processed/external/external-knowledge-normalized-2026.12/manifest.json
+!/data/processed/external/external-knowledge-normalized-2026.12/audit.json
+!/data/processed/external/external-knowledge-normalized-2026.12/NOTICE.md
+!/data/processed/external/external-knowledge-normalized-2026.12/records/*/*.jsonl
