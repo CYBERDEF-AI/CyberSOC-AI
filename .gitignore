@@ -81,3 +81,7 @@ htmlcov/
 # DN-04b active internal release.
 !/data/processed/internal/aster-vale-internal-2026.12.1/manifest.json
 !/data/processed/internal/aster-vale-internal-2026.12.1/records.jsonl
+# DN-05 normalized AIT release.
+!/data/processed/ait/ait-ads-normalized-2026.12/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12/audit.json
+!/data/processed/ait/ait-ads-normalized-2026.12/records/*.jsonl

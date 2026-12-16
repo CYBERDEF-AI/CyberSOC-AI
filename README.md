@@ -8,7 +8,8 @@ sources supply reference material. Collection ends at verified raw snapshots.
 Both planned retrieval pipelines will consume one logical normalized corpus.
 
 Start with the [collection guide](docs/data/ait-and-external.md) and
-[normalization audit](docs/data/using-the-data.md).
+[normalization audit](docs/data/using-the-data.md). Normalized releases exist for
+[Aster Vale](docs/data/internal-normalization.md) and [AIT ADS](docs/data/ait-normalization.md).
 
 ## Setup
 

@@ -102,9 +102,11 @@ GUARDS = [
 ]
 
 
-def run_tests(package_root: Path, selector: str | None = None) -> subprocess.CompletedProcess:
+def run_tests(
+    package_root: Path, selector: str | None = None, tests: str = TESTS
+) -> subprocess.CompletedProcess:
     env = {**os.environ, "PYTHONPATH": str(package_root), "PYTHONDONTWRITEBYTECODE": "1"}
-    command = [sys.executable, "-m", "pytest", "-q", TESTS]
+    command = [sys.executable, "-m", "pytest", "-q", tests]
     if selector is not None:
         command.extend(["-k", selector])
     return subprocess.run(
@@ -118,26 +120,31 @@ def run_tests(package_root: Path, selector: str | None = None) -> subprocess.Com
     )
 
 
-def main() -> None:
+def check_guards(guards: list[tuple], tests: str) -> None:
+    """Require a passing baseline, then one failing named test per injected fault."""
     with TemporaryDirectory(prefix="cybersoc-normalized-guards-") as tmp:
         package_root = Path(tmp) / "src"
         shutil.copytree(ROOT / "src/cybersoc", package_root / "cybersoc")
-        baseline = run_tests(package_root)
+        baseline = run_tests(package_root, tests=tests)
         if baseline.returncode != 0:
             raise SystemExit(baseline.stdout)
-        for name, module, before, after, selector in GUARDS:
+        for name, module, before, after, selector in guards:
             path = package_root / "cybersoc/data" / module
             original = path.read_text(encoding="utf-8")
             if original.count(before) != 1:
                 raise SystemExit(f"mutation anchor must be unique: {name}")
             path.write_text(original.replace(before, after, 1), encoding="utf-8")
-            result = run_tests(package_root, selector)
+            result = run_tests(package_root, selector, tests)
             path.write_text(original, encoding="utf-8")
             if result.returncode != 1 or f"::test_{selector}" not in result.stdout:
                 raise SystemExit(
                     f"guard mutation did not trigger its test: {name}\n{result.stdout}"
                 )
             print(f"Detected missing guard: {name}")
+
+
+def main() -> None:
+    check_guards(GUARDS, TESTS)
 
 
 if __name__ == "__main__":

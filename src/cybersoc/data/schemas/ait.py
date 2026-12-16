@@ -4,6 +4,8 @@ The incident payload is stored in the attributes of a KnowledgeRecord (dataset a
 Labels are separate annotations and never appear in the payload.
 """
 
+import re
+from collections.abc import Iterable, Iterator
 from typing import Literal
 
 from pydantic import ConfigDict, Field
@@ -34,6 +36,56 @@ TECHNIQUES = {
     "escalated_sudo_command": "T1548.003",
     "dnsteal": "T1048",
 }
+
+# A locator names one or more 1-based rows of an artifact, for example "line:4" or
+# "data-row:1-4,9". Suppressed duplicate reports carry the "duplicate-" prefix.
+LocatorUnit = Literal["line", "duplicate-line", "data-row", "duplicate-data-row"]
+ROW_LOCATOR = re.compile(
+    r"(?P<unit>line|duplicate-line|data-row|duplicate-data-row)"
+    r":(?P<runs>[1-9]\d*(?:-[1-9]\d*)?(?:,[1-9]\d*(?:-[1-9]\d*)?)*)"
+)
+
+
+def row_locator(unit: LocatorUnit, rows: Iterable[int]) -> str:
+    """Encode every row number exactly, joining consecutive rows into runs."""
+    runs: list[list[int]] = []
+    for row in sorted(rows):
+        if runs and row == runs[-1][1] + 1:
+            runs[-1][1] = row
+        else:
+            runs.append([row, row])
+    if not runs or runs[0][0] < 1:
+        raise ValueError("a row locator requires positive row numbers")
+    if any(left[1] >= right[0] for left, right in zip(runs, runs[1:], strict=False)):
+        raise ValueError("a row locator cannot repeat a row")
+    return f"{unit}:" + ",".join(f"{a}" if a == b else f"{a}-{b}" for a, b in runs)
+
+
+def locator_runs(locator: str) -> tuple[str, list[tuple[int, int]]]:
+    """Parse a row locator into its unit and ordered, disjoint inclusive runs."""
+    match = ROW_LOCATOR.fullmatch(locator)
+    if match is None:
+        raise ValueError(f"not a row locator: {locator[:80]}")
+    runs = []
+    for part in match["runs"].split(","):
+        first, _, last = part.partition("-")
+        run = int(first), int(last or first)
+        if run[1] < run[0] or (last and run[0] == run[1]) or (runs and run[0] <= runs[-1][1] + 1):
+            raise ValueError(f"row locator is not canonical: {locator[:80]}")
+        runs.append(run)
+    return match["unit"], runs
+
+
+def locator_rows(locator: str) -> Iterator[int]:
+    for first, last in locator_runs(locator)[1]:
+        yield from range(first, last + 1)
+
+
+def locator_size(locator: str) -> int:
+    """Count the rows a locator names. Other locator styles name one location."""
+    if ROW_LOCATOR.fullmatch(locator) is None:
+        return 1
+    return sum(last - first + 1 for first, last in locator_runs(locator)[1])
 
 
 class AitContract(Contract):

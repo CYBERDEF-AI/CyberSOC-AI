@@ -1,0 +1,35 @@
+"""Reproduce or check the versioned DN-05 AIT corpus."""
+
+import argparse
+from pathlib import Path
+
+from cybersoc.data.validators.ait_release import RELEASE_PATH, load_ait, publish_ait, verify_ait
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output", type=Path, help="Override the release directory")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Validate the release without raw data")
+    mode.add_argument(
+        "--check-sources",
+        action="store_true",
+        help="Also compare the release with every raw alert and annotation row",
+    )
+    args = parser.parse_args()
+    directory = args.output if args.output is not None else args.root / RELEASE_PATH
+    if args.check_sources:
+        for network, totals in verify_ait(args.root, directory).items():
+            print(f"{network}: " + ", ".join(f"{k} {n:,}" for k, n in sorted(totals.items())))
+        return
+    if args.check:
+        manifest, _ = load_ait(args.root, directory)
+    else:
+        manifest = publish_ait(args.root, directory)
+    print(f"{manifest.dataset_version}: {manifest.record_count} records")
+    print(f"SHA-256 {manifest.content_sha256}")
+
+
+if __name__ == "__main__":
+    main()

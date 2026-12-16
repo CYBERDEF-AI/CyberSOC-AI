@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from .ait import NETWORKS, NO_ATTACK, TECHNIQUES
+from .ait import NETWORKS, NO_ATTACK, TECHNIQUES, locator_size
 from .contracts import (
     Contract,
     Dataset,
@@ -281,6 +281,8 @@ NormalizedPayload = Annotated[
 
 
 class AuthorAnnotation(Contract):
+    """One pair of literal labels and the source row, or exact set of rows, that carries it."""
+
     source: SourceLocation
     # Preserve the upstream spelling and whitespace. A dash is an explicit absence.
     event_label: Annotated[str, StringConstraints(min_length=1)]
@@ -321,7 +323,15 @@ class AITAnnotations(Contract):
 
     @property
     def annotated_count(self) -> int:
-        return sum(row.event_label != NO_ATTACK for row in self.author_rows)
+        return sum(
+            locator_size(row.source.locator)
+            for row in self.author_rows
+            if row.event_label != NO_ATTACK
+        )
+
+    @property
+    def row_count(self) -> int:
+        return sum(locator_size(row.source.locator) for row in self.author_rows)
 
     @model_validator(mode="after")
     def check_annotations(self) -> Self:
@@ -477,7 +487,7 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
         if self.annotations is not None:
             if not isinstance(self.attributes, AITAlertPayload):
                 raise ValueError("only AIT alerts can carry annotations")
-            if len(self.annotations.author_rows) > self.attributes.alert_count:
+            if self.annotations.row_count > self.attributes.alert_count:
                 raise ValueError("author annotation rows exceed alert count")
 
         revision = self.revision_id()

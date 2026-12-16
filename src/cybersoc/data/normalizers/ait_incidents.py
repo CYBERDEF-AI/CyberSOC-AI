@@ -1,4 +1,4 @@
-"""Deferred AIT incident conversion helpers. Collection never calls these."""
+"""Historical v1 incident candidates. The DN-05 release in `ait.py` supersedes them."""
 
 from datetime import UTC, datetime
 
@@ -15,6 +15,7 @@ from cybersoc.data.schemas.contracts import KnowledgeRecord, Provenance
 from cybersoc.data.validators.ait import scanner_trace
 
 SAMPLE_LOGS = 5
+LOG_LIMIT = 2000  # the historical candidates cut longer logs
 
 
 def utc(ts: int) -> datetime:
@@ -34,8 +35,8 @@ def only(values, what: str, incident_id: str):
 
 
 def sample_logs(alerts: list[Alert]) -> list[str]:
-    """Return the first SAMPLE_LOGS distinct logs."""
-    return list(dict.fromkeys(a.log for a in alerts))[:SAMPLE_LOGS]
+    """Return the first SAMPLE_LOGS distinct logs, each cut to LOG_LIMIT characters."""
+    return list(dict.fromkeys(a.log[:LOG_LIMIT] for a in alerts))[:SAMPLE_LOGS]
 
 
 def native_lists(alerts: list[Alert]) -> dict[str, list]:

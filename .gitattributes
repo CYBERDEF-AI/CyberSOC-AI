@@ -9,5 +9,6 @@
 /scripts/*.psv text eol=lf
 /scripts/*.txt text eol=lf
 
-# Preserve the canonical normalized release bytes and content digest.
+# Preserve the canonical normalized release bytes and content digests.
 /data/processed/internal/** -text
+/data/processed/ait/** -text

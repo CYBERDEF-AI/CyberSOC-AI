@@ -54,6 +54,9 @@ records are a retrieval projection and cannot serve as an independent holdout.
 
 ## AIT ADS v1
 
+This section records the audit before DN-05. The [AIT normalization guide](ait-normalization.md)
+describes the published release and how it addresses these gaps.
+
 **Sources and existing conversions.** Eight scenarios each supply two line-oriented
 JSON streams (Wazuh including Suricata, and AMiner), a CSV annotation file with
 a `.txt` suffix and a YAML configuration. `ait_read` joins rows in Wazuh then

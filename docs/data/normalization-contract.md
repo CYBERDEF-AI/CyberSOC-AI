@@ -183,10 +183,11 @@ with the pinned corpus, and the projection omits unresolved edges.
 ## AIT annotations
 
 Retain each author's literal `event_label` and `time_label` with a CSV row
-locator. Separate annotation artifacts can be bound in `annotations.sources`.
+locator. One entry may name the exact set of rows that carry the same pair, such as
+`data-row:1-4,9`, and `row_count` and `annotated_count` count the rows named. Separate annotation artifacts can be bound in `annotations.sources`.
 Keep team ATT&CK mappings and evidence-backed inferences in separate audit fields. Each mapped technique must resolve to the exact pinned ATT&CK
 technique. Inferences carry their rule version, evidence and uncertainty.
-Compare the number of available author rows to `alert_count` to measure row
+Compare `row_count` to `alert_count` to measure row
 coverage. Count non-dash event labels separately to measure how many rows carry
 an upstream step. A dash means no step was annotated. Neither a dash nor a
 `false_positive` time label establishes benign activity. The AIT schema carries
@@ -230,5 +231,6 @@ allowed cross-domain references. Use complete corpus validation for retrieval. [
 DN-04 can use the active internal native bindings, version-aware policies,
 independent validation and model-facing projection. The adapter must bind
 exact source locators and case dependencies, preserve native timestamps, and
-curate text and visible edges. DN-05 and DN-06 own AIT and external conversion.
+curate text and visible edges. [DN-05](ait-normalization.md) publishes the AIT domain.
+DN-06 owns external conversion.
 [DN-03 final correction and verification](dn-03-final-review.md)
