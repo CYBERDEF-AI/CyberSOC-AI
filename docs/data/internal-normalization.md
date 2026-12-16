@@ -1,13 +1,15 @@
-# DN-04 Aster Vale internal normalization
+# Aster Vale internal normalization
 
-Release `aster-vale-internal-2026.12` publishes 2,407 records using the
+DN-04b release `aster-vale-internal-2026.12.1` is active for retrieval. It publishes
+2,407 records using the
 [accepted v2 normalization contract](normalization-contract.md). The
-[release manifest](../../data/processed/internal/aster-vale-internal-2026.12/manifest.json)
+[release manifest](../../data/processed/internal/aster-vale-internal-2026.12.1/manifest.json)
 pins 39 source dependencies and contains the SHA-256 of the canonical
-[JSONL corpus](../../data/processed/internal/aster-vale-internal-2026.12/records.jsonl).
+[JSONL corpus](../../data/processed/internal/aster-vale-internal-2026.12.1/records.jsonl).
 [Full record examples](examples/internal-normalized-records.json) cover a host,
 a policy, a work order, an observation, an approved investigation, and an
-audit-only conclusion.
+audit-only conclusion. The original [DN-04 release](../../data/processed/internal/aster-vale-internal-2026.12/manifest.json)
+remains sealed and available for audit. See the [DN-04b correction report](dn-04b-report.md).
 
 ## Source mapping
 
@@ -66,21 +68,30 @@ retrieval result carries its normalized revision reference and an explicit
 title and text view. Use the reference to resolve the source citations and
 select structured attributes as needed. The renderer includes substantive
 findings, hypotheses, reliability, uncertainty, and conclusions. Scenario
-labels, reviewer routing and provenance metadata stay in audit fields.
+labels, synthetic source IDs, reviewer routing, recusals and provenance
+remain in structured or audit fields. Model text uses source-backed names
+and roles where available, and includes validity, authorization and occurrence
+context.
 
 Omit both time filters to retrieve across the historical snapshot. Pass
 `effective_at` to apply native validity and select the highest eligible
 policy version for that instant. Pass `event_window=(start, end)` to apply a
 half-open event window. Investigations and their conclusions and reviews
 match the window of any cited alert, from the earliest referenced observation
-through detection. Their assessment and review clocks remain intact. Other
-timed records use their own occurrence. Untimed context remains available.
+through detection. A selected investigation also retains its exact cited
+evidence, subject to cutoff, approval and holdout checks, including evidence
+collected after the event window. Assessment, collection and review clocks
+remain intact. Other timed records use their own occurrence. Untimed context
+remains available.
 
 Scenario-family group identifiers come from the validated sidecar and follow
 the native case, evidence, conclusion, and review bindings. Exact event,
 work-order, and inventory dependencies remain available for future evaluation
 isolation. The holdout mechanism can remove related records across cases
-that share dependencies.
+that share case-specific evidence, observations or work orders. General
+policy references and document extracts that contain only assessment
+guidance do not join case families. These extracts carry no case-family
+membership. Review and derivation dependencies still carry exclusions.
 
 ## Reproduce and verify
 
@@ -88,6 +99,7 @@ that share dependencies.
 python scripts/publish_normalized_internal.py
 python scripts/publish_normalized_internal.py --check
 python scripts/publish_normalized_internal.py --output /tmp/aster-vale-reproduction
+python scripts/publish_normalized_internal.py --check --output data/processed/internal/aster-vale-internal-2026.12
 ```
 
 `--check` validates the content checksum, normalized IDs, exact native

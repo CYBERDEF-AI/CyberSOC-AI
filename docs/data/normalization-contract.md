@@ -134,7 +134,7 @@ readers and reproduction workflows. Use stable native revision IDs to join
 the active canonical history and its native renderings. A normalized domain
 admits one visible rendering per native SOC revision and selects one timely
 revision per observation or alert entity. Visible
-investigations, conclusions, evidence and reviews require case dependency
+investigations, conclusions, case-specific evidence and reviews require case dependency
 groups. Retrieval of case content requires the available, exact and
 independently approved review chain. Approval complements the holdout and
 timing checks.
@@ -174,7 +174,10 @@ with the pinned corpus, and the projection omits unresolved edges.
   a group name of the form `<dataset>/<scope>/<group>`. AIT scenarios have an
   automatic `scenario` group. Exclusions propagate to entity revisions,
   shared groups, dependent relationships and derived records. Native SOC case
-  references connect evidence, alerts and observations for holdout purposes.
+  references connect case-specific evidence, alerts, observations and work
+  orders for holdout purposes. General policy and playbook guidance, including
+  native document extracts, carries no case membership. Derivations of case
+  material still inherit its exclusions.
 
 
 ## AIT annotations

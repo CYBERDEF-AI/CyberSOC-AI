@@ -409,8 +409,7 @@ def _native_soc_index(records: Iterable[NormalizedKnowledgeRecord]) -> dict[str,
 def _declared_dependencies(
     record: NormalizedKnowledgeRecord, entities: EntityIndex
 ) -> Iterator[RefKey]:
-    for parent in _parents(record):
-        yield reference_key(parent)
+    yield from map(reference_key, _parents(record))
     for edge in record.related_records:
         if edge.subject is not None:
             yield reference_key(edge.subject)
@@ -438,19 +437,29 @@ def _holdouts(
     by_record = {}
     dependents = defaultdict(set)
     native = _native_soc_index(index.values())
+    guidance = {key for key, record in index.items() if record.is_shared_policy_evidence()}
     for key, record in index.items():
-        groups = [
-            f"{record.dataset}/{record.entity.scope}/{group}" for group in record.dependency_groups
-        ]
+        groups = (
+            [
+                f"{record.dataset}/{record.entity.scope}/{group}"
+                for group in record.dependency_groups
+            ]
+            if key not in guidance
+            else []
+        )
         if isinstance(record.attributes, (AITAlertPayload, AITScenarioPayload)):
             groups.append(f"ait/{record.entity.scope}/scenario")
         by_record[key] = groups
         for group in groups:
             by_group[group].add(key)
+        case = _is_case_record(record)
+        parents = set(map(reference_key, _parents(record)))
         for dependency in _declared_dependencies(record, entities):
+            if case and dependency in guidance and dependency not in parents:
+                continue
             dependents[dependency].add(key)
             if (
-                _is_case_record(record)
+                case
                 and index[dependency].dataset == "internal"
                 and isinstance(
                     index[dependency].attributes, (SOCPayload, DocumentPayload, OperationPayload)
@@ -461,6 +470,8 @@ def _holdouts(
             for ref in record.attributes.value.references:
                 if ref.dataset_version == REVIEW_RELEASE:
                     for dependency in native.get(ref.record_id, ()):
+                        if case and dependency in guidance:
+                            continue
                         dependents[dependency].add(key)
                         dependents[key].add(dependency)
 
@@ -580,6 +591,7 @@ def _eligible_revisions(
 
     selected = {}
     current = {}
+    supporting_candidates = {}
     for key, record in order:
         if key not in timely:
             continue
@@ -588,6 +600,22 @@ def _eligible_revisions(
             continue
         if record.visibility != "retrievable":
             continue
+        validity = record.temporal.validity
+        policy = isinstance(record.attributes, PolicyPayload)
+        instant = effective_at
+        if policy and instant is None and assessment_mode == "point_in_time":
+            instant = knowledge_cutoff_at
+        if validity is not None and instant is not None and not validity.covers(instant):
+            continue
+        if (
+            event_window is not None
+            and event_associations
+            and (
+                isinstance(record.attributes, SOCPayload)
+                and isinstance(record.attributes.value, Evidence)
+            )
+        ):
+            supporting_candidates[key] = record
         if event_window is not None and record.occurred_at is not None:
             lower, upper = event_window
             occurrence_end = record.temporal.occurrence_end or TimeMark(
@@ -596,13 +624,6 @@ def _eligible_revisions(
             windows = event_associations.get(key, ((record.occurred_at, occurrence_end.latest()),))
             if not any(start < upper and end >= lower for start, end in windows):
                 continue
-        validity = record.temporal.validity
-        policy = isinstance(record.attributes, PolicyPayload)
-        instant = effective_at
-        if policy and instant is None and assessment_mode == "point_in_time":
-            instant = knowledge_cutoff_at
-        if validity is not None and instant is not None and not validity.covers(instant):
-            continue
         if (policy and instant is not None) or (
             isinstance(record.attributes, SOCPayload)
             and isinstance(record.attributes.value, (Observation, Alert))
@@ -614,6 +635,20 @@ def _eligible_revisions(
         else:
             selected[key] = record
     selected.update((reference_key(record), record) for record in current.values())
+    if supporting_candidates:
+        cited = {
+            ref.record_id
+            for record in selected.values()
+            if isinstance(record.attributes, SOCPayload)
+            and isinstance(record.attributes.value, Investigation)
+            for ref in record.attributes.value.evidence_refs
+            if ref.dataset_version == REVIEW_RELEASE
+        }
+        selected.update(
+            (key, record)
+            for key, record in supporting_candidates.items()
+            if record.attributes.value.revision_record_id in cited
+        )
     return selected
 
 

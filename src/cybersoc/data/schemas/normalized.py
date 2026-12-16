@@ -437,6 +437,15 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
             payload["attributes"] = _without_release_bindings(payload["attributes"])
         return content_revision_id("revision", payload)
 
+    def is_shared_policy_evidence(self) -> bool:
+        payload = self.attributes
+        return (
+            isinstance(payload, SOCPayload)
+            and isinstance(payload.value, Evidence)
+            and payload.value.is_policy_guidance
+            and self.provenance.transformation is None
+        )
+
     @model_validator(mode="after")
     def check_knowledge(self, info: ValidationInfo) -> Self:
         if self.dataset != self.entity.dataset:
@@ -456,6 +465,7 @@ class NormalizedKnowledgeRecord(KnowledgeRecord):
         if (
             isinstance(self.attributes, SOCPayload)
             and self.visibility != "audit_only"
+            and not self.is_shared_policy_evidence()
             and (
                 not self.dependency_groups
                 and isinstance(

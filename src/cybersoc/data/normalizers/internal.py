@@ -34,6 +34,7 @@ from cybersoc.data.schemas.soc import (
     ARCHIVED_SOURCE,
     Alert,
     Conclusion,
+    Evidence,
     HumanReview,
     Investigation,
     Observation,
@@ -45,9 +46,9 @@ from cybersoc.data.validators.operations import RELEASE as OPERATIONS_RELEASE
 from cybersoc.data.validators.soc import ASSESSMENT_SECURITY, REVIEW_RELEASE, ingest_soc_history
 from cybersoc.data.validators.source_authority import ACTIVE_SOC_HISTORY, SourceAuthority
 
-from .internal_content import render
+from .internal_content import ContentContext, render
 
-VERSION = "aster-vale-internal-2026.12"
+VERSION = "aster-vale-internal-2026.12.1"
 SOURCE_RELEASES = frozenset(
     {INVENTORY, SECURITY, ASSESSMENT_SECURITY, OPERATIONS_RELEASE, REVIEW_RELEASE}
 )
@@ -72,7 +73,7 @@ class SourceRow:
     def key(self) -> NativeKey:
         return self.manifest.dataset_version, self.location.original_id
 
-    def normalize(self, version, links, visible, groups):
+    def normalize(self, version, links, visible, groups, content):
         value = self.payload.value
         historical = isinstance(self.payload, (SOCPayload, OperationPayload))
         actual = value.actual if isinstance(self.payload, OperationPayload) else None
@@ -119,7 +120,7 @@ class SourceRow:
                 snapshot_at=None if historical else snapshot,
             ),
             visibility="retrievable" if visible else "audit_only",
-            model_content=render(self.payload) if visible else None,
+            model_content=content,
             dependency_groups=sorted(groups),
             related_records=links,
         )
@@ -210,12 +211,18 @@ def _references(payload: OperationPayload | SOCPayload):
 
 def _case_groups(families, native):
     groups = defaultdict(set)
+    guidance = {
+        (REVIEW_RELEASE, item.revision_record_id)
+        for item in native
+        if isinstance(item, Evidence) and item.is_policy_guidance
+    }
     for native_id, entry in families.items():
         groups[REVIEW_RELEASE, native_id].add(f"family-{entry['family']}")
     for item in native:
         if isinstance(item, Investigation):
             for ref in item.evidence_refs:
-                groups[ref_key(ref)].update(groups[REVIEW_RELEASE, item.revision_record_id])
+                if ref_key(ref) not in guidance:
+                    groups[ref_key(ref)].update(groups[REVIEW_RELEASE, item.revision_record_id])
     for item in native:
         if isinstance(item, Conclusion):
             groups[REVIEW_RELEASE, item.revision_record_id].update(
@@ -282,6 +289,9 @@ def normalize_internal(
             rows[row.key] = row
 
     groups = _case_groups(families, native)
+    content_context = ContentContext.from_sources(
+        {key: row.payload.value for key, row in rows.items()}
+    )
     policies = {
         (row.entity.local_id, row.payload.value.version): key
         for key, row in rows.items()
@@ -331,5 +341,10 @@ def normalize_internal(
                 )
                 for predicate, target in _context_links(payload)
             )
-        records[key] = row.normalize(version, links, visible, groups[key])
+        content = (
+            render(payload, content_context, row.manifest.provenance.recorded_at)
+            if visible
+            else None
+        )
+        records[key] = row.normalize(version, links, visible, groups[key], content)
     return authority, pins, tuple(records.values())

@@ -20,8 +20,11 @@ from .normalized import (
     validate_domain,
 )
 from .soc import REVIEW_CUTOFF
+from .source_authority import SourceAuthority
 
 RELEASE_PATH = Path("data/processed/internal") / VERSION
+ARCHIVE_VERSION = "aster-vale-internal-2026.12"
+ARCHIVE_MANIFEST_SHA256 = "96747027b4b5fc8244c8a10a36840fef4c2bbb84e75b1cd0ab0a3c71230eb095"
 MANIFEST_FILE = "manifest.json"
 RECORDS_FILE = "records.jsonl"
 
@@ -41,7 +44,12 @@ def validate_internal(
     manifest: DomainManifest,
     records: Iterable[NormalizedKnowledgeRecord],
 ) -> tuple[NormalizedKnowledgeRecord, ...]:
-    """Check completeness and every claim against the sealed native rows and DN-04 mapping."""
+    """Check the published mapping against sealed native rows or the historical manifest."""
+    if manifest.dataset == "internal" and manifest.dataset_version == ARCHIVE_VERSION:
+        if sha256(canonical_bytes(manifest)).hexdigest() != ARCHIVE_MANIFEST_SHA256:
+            raise ValueError("historical internal manifest seal mismatch")
+        authority = SourceAuthority.accepted(root, domains=("internal",))
+        return validate_domain(manifest, records, authority=authority)
     authority, pins, expected = normalize_internal(root, version=manifest.dataset_version)
     if manifest.dataset != "internal" or manifest.source_artifacts != sorted(
         pins, key=lambda pin: pin.artifact_id
@@ -69,7 +77,10 @@ def load_internal(
     directory = root / RELEASE_PATH if directory is None else directory
     raw_manifest = (directory / MANIFEST_FILE).read_bytes()
     manifest = DomainManifest.model_validate_json(raw_manifest)
-    if manifest.dataset_version != VERSION or raw_manifest != canonical_bytes(manifest):
+    if manifest.dataset_version not in {
+        VERSION,
+        ARCHIVE_VERSION,
+    } or raw_manifest != canonical_bytes(manifest):
         raise ValueError("unexpected internal manifest version or encoding")
     raw_records = (directory / RECORDS_FILE).read_bytes()
     if sha256(raw_records).hexdigest() != manifest.content_sha256:
@@ -163,7 +174,9 @@ def retrieve_internal(
     excluded_revisions: Iterable[NormalizedRef] = (),
 ) -> RetrievalSelection:
     """Validate and query the internal domain without AIT or external releases."""
-    _, records = load_internal(root, directory)
+    manifest, records = load_internal(root, directory)
+    if manifest.dataset_version != VERSION:
+        raise ValueError("retrieval requires the active internal release")
     return project_verified_records(
         records,
         knowledge_cutoff_at=knowledge_cutoff_at,

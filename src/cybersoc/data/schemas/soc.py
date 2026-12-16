@@ -141,6 +141,11 @@ class Evidence(SOCRecord):
     reliability: Confidence
     limitations: list[Text] = Field(default_factory=list)
 
+    @property
+    def is_policy_guidance(self) -> bool:
+        """Native document extracts describe reusable assessment guidance."""
+        return self.evidence_type == "document"
+
 
 class AssessmentStatement(Contract):
     statement: Text
