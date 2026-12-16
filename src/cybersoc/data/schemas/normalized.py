@@ -1,0 +1,542 @@
+"""DN-03 knowledge envelope and source payloads."""
+
+from datetime import datetime
+from typing import Annotated, Literal, Self, get_args
+
+from pydantic import (
+    AnyHttpUrl,
+    Field,
+    IPvAnyAddress,
+    StringConstraints,
+    TypeAdapter,
+    ValidationInfo,
+    model_validator,
+)
+
+from .ait import NETWORKS, NO_ATTACK, TECHNIQUES
+from .contracts import (
+    Contract,
+    Dataset,
+    ExternalSource,
+    Identifier,
+    KnowledgeRecord,
+    Provenance,
+    RecordKind,
+    RecordRef,
+    Sha256,
+    Text,
+    Timestamp,
+    content_revision_id,
+)
+from .environment import ENVIRONMENT_RECORD_TYPES, EnvironmentPayload
+from .inventory import CompanyProfile, MonitoringSource
+from .operations import OperationalActivity
+from .security_documents import SecurityDocument
+from .soc import Alert, Conclusion, Evidence, HumanReview, Investigation, Observation
+
+NORMALIZED_SCHEMA = "2.0.0"
+RevisionId = Annotated[Identifier, StringConstraints(pattern=r"^revision:[0-9a-f]{64}$")]
+Precision = Literal["day", "second", "microsecond"]
+NormalizedKind = RecordKind | Literal["document"]
+_BUILD_REVISION = object()
+
+
+class EntityKey(Contract):
+    dataset: Dataset
+    scope: Identifier
+    namespace: Identifier
+    local_id: Identifier
+
+    @model_validator(mode="after")
+    def check_scope(self) -> Self:
+        if self.dataset == "ait" and self.scope not in NETWORKS:
+            raise ValueError("AIT identity requires a known scenario scope")
+        if self.dataset == "external" and (
+            self.scope != "public" or self.namespace not in get_args(ExternalSource)
+        ):
+            raise ValueError("external identity requires public scope and a publisher namespace")
+        return self
+
+    def key(self) -> tuple[str, str, str, str]:
+        return self.dataset, self.scope, self.namespace, self.local_id
+
+
+class ArtifactPin(Contract):
+    artifact_id: Text
+    sha256: Sha256
+
+
+class SourceLocation(ArtifactPin):
+    """An immutable artifact and a source-native locator within it."""
+
+    locator: Text
+    original_id: Text | None = None
+
+
+class NormalizedRef(RecordRef):
+    record_id: RevisionId
+
+
+class Transformation(Contract):
+    name: Identifier
+    version: Identifier
+    parents: list[NormalizedRef] = Field(default_factory=list)
+
+
+class NormalizedProvenance(Provenance):
+    """Original source attribution plus optional derivation metadata."""
+
+    origin: Literal["published", "simulated"]
+    locations: Annotated[list[SourceLocation], Field(min_length=1)]
+    snapshot_at: Timestamp | None = None
+    transformation: Transformation | None = None
+
+    @model_validator(mode="after")
+    def check_snapshot(self) -> Self:
+        if self.snapshot_at is not None and self.snapshot_at > self.recorded_at:
+            raise ValueError("snapshot_at cannot follow recorded_at")
+        return self
+
+    @property
+    def effective_origin(self) -> Literal["published", "simulated", "derived"]:
+        return "derived" if self.transformation is not None else self.origin
+
+
+def check_precision(at: datetime, precision: Precision) -> None:
+    if precision == "day" and (at.hour or at.minute or at.second or at.microsecond):
+        raise ValueError("day precision requires UTC midnight")
+    if precision == "second" and at.microsecond:
+        raise ValueError("second precision cannot contain fractional seconds")
+
+
+class TimeMark(Contract):
+    at: Timestamp
+    precision: Precision
+
+    @model_validator(mode="after")
+    def check_alignment(self) -> Self:
+        check_precision(self.at, self.precision)
+        return self
+
+    def latest(self) -> datetime:
+        """Upper bound inclusive, used when availability is coarse."""
+        if self.precision == "day":
+            return self.at.replace(hour=23, minute=59, second=59, microsecond=999999)
+        if self.precision == "second":
+            return self.at.replace(microsecond=999999)
+        return self.at
+
+
+class Validity(Contract):
+    """A stated validity interval, using an exclusive end."""
+
+    start: TimeMark
+    end: TimeMark | Literal["open", "unknown"]
+
+    @model_validator(mode="after")
+    def check_order(self) -> Self:
+        if isinstance(self.end, TimeMark) and self.end.at <= self.start.at:
+            raise ValueError("validity end must follow its start")
+        return self
+
+    def covers(self, instant: datetime) -> bool:
+        if instant < self.start.latest() or self.end == "unknown":
+            return False
+        return self.end == "open" or instant < self.end.at
+
+
+class TemporalMetadata(Contract):
+    # Null occurrence or validity means the interval or instant is unknown.
+    occurrence_precision: Precision | None = None
+    occurrence_end: TimeMark | None = None
+    validity: Validity | None = None
+    availability_basis: Literal["documented", "snapshot", "unknown"]
+    availability_precision: Precision | None = None
+    availability_evidence: SourceLocation | None = None
+    recorded_precision: Precision = "microsecond"
+
+
+class InventoryPayload(Contract):
+    type: Literal["internal_inventory"] = "internal_inventory"
+    value: EnvironmentPayload | CompanyProfile | MonitoringSource
+
+
+class SOCPayload(Contract):
+    type: Literal["internal_soc"] = "internal_soc"
+    value: Observation | Alert | Evidence | Investigation | Conclusion | HumanReview
+
+
+class OperationPayload(Contract):
+    type: Literal["internal_operation"] = "internal_operation"
+    value: OperationalActivity
+
+
+class PolicyPayload(Contract):
+    type: Literal["internal_policy"] = "internal_policy"
+    value: SecurityDocument
+
+
+class AITAlertPayload(Contract):
+    type: Literal["ait_alert"] = "ait_alert"
+    detector: Literal["wazuh", "suricata", "aminer"]
+    alert_name: Text
+    # These are scoped using the envelope scenario, even without graph edges.
+    host: Identifier
+    address: IPvAnyAddress | None = None
+    alert_count: Annotated[int, Field(strict=True, gt=0)] = 1
+    sample_logs: list[Text] = Field(default_factory=list)
+
+
+class ExternalPayload(Contract):
+    type: Literal["external_reference"] = "external_reference"
+    entity_type: Literal[
+        "technique",
+        "mitigation",
+        "tactic",
+        "malware",
+        "tool",
+        "group",
+        "campaign",
+        "detection_strategy",
+        "analytic",
+        "data_component",
+        "data_source",
+        "matrix",
+        "weakness",
+        "vulnerability",
+        "other",
+    ]
+    native_id: Identifier
+    public_id: Identifier | None = None
+    name: Text
+    description: Text | None = None
+    source_url: AnyHttpUrl | None = None
+    source_status: Text | None = None
+    is_subtechnique: bool | None = None
+
+
+class DocumentPayload(Contract):
+    type: Literal["document"] = "document"
+    title: Text
+    body: Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
+    format: Literal["text", "markdown", "html"]
+    language: Identifier | None = None
+
+
+NormalizedPayload = Annotated[
+    InventoryPayload
+    | SOCPayload
+    | OperationPayload
+    | PolicyPayload
+    | AITAlertPayload
+    | ExternalPayload
+    | DocumentPayload,
+    Field(discriminator="type"),
+]
+
+
+class AuthorAnnotation(Contract):
+    source: SourceLocation
+    # Preserve the upstream spelling and whitespace. A dash is an explicit absence.
+    event_label: Annotated[str, StringConstraints(min_length=1)]
+    time_label: Annotated[str, StringConstraints(min_length=1)]
+
+
+class TechniqueMapping(Contract):
+    event_label: Text
+    technique_id: Identifier
+    target: NormalizedRef
+    mapping_version: Identifier
+
+    @model_validator(mode="after")
+    def check_target(self) -> Self:
+        if self.target.dataset != "external" or self.event_label == NO_ATTACK:
+            raise ValueError("technique mapping requires an annotated step and external target")
+        return self
+
+
+class TeamInference(Contract):
+    signal: Literal["dns_exfiltration", "scanner_trace"]
+    rule_version: Identifier
+    evidence: Annotated[list[SourceLocation], Field(min_length=1)]
+    certainty: Literal["possible", "likely"]
+
+
+class AITAnnotations(Contract):
+    """Author evidence, mappings and inferences are audit-only."""
+
+    author_rows: list[AuthorAnnotation] = Field(default_factory=list)
+    mappings: list[TechniqueMapping] = Field(default_factory=list)
+    inferences: list[TeamInference] = Field(default_factory=list)
+
+    @property
+    def annotated_steps(self) -> set[str]:
+        return {row.event_label for row in self.author_rows if row.event_label != NO_ATTACK}
+
+    @property
+    def annotated_count(self) -> int:
+        return sum(row.event_label != NO_ATTACK for row in self.author_rows)
+
+    @model_validator(mode="after")
+    def check_annotations(self) -> Self:
+        rows = [(row.source.artifact_id, row.source.locator) for row in self.author_rows]
+        if len(rows) != len(set(rows)):
+            raise ValueError("author annotation rows must be unique")
+        for mapping in self.mappings:
+            if mapping.event_label not in self.annotated_steps:
+                raise ValueError("technique mapping requires supporting author annotations")
+            if mapping.mapping_version == "legacy-v1" and (
+                TECHNIQUES.get(mapping.event_label) != mapping.technique_id
+            ):
+                raise ValueError("legacy technique mapping does not match the source step")
+        return self
+
+
+class UnresolvedTarget(Contract):
+    entity: EntityKey
+    reason: Literal["outside_release", "retired", "ambiguous", "missing_in_source"]
+
+
+class Relationship(Contract):
+    """An outbound predicate with evidence from the source that asserts it."""
+
+    predicate: Identifier
+    evidence: Annotated[list[SourceLocation], Field(min_length=1)]
+    subject: NormalizedRef | None = None
+    target: NormalizedRef | None = None
+    unresolved: UnresolvedTarget | None = None
+    retrievable: bool = False
+
+    @model_validator(mode="after")
+    def check_resolution(self) -> Self:
+        if (self.target is None) == (self.unresolved is None):
+            raise ValueError("relationship requires one resolved or unresolved target")
+        if self.unresolved is not None and self.retrievable:
+            raise ValueError("unresolved relationships are audit-only")
+        return self
+
+
+class ModelContent(Contract):
+    title: Text
+    text: Text
+
+
+class NormalizedKnowledgeRecord(KnowledgeRecord):
+    """Version 2 of the knowledge envelope, with a separately projected display view."""
+
+    schema_version: Literal["2.0.0"] = NORMALIZED_SCHEMA
+    record_id: RevisionId
+    entity: EntityKey
+    kind: NormalizedKind
+    attributes: NormalizedPayload
+    provenance: NormalizedProvenance
+    # Retain the v1 field name but allow unknown availability.
+    available_at: Timestamp | None
+    temporal: TemporalMetadata
+    related_records: list[Relationship] = Field(default_factory=list)
+    annotations: AITAnnotations | None = None
+    visibility: Literal["audit_only", "model_visible", "retrievable"] = "audit_only"
+    model_content: ModelContent | None = None
+    assessment_use: Literal["historical", "retrospective"] = "historical"
+    dependency_groups: list[Identifier] = Field(default_factory=list)
+
+    @classmethod
+    def create(cls, **fields) -> Self:
+        """Validate Python inputs and seal a new canonical revision."""
+        return cls.model_validate(
+            {**fields, "record_id": f"revision:{'0' * 64}"}, context=_BUILD_REVISION
+        )
+
+    def reference(self) -> NormalizedRef:
+        return NormalizedRef(
+            dataset=self.dataset, dataset_version=self.dataset_version, record_id=self.record_id
+        )
+
+    def ait_host_key(self) -> EntityKey | None:
+        if not isinstance(self.attributes, AITAlertPayload):
+            return None
+        return EntityKey(
+            dataset="ait", scope=self.entity.scope, namespace="host", local_id=self.attributes.host
+        )
+
+    def ait_address_key(self) -> EntityKey | None:
+        if not isinstance(self.attributes, AITAlertPayload) or self.attributes.address is None:
+            return None
+        # Prefix accommodates IPv6 addresses whose first character is a colon.
+        return EntityKey(
+            dataset="ait",
+            scope=self.entity.scope,
+            namespace="address",
+            local_id=f"ip:{self.attributes.address}",
+        )
+
+    def revision_id(self) -> str:
+        return content_revision_id(
+            "revision", self.model_dump(mode="json", exclude={"record_id", "dataset_version"})
+        )
+
+    @model_validator(mode="after")
+    def check_knowledge(self, info: ValidationInfo) -> Self:
+        if self.dataset != self.entity.dataset:
+            raise ValueError("record and entity datasets must match")
+        if self.provenance.origin != ("simulated" if self.dataset == "internal" else "published"):
+            raise ValueError("original provenance does not match domain")
+        if self.dataset == "external" and self.provenance.source != self.entity.namespace:
+            raise ValueError("external provenance must identify the entity publisher")
+        self.check_payload()
+        self.check_times()
+        if (self.model_content is None) != (self.visibility == "audit_only"):
+            raise ValueError("only visible records require model content")
+        if len(set(self.dependency_groups)) != len(self.dependency_groups):
+            raise ValueError("dependency groups must be unique")
+        if (
+            isinstance(self.attributes, SOCPayload)
+            and self.visibility != "audit_only"
+            and (
+                not self.dependency_groups
+                and isinstance(
+                    self.attributes.value, (Evidence, Investigation, Conclusion, HumanReview)
+                )
+            )
+        ):
+            raise ValueError("visible case records require a dependency group")
+        if self.annotations is not None:
+            if not isinstance(self.attributes, AITAlertPayload):
+                raise ValueError("only AIT alerts can carry annotations")
+            if len(self.annotations.author_rows) > self.attributes.alert_count:
+                raise ValueError("author annotation rows exceed alert count")
+
+        revision = self.revision_id()
+        if info.context is _BUILD_REVISION:
+            self.record_id = revision
+        elif self.record_id != revision:
+            raise ValueError("record_id does not match the immutable revision")
+        return self
+
+    def check_payload(self) -> None:
+        payload = self.attributes
+        identity = self.entity.local_id
+        if isinstance(payload, DocumentPayload):
+            if (
+                self.dataset == "ait"
+                or self.kind != "document"
+                or (self.dataset == "internal" and self.entity.namespace != "document")
+            ):
+                raise ValueError("documents require internal or external document kind")
+            return
+        if isinstance(payload, AITAlertPayload):
+            if (self.dataset, self.kind, self.entity.namespace) != ("ait", "alert", "alert"):
+                raise ValueError("AIT alert payload requires a scenario-scoped alert identity")
+            return
+        if isinstance(payload, ExternalPayload):
+            if (self.dataset, self.kind, identity) != (
+                "external",
+                "external_knowledge",
+                payload.native_id,
+            ):
+                raise ValueError("external payload requires a matching publisher-scoped identity")
+            if payload.is_subtechnique is not None and payload.entity_type != "technique":
+                raise ValueError("sub-technique status applies to techniques")
+            return
+
+        if isinstance(payload, InventoryPayload):
+            value = payload.value
+            namespace = "inventory"
+            if isinstance(value, CompanyProfile):
+                namespace, kind, native_id = "company_profile", "environment", value.company_id
+            elif isinstance(value, MonitoringSource):
+                namespace, kind, native_id = (
+                    "monitoring_source",
+                    "environment",
+                    value.installation_id,
+                )
+            else:
+                kind, native_id = ENVIRONMENT_RECORD_TYPES[value.entity_type][1], value.entity_id
+        elif isinstance(payload, SOCPayload):
+            value = payload.value
+            namespace, kind, native_id = "soc", value.kind, value.stable_id
+            if self.occurred_at != value.event_time or (
+                self.available_at is not None and self.available_at < value.available_at
+            ):
+                raise ValueError("normalized SOC times cannot change or backdate the native event")
+        elif isinstance(payload, PolicyPayload):
+            value = payload.value
+            namespace, kind, native_id = "policy", "policy", value.document_id
+            if (
+                self.available_at is not None
+                and value.approval is not None
+                and self.available_at < value.approval.approved_at
+            ):
+                raise ValueError("availability cannot precede native policy approval")
+        else:
+            value = payload.value
+            namespace, kind, native_id = "operation", "operation", value.activity_id
+            if self.available_at is not None and self.available_at < value.available_at:
+                raise ValueError("availability cannot precede native operation availability")
+        if (self.dataset, self.entity.namespace, self.kind, identity) != (
+            "internal",
+            namespace,
+            kind,
+            native_id,
+        ):
+            raise ValueError("internal payload requires a matching kind and native identity")
+
+    def check_times(self) -> None:
+        temporal = self.temporal
+        check_precision(self.provenance.recorded_at, temporal.recorded_precision)
+        if (self.occurred_at is None) != (temporal.occurrence_precision is None):
+            raise ValueError("occurrence and its precision must be supplied together")
+        if self.occurred_at is not None:
+            check_precision(self.occurred_at, temporal.occurrence_precision)
+        last_occurrence = None
+        if self.occurred_at is not None:
+            last_occurrence = TimeMark(
+                at=self.occurred_at, precision=temporal.occurrence_precision
+            ).latest()
+        if temporal.occurrence_end is not None:
+            if self.occurred_at is None or temporal.occurrence_end.at < self.occurred_at:
+                raise ValueError("occurrence end requires an ordered start")
+            last_occurrence = max(last_occurrence, temporal.occurrence_end.latest())
+
+        if (self.available_at is None) != (temporal.availability_basis == "unknown"):
+            raise ValueError("unknown availability must have a null timestamp")
+        if (self.available_at is None) != (temporal.availability_precision is None):
+            raise ValueError("availability and its precision must be supplied together")
+        if (temporal.availability_basis == "documented") != (
+            temporal.availability_evidence is not None
+        ):
+            raise ValueError("documented availability requires source evidence")
+        if self.available_at is not None:
+            if (
+                self.provenance.snapshot_at is not None
+                and self.available_at < self.provenance.snapshot_at
+                and temporal.availability_evidence is not None
+                and any(
+                    loc.sha256 == temporal.availability_evidence.sha256
+                    for loc in self.provenance.locations
+                )
+            ):
+                raise ValueError(
+                    "earlier availability requires evidence independent of the snapshot"
+                )
+            check_precision(self.available_at, temporal.availability_precision)
+            if last_occurrence is not None and last_occurrence > self.latest_availability():
+                raise ValueError("availability cannot precede occurrence")
+            if temporal.availability_basis == "snapshot" and (
+                self.provenance.snapshot_at is None
+                or self.available_at < self.provenance.snapshot_at
+            ):
+                raise ValueError("snapshot availability cannot precede the source snapshot")
+
+    def latest_availability(self) -> datetime | None:
+        if self.available_at is None:
+            return None
+        return TimeMark(
+            at=self.available_at, precision=self.temporal.availability_precision
+        ).latest()
+
+
+VersionedKnowledgeRecord = Annotated[
+    KnowledgeRecord | NormalizedKnowledgeRecord, Field(discriminator="schema_version")
+]
+knowledge_record_adapter = TypeAdapter(VersionedKnowledgeRecord)

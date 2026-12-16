@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from datetime import datetime
 
 from cybersoc.data.schemas.ait import TECHNIQUES, AitIncident, AitLabel
+from cybersoc.data.schemas.contracts import KnowledgeRecord
 
 SCANNER_AGENTS = ("Nmap Scripting Engine", "WPScan")
 INCIDENT_KEYS = set(AitIncident.model_fields)
@@ -73,3 +74,46 @@ def check_label(incident: dict, label: dict) -> dict[str, bool]:
             label["scanner_trace"] and label["is_attack"]
         ),
     }
+
+
+def validate_annotation_bindings(
+    incidents: Iterable[AitIncident],
+    labels: Iterable[AitLabel],
+    knowledge: Iterable[KnowledgeRecord],
+    *,
+    external_version: str,
+) -> None:
+    """Check legacy group keys and map label IDs within one pinned ATT&CK release."""
+    incident_by_id = {}
+    for incident in incidents:
+        if incident.incident_id in incident_by_id:
+            raise ValueError(f"duplicate incident ID: {incident.incident_id}")
+        incident_by_id[incident.incident_id] = incident
+
+    seen = set()
+    techniques = set()
+    for record in knowledge:
+        if (record.dataset, record.dataset_version) != ("external", external_version):
+            continue
+        if record.record_id in seen:
+            raise ValueError(f"duplicate external record ID: {record.record_id}")
+        seen.add(record.record_id)
+        if (
+            record.provenance.source == "mitre_attack"
+            and record.attributes.get("type") == "technique"
+        ):
+            techniques.add(record.record_id)
+
+    labelled = set()
+    for label in labels:
+        incident = incident_by_id.get(label.incident_id)
+        if incident is None or label.incident_id in labelled:
+            raise ValueError(f"orphan or duplicate annotation: {label.incident_id}")
+        labelled.add(label.incident_id)
+        checks = check_label(incident.model_dump(), label.model_dump())
+        if failed := [rule for rule, passed in checks.items() if not passed]:
+            raise ValueError(f"{label.incident_id}: {', '.join(failed)}")
+        if missing := set(label.technique_ids) - techniques:
+            raise ValueError(f"annotation targets missing from pinned ATT&CK: {sorted(missing)}")
+    if labelled != incident_by_id.keys():
+        raise ValueError("each legacy incident requires an annotation")

@@ -21,6 +21,7 @@ Dataset = Literal["external", "internal", "ait"]
 CaseDataset = Literal["internal", "ait"]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Timestamp = Annotated[
     AwareDatetime, Field(strict=True), AfterValidator(lambda value: value.astimezone(UTC))
 ]
@@ -144,7 +145,7 @@ class EvaluationRecord(DatasetVersion):
 
 class DatasetArtifact(Contract):
     path: Text
-    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    sha256: Sha256
     record_count: Annotated[int, Field(strict=True, ge=0)] | None = None
 
 

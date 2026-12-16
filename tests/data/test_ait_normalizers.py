@@ -192,3 +192,49 @@ def test_build_record_rejects_reversed_times(incident_alerts):
     incident = build_incident("fox-000001", "fox", incident_alerts)
     with pytest.raises(ValidationError, match="occurred_at must be at or before available_at"):
         build_record(incident, incident_alerts[::-1])
+
+
+@pytest.mark.parametrize(
+    ("data", "rule"),
+    [
+        ({"extra": "unguarded"}, "incident has exactly the expected fields"),
+        ({"incident_id": "shaw-000001"}, "id starts with its network"),
+        ({"alert_count": 0}, "alert_count is at least 1"),
+        ({"last_seen": "1970-01-01T00:05:11Z"}, "incident lasts 0 to 299 seconds"),
+        ({"sample_logs": []}, "1 to 5 sample logs"),
+        ({"sample_logs": [" "]}, "no empty sample log"),
+        ({"sample_logs": ["a" * 2001]}, "no sample log over 2000 characters"),
+        ({"sample_logs": ["echo", "echo"]}, "no repeated sample log"),
+        ({"alert_name": "Detection T1110.001"}, "no technique ID in the alert name"),
+    ],
+)
+def test_incident_validator_rejects_invalid_fields(incident_alerts, data, rule):
+    incident = build_incident("fox-000001", "fox", incident_alerts).model_dump()
+    assert not check_incident(incident | data)[rule]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("host", "other", "host not unique"),
+        ("name", "other", "alert name not unique"),
+        ("time", 0, "chronological"),
+    ],
+)
+def test_incident_builder_rejects_cross_group_or_out_of_order_rows(
+    incident_alerts, field, value, message
+):
+    incident_alerts[-1] = incident_alerts[-1]._replace(**{field: value})
+    with pytest.raises(ValueError, match=message):
+        build_incident("fox-000001", "fox", incident_alerts)
+
+
+def test_builders_reject_empty_and_mismatched_groups(incident_alerts):
+    with pytest.raises(ValueError, match="requires alerts"):
+        build_incident("fox-000001", "fox", [])
+    incident = build_incident("fox-000001", "fox", incident_alerts)
+    with pytest.raises(ValueError, match="alert count"):
+        build_record(incident, incident_alerts[:-1])
+    incident_alerts[-1] = incident_alerts[-1]._replace(time=20)
+    with pytest.raises(ValueError, match="alert times"):
+        build_record(incident, incident_alerts)

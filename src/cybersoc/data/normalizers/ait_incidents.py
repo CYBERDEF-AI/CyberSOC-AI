@@ -47,15 +47,21 @@ def native_lists(alerts: list[Alert]) -> dict[str, list]:
 
 
 def build_incident(incident_id: str, network: str, alerts: list[Alert]) -> AitIncident:
+    if not alerts:
+        raise ValueError(f"{incident_id}: incident requires alerts")
     first = alerts[0]
+    host = only((alert.host for alert in alerts), "host", incident_id)
+    name = only((alert.name for alert in alerts), "alert name", incident_id)
+    if any(left.time > right.time for left, right in zip(alerts, alerts[1:], strict=False)):
+        raise ValueError(f"{incident_id}: alerts must be chronological")
     return AitIncident(
         incident_id=incident_id,
         scenario=network,
         first_seen=iso(first.time),
         last_seen=iso(alerts[-1].time),
-        host=AitHost(name=first.host, ip=only((a.ip for a in alerts), "ip", incident_id)),
+        host=AitHost(name=host, ip=only((a.ip for a in alerts), "ip", incident_id)),
         source=only((a.source for a in alerts), "source", incident_id),
-        alert_name=first.name,
+        alert_name=name,
         alert_count=len(alerts),
         sample_logs=sample_logs(alerts),
         **native_lists(alerts),
@@ -65,7 +71,9 @@ def build_incident(incident_id: str, network: str, alerts: list[Alert]) -> AitIn
 def build_record(incident: AitIncident, alerts: list[Alert]) -> KnowledgeRecord:
     """Wrap the payload in the KnowledgeRecord (occurred at the first alert,
     available at the last)."""
-    return KnowledgeRecord(
+    if not alerts or len(alerts) != incident.alert_count:
+        raise ValueError(f"{incident.incident_id}: alert count does not match the incident")
+    record = KnowledgeRecord(
         dataset="ait",
         dataset_version=AIT_VERSION,
         record_id=incident.incident_id,
@@ -81,6 +89,9 @@ def build_record(incident: AitIncident, alerts: list[Alert]) -> KnowledgeRecord:
         occurred_at=utc(alerts[0].time),
         attributes=incident.model_dump(mode="json"),
     )
+    if incident.first_seen != iso(alerts[0].time) or incident.last_seen != iso(alerts[-1].time):
+        raise ValueError(f"{incident.incident_id}: alert times do not match the incident")
+    return record
 
 
 def build_label(incident_id: str, alerts: list[Alert]) -> AitLabel:

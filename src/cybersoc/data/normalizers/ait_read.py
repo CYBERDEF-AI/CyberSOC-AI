@@ -13,9 +13,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
+from cybersoc.data.schemas.ait import NO_ATTACK as NO_ATTACK
+
 HEADER = ["time", "name", "ip", "host", "short", "time_label", "event_label"]
 LOG_LIMIT = 2000
-NO_ATTACK = "-"  # no annotated step, no benign verdict
 FAST_LOG = "/var/log/suricata/fast.log"
 FAST_LINE = re.compile(r"\[\*\*\] \[(\d+):(\d+):\d+\] .* \[\*\*\] .*\{([^}]+)\} (\S+) -> (\S+)$")
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)

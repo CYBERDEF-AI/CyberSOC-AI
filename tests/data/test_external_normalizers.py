@@ -261,3 +261,40 @@ def test_read_records_rejects_duplicate_identity(raw):
 def test_read_records_enforces_pinned_counts(raw):
     with pytest.raises(ValueError, match="technique: 2 records, expected 706"):
         external.read_records(raw)
+
+
+def test_attack_reader_filters_relationship_status_and_endpoint_types(raw):
+    bundle = external.load_json(raw, ATTACK_FILE)
+    objects = bundle["objects"]
+    child, parent, _, malware, mitigation, tool = objects[1:7]
+    objects.extend(
+        [
+            relation("uses", malware, parent) | {"revoked": True},
+            relation("mitigates", mitigation, child) | {"x_mitre_deprecated": True},
+            relation("uses", tool, parent),
+            relation("mitigates", child, parent),
+            relation("uses", malware, child),
+        ]
+    )
+    write_json(raw, ATTACK_FILE, bundle)
+    records, missing = external.read_attack(raw)
+    by_id = {record["doc_id"]: record["links"] for record in records}
+    assert by_id == {
+        "T1000": ["M1000"],
+        "T1000.001": ["S1000"],
+        "M1000": ["T1000"],
+        "S1000": ["T1000.001"],
+    }
+    assert missing == ["uses S1000 -> T1002 (not in output: T1002)"]
+
+
+def test_attack_reader_reports_a_stix_endpoint_absent_from_the_bundle(raw):
+    bundle = external.load_json(raw, ATTACK_FILE)
+    malware = bundle["objects"][4]
+    missing_target = stix("attack-pattern", "T1999")
+    bundle["objects"].append(relation("uses", malware, missing_target))
+    write_json(raw, ATTACK_FILE, bundle)
+    _, missing = external.read_attack(raw)
+    assert missing[-1] == (
+        "uses S1000 -> attack-pattern--T1999 (not in output: attack-pattern--T1999)"
+    )

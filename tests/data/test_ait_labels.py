@@ -1,7 +1,8 @@
 import pytest
 
-from cybersoc.data.normalizers.ait_incidents import build_label, build_trace
+from cybersoc.data.normalizers.ait_incidents import build_incident, build_label, build_trace
 from cybersoc.data.normalizers.ait_read import Alert, Native
+from cybersoc.data.normalizers.external import to_knowledge_record
 from cybersoc.data.schemas.ait import AitIncident
 from cybersoc.data.validators.ait import (
     LABEL_KEYS,
@@ -9,6 +10,7 @@ from cybersoc.data.validators.ait import (
     check_label,
     model_input,
     scanner_trace,
+    validate_annotation_bindings,
 )
 
 
@@ -104,3 +106,70 @@ def test_label_validator_reports_unknown_step_alongside_known_step():
     checks = check_label(incident, built)
     assert not checks["every attack step is known"]
     assert not checks["technique_ids match attack_steps"]
+
+
+@pytest.mark.parametrize(
+    ("data", "rule"),
+    [
+        ({"extra": True}, "label has exactly the expected fields"),
+        ({"is_attack": False}, "is_attack agrees with attack_steps"),
+        ({"attack_alert_count": 0}, "is_attack agrees with attack_alert_count"),
+        ({"attack_alert_count": 2}, "attack_alert_count not above alert_count"),
+        ({"technique_ids": ["T1000"]}, "technique_ids match attack_steps"),
+        ({"scanner_trace": True}, "scanner_trace only on unlabelled incidents"),
+    ],
+)
+def test_label_validator_rejects_invalid_fields(data, rule):
+    label = build_label("fox-000001", [alert(1, label="dnsteal")]).model_dump()
+    assert not check_label({"alert_count": 1}, label | data)[rule]
+
+
+@pytest.fixture
+def annotation_binding():
+    alerts = [alert(1, label="dnsteal")]
+    incident = build_incident("fox-000001", "fox", alerts)
+    label = build_label(incident.incident_id, alerts)
+    technique = to_knowledge_record(
+        {
+            "doc_id": "T1048",
+            "type": "technique",
+            "name": "Example",
+            "text": "Example.",
+            "links": [],
+            "source": {"name": "Enterprise ATT&CK", "version": "example"},
+        }
+    )
+    return incident, label, technique
+
+
+def test_legacy_annotation_bindings_validate_pinned_release(annotation_binding):
+    incident, label, technique = annotation_binding
+    validate_annotation_bindings(
+        [incident], [label], [technique], external_version=technique.dataset_version
+    )
+    with pytest.raises(ValueError, match="missing from pinned ATT&CK"):
+        validate_annotation_bindings([incident], [label], [technique], external_version="wrong")
+
+
+@pytest.mark.parametrize(
+    ("incident_count", "label_count", "target_count", "message"),
+    [
+        (2, 1, 1, "duplicate incident"),
+        (1, 2, 1, "orphan or duplicate annotation"),
+        (0, 1, 1, "orphan or duplicate annotation"),
+        (1, 0, 1, "requires an annotation"),
+        (1, 1, 2, "duplicate external record"),
+        (1, 1, 0, "missing from pinned ATT&CK"),
+    ],
+)
+def test_legacy_annotation_binding_failures(
+    annotation_binding, incident_count, label_count, target_count, message
+):
+    incident, label, technique = annotation_binding
+    with pytest.raises(ValueError, match=message):
+        validate_annotation_bindings(
+            [incident] * incident_count,
+            [label] * label_count,
+            [technique] * target_count,
+            external_version=technique.dataset_version,
+        )

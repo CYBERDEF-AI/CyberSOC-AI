@@ -20,6 +20,7 @@ NETWORKS = (
     "wheeler",
     "wilson",
 )
+NO_ATTACK = "-"  # upstream has no annotated step
 # Team mapping from an upstream event_label to an ATT&CK technique ID.
 TECHNIQUES = {
     "dns_scan": "T1590.002",

@@ -295,7 +295,7 @@ Vendor engine replay remains unverified.
 | Canonical observation and alert | Observed facts and scoped detection with a project category | Candidate activity and finding classes, selected by signal |
 | Canonical evidence, case, proposal and review | Analyst evidence, investigation findings and independently governed disposition | Separate lifecycle or case objects with exact evidence references |
 
-These OCSF-inspired mappings are illustrative. The [DN-03 contract](using-the-data.md#dn-03-recommendations)
+These OCSF-inspired mappings are illustrative. The [DN-03 contract](normalization-contract.md)
 remains pending. Validate source meaning before selecting classes or enumerations.
 Preserve product version, simulation origin, recording time, source paths and
 exact revisions in the

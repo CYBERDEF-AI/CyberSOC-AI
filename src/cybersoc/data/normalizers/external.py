@@ -76,9 +76,9 @@ def read_attack(raw: Path) -> tuple[list[dict], list[str]]:
             links[src].add(doc_id[tgt])
             links[tgt].add(doc_id[src])
         else:
-            absent = ", ".join(doc_id[x] for x in (src, tgt) if x not in live)
+            absent = ", ".join(doc_id.get(x, x) for x in (src, tgt) if x not in live)
             missing.append(
-                f"{rel['relationship_type']} {doc_id[src]} -> {doc_id[tgt]}"
+                f"{rel['relationship_type']} {doc_id.get(src, src)} -> {doc_id.get(tgt, tgt)}"
                 f" (not in output: {absent})"
             )
 

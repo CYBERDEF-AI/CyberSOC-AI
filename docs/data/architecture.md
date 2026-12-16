@@ -11,7 +11,8 @@ a common entity or prove that an event occurred in another domain.
 Collection ends with eight raw manifests. Vector and graph preparation will consume
 the same logical corpus after shared normalization. Only internal cases are eligible
 for future independent evaluation. Historical schema vocabulary remains readable.
-See the [DN-02 audit and DN-03 recommendations](using-the-data.md).
+See the [DN-02 audit](using-the-data.md) and the
+[DN-03 shared normalization contract](normalization-contract.md).
 
 ## Canonical representation
 

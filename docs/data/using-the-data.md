@@ -1,6 +1,8 @@
 # DN-02 normalization audit
 
-The [collection workflow](ait-and-external.md) ends at verified sources. Eight
+The [collection workflow](ait-and-external.md) ends at verified sources.
+The [DN-03 shared contract](normalization-contract.md) implements the envelope
+and corpus validation that follow this audit. Eight
 manifests cover 76 files. The three historical derived manifests at `f21c28c`
 describe an earlier experiment. Its incident, training, review, external JSONL
 and AIT evaluation outputs are excluded from the active release. The counts
@@ -76,9 +78,14 @@ rows. Of those, 1,817,250 carry a non-dash event label, including 72,212 with
 `time_label=false_positive`. The 838,571 dash rows include 19,543 with a named
 time window and 819,028 with `time_label=false_positive`. Only 4,246 of the
 38,809 deduplicated groups contain a non-dash event label. These counts measure
-annotation coverage. A dash or `is_attack=False` indicates the absence of an
-annotated step. The fields cannot establish benign activity or an Aster Vale
-verdict.
+annotation coverage. Among the 891,240 rows with `time_label=false_positive`,
+819,028 (91.90%, about 92%) have a dash event label and 72,212 (8.10%) have a
+specific event label. Event-label coverage over all raw rows is 68.43%, and
+10.94% of deduplicated groups contain an author attack-step label. Annotation
+concentration is also high. `dirb` accounts for 1,688,945 of the 1,817,250
+non-dash labels (92.94%). A dash or `is_attack=False` indicates the
+absence of an annotated step. The fields cannot establish benign activity or
+an Aster Vale verdict.
 
 **Time and isolation.** First and last event times describe a window. Last event
 time alone cannot establish when a closed group was observable. Sequence-derived
@@ -158,7 +165,10 @@ revisions at cutoff. A public reference cannot establish an internal occurrence.
   contract cannot itself verify subject availability, group isolation or
   that protected evidence is absent from retrieval.
 
-## DN-03 recommendations
+## DN-03 design inputs
+
+The [implemented contract](normalization-contract.md) records the decisions
+made from these recommendations.
 
 1. Extend [KnowledgeRecord](../../src/cybersoc/data/schemas/contracts.py) through
    a new schema version with explicit domain and kind validation. Preserve the
