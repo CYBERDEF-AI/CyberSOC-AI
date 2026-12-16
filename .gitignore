@@ -72,3 +72,10 @@ htmlcov/
 !/data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json
 !/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_identity.json
 !/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_access.json
+# AIT and external release manifests. Their data files are rebuilt by scripts.
+!/data/manifests/
+!/data/manifests/external-knowledge-2026.12-raw.json
+!/data/manifests/external-knowledge-2026.12-processed.json
+!/data/manifests/ait-ads-2026.12-raw.json
+!/data/manifests/ait-ads-2026.12-processed.json
+!/data/manifests/ait-ads-2026.12-evaluation.json

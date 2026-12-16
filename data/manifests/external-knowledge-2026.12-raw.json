@@ -1,0 +1,34 @@
+{
+  "dataset": "external",
+  "dataset_version": "external-knowledge-2026.12",
+  "schema_version": "1.0.0",
+  "partition": "raw",
+  "provenance": {
+    "origin": "published",
+    "source": "MITRE ATT&CK, CISA KEV, CWE and CVE List V5 (pinned downloads)",
+    "source_version": "attack a8db2f52eb933c9c99060c123e088b3326d3a607; kev 1f882a9b12d36d6d3d0d29e6b0a02ddba7b501cb; cwe 5.0; cve 3c87778a4aa74bd08f798f5278b04aa12d5ea437",
+    "recorded_at": "2026-12-15T00:00:00Z"
+  },
+  "artifacts": [
+    {
+      "path": "data/raw/external/CVE-2020-24186.json",
+      "sha256": "1d59d02f7ee3661431abfc542eee58307fa5ef2dd59d311543bfde41eab6aeb6",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/external/cwec_v5.0.xml.zip",
+      "sha256": "bcda44c9abf61ff977f50c3c6649eea5a97a7b0626b0396c2c3ec4bfb973a3dc",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/external/enterprise-attack.json",
+      "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "record_count": null
+    },
+    {
+      "path": "data/raw/external/known_exploited_vulnerabilities.json",
+      "sha256": "efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22",
+      "record_count": null
+    }
+  ]
+}

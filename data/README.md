@@ -72,10 +72,10 @@ General Manager. No reviews are pending in this release.
 
 ## Data layout
 
-Only `raw/internal` and `manifests` contain published data. The other paths
-in [the configuration](../configs/data.yaml) reserve empty directories.
-There are no AIT ADS alerts, external collections, processed records, indexes
-or evaluation sets in this checkout. The [IK-07 proposal](../docs/data/architecture.md#pending-ik-07-decision)
+`raw/internal` and `manifests` contain published data. AIT ADS and external
+knowledge files are rebuilt by the `scripts/download_*`, `scripts/publish_ait_*` and
+`scripts/publish_external_knowledge.py` commands and checked by
+`scripts/check_ait_manifests.py`. The [IK-07 proposal](../docs/data/architecture.md#pending-ik-07-decision)
 awaits team agreement.
 
 | Directory | Purpose |
@@ -161,7 +161,7 @@ python scripts/publish_internal_operations.py --output-root "$out"
 python scripts/publish_internal_soc.py --output-root "$out"
 python scripts/publish_internal_security_documents.py --output-root "$out"
 python scripts/publish_investigations.py --output-root "$out"
-diff -r data/manifests "$out/data/manifests"
+diff -r -x 'ait-ads-*' -x 'external-knowledge-*' data/manifests "$out/data/manifests"
 diff -r data/raw/internal "$out/data/raw/internal"
 ```
 
