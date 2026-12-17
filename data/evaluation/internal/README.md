@@ -1,9 +1,10 @@
 # DN-08 independent evaluation
 
-Release **aster-vale-evaluation-2026.12** contains 22 independently authored cases
-for the fictional Aster Vale enterprise. It pins
-**cybersoc-corpus-2026.12.1** at **2026-12-15 22:00 UTC**. The sealed corpus
-remains intact, including its historical audit records.
+DN-08b release [**aster-vale-evaluation-2026.12.1**](aster-vale-evaluation-2026.12.1/manifest.json)
+revises the 22 independently authored cases for the fictional Aster Vale enterprise.
+Both releases pin **cybersoc-corpus-2026.12.1** at **2026-12-15 22:00 UTC**.
+The [original DN-08 release](aster-vale-evaluation-2026.12/manifest.json) remains sealed.
+DN-08b is ready for manual verification.
 
 | Task | Distribution | Difficulty |
 | --- | --- | --- |
@@ -40,7 +41,7 @@ case evidence to establish event-specific authorization. External knowledge
 uses the pinned public snapshot. The release was authored on December 17,
 2026 UTC. This is a hand-authored fixture with no sampling seed. The
 reference answers reflect the evidence and pinned documents and have no
-independent human approval or analyst validation.
+independent analyst sign-off for DN-08b.
 
 ## Protocol for all four RAG architectures
 
@@ -73,19 +74,71 @@ independent human approval or analyst validation.
 
 The protocol has not been run. These 22 fixed cases are suited to a small
 controlled comparison. Label balance and fictional evidence do not represent
-an operational SOC distribution. All five alerts with high initial severity
-are true positive or undetermined, so severity can cue the classification.
-Difficulty is an author judgment. The task
+an operational SOC distribution. Difficulty is an author judgment. The task
 does not measure live-source availability, raw telemetry parsing, external
 validity across enterprises or performance on unseen techniques.
 
+## DN-08b corrections and residual bias
+
+QA-005 names `admin-07`, the hostname in the cited HOST-0007 revision. QA-004
+requires documenting the External SOC Analyst’s unavailability. The investigation
+references require approval by a qualified independent reviewer under POL-0005.
+AI-010 also records the executor’s recusal in its recommendations.
+
+AI-006 and AI-011 now report the detector’s connection and sign-in claims, respectively.
+The title review also removed references to schedule confirmation, returned report
+content, effective print-preview access, and other details determined during assessment.
+
+Each severity tuple is ordered low, medium, high. Each evidence tuple counts
+investigations with two and three observations, respectively.
+
+| Reference classification | Severity before → after | Evidence count before → after |
+| --- | --- | --- |
+| True positive | (0, 0, 3) → (0, 2, 1) | (0, 3) → (1, 2) |
+| Benign positive | (1, 2, 0) → (1, 1, 1) | (1, 2) → (1, 2) |
+| False positive | (1, 2, 0) → (1, 1, 1) | (3, 0) → (1, 2) |
+| Undetermined | (0, 1, 2) → (0, 1, 2) | (0, 3) → (1, 2) |
+| All | (2, 5, 5) → (2, 5, 5) | (4, 8) → (4, 8) |
+
+AI-005 and AI-009 start at medium for a status-only web alert and an ACL finding
+on an individual workstation artifact. AI-006 and AI-010 start at high for
+reported production-to-Corporate initiation and a production service certificate
+change with plausible service impact. These severities describe the detector’s
+view at triage. The evidence edits consolidate AI-005’s owner findings, remove
+the non-decisive collection-status note from AI-008, and include distinct host
+checks in AI-002 and AI-006. The reference classifications are carried forward.
+
+High severity now spans all four labels. Low severity still occurs only for
+benign and false positives. Evidence-count frequencies match across labels in
+this fixture, while source types, content and missing information can still
+cue the outcome.
+
 ## Validation and reproduction
 
+Run from the repository root. The repository requires Python 3.11. The existing
+`.venv/bin/python` is a dangling symlink. The temporary Python 3.11.18 runtime
+can load the pinned packages from the existing virtual environment. If the
+temporary runtime has been removed, create a fresh virtual environment using
+Python 3.11 and install the project with `pip install -e '.[dev]'`.
+
 ```sh
-python scripts/publish_evaluation.py
-python scripts/publish_evaluation.py --output /tmp/aster-vale-evaluation-reproduction
-pytest
-ruff check .
+dn08_python=/tmp/dn08-python/cpython-3.11-linux-x86_64-gnu/bin/python3.11
+export PYTHONPATH="$PWD/src:$PWD/.venv/lib/python3.11/site-packages"
+"$dn08_python" -m pytest -q tests/data/test_evaluation.py -k dn08b
+"$dn08_python" scripts/publish_evaluation.py --version aster-vale-evaluation-2026.12.1
+./.venv/bin/ruff check .
+```
+
+For the complete evaluation regression module, omit `-k dn08b`. To check the
+original release, pass `--version aster-vale-evaluation-2026.12` to the checker.
+The tests, validators, and release reproduction were deferred for manual execution.
+
+To check and reproduce DN-08b in one command, use the same environment with
+a temporary output directory.
+
+```sh
+"$dn08_python" scripts/publish_evaluation.py --version aster-vale-evaluation-2026.12.1 \
+  --output "$(mktemp -d)/release"
 ```
 
 The checker verifies the corpus seals and eligibility, evidence chronology,

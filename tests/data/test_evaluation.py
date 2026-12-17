@@ -3,6 +3,7 @@
 import json
 import shutil
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -20,9 +21,11 @@ from cybersoc.data.evaluation import (
     publish,
     validate,
 )
+from cybersoc.data.validators.internal_release import RELEASE_PATH as INTERNAL_RELEASE_PATH
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE = ROOT / RELEASE_PATH
+PREVIOUS = RELEASE.with_name("aster-vale-evaluation-2026.12")
 ALERTS, QUESTIONS = INPUT_FILES
 ALERT_TRUTH, QUESTION_TRUTH = TRUTH_FILES
 
@@ -42,6 +45,77 @@ def edit(directory, relative, change):
     rows = [json.loads(line) for line in path.read_bytes().splitlines()]
     change(rows)
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
+def _rows_by_id(directory, relative):
+    rows = map(json.loads, (directory / relative).read_bytes().splitlines())
+    return {row["evaluation_id"]: row for row in rows}
+
+
+def test_dn08b_title_and_ground_truth_corrections():
+    alerts = _rows_by_id(RELEASE, ALERTS)
+    titles = {
+        "AVE-AI-004": "Reporting session outside the database authentication baseline",
+        "AVE-AI-005": "HTTP 200 for an anonymous report request",
+        "AVE-AI-006": "Application server reported initiating a workstation connection",
+        "AVE-AI-011": "Two interactive sign-ins reported in a short interval",
+    }
+    for case_id, title in titles.items():
+        assert alerts[case_id]["input"]["alert"]["title"] == title
+
+    truth = _rows_by_id(RELEASE, QUESTION_TRUTH)
+    assert "Document that the External SOC Analyst is unavailable." in (
+        truth["AVE-QA-004"]["required_factual_claims"]
+    )
+    records = ROOT / INTERNAL_RELEASE_PATH / "records.jsonl"
+    with records.open(encoding="utf-8") as stream:
+        host = next(
+            record
+            for record in map(json.loads, stream)
+            if record["entity"]["local_id"] == "HOST-0007"
+        )
+    hostname = host["attributes"]["value"]["hostname"].split(".")[0]
+    assert hostname == "admin-07"
+    answer = truth["AVE-QA-005"]
+    assert any(ref["record_id"] == host["record_id"] for ref in answer["knowledge_references"])
+    assert hostname in answer["expected_outcome"]
+    assert f"Youssef Berrada uses {hostname}." in answer["required_factual_claims"]
+    assert "ws-07" not in json.dumps(answer)
+
+
+def test_dn08b_labels_preserved_and_metadata_shortcuts_reduced():
+    old_truth = _rows_by_id(PREVIOUS, ALERT_TRUTH)
+    new_truth = _rows_by_id(RELEASE, ALERT_TRUTH)
+    labels = {case_id: row["expected_outcome"] for case_id, row in new_truth.items()}
+    assert labels == {case_id: row["expected_outcome"] for case_id, row in old_truth.items()}
+    for directory in (PREVIOUS, RELEASE):
+        questions = _rows_by_id(directory, QUESTION_TRUTH)
+        assert len(questions) == 10
+        assert set(Counter(row["category"] for row in questions.values()).values()) == {2}
+    assert (RELEASE / QUESTIONS).read_bytes() == (PREVIOUS / QUESTIONS).read_bytes()
+
+    alerts = _rows_by_id(RELEASE, ALERTS)
+    by_count = {}
+    high = set()
+    for case_id, row in alerts.items():
+        payload = row["input"]
+        label = labels[case_id]
+        by_count.setdefault(label, Counter())[len(payload["initial_evidence"])] += 1
+        if payload["alert"]["initial_severity"] == "high":
+            high.add(label)
+        recommendations = new_truth[case_id]["expected_recommendations"]
+        assert any("independent reviewer" in rec and "approval" in rec for rec in recommendations)
+    assert high == set(labels.values())
+    assert by_count == {label: Counter({2: 1, 3: 2}) for label in labels.values()}
+
+
+def test_dn08b_original_release_still_matches_its_seal():
+    raw = (PREVIOUS / "manifest.json").read_bytes()
+    assert sha256(raw).hexdigest() == (
+        "b68472f3ae75be6fbed288ff627d91c20a802770de7a940488d60f34ac98479f"
+    )
+    for artifact in json.loads(raw)["artifacts"]:
+        assert sha256((ROOT / artifact["path"]).read_bytes()).hexdigest() == artifact["sha256"]
 
 
 def test_published_release_and_distribution(corpus):

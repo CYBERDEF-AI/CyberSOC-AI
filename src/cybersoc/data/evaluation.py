@@ -28,14 +28,23 @@ from cybersoc.data.validators.normalized import (
     reference_key,
 )
 
-VERSION = "aster-vale-evaluation-2026.12"
-RELEASE_PATH = Path("data/evaluation/internal") / VERSION
-SOURCE = Provenance(
-    origin="simulated",
-    source="Independently constructed Aster Vale evaluation (DN-08)",
-    source_version=VERSION,
-    recorded_at=datetime(2026, 12, 17, 16, 34, 38, tzinfo=UTC),
-)
+VERSION = "aster-vale-evaluation-2026.12.1"
+RELEASE_ROOT = Path("data/evaluation/internal")
+RELEASE_PATH = RELEASE_ROOT / VERSION
+RELEASE_PROVENANCE = {
+    "aster-vale-evaluation-2026.12": Provenance(
+        origin="simulated",
+        source="Independently constructed Aster Vale evaluation (DN-08)",
+        source_version="aster-vale-evaluation-2026.12",
+        recorded_at=datetime(2026, 12, 17, 16, 34, 38, tzinfo=UTC),
+    ),
+    VERSION: Provenance(
+        origin="simulated",
+        source="Independently constructed Aster Vale evaluation (DN-08b correction)",
+        source_version=VERSION,
+        recorded_at=datetime(2026, 12, 17, 19, 57, 7, tzinfo=UTC),
+    ),
+}
 COVERAGE_START = datetime(2026, 1, 1, tzinfo=UTC)
 COVERAGE_END = datetime(2026, 12, 1, tzinfo=UTC)
 INPUT_FILES = {
@@ -214,8 +223,11 @@ def _check_event(payload: InvestigationInput, truth: InvestigationTruth, records
     raise ValueError(f"alert source lacks cited coverage: {truth.evaluation_id}")
 
 
-def validate(directory: Path, corpus: Corpus):
+def validate(directory: Path, corpus: Corpus, *, version: str = VERSION):
     """Validate, then derive the only accepted release bytes from the authored JSONL."""
+    if version not in RELEASE_PROVENANCE:
+        raise ValueError(f"unknown evaluation release: {version}")
+    provenance = RELEASE_PROVENANCE[version]
     cutoff = corpus.manifest.knowledge_cutoff_at
     if (
         corpus.manifest.corpus_version != CORPUS_VERSION
@@ -248,7 +260,7 @@ def validate(directory: Path, corpus: Corpus):
             files[name] = raw
             artifacts.append(
                 DatasetArtifact(
-                    path=(RELEASE_PATH / name).as_posix(),
+                    path=(RELEASE_ROOT / version / name).as_posix(),
                     sha256=sha256(raw).hexdigest(),
                     record_count=len(target),
                 )
@@ -275,12 +287,12 @@ def validate(directory: Path, corpus: Corpus):
             if PRIVATE_MARKERS.search(payload.model_dump_json()):
                 raise ValueError(f"evaluation metadata in model input: {row.evaluation_id}")
             if (
-                key.dataset_version != VERSION
-                or key.provenance != SOURCE
+                key.dataset_version != version
+                or key.provenance != provenance
                 or key.knowledge_cutoff_at != cutoff
                 or key.subject
                 != RecordRef(
-                    dataset="internal", dataset_version=VERSION, record_id=row.evaluation_id
+                    dataset="internal", dataset_version=version, record_id=row.evaluation_id
                 )
             ):
                 raise ValueError(f"invalid evaluation provenance or subject: {row.evaluation_id}")
@@ -345,9 +357,9 @@ def validate(directory: Path, corpus: Corpus):
     manifest = EvaluationManifest(
         schema_version="1.0.0",
         dataset="internal",
-        dataset_version=VERSION,
+        dataset_version=version,
         partition="evaluation",
-        provenance=SOURCE,
+        provenance=provenance,
         artifacts=artifacts,
         corpus_version=CORPUS_VERSION,
         corpus_manifest_sha256=PUBLISHED[MANIFEST_FILE],
@@ -404,14 +416,14 @@ def _check_files(directory: Path, files: dict[str, bytes]) -> None:
         raise ValueError(f"evaluation release differs from canonical publication: {directory}")
 
 
-def check_release(directory: Path, corpus: Corpus):
-    files, nearest = validate(directory, corpus)
+def check_release(directory: Path, corpus: Corpus, *, version: str = VERSION):
+    files, nearest = validate(directory, corpus, version=version)
     _check_files(directory, files)
     return nearest
 
 
-def publish(source: Path, destination: Path, corpus: Corpus) -> None:
-    files, _ = validate(source, corpus)
+def publish(source: Path, destination: Path, corpus: Corpus, *, version: str = VERSION) -> None:
+    files, _ = validate(source, corpus, version=version)
     if destination.exists():
         _check_files(destination, files)
         return

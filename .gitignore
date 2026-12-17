@@ -112,3 +112,7 @@ htmlcov/
 !/data/evaluation/internal/aster-vale-evaluation-2026.12/manifest.json
 !/data/evaluation/internal/aster-vale-evaluation-2026.12/inputs/*.jsonl
 !/data/evaluation/internal/aster-vale-evaluation-2026.12/ground-truth/*.jsonl
+# DN-08b correction release.
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/manifest.json
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/inputs/*.jsonl
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/ground-truth/*.jsonl
