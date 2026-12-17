@@ -1,5 +1,9 @@
 # DN-05b corrections to the AIT release
 
+> Superseded by `ait-ads-normalized-2026.12.2`. See the
+> [DN-07 report](dn-07-report.md#c1-contradicted-addresses-in-shaw). This report describes
+> `2026.12.1` as published.
+
 DN-05b publishes `ait-ads-normalized-2026.12.1` and makes it the only active AIT release. It
 corrects what the records claim about correlations and hosts. The alerts, grouping, lineage,
 annotations and entity IDs are those of DN-05. The [normalization guide](ait-normalization.md)

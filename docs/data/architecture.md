@@ -13,7 +13,8 @@ the same logical corpus after shared normalization. Only internal cases are elig
 for future independent evaluation. Historical schema vocabulary remains readable.
 See the [DN-02 audit](using-the-data.md) and the
 [shared normalization contract](normalization-contract.md) and its
-[DN-03 final review](dn-03-final-review.md).
+[DN-03 final review](dn-03-final-review.md). Consumers read all three domains through the
+[combined corpus](combined-corpus.md).
 
 ## Canonical representation
 

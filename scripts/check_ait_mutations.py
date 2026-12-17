@@ -1,4 +1,4 @@
-"""Verify DN-05 and DN-05b guard coverage without editing the workspace package."""
+"""Verify AIT release guard coverage without editing the workspace package."""
 
 from pathlib import Path
 
@@ -194,9 +194,30 @@ GUARDS = [
     (
         "host identity comparison with the source",
         RELEASE,
-        "_expected_identity(payload, seen, agents[payload.host]),",
+        "_expected_identity(seen, agents[payload.host], common[payload.host]),",
         'payload.identity.model_dump(mode="json"),',
         "hidden_host_conflict_is_detected",
+    ),
+    (
+        "flow evidence against the configured address",
+        AIT,
+        "if not flows or any(flow & addresses for flow in flows):",
+        "if True:",
+        "flows_that_never_show_the_configured_address_contest_the_agent",
+    ),
+    (
+        "one matching flow supports the configuration",
+        AIT,
+        "any(flow & addresses for flow in flows)",
+        "all(flow & addresses for flow in flows)",
+        "one_flow_with_the_configured_address_leaves_the_agent_uncontested",
+    ),
+    (
+        "flow evidence agrees with the scenario",
+        RELEASE,
+        "if identity.flow_addresses not in (None, agent.flow_addresses):",
+        "if False:",
+        "hidden_or_altered_flow_evidence_is_detected",
     ),
     (
         "text comparison with the source",

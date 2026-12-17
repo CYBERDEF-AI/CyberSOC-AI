@@ -21,6 +21,7 @@ from cybersoc.data.schemas.normalized import (
     NormalizedRef,
     OperationPayload,
     PolicyPayload,
+    Relationship,
     SOCPayload,
     SourceLocation,
     TimeMark,
@@ -380,17 +381,32 @@ def validate_corpus(
 ) -> tuple[NormalizedKnowledgeRecord, ...]:
     """Validate every domain and resolve all cross-domain references."""
     manifests = list(manifests)
-    require_domains(manifests)
-    by_domain = {manifest.dataset: manifest for manifest in manifests}
-    if [domain_pin(by_domain[pin.dataset]) for pin in corpus.releases] != corpus.releases:
-        raise ValueError("normalized domain manifest does not match its corpus pin")
+    check_pins(corpus, manifests)
     members = defaultdict(list)
     for record in records:
         members[record.dataset].append(record)
     index = {}
     for manifest in manifests:
         index.update(_validate_members(manifest, members[manifest.dataset], authority))
-    _check_references(index, set(by_domain), _entity_index(index.values()), authority)
+    return check_combined(index.values(), authority=authority)
+
+
+def check_pins(corpus: CorpusManifest, manifests: Iterable[DomainManifest]) -> None:
+    """Require exactly the three domain releases that the corpus pins."""
+    manifests = list(manifests)
+    require_domains(manifests)
+    by_domain = {manifest.dataset: manifest for manifest in manifests}
+    if [domain_pin(by_domain[pin.dataset]) for pin in corpus.releases] != corpus.releases:
+        raise ValueError("normalized domain manifest does not match its corpus pin")
+
+
+def check_combined(
+    records: Iterable[NormalizedKnowledgeRecord], *, authority: SourceAuthority
+) -> tuple[NormalizedKnowledgeRecord, ...]:
+    """Resolve references across domains whose members are already validated one by one."""
+    index = {reference_key(record): record for record in records}
+    domains = {record.dataset for record in index.values()}
+    _check_references(index, domains, _entity_index(index.values()), authority)
     for _ in _lineage_order(index):
         pass
     return tuple(index[key] for key in sorted(index))
@@ -650,9 +666,9 @@ def _eligible_revisions(
     return selected
 
 
-def _project_relationships(records: RecordIndex) -> tuple[Edge, ...]:
+def eligible_relationships(records: RecordIndex) -> Iterator[tuple[RefKey, Relationship, RefKey]]:
+    """Yield each visible source relationship between the given eligible records."""
     entities = _entity_index(records.values())
-    projected = set()
     for key, record in records.items():
         for edge in record.related_records:
             if not edge.retrievable or edge.target is None or edge.basis != "source":
@@ -668,8 +684,15 @@ def _project_relationships(records: RecordIndex) -> tuple[Edge, ...]:
             else:
                 target = reference_key(edge.target)
             if target in records:
-                projected.add((source, edge.predicate, target))
-    return tuple(sorted(projected))
+                yield source, edge, target
+
+
+def _project_relationships(records: RecordIndex) -> tuple[Edge, ...]:
+    return tuple(
+        sorted(
+            {(source, e.predicate, target) for source, e, target in eligible_relationships(records)}
+        )
+    )
 
 
 def retrieval_eligible(

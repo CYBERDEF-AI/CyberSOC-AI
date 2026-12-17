@@ -198,10 +198,32 @@ class PolicyPayload(Contract):
     value: SecurityDocument
 
 
-HostConflict = Literal["reported_hostname", "local_address", "relayed_telemetry"]
+HostConflict = Literal["reported_hostname", "local_address", "relayed_telemetry", "flow_address"]
 
 
-class AITHostIdentity(Contract):
+class AITFlowEvidence(Contract):
+    """Suricata flows of an agent, none of which involves an address configured for it.
+
+    Both fields are left out when absent, so records without this evidence keep their bytes.
+    """
+
+    # The addresses found in every flow of the agent. They do not establish its real address.
+    flow_addresses: list[IPvAnyAddress] | None = Field(default=None, exclude_if=_absent)
+    flow_conflict_alerts: Annotated[int, Field(strict=True, gt=0)] | None = Field(
+        default=None, exclude_if=_absent
+    )
+
+    @model_validator(mode="after")
+    def check_flows(self) -> Self:
+        stated = "flow_address" in self.conflicts
+        if (self.flow_addresses is not None) != stated or (
+            self.flow_conflict_alerts is not None
+        ) != stated:
+            raise ValueError("flow evidence must accompany exactly the flow address conflict")
+        return self
+
+
+class AITHostIdentity(AITFlowEvidence):
     """What the native logs say about the host behind an agent. Nothing is resolved here.
 
     The payload's `host` and `address` identify the configured agent.
@@ -241,7 +263,7 @@ def host_attribution(conflicts: list[str], agent_conflicts: list[str]) -> str:
     return "uncertain" if agent_conflicts else "uncontested"
 
 
-class AITAgentIdentity(Contract):
+class AITAgentIdentity(AITFlowEvidence):
     """Scenario-wide host evidence for one configured agent."""
 
     host: Identifier

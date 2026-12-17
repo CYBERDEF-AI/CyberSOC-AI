@@ -45,7 +45,10 @@ WEB, MAIL, GATEWAY, CLIENT = "10.0.0.4", "10.0.0.5", "10.0.0.1", "10.9.9.9"
 CONFIGURATION = {
     "intranet_server": {"hostname": "intranet-server", "ipv4_addresses": [WEB]},
     "smith_mail": {"hostname": "smith-mail", "ipv4_addresses": [MAIL]},
-    "inet-firewall": {"hostname": "inet-firewall", "ipv4_addresses": [GATEWAY, "10.0.1.1"]},
+    "inet-firewall": {
+        "hostname": "inet-firewall",
+        "ipv4_addresses": [GATEWAY, "10.0.1.1", "10.1.1.1"],
+    },
 }
 HOSTS = {ip: name for name, host in CONFIGURATION.items() for ip in host["ipv4_addresses"]}
 LONG = "x" * 2500
@@ -851,6 +854,69 @@ def test_host_conflicts_are_flagged_in_both_products_without_resolution(tmp_path
         2,
         1,
     )
+
+
+def elsewhere(entry, dest="10.8.8.8", source="10.2.2.2"):
+    """Let the gateway's sensor report a flow without any address configured for it."""
+    entry["data"] |= {"src_ip": source, "dest_ip": dest}
+    return entry
+
+
+def flow_scenario(*extra):
+    alerts = [
+        (elsewhere(eve(0, "1")), NONE),
+        (elsewhere(eve(400, "2"), dest="10.9.9.1"), NONE),
+        (web(5, "/gateway", ip=GATEWAY), NONE),
+        (web(6, "/a"), NONE),
+        *((entry, NONE) for entry in extra),
+    ]
+    return alerts, []
+
+
+def test_flows_that_never_show_the_configured_address_contest_the_agent(tmp_path):
+    built = normalize(tmp_path, flow_scenario())
+    verify_scenario(tmp_path, "fox", built.records)
+    check_release(built.records)
+    flows = [r for r in alerts_of(built.records) if r.attributes.detector == "suricata"]
+    other = next(r for r in alerts_of(built.records) if "/gateway" in r.model_content.text)
+    assert len(flows) == 2
+    for record in flows:
+        identity = record.attributes.identity
+        assert (identity.attribution, identity.conflicts) == ("uncertain", ["flow_address"])
+        assert list(map(str, identity.flow_addresses)) == ["10.2.2.2"]
+        assert "involves 10.2.2.2, and none involves its configured" in record.model_content.text
+    assert other.attributes.identity.conflicts == []
+    assert other.attributes.identity.agent_conflicts == ["flow_address"]
+    for record in (*flows, other):
+        # The observed address is evidence. It never replaces the configured one.
+        assert record.ait_address_key() is None and record.ait_host_key() is None
+        assert str(record.attributes.address) == GATEWAY
+        assert record.ait_agent_key().local_id == "inet-firewall"
+    untouched = next(r for r in alerts_of(built.records) if "GET /a" in str(r.attributes))
+    assert untouched.ait_address_key().local_id == f"ip:{WEB}"
+
+
+def test_one_flow_with_the_configured_address_leaves_the_agent_uncontested(tmp_path):
+    built = normalize(tmp_path, flow_scenario(elsewhere(eve(900, "3"), dest=GATEWAY)))
+    verify_scenario(tmp_path, "fox", built.records)
+    for record in alerts_of(built.records):
+        assert record.attributes.identity.attribution == "uncontested"
+        assert "flow_addresses" not in record.model_dump()["attributes"]["identity"]
+
+
+def test_hidden_or_altered_flow_evidence_is_detected(tmp_path):
+    built = normalize(tmp_path, flow_scenario())
+    record = next(r for r in built.records[1:] if r.attributes.detector == "suricata")
+    identity = record.attributes.identity
+    with pytest.raises(ValueError, match="flow evidence must accompany"):
+        type(identity).model_validate(identity.model_dump() | {"flow_addresses": None})
+    altered = identity.model_copy(update={"flow_addresses": [GATEWAY]})
+    payload = record.attributes.model_copy(update={"identity": altered})
+    records = [revise(r, attributes=payload) if r is record else r for r in built.records]
+    with pytest.raises(ValueError, match="flow addresses disagree"):
+        check_release(records)
+    with pytest.raises(ValueError, match="host identity: release has"):
+        verify_scenario(tmp_path, "fox", records)
 
 
 def test_hidden_host_conflict_is_detected(tmp_path, built):

@@ -45,7 +45,7 @@ from .ait_group import WINDOW, group
 from .ait_read import FAST_LOG, Alert, Native, read_network
 from .ait_relabel import DNSTEAL, label_dns_exfiltration
 
-VERSION = "ait-ads-normalized-2026.12.1"
+VERSION = "ait-ads-normalized-2026.12.2"
 AGGREGATION = Transformation(name="ait-alert-aggregation", version="1.1.0")
 DNS_RULE = "dns-exfiltration-format-1.0.0"
 SCANNER_RULE = "scanner-user-agent-1.0.0"
@@ -136,9 +136,27 @@ def host_conflicts(alert: Alert, addresses: frozenset[str]) -> Iterator[str]:
         yield "relayed_telemetry"
 
 
-def host_evidence(alerts: Iterable[Alert], addresses: frozenset[str]) -> dict:
+def unconfigured_flows(alerts: Iterable[Alert], addresses: frozenset[str]) -> list[str] | None:
+    """Return the addresses common to all Suricata flows of an agent that never shows its own.
+
+    Suricata inspects the agent's own interface, so its flows normally involve the configured
+    address. One matching flow is enough to leave the configuration uncontested.
+    """
+    flows = [{alert.flow[3], alert.flow[5]} for alert in alerts if alert.source == "suricata"]
+    if not flows or any(flow & addresses for flow in flows):
+        return None
+    return sorted(set.intersection(*flows))
+
+
+def host_evidence(
+    alerts: Iterable[Alert], addresses: frozenset[str], flow_addresses: list[str] | None
+) -> dict:
     """Collect the host evidence of some alerts of one agent."""
     conflicts = Counter(kind for alert in alerts for kind in host_conflicts(alert, addresses))
+    flows = {}
+    if flow_addresses is not None and (n := sum(a.source == "suricata" for a in alerts)):
+        conflicts["flow_address"] = n
+        flows = dict(flow_addresses=flow_addresses, flow_conflict_alerts=n)
 
     def values(field):
         return sorted({v for a in alerts if (v := getattr(a.detail, field))})
@@ -150,6 +168,7 @@ def host_evidence(alerts: Iterable[Alert], addresses: frozenset[str]) -> dict:
         hostname_conflict_alerts=conflicts["reported_hostname"],
         address_conflict_alerts=conflicts["local_address"],
         conflicts=sorted(conflicts),
+        **flows,
     )
 
 
@@ -161,17 +180,23 @@ def identify_agents(raw: list[Alert], hosts: dict[str, str]) -> dict[str, AITAge
     agents = {}
     for host, alerts in sorted(members.items()):
         addresses = sorted(address for address, name in hosts.items() if name == host)
+        own = frozenset(addresses)
         agents[host] = AITAgentIdentity(
             host=host,
             addresses=addresses,
             alerts=len(alerts),
-            **host_evidence(alerts, frozenset(addresses)),
+            **host_evidence(alerts, own, unconfigured_flows(alerts, own)),
         )
     return agents
 
 
 def identify(alerts: list[Alert], agent: AITAgentIdentity) -> AITHostIdentity:
-    evidence = host_evidence(alerts, frozenset(map(str, agent.addresses)))
+    flows = agent.flow_addresses
+    evidence = host_evidence(
+        alerts,
+        frozenset(map(str, agent.addresses)),
+        None if flows is None else list(map(str, flows)),
+    )
     return AITHostIdentity(
         **evidence,
         agent_conflicts=agent.conflicts,

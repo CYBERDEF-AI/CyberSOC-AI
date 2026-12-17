@@ -126,7 +126,7 @@ def publish_internal(root: Path, directory: Path | None = None) -> DomainManifes
     return manifest
 
 
-def _case_event_windows(records):
+def case_event_windows(records):
     """Resolve per-alert event windows through exact, validated SOC references."""
     by_native = {
         record.attributes.value.revision_record_id: record
@@ -185,5 +185,5 @@ def retrieve_internal(
         event_window=event_window,
         excluded_groups=excluded_groups,
         excluded_revisions=excluded_revisions,
-        event_associations=_case_event_windows(records) if event_window is not None else None,
+        event_associations=case_event_windows(records) if event_window is not None else None,
     )

@@ -259,11 +259,18 @@ def describe_identity(first, identity: AITHostIdentity) -> Iterator[str]:
             f"Host attribution is uncertain: the log entries give the local address {local}, "
             f"which is not configured for the agent {agent}."
         )
+    elif "flow_address" in identity.conflicts:
+        common = ", ".join(map(str, identity.flow_addresses)) or "no common address"
+        yield (
+            f"Host attribution is uncertain: every network flow that Suricata reported through "
+            f"the agent {agent} involves {common}, and none involves its configured address."
+        )
     else:
         kinds = {
             "reported_hostname": "name a different host",
             "local_address": "give a local address that is not configured for it",
             "relayed_telemetry": "are relayed from a different host",
+            "flow_address": "report network flows that never involve its configured address",
         }
         listed = " and ".join(kinds[kind] for kind in identity.agent_conflicts)
         yield (f"Host attribution is uncertain: other log entries from the agent {agent} {listed}.")

@@ -1,4 +1,4 @@
-"""Publish, load and independently verify the DN-05b normalized AIT release."""
+"""Publish, load and independently verify the active normalized AIT release (DN-07)."""
 
 import csv
 import json
@@ -53,15 +53,19 @@ MANIFEST_FILE = "manifest.json"
 AUDIT_FILE = "audit.json"
 # Pins of the published release. A changed release needs a new version and new pins.
 PUBLISHED = {
-    MANIFEST_FILE: "4f76a10679701faad3a97f984a776ef359429eb129aac50b669209015d728cb5",
-    AUDIT_FILE: "65ae96e3d94b5128310e72742f737ec20558c422cf677c61467c097e46f268f3",
+    MANIFEST_FILE: "a69f7e09226fd4ae7906df7c906135abc1ac592fdfed14ca66b52187e047f2c0",
+    AUDIT_FILE: "4f94084741856e90efa7556c1cfce5ec77fa03c7653d62b7ddcb0606f7d5aa6e",
 }
-# The superseded DN-05 release. It stays sealed and readable, and is not for new use.
-ARCHIVE_VERSION = "ait-ads-normalized-2026.12"
-ARCHIVE_PATH = Path("data/processed/ait") / ARCHIVE_VERSION
+# The superseded DN-05 and DN-05b releases. They stay sealed and readable, not for new use.
 ARCHIVED = {
-    MANIFEST_FILE: "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11",
-    AUDIT_FILE: "afa662c6a1b070c000d6ba0b6f52bbc906f1e9fe5eba0d67e7a69fea880e2ba9",
+    "ait-ads-normalized-2026.12": {
+        MANIFEST_FILE: "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11",
+        AUDIT_FILE: "afa662c6a1b070c000d6ba0b6f52bbc906f1e9fe5eba0d67e7a69fea880e2ba9",
+    },
+    "ait-ads-normalized-2026.12.1": {
+        MANIFEST_FILE: "4f76a10679701faad3a97f984a776ef359429eb129aac50b669209015d728cb5",
+        AUDIT_FILE: "65ae96e3d94b5128310e72742f737ec20558c422cf677c61467c097e46f268f3",
+    },
 }
 Records = tuple[NormalizedKnowledgeRecord, ...]
 
@@ -190,11 +194,14 @@ def check_release(records: Iterable[NormalizedKnowledgeRecord]) -> None:
             raise ValueError(f"{name}: agent is not described by its scenario")
         if identity.agent_conflicts != agent.conflicts:
             raise ValueError(f"{name}: host conflicts disagree with the scenario's agent")
+        if identity.flow_addresses not in (None, agent.flow_addresses):
+            raise ValueError(f"{name}: flow addresses disagree with the scenario's agent")
         seen = totals[record.entity.scope, payload.host]
         seen["alerts"] += payload.alert_count
         seen["alerts"] += sum(locator_size(loc.locator) for loc in record.annotations.sources)
         seen["hostname"] += identity.hostname_conflict_alerts
         seen["address"] += identity.address_conflict_alerts
+        seen["flow"] += identity.flow_conflict_alerts or 0
         for edge in record.related_records:
             target = aggregates[edge.target.key()]
             held = [
@@ -208,11 +215,12 @@ def check_release(records: Iterable[NormalizedKnowledgeRecord]) -> None:
                 raise ValueError(f"{name}: correlation misstates whether the agents differ")
     for key, agent in agents.items():
         seen = totals[key]
-        if (agent.alerts, agent.hostname_conflict_alerts, agent.address_conflict_alerts) != (
-            seen["alerts"],
-            seen["hostname"],
-            seen["address"],
-        ):
+        if (
+            agent.alerts,
+            agent.hostname_conflict_alerts,
+            agent.address_conflict_alerts,
+            agent.flow_conflict_alerts or 0,
+        ) != (seen["alerts"], seen["hostname"], seen["address"], seen["flow"]):
             raise ValueError(f"{key}: agent totals disagree with the aggregates")
 
 
@@ -260,6 +268,7 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
         conflicts.update(identity.conflicts)
         conflicts["hostname_alerts"] += identity.hostname_conflict_alerts
         conflicts["address_alerts"] += identity.address_conflict_alerts
+        conflicts["flow_alerts"] += identity.flow_conflict_alerts or 0
         content = record.model_content
         lengths.append(len(content.text))
         excerpts += "[excerpt, " in content.text
@@ -301,6 +310,8 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
             "aggregates_with_contradicting_hostname": conflicts["reported_hostname"],
             "aggregates_with_contradicting_local_address": conflicts["local_address"],
             "aggregates_with_relayed_telemetry": conflicts["relayed_telemetry"],
+            "aggregates_with_unconfigured_flows": conflicts["flow_address"],
+            "alerts_with_unconfigured_flows": conflicts["flow_alerts"],
             "alerts_with_contradicting_hostname": conflicts["hostname_alerts"],
             "alerts_with_contradicting_local_address": conflicts["address_alerts"],
             "contested_agents": sorted(agents, key=lambda a: (a["scenario"], a["host"])),
@@ -442,11 +453,16 @@ def load_ait(root: Path, directory: Path | None = None) -> tuple[DomainManifest,
     return read_release(directory, authority, NETWORKS)
 
 
-def load_archived_ait(root: Path) -> tuple[DomainManifest, Records]:
-    """Validate the superseded DN-05 release against its seals and the shared contract."""
-    _check_seals(root / ARCHIVE_PATH, ARCHIVED)
+def archive_path(version: str) -> Path:
+    return RELEASE_PATH.parent / version
+
+
+def load_archived_ait(root: Path, version: str) -> tuple[DomainManifest, Records]:
+    """Validate a superseded release against its seals and the shared contract."""
+    directory = root / archive_path(version)
+    _check_seals(directory, ARCHIVED[version])
     authority = SourceAuthority.accepted(root, domains=("ait",))
-    return read_release(root / ARCHIVE_PATH, authority, NETWORKS, producer_rules=False)
+    return read_release(directory, authority, NETWORKS, producer_rules=False)
 
 
 def _check_seals(directory: Path, seals: dict[str, str]) -> None:
@@ -523,7 +539,7 @@ class _Observed:
         self.first = self.last = None
         self.ids = {}
         self.detections, self.copies = Counter(), Counter()
-        self.reports, self.conflicts = Counter(), Counter()
+        self.reports, self.conflicts, self.flows = Counter(), Counter(), Counter()
         self.logs = set()
         self.exfiltration, self.scans = defaultdict(set), []
         self.labelled = False
@@ -588,6 +604,7 @@ def _native_view(d: dict) -> dict:
             "severities": [alert["severity"]],
             "categories": [alert["category"]] if "category" in alert else [],
             "flow": (alert["gid"], alert["signature_id"], data["proto"], *ends),
+            "ends": (data["src_ip"], data["dest_ip"]),
             "queries": [q["rrname"] for q in data.get("dns", {}).get("query", [])],
         }
     data = d.get("data", {})
@@ -687,6 +704,7 @@ def _check_text(record: NormalizedKnowledgeRecord, seen: _Observed) -> None:
             ("reported_hostname", payload.identity.reported_hostnames),
             ("relayed_telemetry", payload.identity.relayed_hostnames),
             ("local_address", payload.identity.local_addresses),
+            ("flow_address", payload.identity.flow_addresses),
         )
         if kind in payload.identity.conflicts
         for value in values
@@ -709,10 +727,27 @@ def _check_text(record: NormalizedKnowledgeRecord, seen: _Observed) -> None:
             raise ValueError(f"{name}: text omits a suppressed report")
 
 
-def _expected_identity(payload: AITAlertPayload, seen: _Observed, agent: Counter) -> dict:
-    kinds = ("local_address", "relayed_telemetry", "reported_hostname")
-    own = [kind for kind in kinds if seen.conflicts[kind]]
-    across = [kind for kind in kinds if agent[kind]]
+def _common_flow_addresses(
+    pairs: dict[tuple[str, str], int], configured: set[str]
+) -> list[str] | None:
+    """Return the addresses shared by all flows, if none of the flows has a configured one."""
+    if not pairs or any(source in configured or dest in configured for source, dest in pairs):
+        return None
+    first, *_ = pairs
+    return sorted({a for a in first if all(a in pair for pair in pairs)})
+
+
+def _flow_view(pairs: dict, common: list[str] | None) -> dict:
+    if common is None or not pairs:
+        return {}
+    return {"flow_addresses": common, "flow_conflict_alerts": sum(pairs.values())}
+
+
+def _expected_identity(seen: _Observed, agent: Counter, common: list[str] | None) -> dict:
+    flows = _flow_view(seen.flows, common)
+    kinds = ("flow_address", "local_address", "relayed_telemetry", "reported_hostname")
+    own = [k for k in kinds if (bool(flows) if k == "flow_address" else seen.conflicts[k])]
+    across = [k for k in kinds if (common is not None if k == "flow_address" else agent[k])]
     return {
         "reported_hostnames": sorted(seen.values["reported"]),
         "relayed_hostnames": sorted(seen.values["relayed"]),
@@ -722,6 +757,7 @@ def _expected_identity(payload: AITAlertPayload, seen: _Observed, agent: Counter
         "conflicts": own,
         "agent_conflicts": across,
         "attribution": host_attribution(own, across),
+        **flows,
     }
 
 
@@ -789,6 +825,7 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
 
     observed = [_Observed() for _ in aggregates]
     agents, domains, citers = defaultdict(Counter), set(), {}
+    flows = defaultdict(Counter)
     evidence = defaultdict(lambda: defaultdict(set))
     remaining, totals = Counter(), Counter()
     row = 0
@@ -841,6 +878,8 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                     _expect(note["name"], view["alert_name"], where)
                     if view["detector"] == "suricata":
                         seen.detections[flow] += 1
+                        seen.flows[view["ends"]] += 1
+                        flows[payload.host][view["ends"]] += 1
                         remaining[flow] += 1
                     elif "flow" in view:
                         totals["unpaired"] += 1
@@ -874,6 +913,7 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
         if next(rows, None) is not None or row_owner or any(line_owner.values()):
             raise ValueError(f"{network}: release names rows that the source does not have")
 
+    common = {host: _common_flow_addresses(flows[host], addresses[host]) for host in agents}
     _expect(
         [a.model_dump(mode="json") for c in configurations for a in c.agents],
         [
@@ -886,7 +926,11 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                 "alerts": agent["alerts"],
                 "hostname_conflict_alerts": agent["reported_hostname"],
                 "address_conflict_alerts": agent["local_address"],
-                "conflicts": sorted(kind for kind, n in agent.items() if n and kind != "alerts"),
+                "conflicts": sorted(
+                    [kind for kind, n in agent.items() if n and kind != "alerts"]
+                    + ["flow_address"] * (common[host] is not None)
+                ),
+                **_flow_view(flows[host], common[host]),
             }
             for host, agent in sorted(agents.items())
         ],
@@ -901,7 +945,7 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
         _expect(set(payload.sample_logs), seen.values["sample_logs"], f"{name} sample logs")
         _expect(
             payload.identity.model_dump(mode="json"),
-            _expected_identity(payload, seen, agents[payload.host]),
+            _expected_identity(seen, agents[payload.host], common[payload.host]),
             f"{name} host identity",
         )
         totals["contradictory_hostnames"] += payload.identity.hostname_conflict_alerts

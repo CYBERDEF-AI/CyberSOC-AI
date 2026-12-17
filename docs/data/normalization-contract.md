@@ -176,6 +176,8 @@ with the pinned corpus, and the projection omits unresolved edges.
   and its basis. Links between agents that share only a signature ID are audit-only.
   This field, `AITAlertPayload.identity` and `AITScenarioPayload.agents` are optional and are
   left out of the serialized record when absent, so earlier records keep their exact bytes.
+- `AITHostIdentity` and `AITAgentIdentity` can carry `flow_addresses` and `flow_conflict_alerts`
+  with the conflict `flow_address`. These DN-07 fields are also left out when absent.
 - `Relationship.statement` holds what an external publisher says about a link: its description,
   status, dates and native qualifiers. `ExternalPayload.native` holds publisher attributes without
   a typed field, and `KEVDetails.forensic_triage` the KEV field of that name. CWE categories and
@@ -245,4 +247,7 @@ independent validation and model-facing projection. The adapter must bind
 exact source locators and case dependencies, preserve native timestamps, and
 curate text and visible edges. [DN-05](ait-normalization.md) publishes the AIT domain.
 [DN-06](external-normalization.md) publishes the external domain.
+[DN-07](combined-corpus.md) pins the three releases and holds the cross-domain claims beside the
+records. The rule above that AIT technique links are audit-only applies to the records and the
+retrieval projection. Graph consumers receive detector tags as a separate, unconfirmed claim.
 [DN-03 final correction and verification](dn-03-final-review.md)

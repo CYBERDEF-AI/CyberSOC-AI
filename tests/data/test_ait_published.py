@@ -1,4 +1,4 @@
-"""Check the published DN-05b release. Raw comparisons run only where the raw files exist."""
+"""Check the active AIT release. Raw comparisons run only where the raw files exist."""
 
 import json
 import re
@@ -13,12 +13,12 @@ from cybersoc.data.schemas.ait import NETWORKS, NO_ATTACK, TECHNIQUES, locator_s
 from cybersoc.data.schemas.contracts import DatasetManifest
 from cybersoc.data.schemas.normalized import AITAlertPayload, AITScenarioPayload, EntityKey
 from cybersoc.data.validators.ait_release import (
-    ARCHIVE_PATH,
     ARCHIVED,
     AUDIT_FILE,
     PUBLISHED,
     RAW_MANIFEST,
     RELEASE_PATH,
+    archive_path,
     load_ait,
     verify_scenario,
 )
@@ -125,17 +125,63 @@ def test_host_identity_findings(aggregates):
         assert all(name in record.model_content.text for name in identity.reported_hostnames)
 
 
-def test_superseded_release_is_unchanged_and_keeps_the_same_entities(release):
+SHAW_CORRECTED = {"cloud_share", "inet-firewall", "internal_share", "webserver"}
+
+
+def test_contradicted_shaw_addresses_have_no_key(release, aggregates):
+    """Finding C1: these agents' flows never involve the configured address."""
+    flagged = {
+        (r.entity.scope, agent.host): agent
+        for r in release[1]
+        if isinstance(r.attributes, AITScenarioPayload)
+        for agent in r.attributes.agents
+        if "flow_address" in agent.conflicts
+    }
+    assert set(flagged) == {("shaw", host) for host in SHAW_CORRECTED}
+    assert {a.host: list(map(str, a.flow_addresses)) for a in flagged.values()} == {
+        "cloud_share": ["172.24.249.212"],
+        "inet-firewall": ["10.70.32.4"],
+        "internal_share": ["192.168.188.120"],
+        "webserver": ["172.24.251.86"],
+    }
+    assert sum(a.flow_conflict_alerts for a in flagged.values()) == 11_536
+    corrected = [r for r in aggregates if (r.entity.scope, r.attributes.host) in flagged]
+    assert len(corrected) == 895
+    for record in corrected:
+        assert record.ait_address_key() is None and record.ait_host_key() is None
+        assert record.attributes.address in flagged["shaw", record.attributes.host].addresses
+
+
+def test_correction_changes_only_the_four_shaw_agents(release):
+    """Compare record IDs with the sealed DN-05b lines. They exclude the release version."""
+    version = "ait-ads-normalized-2026.12.1"
+    for name, digest in ARCHIVED[version].items():
+        assert sha256((ROOT / archive_path(version) / name).read_bytes()).hexdigest() == digest
+    before = {}
+    for network in NETWORKS:
+        with open(ROOT / archive_path(version) / f"records/{network}.jsonl") as lines:
+            for line in map(json.loads, lines):
+                before[EntityKey(**line["entity"]).key()] = line["record_id"]
+    assert before.keys() == {r.entity.key() for r in release[1]}
+    changed = [r for r in release[1] if before[r.entity.key()] != r.record_id]
+    assert len(changed) == 896
+    assert {(r.entity.scope, getattr(r.attributes, "host", "configuration")) for r in changed} == {
+        ("shaw", host) for host in SHAW_CORRECTED | {"configuration"}
+    }
+
+
+def test_first_release_is_unchanged_and_keeps_the_same_entities(release):
     """Compare the sealed DN-05 lines with the active records without a full load."""
-    for name, digest in ARCHIVED.items():
-        assert sha256((ROOT / ARCHIVE_PATH / name).read_bytes()).hexdigest() == digest
+    folder = ROOT / archive_path("ait-ads-normalized-2026.12")
+    for name, digest in ARCHIVED[folder.name].items():
+        assert sha256((folder / name).read_bytes()).hexdigest() == digest
     active = {r.entity.key(): r for r in release[1]}
     lines = []
     for network in NETWORKS:
-        lines += (ROOT / ARCHIVE_PATH / f"records/{network}.jsonl").read_bytes().splitlines(True)
+        lines += (folder / f"records/{network}.jsonl").read_bytes().splitlines(True)
     old = [json.loads(line) for line in lines]
     order = sorted(range(len(old)), key=lambda n: old[n]["record_id"])
-    manifest = json.loads((ROOT / ARCHIVE_PATH / "manifest.json").read_bytes())
+    manifest = json.loads((folder / "manifest.json").read_bytes())
     digest = sha256(b"".join(lines[n] for n in order)).hexdigest()
     assert digest == manifest["content_sha256"]
     for before in old:
