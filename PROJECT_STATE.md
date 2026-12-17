@@ -3,7 +3,7 @@
 Status on 2026-12-17, at commit `0c85689`. The data phase (DN-01 to DN-09) is complete and accepted,
 with all 777 tests passing. Retrieval, models, agents and the dashboard are not implemented yet.
 
-To start work, read [How to use the data](#how-to-use-the-data), the
+To start work, set up your machine with [Reproduce the data](docs/data/reproduce.md), then read [How to use the data](#how-to-use-the-data), the
 [shared retrieval contract](#w0-shared-retrieval-contract) and the section for your workstream.
 
 ## Objectives

@@ -19,6 +19,8 @@ yet. Both planned retrieval pipelines will consume the same normalized corpus.
 | — `external-knowledge-normalized-2026.12` | 8,181 | 7,665 | [Public knowledge](docs/data/external-normalization.md) |
 | `aster-vale-evaluation-2026.12.1` | 22 cases | Never | [Evaluation](data/evaluation/internal/README.md) |
 
+To set up a new machine, follow [Reproduce the data](docs/data/reproduce.md).
+
 Read the data only through the combined corpus. It needs no downloaded files or archives:
 
 ```python
