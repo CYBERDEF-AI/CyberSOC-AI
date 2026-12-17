@@ -178,6 +178,9 @@ with the pinned corpus, and the projection omits unresolved edges.
   left out of the serialized record when absent, so earlier records keep their exact bytes.
 - `AITHostIdentity` and `AITAgentIdentity` can carry `flow_addresses` and `flow_conflict_alerts`
   with the conflict `flow_address`. These DN-07 fields are also left out when absent.
+- Both can also carry `resolver`, with the agent conflict `resolver_address`, when DNS traffic that
+  another agent reported contradicts the address. `AITAgentIdentity` then has an `uncertainty`
+  statement. These DN-07b fields are left out when absent too.
 - `Relationship.statement` holds what an external publisher says about a link: its description,
   status, dates and native qualifiers. `ExternalPayload.native` holds publisher attributes without
   a typed field, and `KEVDetails.forensic_triage` the KEV field of that name. CWE categories and

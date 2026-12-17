@@ -1,4 +1,4 @@
-"""Check the published DN-07 corpus against all three complete releases."""
+"""Check the published corpus against all three complete releases."""
 
 import json
 import shutil
@@ -9,11 +9,13 @@ import pytest
 
 from cybersoc.data.corpus import (
     ACTIVE,
+    ARCHIVED,
     AUDIT_FILE,
     MANIFEST_FILE,
     PUBLISHED,
     RELEASE_PATH,
     audit_bytes,
+    check_archived_corpus,
     load_corpus,
     read_corpus,
 )
@@ -21,8 +23,11 @@ from cybersoc.data.schemas.normalized import AITAlertPayload
 from cybersoc.data.validators.cross_domain import check_cited_rows
 
 ROOT = Path(__file__).resolve().parents[2]
-SUPERSEDED = {"ait-ads-normalized-2026.12", "ait-ads-normalized-2026.12.1"} | {
-    "aster-vale-internal-2026.12"
+SUPERSEDED = {
+    "ait-ads-normalized-2026.12",
+    "ait-ads-normalized-2026.12.1",
+    "ait-ads-normalized-2026.12.2",
+    "aster-vale-internal-2026.12",
 }
 
 
@@ -98,7 +103,7 @@ def test_seals_and_membership_reject_a_changed_corpus(tmp_path):
         assert sha256((copy / name).read_bytes()).hexdigest() == digest
     manifest = (copy / MANIFEST_FILE).read_text()
     (copy / MANIFEST_FILE).write_text(
-        manifest.replace(ACTIVE["ait"][0], "ait-ads-normalized-2026.12.1")
+        manifest.replace(ACTIVE["ait"][0], "ait-ads-normalized-2026.12.2")
     )
     with pytest.raises(ValueError, match="seal mismatch"):
         load_corpus(ROOT, copy)
@@ -107,6 +112,35 @@ def test_seals_and_membership_reject_a_changed_corpus(tmp_path):
     (copy / "records.jsonl").write_text("{}\n")
     with pytest.raises(ValueError, match="unexpected files"):
         read_corpus(ROOT, copy)
+
+
+def test_superseded_corpus_is_sealed_and_differs_only_in_the_ait_release(corpus):
+    (version,) = ARCHIVED
+    old = {pin.dataset: pin for pin in check_archived_corpus(ROOT, version).releases}
+    new = {pin.dataset: pin for pin in corpus.manifest.releases}
+    assert old["ait"].dataset_version == "ait-ads-normalized-2026.12.2"
+    assert {d for d in new if old[d] != new[d]} == {"ait"}
+    with pytest.raises(ValueError, match="unexpected corpus manifest version"):
+        read_corpus(ROOT, ROOT / RELEASE_PATH.parent / version)
+    before, after = (
+        json.loads((ROOT / RELEASE_PATH.parent / name / AUDIT_FILE).read_bytes())
+        for name in (version, RELEASE_PATH.name)
+    )
+    # The links name exact revisions, so their digest changes. Their number and meaning do not.
+    for audit in (before, after):
+        del audit["corpus_version"], audit["cross_domain"]["sha256_of_links"]
+        del audit["records"]["by_domain"]["ait"]["dataset_version"]
+    assert before == after
+
+
+def test_withheld_keys_and_the_shaw_holdout(corpus):
+    records = corpus.records
+    aggregates = [r for r in records if isinstance(r.attributes, AITAlertPayload)]
+    assert sum(r.ait_host_key() is None for r in aggregates) == 7_823
+    held = corpus.select(excluded_groups=["ait/shaw/scenario"])
+    assert not any(d.citation.scope == "shaw" for d in held.documents)
+    assert len(held.documents) == 48_826 - 3_475
+    assert not any("shaw" in (e.source.scope, e.target.scope) for e in corpus.edges(held))
 
 
 @pytest.mark.skipif(

@@ -1,6 +1,6 @@
 # DN-05b corrections to the AIT release
 
-> Superseded by `ait-ads-normalized-2026.12.2`. See the
+> Superseded by `ait-ads-normalized-2026.12.2`, and that by `2026.12.3`. See the
 > [DN-07 report](dn-07-report.md#c1-contradicted-addresses-in-shaw). This report describes
 > `2026.12.1` as published.
 

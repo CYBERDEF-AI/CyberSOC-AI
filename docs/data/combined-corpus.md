@@ -1,16 +1,18 @@
 # Combined knowledge corpus
 
-Corpus `cybersoc-corpus-2026.12` pins one active release of each domain under one retrospective
+Corpus `cybersoc-corpus-2026.12.1` pins one active release of each domain under one retrospective
 cutoff, 2026-12-15T22:00Z. It holds 49,405 records. Load it through this interface rather than
-reading domain files directly. The [DN-07 report](dn-07-report.md) has the counts and limitations.
+reading domain files directly. The [DN-07 report](dn-07-report.md) has the counts and limitations, and the
+[DN-07b report](dn-07b-report.md) the latest correction. The superseded `cybersoc-corpus-2026.12`
+stays sealed and no longer loads.
 
 | Domain | Active release | Records | Retrievable |
 | --- | --- | ---: | ---: |
 | [Aster Vale](internal-normalization.md) | `aster-vale-internal-2026.12.1` | 2,407 | 2,352 |
-| [AIT ADS](ait-normalization.md) | `ait-ads-normalized-2026.12.2` | 38,817 | 38,809 |
+| [AIT ADS](ait-normalization.md) | `ait-ads-normalized-2026.12.3` | 38,817 | 38,809 |
 | [External](external-normalization.md) | `external-knowledge-normalized-2026.12` | 8,181 | 7,665 |
 
-[The release](../../data/processed/corpus/cybersoc-corpus-2026.12) has two small files and no
+[The release](../../data/processed/corpus/cybersoc-corpus-2026.12.1) has two small files and no
 records. `manifest.json` follows the [corpus manifest contract](normalization-contract.md#release-and-corpus-manifests).
 `audit.json` reconciles the records and lists the cross-domain claims. The links themselves are
 derived from the pinned records at load time and compared with the digest in the audit.
@@ -104,6 +106,7 @@ author step, and the source lines of the alerts or annotation rows.
 python scripts/publish_corpus.py                  # about 90 seconds
 python scripts/publish_corpus.py --check
 python scripts/publish_corpus.py --check-sources  # compares links with the raw AIT files
+python scripts/publish_corpus.py --check-archive  # checks the seals of the superseded corpus
 python scripts/publish_corpus.py --output /tmp/corpus-reproduction
 python scripts/check_corpus_mutations.py
 ```

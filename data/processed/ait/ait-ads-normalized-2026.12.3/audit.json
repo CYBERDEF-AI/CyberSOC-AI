@@ -1,0 +1,2553 @@
+{
+ "content_sha256": "1c00ad904162464b39524ac9fb15619986061eea72ed3feb15c99b470b4308a0",
+ "dataset_version": "ait-ads-normalized-2026.12.3",
+ "grouping": {
+  "key": [
+   "scenario",
+   "host",
+   "alert_name"
+  ],
+  "transformation": "ait-alert-aggregation 1.1.0",
+  "window_seconds": 300
+ },
+ "processing": {
+  "fox": {
+   "aggregates": 3538,
+   "aggregates_with_author_step": 73,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 365,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 190,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 224,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 371,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 17,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 40706,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 10741,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 223,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 100,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 1,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 200,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 32,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 12,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 10,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 1,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 410336,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 4,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 7,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "online_cracking",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 38,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 1,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 9515,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 9,
+    "alerts_citing_out_of_order": 23,
+    "citing_alerts": 29331,
+    "entries_within_one_aggregate": 119,
+    "resolved_entries": 322497
+   },
+   "distinct_log_entries": 442990,
+   "dns_exfiltration_inferred_alerts": 30,
+   "hostname_contradictions": [
+    {
+     "alerts": 17,
+     "configured_host": "jonesmorgan_mail",
+     "product": "aminer",
+     "reported_host": "taylorcruz-mail"
+    },
+    {
+     "alerts": 8501,
+     "configured_host": "jonesmorgan_mail",
+     "product": "wazuh",
+     "reported_host": "taylorcruz-mail"
+    },
+    {
+     "alerts": 6,
+     "configured_host": "taylorcruz_mail",
+     "product": "aminer",
+     "reported_host": "whittaker-mail"
+    },
+    {
+     "alerts": 4804,
+     "configured_host": "taylorcruz_mail",
+     "product": "wazuh",
+     "reported_host": "whittaker-mail"
+    },
+    {
+     "alerts": 3,
+     "configured_host": "whittaker_mail",
+     "product": "aminer",
+     "reported_host": "jonesmorgan-mail"
+    },
+    {
+     "alerts": 2560,
+     "configured_host": "whittaker_mail",
+     "product": "wazuh",
+     "reported_host": "jonesmorgan-mail"
+    }
+   ],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 10581,
+    "suricata": 11084,
+    "wazuh": 451439
+   },
+   "retained_alerts": 462020,
+   "suppressed_copies": 11084,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 34,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 48,
+    "IDS event.": 10759,
+    "Multiple IDS alerts for same id (ignoring now this id).": 20,
+    "Multiple IDS alerts for same id.": 181,
+    "Multiple IDS events from same source ip.": 76
+   },
+   "unpaired_fast_log": 0
+  },
+  "harrison": {
+   "aggregates": 6566,
+   "aggregates_with_author_step": 2556,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 502,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 451,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 307,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 390,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 2306,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 933,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 50842,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 65132,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 104,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 112,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 24,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 6,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 377,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 330,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 19,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 13,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 12,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 17,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 1,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 415108,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 300,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 206,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 46482,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 80,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 6,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 4,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 96,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 4,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 4,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 8,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 41,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 26,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 1,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 9676,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 288,
+    "alerts_citing_out_of_order": 603,
+    "citing_alerts": 30252,
+    "entries_within_one_aggregate": 2196,
+    "resolved_entries": 331500
+   },
+   "distinct_log_entries": 504828,
+   "dns_exfiltration_inferred_alerts": 20,
+   "hostname_contradictions": [
+    {
+     "alerts": 5,
+     "configured_host": "smith_mail",
+     "product": "aminer",
+     "reported_host": "taylor-mail"
+    },
+    {
+     "alerts": 13522,
+     "configured_host": "smith_mail",
+     "product": "wazuh",
+     "reported_host": "taylor-mail"
+    },
+    {
+     "alerts": 25,
+     "configured_host": "taylor_mail",
+     "product": "aminer",
+     "reported_host": "smith-mail"
+    },
+    {
+     "alerts": 6317,
+     "configured_host": "taylor_mail",
+     "product": "wazuh",
+     "reported_host": "smith-mail"
+    }
+   ],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 10194,
+    "suricata": 67384,
+    "wazuh": 516370
+   },
+   "retained_alerts": 526564,
+   "suppressed_copies": 67384,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 47203,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 72,
+    "IDS event.": 63835,
+    "Multiple IDS alerts for same id (ignoring now this id).": 627,
+    "Multiple IDS alerts for same id.": 2629,
+    "Multiple IDS events from same source ip (ignoring now this srcip and id).": 3,
+    "Multiple IDS events from same source ip.": 218
+   },
+   "unpaired_fast_log": 27
+  },
+  "russellmitchell": {
+   "aggregates": 2383,
+   "aggregates_with_author_step": 46,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 9,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 1,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 547,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 164,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 24552,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 8973,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 273,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 44,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 9,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 4522,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 4,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 15,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 50,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 1,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 6355,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 2,
+    "alerts_citing_out_of_order": 4,
+    "citing_alerts": 562,
+    "entries_within_one_aggregate": 57,
+    "resolved_entries": 6148
+   },
+   "distinct_log_entries": 26396,
+   "dns_exfiltration_inferred_alerts": 25,
+   "hostname_contradictions": [],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 4056,
+    "suricata": 9186,
+    "wazuh": 32302
+   },
+   "retained_alerts": 36358,
+   "suppressed_copies": 9186,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 44,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 47,
+    "IDS event.": 8958,
+    "Multiple IDS alerts for same id (ignoring now this id).": 7,
+    "Multiple IDS alerts for same id.": 123,
+    "Multiple IDS events from same source ip.": 51
+   },
+   "unpaired_fast_log": 0
+  },
+  "santos": {
+   "aggregates": 4731,
+   "aggregates_with_author_step": 1341,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 577,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 192,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 688,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 144,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 48369,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 43697,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 64,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 40,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 12,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 59,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 35,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 1,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 11,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 17,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 4522,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 25709,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 28,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "online_cracking",
+     "rows": 4,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 29,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 6557,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 224,
+    "alerts_citing_out_of_order": 319,
+    "citing_alerts": 899,
+    "entries_within_one_aggregate": 1373,
+    "resolved_entries": 9191
+   },
+   "distinct_log_entries": 66742,
+   "dns_exfiltration_inferred_alerts": 22,
+   "hostname_contradictions": [],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 4266,
+    "suricata": 44112,
+    "wazuh": 82401
+   },
+   "retained_alerts": 86667,
+   "suppressed_copies": 44112,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 25734,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 94,
+    "IDS event.": 42007,
+    "Multiple IDS alerts for same id (ignoring now this id).": 339,
+    "Multiple IDS alerts for same id.": 1470,
+    "Multiple IDS events from same source ip (ignoring now this srcip and id).": 8,
+    "Multiple IDS events from same source ip.": 194
+   },
+   "unpaired_fast_log": 0
+  },
+  "shaw": {
+   "aggregates": 3475,
+   "aggregates_with_author_step": 33,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 545,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 204,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 105,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 47359,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 16488,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 9,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 5,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 17,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 4522,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dns_scan",
+     "rows": 9,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 28,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 1,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 1478,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 12,
+    "alerts_citing_out_of_order": 23,
+    "citing_alerts": 428,
+    "entries_within_one_aggregate": 173,
+    "resolved_entries": 4534
+   },
+   "distinct_log_entries": 34847,
+   "dns_exfiltration_inferred_alerts": 0,
+   "hostname_contradictions": [
+    {
+     "alerts": 9,
+     "configured_host": "butcherrowe_mail",
+     "product": "aminer",
+     "reported_host": "collinsbecker-mail"
+    },
+    {
+     "alerts": 11855,
+     "configured_host": "butcherrowe_mail",
+     "product": "wazuh",
+     "reported_host": "collinsbecker-mail"
+    },
+    {
+     "alerts": 144,
+     "configured_host": "collinsbecker_mail",
+     "product": "wazuh",
+     "reported_host": "smith-mail"
+    },
+    {
+     "alerts": 2,
+     "configured_host": "smith_mail",
+     "product": "aminer",
+     "reported_host": "butcherrowe-mail"
+    },
+    {
+     "alerts": 144,
+     "configured_host": "smith_mail",
+     "product": "wazuh",
+     "reported_host": "butcherrowe-mail"
+    }
+   ],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 2243,
+    "suricata": 16692,
+    "wazuh": 51847
+   },
+   "retained_alerts": 54090,
+   "suppressed_copies": 16692,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 0,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 28,
+    "IDS event.": 16253,
+    "Multiple IDS alerts for same id (ignoring now this id).": 30,
+    "Multiple IDS alerts for same id.": 269,
+    "Multiple IDS events from same source ip (ignoring now this srcip and id).": 3,
+    "Multiple IDS events from same source ip.": 109
+   },
+   "unpaired_fast_log": 16
+  },
+  "wardbeck": {
+   "aggregates": 4236,
+   "aggregates_with_author_step": 42,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 568,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 184,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 19,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 59912,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 24303,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 6,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 123,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 17,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 11,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 3,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 10,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 4522,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 28,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 23,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 1506,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 16,
+    "alerts_citing_out_of_order": 31,
+    "citing_alerts": 422,
+    "entries_within_one_aggregate": 291,
+    "resolved_entries": 4536
+   },
+   "distinct_log_entries": 44593,
+   "dns_exfiltration_inferred_alerts": 23,
+   "hostname_contradictions": [
+    {
+     "alerts": 20,
+     "configured_host": "smith_mail",
+     "product": "aminer",
+     "reported_host": "walker-mail"
+    },
+    {
+     "alerts": 7195,
+     "configured_host": "smith_mail",
+     "product": "wazuh",
+     "reported_host": "walker-mail"
+    },
+    {
+     "alerts": 3,
+     "configured_host": "walker_mail",
+     "product": "aminer",
+     "reported_host": "smith-mail"
+    },
+    {
+     "alerts": 120,
+     "configured_host": "walker_mail",
+     "product": "wazuh",
+     "reported_host": "smith-mail"
+    }
+   ],
+   "logs_over_2000_characters": 1,
+   "original_alerts": {
+    "aminer": 3053,
+    "suricata": 24510,
+    "wazuh": 63694
+   },
+   "retained_alerts": 66747,
+   "suppressed_copies": 24510,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 17,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 80,
+    "IDS event.": 23893,
+    "Multiple IDS alerts for same id (ignoring now this id).": 51,
+    "Multiple IDS alerts for same id.": 336,
+    "Multiple IDS events from same source ip.": 150
+   },
+   "unpaired_fast_log": 0
+  },
+  "wheeler": {
+   "aggregates": 7241,
+   "aggregates_with_author_step": 75,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 212,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 156,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 323,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 143,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 115882,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 67940,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 329,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 314,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 8,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 13,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 12,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 192,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 36,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 16,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 16,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 9,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 417174,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 5,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 28,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 42,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 13291,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 42,
+    "alerts_citing_out_of_order": 270,
+    "citing_alerts": 30778,
+    "entries_within_one_aggregate": 1578,
+    "resolved_entries": 337996
+   },
+   "distinct_log_entries": 516648,
+   "dns_exfiltration_inferred_alerts": 25,
+   "hostname_contradictions": [
+    {
+     "alerts": 4071,
+     "configured_host": "fischer_mail",
+     "product": "wazuh",
+     "reported_host": "sanchez-mail"
+    },
+    {
+     "alerts": 3,
+     "configured_host": "khanwood_mail",
+     "product": "aminer",
+     "reported_host": "williams-mail"
+    },
+    {
+     "alerts": 6567,
+     "configured_host": "khanwood_mail",
+     "product": "wazuh",
+     "reported_host": "williams-mail"
+    },
+    {
+     "alerts": 1,
+     "configured_host": "sanchez_mail",
+     "product": "aminer",
+     "reported_host": "fischer-mail"
+    },
+    {
+     "alerts": 3069,
+     "configured_host": "sanchez_mail",
+     "product": "wazuh",
+     "reported_host": "fischer-mail"
+    },
+    {
+     "alerts": 17,
+     "configured_host": "williams_mail",
+     "product": "aminer",
+     "reported_host": "khanwood-mail"
+    },
+    {
+     "alerts": 11314,
+     "configured_host": "williams_mail",
+     "product": "wazuh",
+     "reported_host": "khanwood-mail"
+    }
+   ],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 12222,
+    "suricata": 68629,
+    "wazuh": 535310
+   },
+   "retained_alerts": 547532,
+   "suppressed_copies": 68629,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 36,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 113,
+    "IDS event.": 66523,
+    "Multiple IDS alerts for same id (ignoring now this id).": 197,
+    "Multiple IDS alerts for same id.": 1016,
+    "Multiple IDS events from same source ip (ignoring now this srcip and id).": 72,
+    "Multiple IDS events from same source ip.": 708
+   },
+   "unpaired_fast_log": 45
+  },
+  "wilson": {
+   "aggregates": 6639,
+   "aggregates_with_author_step": 80,
+   "author_rows": [
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 885,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 399,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 418,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 228,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 1986,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 880,
+     "time_label": "dnsteal"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 130789,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 63343,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 98,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 92,
+     "time_label": "network_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 12,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 14,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 4,
+     "time_label": "reverse_shell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 231,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 48,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 20,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 20,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "-",
+     "rows": 34,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "suppressed",
+     "event_label": "-",
+     "rows": 24,
+     "time_label": "wpscan"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "attacker_change_user",
+     "rows": 11,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "crack_passwords",
+     "rows": 1,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dirb",
+     "rows": 428239,
+     "time_label": "dirb"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 6,
+     "time_label": "false_positive"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "dnsteal",
+     "rows": 2,
+     "time_label": "service_stop"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "escalated_sudo_command",
+     "rows": 8,
+     "time_label": "privilege_escalation"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "service_scan",
+     "rows": 50,
+     "time_label": "service_scans"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 2,
+     "time_label": "cracking"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "webshell_cmd",
+     "rows": 1,
+     "time_label": "webshell"
+    },
+    {
+     "alerts": "retained",
+     "event_label": "wpscan",
+     "rows": 6401,
+     "time_label": "wpscan"
+    }
+   ],
+   "correlation": {
+    "alerts_citing_a_later_event": 30,
+    "alerts_citing_out_of_order": 122,
+    "citing_alerts": 30872,
+    "entries_within_one_aggregate": 1621,
+    "resolved_entries": 338916
+   },
+   "distinct_log_entries": 524545,
+   "dns_exfiltration_inferred_alerts": 30,
+   "hostname_contradictions": [],
+   "logs_over_2000_characters": 0,
+   "original_alerts": {
+    "aminer": 8943,
+    "suricata": 65038,
+    "wazuh": 560265
+   },
+   "retained_alerts": 569208,
+   "suppressed_copies": 65038,
+   "suppressed_copies_marked_dash_beside_an_annotated_alert": 44,
+   "suppressed_wazuh_reports": {
+    "First time this IDS alert is generated.": 144,
+    "IDS event.": 62718,
+    "Multiple IDS alerts for same id (ignoring now this id).": 194,
+    "Multiple IDS alerts for same id.": 1012,
+    "Multiple IDS events from same source ip (ignoring now this srcip and id).": 116,
+    "Multiple IDS events from same source ip.": 854
+   },
+   "unpaired_fast_log": 0
+  }
+ },
+ "release": {
+  "aggregates": 38809,
+  "aggregates_by_detector": {
+   "aminer": 4008,
+   "suricata": 18963,
+   "wazuh": 15838
+  },
+  "alerts": 2349186,
+  "alerts_per_aggregate": {
+   "maximum": 121510,
+   "median": 12.0,
+   "p90": 38.0,
+   "p95": 51.0,
+   "single_alert_aggregates": 6926
+  },
+  "annotation": {
+   "aggregates_by_step": {
+    "attacker_change_user": 62,
+    "crack_passwords": 11,
+    "dirb": 211,
+    "dns_scan": 1,
+    "dnsteal": 3795,
+    "escalated_sudo_command": 67,
+    "online_cracking": 4,
+    "service_scan": 86,
+    "webshell_cmd": 10,
+    "wpscan": 80
+   },
+   "aggregates_with_author_step": 4246,
+   "aggregates_with_partly_annotated_rows": 16,
+   "inferences": {
+    "dns_exfiltration": 151,
+    "scanner_trace": 33
+   },
+   "unlabelled_wazuh_and_aminer": {
+    "aggregates": 19440,
+    "by_detector": {
+     "aminer": 3794,
+     "wazuh": 15646
+    },
+    "host_and_log_source_never_annotated": 17919,
+    "never_annotated_within_the_scenario": 17940
+   }
+  },
+  "correlation": {
+   "by_rule": [
+    {
+     "basis": "source_address",
+     "cross_host": false,
+     "relationships": 297,
+     "retrievable": true,
+     "rule_id": "20161"
+    },
+    {
+     "basis": "signature_id",
+     "cross_host": false,
+     "relationships": 216,
+     "retrievable": true,
+     "rule_id": "20162"
+    },
+    {
+     "basis": "signature_id",
+     "cross_host": true,
+     "relationships": 1445,
+     "retrievable": false,
+     "rule_id": "20162"
+    },
+    {
+     "basis": "source_address",
+     "cross_host": false,
+     "relationships": 46,
+     "retrievable": true,
+     "rule_id": "31151"
+    },
+    {
+     "basis": "source_address",
+     "cross_host": true,
+     "relationships": 19,
+     "retrievable": true,
+     "rule_id": "31151"
+    },
+    {
+     "basis": "source_address",
+     "cross_host": false,
+     "relationships": 3,
+     "retrievable": true,
+     "rule_id": "31510"
+    },
+    {
+     "basis": "source_address",
+     "cross_host": false,
+     "relationships": 47,
+     "retrievable": true,
+     "rule_id": "5551"
+    },
+    {
+     "basis": "source_address",
+     "cross_host": false,
+     "relationships": 36,
+     "retrievable": true,
+     "rule_id": "9751"
+    }
+   ],
+   "linked_aggregate_pairs": 2108,
+   "relationships": 2109
+  },
+  "host_identity": {
+   "aggregates_by_attribution": {
+    "disputed": 5558,
+    "uncertain": 2265,
+    "uncontested": 30986
+   },
+   "aggregates_of_unconfigured_resolvers": 128,
+   "aggregates_with_contradicting_hostname": 5558,
+   "aggregates_with_contradicting_local_address": 4243,
+   "aggregates_with_relayed_telemetry": 281,
+   "aggregates_with_unconfigured_flows": 710,
+   "alerts_with_contradicting_hostname": 80294,
+   "alerts_with_contradicting_local_address": 94868,
+   "alerts_with_unconfigured_flows": 11536,
+   "contested_agents": [
+    {
+     "address_conflict_alerts": 8373,
+     "addresses": [
+      "192.168.128.170"
+     ],
+     "alerts": 8551,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "jonesmorgan_mail",
+     "hostname_conflict_alerts": 8518,
+     "local_addresses": [
+      "192.168.128.195"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "taylorcruz-mail"
+     ],
+     "scenario": "fox"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.35.35.204"
+     ],
+     "alerts": 46,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "fox"
+    },
+    {
+     "address_conflict_alerts": 4669,
+     "addresses": [
+      "192.168.128.195"
+     ],
+     "alerts": 4838,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "taylorcruz_mail",
+     "hostname_conflict_alerts": 4810,
+     "local_addresses": [
+      "192.168.131.228"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "whittaker-mail"
+     ],
+     "scenario": "fox"
+    },
+    {
+     "address_conflict_alerts": 2439,
+     "addresses": [
+      "192.168.131.228"
+     ],
+     "alerts": 2567,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "whittaker_mail",
+     "hostname_conflict_alerts": 2563,
+     "local_addresses": [
+      "192.168.128.170"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "jonesmorgan-mail"
+     ],
+     "scenario": "fox"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.130.229"
+     ],
+     "alerts": 106,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "harrison"
+    },
+    {
+     "address_conflict_alerts": 13336,
+     "addresses": [
+      "172.28.192.97"
+     ],
+     "alerts": 13537,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "smith_mail",
+     "hostname_conflict_alerts": 13527,
+     "local_addresses": [
+      "172.28.192.7"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "taylor-mail"
+     ],
+     "scenario": "harrison"
+    },
+    {
+     "address_conflict_alerts": 6163,
+     "addresses": [
+      "172.28.192.7"
+     ],
+     "alerts": 6377,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "taylor_mail",
+     "hostname_conflict_alerts": 6342,
+     "local_addresses": [
+      "172.28.192.97"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "smith-mail"
+     ],
+     "scenario": "harrison"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.143.0.35"
+     ],
+     "alerts": 27,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "russellmitchell"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.104.214"
+     ],
+     "alerts": 27,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "santos"
+    },
+    {
+     "address_conflict_alerts": 11488,
+     "addresses": [
+      "10.70.33.128"
+     ],
+     "alerts": 11871,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "butcherrowe_mail",
+     "hostname_conflict_alerts": 11864,
+     "local_addresses": [
+      "10.70.34.215"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "collinsbecker-mail"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.38.242.230"
+     ],
+     "alerts": 169,
+     "conflicts": [
+      "flow_address"
+     ],
+     "flow_addresses": [
+      "172.24.249.212"
+     ],
+     "flow_conflict_alerts": 41,
+     "host": "cloud_share",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "cloud-share"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.70.34.215"
+     ],
+     "alerts": 144,
+     "conflicts": [
+      "reported_hostname"
+     ],
+     "host": "collinsbecker_mail",
+     "hostname_conflict_alerts": 144,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "smith-mail"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "172.27.183.254"
+     ],
+     "alerts": 729,
+     "conflicts": [
+      "resolver_address"
+     ],
+     "host": "inet-dns",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "inet-dns"
+     ],
+     "resolver": {
+      "addresses": [
+       "10.70.63.254"
+      ],
+      "client_addresses": [
+       "10.70.32.4"
+      ],
+      "client_query_alerts": 19,
+      "flow_alerts": 55,
+      "forward_alerts": 3,
+      "forwarder": "inet-firewall"
+     },
+     "scenario": "shaw",
+     "uncertainty": "Host attribution is uncertain: every upstream DNS query reported for the agent inet-firewall goes to 10.70.63.254, and none to the address configured for the agent inet-dns (172.27.183.254), which logs queries from the same client 10.70.32.4. The observed address is evidence only and does not replace the configured one."
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.38.242.1",
+      "172.27.180.4",
+      "192.168.0.1"
+     ],
+     "alerts": 22900,
+     "conflicts": [
+      "flow_address"
+     ],
+     "flow_addresses": [
+      "10.70.32.4"
+     ],
+     "flow_conflict_alerts": 11394,
+     "host": "inet-firewall",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "inet-firewall"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.3.116"
+     ],
+     "alerts": 152,
+     "conflicts": [
+      "flow_address"
+     ],
+     "flow_addresses": [
+      "192.168.188.120"
+     ],
+     "flow_conflict_alerts": 60,
+     "host": "internal_share",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "internal-share"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 16828,
+     "addresses": [
+      "10.38.242.195"
+     ],
+     "alerts": 17940,
+     "conflicts": [
+      "local_address"
+     ],
+     "host": "mail",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [
+      "172.24.251.90"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "mail"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.1.116"
+     ],
+     "alerts": 55,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.70.32.243"
+     ],
+     "alerts": 146,
+     "conflicts": [
+      "reported_hostname"
+     ],
+     "host": "smith_mail",
+     "hostname_conflict_alerts": 146,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "butcherrowe-mail"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "10.38.243.24"
+     ],
+     "alerts": 160,
+     "conflicts": [
+      "flow_address"
+     ],
+     "flow_addresses": [
+      "172.24.251.86"
+     ],
+     "flow_conflict_alerts": 41,
+     "host": "webserver",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "webserver"
+     ],
+     "scenario": "shaw"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "172.21.240.106"
+     ],
+     "alerts": 38,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "wardbeck"
+    },
+    {
+     "address_conflict_alerts": 7080,
+     "addresses": [
+      "192.168.98.239"
+     ],
+     "alerts": 7243,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "smith_mail",
+     "hostname_conflict_alerts": 7215,
+     "local_addresses": [
+      "192.168.99.0"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "walker-mail"
+     ],
+     "scenario": "wardbeck"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.99.0"
+     ],
+     "alerts": 125,
+     "conflicts": [
+      "reported_hostname"
+     ],
+     "host": "walker_mail",
+     "hostname_conflict_alerts": 123,
+     "local_addresses": [],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "smith-mail"
+     ],
+     "scenario": "wardbeck"
+    },
+    {
+     "address_conflict_alerts": 3930,
+     "addresses": [
+      "172.27.183.191"
+     ],
+     "alerts": 4073,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "fischer_mail",
+     "hostname_conflict_alerts": 4071,
+     "local_addresses": [
+      "172.27.181.174"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "sanchez-mail"
+     ],
+     "scenario": "wheeler"
+    },
+    {
+     "address_conflict_alerts": 6444,
+     "addresses": [
+      "172.27.181.253"
+     ],
+     "alerts": 6572,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "khanwood_mail",
+     "hostname_conflict_alerts": 6570,
+     "local_addresses": [
+      "172.27.182.4"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "williams-mail"
+     ],
+     "scenario": "wheeler"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "192.168.1.116"
+     ],
+     "alerts": 31,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "wheeler"
+    },
+    {
+     "address_conflict_alerts": 2928,
+     "addresses": [
+      "172.27.181.174"
+     ],
+     "alerts": 3071,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "sanchez_mail",
+     "hostname_conflict_alerts": 3070,
+     "local_addresses": [
+      "172.27.183.191"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "fischer-mail"
+     ],
+     "scenario": "wheeler"
+    },
+    {
+     "address_conflict_alerts": 11190,
+     "addresses": [
+      "172.27.182.4"
+     ],
+     "alerts": 11362,
+     "conflicts": [
+      "local_address",
+      "reported_hostname"
+     ],
+     "host": "williams_mail",
+     "hostname_conflict_alerts": 11331,
+     "local_addresses": [
+      "172.27.181.253"
+     ],
+     "relayed_hostnames": [],
+     "reported_hostnames": [
+      "khanwood-mail"
+     ],
+     "scenario": "wheeler"
+    },
+    {
+     "address_conflict_alerts": 0,
+     "addresses": [
+      "172.26.242.35"
+     ],
+     "alerts": 20,
+     "conflicts": [
+      "relayed_telemetry"
+     ],
+     "host": "monitoring",
+     "hostname_conflict_alerts": 0,
+     "local_addresses": [],
+     "relayed_hostnames": [
+      "intranet-server"
+     ],
+     "reported_hostnames": [],
+     "scenario": "wilson"
+    }
+   ]
+  },
+  "repetition": {
+   "aggregates_sharing_a_text_ignoring_numbers": 14781,
+   "distinct_alert_names": 89,
+   "distinct_texts": 38809,
+   "distinct_texts_ignoring_numbers": 25506,
+   "distinct_titles": 38801,
+   "leading_names_by_aggregates": [
+    {
+     "alert_name": "Wazuh: Dovecot Authentication Success.",
+     "count": 10489,
+     "share": 0.2703
+    },
+    {
+     "alert_name": "Suricata: Alert - SURICATA TLS invalid record/traffic",
+     "count": 6317,
+     "share": 0.1628
+    },
+    {
+     "alert_name": "Suricata: Alert - SURICATA TLS invalid handshake message",
+     "count": 6306,
+     "share": 0.1625
+    },
+    {
+     "alert_name": "Suricata: Alert - ET INFO Observed DNS Query to .biz TLD",
+     "count": 5372,
+     "share": 0.1384
+    },
+    {
+     "alert_name": "Wazuh: ClamAV database update",
+     "count": 3614,
+     "share": 0.0931
+    },
+    {
+     "alert_name": "Suricata: Alert - ET POLICY GNU/Linux APT User-Agent Outbound likely related to package management",
+     "count": 477,
+     "share": 0.0123
+    },
+    {
+     "alert_name": "AMiner: New event type.",
+     "count": 417,
+     "share": 0.0107
+    },
+    {
+     "alert_name": "AMiner: Unusual occurrence frequencies of DNS log events.",
+     "count": 411,
+     "share": 0.0106
+    },
+    {
+     "alert_name": "AMiner: High entropy in DNS domain.",
+     "count": 379,
+     "share": 0.0098
+    },
+    {
+     "alert_name": "Wazuh: CMS (WordPress or Joomla) login attempt.",
+     "count": 338,
+     "share": 0.0087
+    }
+   ],
+   "leading_names_by_alerts": [
+    {
+     "alert_name": "Wazuh: Web server 400 error code.",
+     "count": 1571313,
+     "share": 0.6689
+    },
+    {
+     "alert_name": "Wazuh: Dovecot Authentication Success.",
+     "count": 276855,
+     "share": 0.1179
+    },
+    {
+     "alert_name": "Wazuh: Multiple web server 400 error codes from same source ip.",
+     "count": 121794,
+     "share": 0.0518
+    },
+    {
+     "alert_name": "Suricata: Alert - SURICATA TLS invalid record/traffic",
+     "count": 105043,
+     "share": 0.0447
+    },
+    {
+     "alert_name": "Suricata: Alert - SURICATA TLS invalid handshake message",
+     "count": 105016,
+     "share": 0.0447
+    },
+    {
+     "alert_name": "Suricata: Alert - ET INFO Observed DNS Query to .biz TLD",
+     "count": 91761,
+     "share": 0.0391
+    },
+    {
+     "alert_name": "AMiner: New request method in Apache Access log.",
+     "count": 27342,
+     "share": 0.0116
+    },
+    {
+     "alert_name": "AMiner: New characters in Apache Access request.",
+     "count": 10366,
+     "share": 0.0044
+    },
+    {
+     "alert_name": "Wazuh: ClamAV database update",
+     "count": 8407,
+     "share": 0.0036
+    },
+    {
+     "alert_name": "AMiner: New event type.",
+     "count": 7660,
+     "share": 0.0033
+    }
+   ],
+   "texts_ignoring_numbers_seen_in_several_scenarios": 534
+  },
+  "suppressed_copies": 306635,
+  "text_characters": {
+   "aggregates_with_excerpted_values": 1809,
+   "maximum": 2773,
+   "median": 851.0,
+   "p90": 1409.0,
+   "p95": 1555.0
+  }
+ },
+ "unbound_technique_mapping": {
+  "basis": "team",
+  "event_label_to_attack_id": {
+   "attacker_change_user": "T1078",
+   "crack_passwords": "T1110.002",
+   "dirb": "T1595.003",
+   "dns_scan": "T1590.002",
+   "dnsteal": "T1048",
+   "escalated_sudo_command": "T1548.003",
+   "online_cracking": "T1110.001",
+   "service_scan": "T1046",
+   "webshell_cmd": "T1505.003",
+   "wpscan": "T1595.002"
+  },
+  "mapping_version": "legacy-v1"
+ }
+}

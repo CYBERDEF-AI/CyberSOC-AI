@@ -198,7 +198,9 @@ class PolicyPayload(Contract):
     value: SecurityDocument
 
 
-HostConflict = Literal["reported_hostname", "local_address", "relayed_telemetry", "flow_address"]
+HostConflict = Literal[
+    "reported_hostname", "local_address", "relayed_telemetry", "flow_address", "resolver_address"
+]
 
 
 class AITFlowEvidence(Contract):
@@ -223,6 +225,23 @@ class AITFlowEvidence(Contract):
         return self
 
 
+class AITResolverEvidence(Contract):
+    """DNS traffic of the scenario's firewall that contradicts the configured DNS server address.
+
+    The firewall forwards to the DNS server, whose own log records queries from the firewall.
+    """
+
+    # The agent whose alerts show the traffic.
+    forwarder: Identifier
+    # Where that agent sends its queries. They do not establish the server's real address.
+    addresses: Annotated[list[IPvAnyAddress], Field(min_length=1)]
+    # Sources of the forwarder's flows that the DNS server also logs as its clients.
+    client_addresses: Annotated[list[IPvAnyAddress], Field(min_length=1)]
+    flow_alerts: Annotated[int, Field(strict=True, gt=0)]
+    forward_alerts: Annotated[int, Field(strict=True, ge=0)]
+    client_query_alerts: Annotated[int, Field(strict=True, gt=0)]
+
+
 class AITHostIdentity(AITFlowEvidence):
     """What the native logs say about the host behind an agent. Nothing is resolved here.
 
@@ -239,6 +258,8 @@ class AITHostIdentity(AITFlowEvidence):
     conflicts: list[HostConflict] = Field(default_factory=list)
     # Conflicts anywhere in the scenario for the same agent.
     agent_conflicts: list[HostConflict] = Field(default_factory=list)
+    # Seen by another agent, so it describes the agent and never a single aggregate.
+    resolver: AITResolverEvidence | None = Field(default=None, exclude_if=_absent)
     # "uncontested" means that no conflicting evidence was seen. It is not a verification.
     attribution: Literal["uncontested", "uncertain", "disputed"]
 
@@ -246,6 +267,10 @@ class AITHostIdentity(AITFlowEvidence):
     def check_identity(self) -> Self:
         if not set(self.conflicts) <= set(self.agent_conflicts):
             raise ValueError("an aggregate's host conflicts are also conflicts of its agent")
+        if "resolver_address" in self.conflicts:
+            raise ValueError("resolver evidence belongs to the agent, not to an aggregate")
+        if (self.resolver is not None) != ("resolver_address" in self.agent_conflicts):
+            raise ValueError("resolver evidence must accompany exactly its agent conflict")
         for count, conflict in (
             (self.hostname_conflict_alerts, "reported_hostname"),
             (self.address_conflict_alerts, "local_address"),
@@ -275,6 +300,16 @@ class AITAgentIdentity(AITFlowEvidence):
     hostname_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
     address_conflict_alerts: Annotated[int, Field(strict=True, ge=0)] = 0
     conflicts: list[HostConflict] = Field(default_factory=list)
+    resolver: AITResolverEvidence | None = Field(default=None, exclude_if=_absent)
+    # States in words why the configured address of a contradicted DNS server is uncertain.
+    uncertainty: Text | None = Field(default=None, exclude_if=_absent)
+
+    @model_validator(mode="after")
+    def check_resolver(self) -> Self:
+        stated = "resolver_address" in self.conflicts
+        if (self.resolver is not None) != stated or (self.uncertainty is not None) != stated:
+            raise ValueError("resolver evidence must accompany exactly its agent conflict")
+        return self
 
 
 class AITAlertPayload(Contract):

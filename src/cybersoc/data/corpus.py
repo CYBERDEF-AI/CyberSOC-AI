@@ -47,14 +47,21 @@ from cybersoc.data.validators.normalized import (
 from cybersoc.data.validators.soc import REVIEW_CUTOFF
 from cybersoc.data.validators.source_authority import SourceAuthority
 
-VERSION = "cybersoc-corpus-2026.12"
+VERSION = "cybersoc-corpus-2026.12.1"
 RELEASE_PATH = Path("data/processed/corpus") / VERSION
 MANIFEST_FILE = "manifest.json"
 AUDIT_FILE = "audit.json"
 # Pins of the published corpus. A changed corpus needs a new version and new pins.
 PUBLISHED = {
-    MANIFEST_FILE: "5b0894fbd09bce52c423974a313604be017414a384981627d144d0117fb4dabc",
-    AUDIT_FILE: "8d361de8d6e85afde57ffee88f8e9972d01c9e8f3855f16ac3f791fc06543251",
+    MANIFEST_FILE: "bee84ca73ea3cf8fbd39fcaa9ff904df6b813b815bbae529cc9c6fe6ec8b20b7",
+    AUDIT_FILE: "eb588492753e5646dfec7ae3bb21d2e6b5fd3878dd79b72159036d5365e9adff",
+}
+# The superseded DN-07 corpus. It pins a superseded AIT release, so it no longer loads.
+ARCHIVED = {
+    "cybersoc-corpus-2026.12": {
+        MANIFEST_FILE: "5b0894fbd09bce52c423974a313604be017414a384981627d144d0117fb4dabc",
+        AUDIT_FILE: "8d361de8d6e85afde57ffee88f8e9972d01c9e8f3855f16ac3f791fc06543251",
+    },
 }
 Records = tuple[NormalizedKnowledgeRecord, ...]
 Loader = Callable[[Path], tuple[DomainManifest, Records]]
@@ -310,10 +317,21 @@ def load_domains(root: Path) -> list[tuple[DomainManifest, Records]]:
 def load_corpus(root: Path, directory: Path | None = None) -> Corpus:
     """Validate the published corpus and everything it pins. It takes one to two minutes."""
     directory = root / RELEASE_PATH if directory is None else directory
-    for name, digest in PUBLISHED.items():
+    _check_seals(directory, PUBLISHED)
+    return read_corpus(root, directory)
+
+
+def _check_seals(directory: Path, seals: dict[str, str]) -> None:
+    for name, digest in seals.items():
         if sha256((directory / name).read_bytes()).hexdigest() != digest:
             raise ValueError(f"published corpus seal mismatch: {name}")
-    return read_corpus(root, directory)
+
+
+def check_archived_corpus(root: Path, version: str) -> CorpusManifest:
+    """Check the seals of a superseded corpus. Its domain releases have their own checks."""
+    directory = root / RELEASE_PATH.parent / version
+    _check_seals(directory, ARCHIVED[version])
+    return CorpusManifest.model_validate_json((directory / MANIFEST_FILE).read_bytes())
 
 
 def read_corpus(root: Path, directory: Path) -> Corpus:

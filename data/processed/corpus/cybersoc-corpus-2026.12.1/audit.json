@@ -1,0 +1,424 @@
+{
+ "corpus_version": "cybersoc-corpus-2026.12.1",
+ "cross_domain": {
+  "associations": [
+   {
+    "event_label": "attacker_change_user",
+    "links": 62,
+    "predicate": "author-step-technique",
+    "public_id": "T1078",
+    "scenarios": 8,
+    "target": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
+    "technique": "Valid Accounts"
+   },
+   {
+    "event_label": "crack_passwords",
+    "links": 11,
+    "predicate": "author-step-technique",
+    "public_id": "T1110.002",
+    "scenarios": 7,
+    "target": "attack-pattern--1d24cdee-9ea2-4189-b08e-af110bf2435d",
+    "technique": "Password Cracking"
+   },
+   {
+    "event_label": "dirb",
+    "links": 211,
+    "predicate": "author-step-technique",
+    "public_id": "T1595.003",
+    "scenarios": 8,
+    "target": "attack-pattern--bed04f7d-e48a-4e76-bd0f-4c57fe31fc46",
+    "technique": "Wordlist Scanning"
+   },
+   {
+    "event_label": "dns_scan",
+    "links": 1,
+    "predicate": "author-step-technique",
+    "public_id": "T1590.002",
+    "scenarios": 1,
+    "target": "attack-pattern--0ff59227-8aa8-4c09-bf1f-925605bd07ea",
+    "technique": "DNS"
+   },
+   {
+    "event_label": "dnsteal",
+    "links": 3795,
+    "predicate": "author-step-technique",
+    "public_id": "T1048",
+    "scenarios": 8,
+    "target": "attack-pattern--a19e86f8-1c0a-4fea-8407-23b73d615776",
+    "technique": "Exfiltration Over Alternative Protocol"
+   },
+   {
+    "event_label": "escalated_sudo_command",
+    "links": 67,
+    "predicate": "author-step-technique",
+    "public_id": "T1548.003",
+    "scenarios": 8,
+    "target": "attack-pattern--1365fe3b-0f50-455d-b4da-266ce31c23b0",
+    "technique": "Sudo and Sudo Caching"
+   },
+   {
+    "event_label": "online_cracking",
+    "links": 4,
+    "predicate": "author-step-technique",
+    "public_id": "T1110.001",
+    "scenarios": 2,
+    "target": "attack-pattern--09c4c11e-4fa1-4f8c-8dad-3cf8e69ad119",
+    "technique": "Password Guessing"
+   },
+   {
+    "event_label": "service_scan",
+    "links": 86,
+    "predicate": "author-step-technique",
+    "public_id": "T1046",
+    "scenarios": 7,
+    "target": "attack-pattern--e3a12395-188d-4051-9a16-ea8e14d07b88",
+    "technique": "Network Service Discovery"
+   },
+   {
+    "event_label": "webshell_cmd",
+    "links": 10,
+    "predicate": "author-step-technique",
+    "public_id": "T1505.003",
+    "scenarios": 8,
+    "target": "attack-pattern--5d0d3609-d06d-49e1-b9c9-b544e0c618cb",
+    "technique": "Web Shell"
+   },
+   {
+    "event_label": "wpscan",
+    "links": 80,
+    "predicate": "author-step-technique",
+    "public_id": "T1595.002",
+    "scenarios": 8,
+    "target": "attack-pattern--5502c4e9-24ef-4d5f-8ee9-9e906c2f82c4",
+    "technique": "Vulnerability Scanning"
+   },
+   {
+    "links": 22,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1190",
+    "rule_id": "30306",
+    "scenarios": 8,
+    "target": "attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c",
+    "technique": "Exploit Public-Facing Application"
+   },
+   {
+    "links": 22,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1055",
+    "rule_id": "31104",
+    "scenarios": 8,
+    "target": "attack-pattern--43e7dc91-05b2-474c-b9ac-2ed4fe101f4d",
+    "technique": "Process Injection"
+   },
+   {
+    "links": 22,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1083",
+    "rule_id": "31104",
+    "scenarios": 8,
+    "target": "attack-pattern--7bc57495-ea59-4380-be31-a64af124ef18",
+    "technique": "File and Directory Discovery"
+   },
+   {
+    "links": 22,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1190",
+    "rule_id": "31104",
+    "scenarios": 8,
+    "target": "attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c",
+    "technique": "Exploit Public-Facing Application"
+   },
+   {
+    "links": 31,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1595.002",
+    "rule_id": "31151",
+    "scenarios": 8,
+    "target": "attack-pattern--5502c4e9-24ef-4d5f-8ee9-9e906c2f82c4",
+    "technique": "Vulnerability Scanning"
+   },
+   {
+    "links": 338,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1110.001",
+    "rule_id": "31509",
+    "scenarios": 7,
+    "target": "attack-pattern--09c4c11e-4fa1-4f8c-8dad-3cf8e69ad119",
+    "technique": "Password Guessing"
+   },
+   {
+    "links": 3,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1110",
+    "rule_id": "31510",
+    "scenarios": 3,
+    "target": "attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd",
+    "technique": "Brute Force"
+   },
+   {
+    "links": 22,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1055",
+    "rule_id": "31516",
+    "scenarios": 8,
+    "target": "attack-pattern--43e7dc91-05b2-474c-b9ac-2ed4fe101f4d",
+    "technique": "Process Injection"
+   },
+   {
+    "links": 8,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1078",
+    "rule_id": "5304",
+    "scenarios": 8,
+    "target": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
+    "technique": "Valid Accounts"
+   },
+   {
+    "links": 12,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1548.003",
+    "rule_id": "5402",
+    "scenarios": 8,
+    "target": "attack-pattern--1365fe3b-0f50-455d-b4da-266ce31c23b0",
+    "technique": "Sudo and Sudo Caching"
+   },
+   {
+    "links": 13,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1548.003",
+    "rule_id": "5403",
+    "scenarios": 7,
+    "target": "attack-pattern--1365fe3b-0f50-455d-b4da-266ce31c23b0",
+    "technique": "Sudo and Sudo Caching"
+   },
+   {
+    "links": 51,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1078",
+    "rule_id": "5501",
+    "scenarios": 8,
+    "target": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
+    "technique": "Valid Accounts"
+   },
+   {
+    "links": 247,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1110.001",
+    "rule_id": "5503",
+    "scenarios": 8,
+    "target": "attack-pattern--09c4c11e-4fa1-4f8c-8dad-3cf8e69ad119",
+    "technique": "Password Guessing"
+   },
+   {
+    "links": 33,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1110",
+    "rule_id": "5551",
+    "scenarios": 6,
+    "target": "attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd",
+    "technique": "Brute Force"
+   },
+   {
+    "links": 44,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1021.004",
+    "rule_id": "5706",
+    "scenarios": 8,
+    "target": "attack-pattern--2db31dcd-54da-405d-acef-b9129b816ed6",
+    "technique": "SSH"
+   },
+   {
+    "links": 44,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1021",
+    "rule_id": "5715",
+    "scenarios": 7,
+    "target": "attack-pattern--54a649ff-439a-41a4-9856-8d144a2551ba",
+    "technique": "Remote Services"
+   },
+   {
+    "links": 44,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1078",
+    "rule_id": "5715",
+    "scenarios": 7,
+    "target": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
+    "technique": "Valid Accounts"
+   },
+   {
+    "links": 10489,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1078",
+    "rule_id": "9701",
+    "scenarios": 8,
+    "target": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
+    "technique": "Valid Accounts"
+   },
+   {
+    "links": 25,
+    "predicate": "detector-associated-technique",
+    "public_id": "T1110",
+    "rule_id": "9751",
+    "scenarios": 6,
+    "target": "attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd",
+    "technique": "Brute Force"
+   }
+  ],
+  "linked_aggregates": {
+   "author-step-technique": 4246,
+   "detector-associated-technique": 11404
+  },
+  "links": {
+   "author-step-technique": 4327,
+   "detector-associated-technique": 11492
+  },
+  "links_from_internal_entities": 0,
+  "links_stated_inside_domain_records": 0,
+  "meanings": {
+   "author-step-technique": "The dataset authors labelled these alerts with an attack step, which the project team mapped to this technique. For audit and evaluation only.",
+   "detector-associated-technique": "The detection rule behind these alerts is tagged with this technique. The tag describes the rule and does not confirm that the technique was used."
+  },
+  "sha256_of_links": "50d5f86635df8c993923538a8152ffa569a03f6315f199b68ed5777080e81a3d"
+ },
+ "cve_coverage": {
+  "cited_by_both": 55,
+  "cited_by_cwe": 2202,
+  "cited_by_kev": 1826,
+  "cited_without_a_record": 3973,
+  "cve_records": [
+   "CVE-2020-24186"
+  ]
+ },
+ "records": {
+  "by_domain": {
+   "ait": {
+    "by_scope": {
+     "fox": 3539,
+     "harrison": 6567,
+     "russellmitchell": 2384,
+     "santos": 4732,
+     "shaw": 3476,
+     "wardbeck": 4237,
+     "wheeler": 7242,
+     "wilson": 6640
+    },
+    "by_visibility": {
+     "audit_only": 8,
+     "retrievable": 38809
+    },
+    "dataset_version": "ait-ads-normalized-2026.12.3",
+    "entities": 38817,
+    "records": 38817,
+    "relationships": {
+     "retrievable": 664,
+     "total": 2109,
+     "unresolved": 0
+    }
+   },
+   "external": {
+    "by_scope": {
+     "public": 8181
+    },
+    "by_visibility": {
+     "audit_only": 516,
+     "retrievable": 7665
+    },
+    "dataset_version": "external-knowledge-normalized-2026.12",
+    "entities": 8181,
+    "records": 8181,
+    "relationships": {
+     "retrievable": 36895,
+     "total": 42320,
+     "unresolved": 4998
+    }
+   },
+   "internal": {
+    "by_scope": {
+     "aster-vale": 2407
+    },
+    "by_visibility": {
+     "audit_only": 55,
+     "retrievable": 2352
+    },
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "entities": 2396,
+    "records": 2407,
+    "relationships": {
+     "retrievable": 6266,
+     "total": 6449,
+     "unresolved": 0
+    }
+   }
+  },
+  "total": 49405
+ },
+ "vulnerability_candidates": {
+  "by_product": [
+   {
+    "candidates": 3,
+    "name": "Active Directory",
+    "software": "SW-0004"
+   },
+   {
+    "candidates": 31,
+    "name": "Microsoft Office",
+    "software": "SW-0009"
+   },
+   {
+    "candidates": 12,
+    "name": "Firefox",
+    "software": "SW-0010"
+   }
+  ],
+  "public_ids": [
+   "CVE-2007-0671",
+   "CVE-2009-0238",
+   "CVE-2009-0556",
+   "CVE-2009-0557",
+   "CVE-2009-0563",
+   "CVE-2010-3333",
+   "CVE-2012-1856",
+   "CVE-2013-1331",
+   "CVE-2013-1675",
+   "CVE-2013-1690",
+   "CVE-2015-1641",
+   "CVE-2015-1642",
+   "CVE-2015-1770",
+   "CVE-2015-2545",
+   "CVE-2015-4495",
+   "CVE-2016-3235",
+   "CVE-2016-7193",
+   "CVE-2016-9079",
+   "CVE-2017-0199",
+   "CVE-2017-0261",
+   "CVE-2017-0262",
+   "CVE-2017-11774",
+   "CVE-2017-11826",
+   "CVE-2017-11882",
+   "CVE-2017-8570",
+   "CVE-2018-0798",
+   "CVE-2018-0802",
+   "CVE-2019-11707",
+   "CVE-2019-11708",
+   "CVE-2019-17026",
+   "CVE-2020-6819",
+   "CVE-2020-6820",
+   "CVE-2021-27059",
+   "CVE-2021-38646",
+   "CVE-2021-42278",
+   "CVE-2021-42287",
+   "CVE-2021-42292",
+   "CVE-2022-26485",
+   "CVE-2022-26486",
+   "CVE-2022-26923",
+   "CVE-2023-21715",
+   "CVE-2023-23397",
+   "CVE-2024-9680",
+   "CVE-2026-124194",
+   "CVE-2026-21509",
+   "CVE-2026-21514"
+  ],
+  "status": "unconfirmed",
+  "total": 46
+ }
+}

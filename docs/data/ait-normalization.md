@@ -1,24 +1,25 @@
 # AIT ADS v1 normalization
 
-Release `ait-ads-normalized-2026.12.2` (DN-07) is the only active AIT release. It holds 38,809 alert
+Release `ait-ads-normalized-2026.12.3` (DN-07b) is the only active AIT release. It holds 38,809 alert
 aggregates and eight scenario configurations from the [AIT Alert Data Set](ait-and-external.md#attribution).
 It uses the [v2 normalization contract](normalization-contract.md) and serves as
 supplementary historical reference material. The records describe lab alerts. They
 carry no investigation, verdict or human review, and they establish nothing about Aster Vale.
 
-See the [DN-07 report](dn-07-report.md#c1-contradicted-addresses-in-shaw) for the latest correction,
-the [DN-05b report](dn-05b-report.md) for the changes from DN-05 and the limitations, and the
+See the [DN-07b report](dn-07b-report.md) for the latest correction, the
+[DN-07 report](dn-07-report.md#c1-contradicted-addresses-in-shaw) for the one before it, the
+[DN-05b report](dn-05b-report.md) for the changes from DN-05 and the limitations, and the
 [DN-05 report](dn-05-report.md) for the original statistics. The superseded releases
-`ait-ads-normalized-2026.12` and `2026.12.1` stay sealed for traceability. Do not index or cite
+`ait-ads-normalized-2026.12`, `2026.12.1` and `2026.12.2` stay sealed for traceability. Do not index or cite
 them. Load the active release through the [combined corpus](combined-corpus.md).
 
 ## Files
 
-| File in [the release](../../data/processed/ait/ait-ads-normalized-2026.12.2) | Content |
+| File in [the release](../../data/processed/ait/ait-ads-normalized-2026.12.3) | Content |
 | --- | --- |
-| [`manifest.json`](../../data/processed/ait/ait-ads-normalized-2026.12.2/manifest.json) | Domain manifest with all 32 source pins and the logical content digest |
+| [`manifest.json`](../../data/processed/ait/ait-ads-normalized-2026.12.3/manifest.json) | Domain manifest with all 32 source pins and the logical content digest |
 | `records/<scenario>.jsonl` | Canonical records, one file per scenario, sorted by revision ID |
-| [`audit.json`](../../data/processed/ait/ait-ads-normalized-2026.12.2/audit.json) | Processing counts, annotation summary, repetition profile and the unbound technique mapping. For audit only. |
+| [`audit.json`](../../data/processed/ait/ait-ads-normalized-2026.12.3/audit.json) | Processing counts, annotation summary, repetition profile and the unbound technique mapping. For audit only. |
 
 The records are split by scenario so that each file stays below GitHub's size limit.
 `content_sha256` covers all records merged in revision order, as the contract defines.
@@ -46,6 +47,9 @@ the AIT rules. `--check-sources` adds two comparisons with the raw files:
 - The normalizer runs again, and every record must be identical. This covers the remaining
   lines of text, which list observed values. An error in how the normalizer reads those
   values would not show here.
+
+The comparison also fails when an uncontested agent has a configured address that no flow or log
+entry of its scenario shows. The agent ID on an alert repeats the configuration and does not count.
 
 ## From alerts to aggregates
 
@@ -113,8 +117,8 @@ configured agent and the reported name are both kept, and neither is preferred.
 | `identity.attribution` | Meaning | Aggregates |
 | --- | --- | ---: |
 | `disputed` | At least one alert of the aggregate names a host other than the configured one | 5,558 |
-| `uncertain` | The aggregate has weaker conflicting evidence, or the conflict appears only in other alerts of the same agent | 2,137 |
-| `uncontested` | No conflicting evidence was seen. This is not a verification. | 31,114 |
+| `uncertain` | The aggregate has weaker conflicting evidence, or the conflict appears only in other alerts of the same agent | 2,265 |
+| `uncontested` | No conflicting evidence was seen. This is not a verification. | 30,986 |
 
 `conflicts` lists the kinds of evidence within the aggregate, and `agent_conflicts` those seen
 anywhere for the agent:
@@ -127,8 +131,14 @@ anywhere for the agent:
 - `flow_address`: the agent has Suricata alerts, and none of their flows involves an address
   configured for it. This applies to four shaw agents. `flow_addresses` lists the addresses found in
   every flow of the agent. They are evidence, not a corrected address.
+- `resolver_address`: the agent is the scenario's Internet DNS server, and its firewall sends every
+  reported upstream DNS query to another address. The server's own log must show a client with the
+  address that sent them. This applies to shaw `inet-dns`. Other agents reported the evidence, so it
+  is in `agent_conflicts` and never in `conflicts`. `resolver` holds the observed address and the
+  alert counts. It is not a corrected address either.
 
-The scenario record repeats this evidence for every agent in `attributes.agents`. Do not derive
+The scenario record repeats this evidence for every agent in `attributes.agents`. For a
+contradicted DNS server, `uncertainty` also states it in words. Do not derive
 host nodes or host edges from `attributes.host` when the attribution is `disputed` or
 `uncertain`. Use `ait_agent_key()` to link such alerts to the agent. The text says "through
 agent" instead of "on monitored host" and states the conflict.
@@ -179,7 +189,7 @@ No other links are inferred, for example from shared names or times.
 
 All aggregates are eligible for retrieval, but indexing them all would be unbalanced. Five
 alert names account for 83% of them. Choose sampling or deduplication downstream,
-starting with the repetition profile in `audit.json`. Numbers aside, 14,965 aggregates share
+starting with the repetition profile in `audit.json`. Numbers aside, 14,781 aggregates share
 their text with another one.
 
 Every record belongs to the automatic holdout group `ait/<scenario>/scenario`. The release

@@ -2,16 +2,24 @@
 
 import json
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
+import yaml
 
 from cybersoc.data.normalizers.ait import normalize_scenario
 from cybersoc.data.schemas.ait import NETWORKS, NO_ATTACK, TECHNIQUES, locator_size
 from cybersoc.data.schemas.contracts import DatasetManifest
-from cybersoc.data.schemas.normalized import AITAlertPayload, AITScenarioPayload, EntityKey
+from cybersoc.data.schemas.normalized import (
+    AITAlertPayload,
+    AITScenarioPayload,
+    EntityKey,
+    NormalizedKnowledgeRecord,
+)
+from cybersoc.data.validators import ait_release
 from cybersoc.data.validators.ait_release import (
     ARCHIVED,
     AUDIT_FILE,
@@ -152,9 +160,52 @@ def test_contradicted_shaw_addresses_have_no_key(release, aggregates):
         assert record.attributes.address in flagged["shaw", record.attributes.host].addresses
 
 
-def test_correction_changes_only_the_four_shaw_agents(release):
-    """Compare record IDs with the sealed DN-05b lines. They exclude the release version."""
-    version = "ait-ads-normalized-2026.12.1"
+def test_uncontested_shaw_dns_server_has_no_key(release, aggregates):
+    """Finding B1: the firewall never queries the configured address of inet-dns."""
+    flagged = {
+        (r.entity.scope, agent.host): agent
+        for r in release[1]
+        if isinstance(r.attributes, AITScenarioPayload)
+        for agent in r.attributes.agents
+        if agent.resolver is not None
+    }
+    assert set(flagged) == {("shaw", "inet-dns")}
+    agent = flagged["shaw", "inet-dns"]
+    assert agent.conflicts == ["resolver_address"]
+    assert list(map(str, agent.addresses)) == ["172.27.183.254"]
+    assert "172.27.183.254" in agent.uncertainty and "10.70.63.254" in agent.uncertainty
+    assert agent.resolver.model_dump(mode="json") == {
+        "forwarder": "inet-firewall",
+        "addresses": ["10.70.63.254"],
+        "client_addresses": ["10.70.32.4"],
+        "flow_alerts": 55,
+        "forward_alerts": 3,
+        "client_query_alerts": 19,
+    }
+    corrected = [r for r in aggregates if (r.entity.scope, r.attributes.host) in flagged]
+    assert len(corrected) == 128
+    for record in corrected:
+        payload, text = record.attributes, record.model_content.text
+        assert record.ait_address_key() is None and record.ait_host_key() is None
+        assert str(payload.address) == "172.27.183.254"
+        assert payload.identity.attribution == "uncertain"
+        assert payload.identity.resolver == agent.resolver
+        assert agent.uncertainty in text.split("\n")
+        assert "on monitored host" not in text
+    elsewhere = [r for r in aggregates if r.attributes.host == "inet-dns" and r not in corrected]
+    assert len(elsewhere) == 1_132 and all(r.ait_address_key() for r in elsewhere)
+    assert sum(r.ait_address_key() is None for r in aggregates) == 7_823
+
+
+@pytest.mark.parametrize(
+    ("version", "hosts", "count"),
+    [
+        ("ait-ads-normalized-2026.12.1", SHAW_CORRECTED | {"inet-dns"}, 1_024),
+        ("ait-ads-normalized-2026.12.2", {"inet-dns"}, 129),
+    ],
+)
+def test_corrections_change_only_the_contradicted_shaw_agents(release, version, hosts, count):
+    """Compare record IDs with the sealed earlier lines. They exclude the release version."""
     for name, digest in ARCHIVED[version].items():
         assert sha256((ROOT / archive_path(version) / name).read_bytes()).hexdigest() == digest
     before = {}
@@ -164,9 +215,9 @@ def test_correction_changes_only_the_four_shaw_agents(release):
                 before[EntityKey(**line["entity"]).key()] = line["record_id"]
     assert before.keys() == {r.entity.key() for r in release[1]}
     changed = [r for r in release[1] if before[r.entity.key()] != r.record_id]
-    assert len(changed) == 896
+    assert len(changed) == count
     assert {(r.entity.scope, getattr(r.attributes, "host", "configuration")) for r in changed} == {
-        ("shaw", host) for host in SHAW_CORRECTED | {"configuration"}
+        ("shaw", host) for host in hosts | {"configuration"}
     }
 
 
@@ -240,6 +291,69 @@ def test_seal_rejects_an_altered_release(tmp_path):
         (tmp_path / name).write_bytes((ROOT / RELEASE_PATH / name).read_bytes() + b"\n")
     with pytest.raises(ValueError, match="seal mismatch"):
         load_ait(ROOT, tmp_path)
+
+
+def dns_server_evidence(network):
+    """Read only raw files, without the normalizer, the validator or any release."""
+    base = ROOT / "data/raw/ait"
+    configuration = yaml.safe_load((base / f"server_configs/{network}.yaml").read_bytes())
+    agents = {a: name for name, c in configuration.items() for a in c["ipv4_addresses"]}
+    sent, clients, forwarded, shown = Counter(), Counter(), Counter(), 0
+    (configured,) = configuration["inet-dns"]["ipv4_addresses"]
+    for line in open(base / f"ait_ads/{network}_wazuh.json", encoding="utf-8"):
+        alert = json.loads(line)
+        flow = alert["data"] if alert["location"].endswith("/eve.json") else {}
+        shown += configured in json.dumps([flow, alert.get("full_log")])
+        if agents[alert["agent"]["ip"]] == "inet-firewall" and flow.get("dest_port") == "53":
+            sent[flow["src_ip"], flow["dest_ip"]] += 1
+    for line in open(base / f"ait_ads/{network}_aminer.json", encoding="utf-8"):
+        alert = json.loads(line)
+        (log,) = alert["LogData"]["RawLogData"]
+        shown += configured in log
+        agent = agents[alert["AMiner"]["ID"]]
+        if agent == "inet-dns" and " query[" in log:
+            clients[log.rsplit(" from ")[-1]] += 1
+        if agent == "inet-firewall" and " forwarded " in log and "127.0.0.1" not in log:
+            forwarded[log.rsplit(" to ")[-1]] += 1
+    return configured, dict(sent), clients, dict(forwarded), shown
+
+
+@NEEDS_RAW
+def test_raw_dns_traffic_contradicts_only_the_shaw_configuration():
+    configured, sent, clients, forwarded, shown = dns_server_evidence("shaw")
+    assert configured == "172.27.183.254"
+    assert sent == {("10.70.32.4", "10.70.63.254"): 55}
+    assert forwarded == {"10.70.63.254": 3}
+    assert clients["10.70.32.4"] == 19
+    assert shown == 0
+    # The same traffic confirms the configuration where it is right.
+    configured, sent, clients, forwarded, shown = dns_server_evidence("russellmitchell")
+    assert sent == {("192.168.230.4", configured): 12}
+    assert forwarded == {configured: 5}
+    assert clients["192.168.230.4"] == 40
+    assert shown > 0
+
+
+@NEEDS_RAW
+def test_source_check_detects_b1_in_the_superseded_release(monkeypatch):
+    """Both checks must find it: the DNS rule, and the general one if that rule were missing."""
+    path = ROOT / archive_path("ait-ads-normalized-2026.12.2") / "records/shaw.jsonl"
+    records = [
+        NormalizedKnowledgeRecord.model_validate_json(line)
+        for line in path.read_bytes().splitlines()
+    ]
+    with pytest.raises(ValueError, match="shaw agents: release has"):
+        verify_scenario(ROOT, "shaw", records)
+    monkeypatch.setattr(ait_release._DnsTraffic, "contradiction", lambda *_: {})
+    with pytest.raises(ValueError, match="configured address of uncontested inet-dns$"):
+        verify_scenario(ROOT, "shaw", records, require_address_evidence=True)
+
+
+@NEEDS_RAW
+def test_corrected_shaw_records_match_every_raw_row(release):
+    records = [r for r in release[1] if r.entity.scope == "shaw"]
+    totals = verify_scenario(ROOT, "shaw", records, require_address_evidence=True)
+    assert totals["alerts"] == 70_782
 
 
 @NEEDS_RAW

@@ -11,6 +11,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from hashlib import sha256
+from ipaddress import ip_address
 from pathlib import Path
 
 import yaml
@@ -22,6 +23,7 @@ from cybersoc.data.schemas.normalized import (
     AITAlertPayload,
     AITAnnotations,
     AITHostIdentity,
+    AITResolverEvidence,
     AITScenarioPayload,
     ArtifactPin,
     AuthorAnnotation,
@@ -39,13 +41,23 @@ from cybersoc.data.schemas.normalized import (
 )
 from cybersoc.data.validators.ait import SCANNER_AGENTS
 
-from .ait_content import EPOCH, Report, bounds, name_host, render, spread
+from .ait_content import (
+    DNS_FORWARD,
+    DNS_QUERY,
+    EPOCH,
+    Report,
+    bounds,
+    describe_resolver,
+    name_host,
+    render,
+    spread,
+)
 from .ait_filter import pair_fast_log_copies
 from .ait_group import WINDOW, group
 from .ait_read import FAST_LOG, Alert, Native, read_network
 from .ait_relabel import DNSTEAL, label_dns_exfiltration
 
-VERSION = "ait-ads-normalized-2026.12.2"
+VERSION = "ait-ads-normalized-2026.12.3"
 AGGREGATION = Transformation(name="ait-alert-aggregation", version="1.1.0")
 DNS_RULE = "dns-exfiltration-format-1.0.0"
 SCANNER_RULE = "scanner-user-agent-1.0.0"
@@ -148,6 +160,59 @@ def unconfigured_flows(alerts: Iterable[Alert], addresses: frozenset[str]) -> li
     return sorted(set.intersection(*flows))
 
 
+def dns_roles(configuration: dict) -> tuple[str, str] | None:
+    """Name the firewall that forwards DNS queries and the Internet DNS server it uses."""
+
+    def members(group):
+        return [
+            name
+            for name, host in configuration.items()
+            if {"dnsservers", group} <= set(host.get("groups", ()))
+        ]
+
+    forwarders, resolvers = members("firewall"), members("internet")
+    if len(forwarders) != 1 or len(resolvers) != 1:
+        return None
+    return forwarders[0], resolvers[0]
+
+
+def unconfigured_resolver(
+    alerts: Iterable[Alert], configuration: dict
+) -> dict[str, AITResolverEvidence]:
+    """Find a DNS server whose configured address its own firewall never uses.
+
+    The DNS server raises no Suricata alerts, so its own flows cannot contradict its address.
+    Only the configured forwarder's queries count, and only if the server's log shows a client
+    with the address that sent them. One query to the configured address leaves it uncontested.
+    """
+    if (roles := dns_roles(configuration)) is None:
+        return {}
+    forwarder, resolver = roles
+    flows, forwards, queries = [], [], Counter()
+    for alert in alerts:
+        if alert.host == forwarder:
+            if alert.source == "suricata" and alert.flow[6] == "53":
+                flows.append((alert.flow[3], alert.flow[5]))
+            elif (match := DNS_FORWARD.search(alert.log)) and not ip_address(match[1]).is_loopback:
+                forwards.append(match[1])
+        elif alert.host == resolver and (match := DNS_QUERY.search(alert.log)):
+            queries[match[1]] += 1
+    clients = sorted({source for source, _ in flows if source in queries})
+    addresses = {destination for _, destination in flows}.union(forwards)
+    if not clients or addresses & set(configuration[resolver]["ipv4_addresses"]):
+        return {}
+    return {
+        resolver: AITResolverEvidence(
+            forwarder=forwarder,
+            addresses=sorted(addresses),
+            client_addresses=clients,
+            flow_alerts=len(flows),
+            forward_alerts=len(forwards),
+            client_query_alerts=sum(queries[client] for client in clients),
+        )
+    }
+
+
 def host_evidence(
     alerts: Iterable[Alert], addresses: frozenset[str], flow_addresses: list[str] | None
 ) -> dict:
@@ -172,20 +237,27 @@ def host_evidence(
     )
 
 
-def identify_agents(raw: list[Alert], hosts: dict[str, str]) -> dict[str, AITAgentIdentity]:
+def identify_agents(
+    raw: list[Alert], hosts: dict[str, str], configuration: dict
+) -> dict[str, AITAgentIdentity]:
     """Describe every agent that raised an alert, using all alerts of the scenario."""
     members = defaultdict(list)
     for alert in raw:
         members[alert.host].append(alert)
+    resolvers = unconfigured_resolver(raw, configuration)
     agents = {}
     for host, alerts in sorted(members.items()):
         addresses = sorted(address for address, name in hosts.items() if name == host)
         own = frozenset(addresses)
+        evidence = host_evidence(alerts, own, unconfigured_flows(alerts, own))
+        if resolver := resolvers.get(host):
+            evidence |= dict(
+                conflicts=sorted([*evidence["conflicts"], "resolver_address"]),
+                resolver=resolver,
+                uncertainty=describe_resolver(host, ", ".join(addresses), resolver),
+            )
         agents[host] = AITAgentIdentity(
-            host=host,
-            addresses=addresses,
-            alerts=len(alerts),
-            **host_evidence(alerts, own, unconfigured_flows(alerts, own)),
+            host=host, addresses=addresses, alerts=len(alerts), **evidence
         )
     return agents
 
@@ -200,6 +272,7 @@ def identify(alerts: list[Alert], agent: AITAgentIdentity) -> AITHostIdentity:
     return AITHostIdentity(
         **evidence,
         agent_conflicts=agent.conflicts,
+        resolver=agent.resolver,
         attribution=host_attribution(evidence["conflicts"], agent.conflicts),
     )
 
@@ -401,7 +474,7 @@ def normalize_scenario(root: Path, manifest: DatasetManifest, network: str, vers
     if len({entity.local_id for entity in entities}) != len(entities):
         raise ValueError(f"{network}: aggregate identities collide")
     correlations = Correlations(raw, owner)
-    agents = identify_agents(raw, hosts)
+    agents = identify_agents(raw, hosts, configuration)
 
     snapshot = manifest.provenance.recorded_at
     common = dict(dataset="ait", dataset_version=version, available_at=snapshot)

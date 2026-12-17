@@ -1,5 +1,9 @@
 # DN-07 combined corpus and cross-domain validation
 
+> Superseded by `cybersoc-corpus-2026.12.1` and `ait-ads-normalized-2026.12.3`. The statement below
+> that no log contradicts the address of shaw `inet-dns` was wrong. See the
+> [DN-07b report](dn-07b-report.md). This report describes the releases as DN-07 published them.
+
 DN-07 publishes `cybersoc-corpus-2026.12`, which pins the three active domain releases, and
 `ait-ads-normalized-2026.12.2`, which corrects finding C1. The corpus is ready for DN-08. The
 [corpus guide](combined-corpus.md) describes how to use it.

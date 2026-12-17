@@ -11,7 +11,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
-from cybersoc.data.schemas.normalized import AITHostIdentity, ModelContent
+from cybersoc.data.schemas.normalized import AITHostIdentity, AITResolverEvidence, ModelContent
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 TOP_VALUES = 5
@@ -24,6 +24,8 @@ IDS_SIGNATURE = re.compile(r"\[\*\*\] \[(\d+:\d+:\d+)\] (.*?) \[\*\*\]")
 # A syslog header names its host between the time and the program. dnsmasq.log has no host.
 SYSLOG_HOST = re.compile(r"[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d ([A-Za-z0-9._-]+) \S")
 DOVECOT_LOCAL = re.compile(r"\brip=[0-9A-Fa-f.:]+, lip=([0-9A-Fa-f.:]+)")
+DNS_QUERY = re.compile(r"dnsmasq\[\d+\]: query\[\w+\] \S+ from (\S+)$")
+DNS_FORWARD = re.compile(r"dnsmasq\[\d+\]: forwarded \S+ to (\S+)$")
 USER_AGENT = re.compile(r'"([^"]*)"$')
 # The decoder misreads the "account:account" notation of su messages. The log text is exact.
 UNRELIABLE_USER_DECODERS = {"su"}
@@ -235,6 +237,17 @@ def local_address(log: str) -> str | None:
     return match[1] if match else None
 
 
+def describe_resolver(host: str, addresses: str, evidence: AITResolverEvidence) -> str:
+    """State the contradicted address of a DNS server without replacing it."""
+    return (
+        f"Host attribution is uncertain: every upstream DNS query reported for the agent "
+        f"{evidence.forwarder} goes to {', '.join(map(str, evidence.addresses))}, and none to the "
+        f"address configured for the agent {host} ({addresses}), which logs queries from the same "
+        f"client {', '.join(map(str, evidence.client_addresses))}. The observed address is "
+        "evidence only and does not replace the configured one."
+    )
+
+
 def describe_identity(first, identity: AITHostIdentity) -> Iterator[str]:
     """State conflicting host evidence without choosing between the candidates."""
     if identity.attribution == "uncontested":
@@ -265,6 +278,8 @@ def describe_identity(first, identity: AITHostIdentity) -> Iterator[str]:
             f"Host attribution is uncertain: every network flow that Suricata reported through "
             f"the agent {agent} involves {common}, and none involves its configured address."
         )
+    elif identity.resolver is not None:
+        yield describe_resolver(first.host, first.ip, identity.resolver)
     else:
         kinds = {
             "reported_hostname": "name a different host",

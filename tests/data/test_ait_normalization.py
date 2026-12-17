@@ -919,6 +919,160 @@ def test_hidden_or_altered_flow_evidence_is_detected(tmp_path):
         verify_scenario(tmp_path, "fox", records)
 
 
+RESOLVER, UPSTREAM, OUTSIDE = "10.4.4.4", "10.7.7.7", "10.2.2.2"
+DNS_LOG = "/var/log/dnsmasq.log"
+
+
+@pytest.fixture
+def dns_hosts(monkeypatch):
+    """Add an Internet DNS server, which raises no Suricata alerts of its own."""
+    server = {"hostname": "inet-dns", "groups": ["dnsservers", "internet"]}
+    monkeypatch.setitem(CONFIGURATION, "inet-dns", server | {"ipv4_addresses": [RESOLVER]})
+    firewall = CONFIGURATION["inet-firewall"] | {"groups": ["dnsservers", "firewall", "servers"]}
+    monkeypatch.setitem(CONFIGURATION, "inet-firewall", firewall)
+    monkeypatch.setitem(HOSTS, RESOLVER, "inet-dns")
+
+
+def dns_scenario(*destinations, client=OUTSIDE, forwards=(UPSTREAM, "127.0.0.1")):
+    """Let the firewall query each destination while the DNS server logs one client."""
+    alerts = [
+        (elsewhere(eve(400 * n, str(n)), dest=destination), NONE)
+        for n, destination in enumerate(destinations)
+    ]
+    alerts.append((web(6, "/a"), NONE))
+    # The server's log names other addresses as well, which must not become evidence.
+    logs = [
+        (RESOLVER, f"query[A] example.biz from {client}"),
+        (RESOLVER, "query[A] other.biz from 10.6.6.6"),
+        (RESOLVER, "forwarded example.biz to 8.8.8.8"),
+        *((GATEWAY, f"forwarded example.biz to {address}") for address in forwards),
+    ]
+    anomalies = [
+        (aminer(400 * n, f"Jan 15 03:00:00 dnsmasq[7]: {text}", agent, DNS_LOG), NONE)
+        for n, (agent, text) in enumerate(logs)
+    ]
+    return alerts, anomalies
+
+
+def of_agent(records, host):
+    return [r for r in alerts_of(records) if r.attributes.host == host]
+
+
+def test_dns_server_is_contested_by_the_queries_of_its_firewall(tmp_path, dns_hosts):
+    """Finding B1: the server has no Suricata alerts, so only other sources can contradict it."""
+    built = normalize(tmp_path, dns_scenario(UPSTREAM, UPSTREAM))
+    verify_scenario(tmp_path, "fox", built.records)
+    check_release(built.records)
+    records = of_agent(built.records, "inet-dns")
+    assert len(records) == 3
+    for record in records:
+        assert record.ait_host_key() is None and record.ait_address_key() is None
+        assert record.ait_agent_key().local_id == "inet-dns"
+        assert str(record.attributes.address) == RESOLVER
+        identity = record.attributes.identity
+        assert (identity.attribution, identity.conflicts) == ("uncertain", [])
+        assert identity.agent_conflicts == ["resolver_address"]
+        assert identity.resolver.model_dump(mode="json") == {
+            "forwarder": "inet-firewall",
+            "addresses": [UPSTREAM],
+            "client_addresses": [OUTSIDE],
+            "flow_alerts": 2,
+            "forward_alerts": 1,
+            "client_query_alerts": 1,
+        }
+        notice = record.model_content.text.split("\n")[2]
+        assert notice.startswith("Host attribution is uncertain: ")
+        assert f"goes to {UPSTREAM}" in notice and f"inet-dns ({RESOLVER})" in notice
+        assert "does not replace the configured one" in notice
+    agent = next(a for a in built.records[0].attributes.agents if a.host == "inet-dns")
+    assert agent.conflicts == ["resolver_address"]
+    assert list(map(str, agent.addresses)) == [RESOLVER]
+    assert agent.uncertainty == notice
+    # The evidence concerns the DNS server only.
+    (other,) = of_agent(built.records, "intranet_server")
+    assert other.ait_address_key().local_id == f"ip:{WEB}"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        {"destinations": (UPSTREAM, RESOLVER)},  # one flow reaches the configured address
+        {"destinations": (UPSTREAM,), "forwards": (RESOLVER,)},  # so does one forwarded query
+        {"destinations": (UPSTREAM,), "client": "10.5.5.5"},  # no shared client, so no link
+        {"destinations": ()},  # the firewall reports no query
+    ],
+)
+def test_unlinked_or_mixed_dns_traffic_leaves_the_server_uncontested(tmp_path, dns_hosts, content):
+    content = dict(content)
+    built = normalize(tmp_path, dns_scenario(*content.pop("destinations"), **content))
+    verify_scenario(tmp_path, "fox", built.records)
+    for record in of_agent(built.records, "inet-dns"):
+        assert record.ait_address_key().local_id == f"ip:{RESOLVER}"
+        assert "resolver" not in record.model_dump()["attributes"]["identity"]
+
+
+def test_other_services_at_unknown_addresses_are_not_evidence(tmp_path, dns_hosts):
+    content = dns_scenario(UPSTREAM)
+    content[0][0][0]["data"]["dest_port"] = "443"
+    built = normalize(tmp_path, content)
+    verify_scenario(tmp_path, "fox", built.records)
+    assert all(r.ait_address_key() for r in of_agent(built.records, "inet-dns"))
+
+
+def without_resolver(records):
+    """Hide the evidence consistently, as a release that never looked for it would."""
+    hidden = {"resolver": None, "uncertainty": None, "conflicts": []}
+    result = []
+    for record in records:
+        payload = record.attributes
+        if isinstance(payload, AITAlertPayload) and payload.identity.resolver:
+            identity = payload.identity.model_copy(
+                update={"resolver": None, "agent_conflicts": [], "attribution": "uncontested"}
+            )
+            payload = payload.model_copy(update={"identity": identity})
+        elif not isinstance(payload, AITAlertPayload):
+            agents = [a.model_copy(update=hidden if a.resolver else {}) for a in payload.agents]
+            payload = payload.model_copy(update={"agents": agents})
+        result.append(revise(record, attributes=payload))
+    return result
+
+
+def test_hidden_or_altered_resolver_evidence_is_detected(tmp_path, dns_hosts):
+    built = normalize(tmp_path, dns_scenario(UPSTREAM))
+    hidden = without_resolver(built.records)
+    check_release(hidden)  # consistent in itself, so only the sources reveal it
+    with pytest.raises(ValueError, match="fox agents: release has"):
+        verify_scenario(tmp_path, "fox", hidden)
+    record = of_agent(built.records, "inet-dns")[0]
+    identity = record.attributes.identity
+    with pytest.raises(ValueError, match="exactly its agent conflict"):
+        type(identity).model_validate(identity.model_dump() | {"resolver": None})
+    resolver = identity.resolver.model_copy(update={"flow_alerts": 9})
+    altered = identity.model_copy(update={"resolver": resolver})
+    payload = record.attributes.model_copy(update={"identity": altered})
+    records = [revise(r, attributes=payload) if r is record else r for r in built.records]
+    with pytest.raises(ValueError, match="resolver evidence disagrees"):
+        check_release(records)
+    with pytest.raises(ValueError, match="host identity: release has"):
+        verify_scenario(tmp_path, "fox", records)
+
+
+def test_uncontested_address_needs_a_flow_or_log_that_shows_it(tmp_path, dns_hosts):
+    """Catch the same gap without any rule for the kind of traffic."""
+
+    def check(destination, client):
+        built = normalize(tmp_path, dns_scenario(destination, client=client))
+        verify_scenario(tmp_path, "fox", built.records, require_address_evidence=True)
+
+    # Both agents without Suricata alerts are shown by a flow or log of another agent.
+    check(RESOLVER, client=WEB)
+    with pytest.raises(ValueError, match="configured address of uncontested intranet_server$"):
+        check(RESOLVER, client=OUTSIDE)
+    # An unlinked DNS server stays uncontested by the rule, but not unnoticed.
+    with pytest.raises(ValueError, match="configured address of uncontested inet-dns$"):
+        check(UPSTREAM, client=WEB)
+
+
 def test_hidden_host_conflict_is_detected(tmp_path, built):
     record = named(built.records, "Dovecot")
     with pytest.raises(ValueError, match="follow from the recorded conflicts"):

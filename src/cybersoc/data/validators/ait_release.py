@@ -1,4 +1,4 @@
-"""Publish, load and independently verify the active normalized AIT release (DN-07)."""
+"""Publish, load and independently verify the active normalized AIT release (DN-07b)."""
 
 import csv
 import json
@@ -53,10 +53,10 @@ MANIFEST_FILE = "manifest.json"
 AUDIT_FILE = "audit.json"
 # Pins of the published release. A changed release needs a new version and new pins.
 PUBLISHED = {
-    MANIFEST_FILE: "a69f7e09226fd4ae7906df7c906135abc1ac592fdfed14ca66b52187e047f2c0",
-    AUDIT_FILE: "4f94084741856e90efa7556c1cfce5ec77fa03c7653d62b7ddcb0606f7d5aa6e",
+    MANIFEST_FILE: "2104d82365850e0cd2f1275671089d17565fadf62db887bf156fa0fdbe33e16b",
+    AUDIT_FILE: "c331b15d5d1cdc023946c7dd17b781650711431aaecf2c7950b0fc0e3999b729",
 }
-# The superseded DN-05 and DN-05b releases. They stay sealed and readable, not for new use.
+# The superseded DN-05, DN-05b and DN-07 releases. They stay sealed and readable, not for new use.
 ARCHIVED = {
     "ait-ads-normalized-2026.12": {
         MANIFEST_FILE: "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11",
@@ -65,6 +65,10 @@ ARCHIVED = {
     "ait-ads-normalized-2026.12.1": {
         MANIFEST_FILE: "4f76a10679701faad3a97f984a776ef359429eb129aac50b669209015d728cb5",
         AUDIT_FILE: "65ae96e3d94b5128310e72742f737ec20558c422cf677c61467c097e46f268f3",
+    },
+    "ait-ads-normalized-2026.12.2": {
+        MANIFEST_FILE: "a69f7e09226fd4ae7906df7c906135abc1ac592fdfed14ca66b52187e047f2c0",
+        AUDIT_FILE: "4f94084741856e90efa7556c1cfce5ec77fa03c7653d62b7ddcb0606f7d5aa6e",
     },
 }
 Records = tuple[NormalizedKnowledgeRecord, ...]
@@ -196,6 +200,8 @@ def check_release(records: Iterable[NormalizedKnowledgeRecord]) -> None:
             raise ValueError(f"{name}: host conflicts disagree with the scenario's agent")
         if identity.flow_addresses not in (None, agent.flow_addresses):
             raise ValueError(f"{name}: flow addresses disagree with the scenario's agent")
+        if identity.resolver != agent.resolver:
+            raise ValueError(f"{name}: resolver evidence disagrees with the scenario's agent")
         seen = totals[record.entity.scope, payload.host]
         seen["alerts"] += payload.alert_count
         seen["alerts"] += sum(locator_size(loc.locator) for loc in record.annotations.sources)
@@ -269,6 +275,7 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
         conflicts["hostname_alerts"] += identity.hostname_conflict_alerts
         conflicts["address_alerts"] += identity.address_conflict_alerts
         conflicts["flow_alerts"] += identity.flow_conflict_alerts or 0
+        conflicts["resolver_agents"] += identity.resolver is not None
         content = record.model_content
         lengths.append(len(content.text))
         excerpts += "[excerpt, " in content.text
@@ -312,6 +319,7 @@ def profile_release(records: Iterable[NormalizedKnowledgeRecord]) -> dict:
             "aggregates_with_relayed_telemetry": conflicts["relayed_telemetry"],
             "aggregates_with_unconfigured_flows": conflicts["flow_address"],
             "alerts_with_unconfigured_flows": conflicts["flow_alerts"],
+            "aggregates_of_unconfigured_resolvers": conflicts["resolver_agents"],
             "alerts_with_contradicting_hostname": conflicts["hostname_alerts"],
             "alerts_with_contradicting_local_address": conflicts["address_alerts"],
             "contested_agents": sorted(agents, key=lambda a: (a["scenario"], a["host"])),
@@ -511,6 +519,7 @@ def read_release(
 
 # Independent verification. It reads the raw files with its own parsing and shares only the
 # locator grammar, the published identifiers and the attribution rule with the normalizer.
+ADDRESS = re.compile(r"[0-9]+(?:\.[0-9]+){3}")
 FAST_REPORT = re.compile(r"\[(\d+):(\d+):\d+\] .*\{([^}]+)\} (\S+) -> (\S+)$")
 SYSLOG_FILES = {"auth.log", "kern.log", "mail.info", "mail.log", "messages", "syslog", "user.log"}
 SIGNATURE_RULES = {"20162"}  # every other correlation rule must share the source address
@@ -709,6 +718,8 @@ def _check_text(record: NormalizedKnowledgeRecord, seen: _Observed) -> None:
         if kind in payload.identity.conflicts
         for value in values
     }
+    if resolver := payload.identity.resolver:
+        stated |= {resolver.forwarder, *map(str, resolver.addresses + resolver.client_addresses)}
     if any(value not in notices[0] for value in stated | ({where} if notices else set())):
         raise ValueError(f"{name}: text omits the conflicting host evidence")
     if payload.detector != "suricata":
@@ -743,11 +754,73 @@ def _flow_view(pairs: dict, common: list[str] | None) -> dict:
     return {"flow_addresses": common, "flow_conflict_alerts": sum(pairs.values())}
 
 
-def _expected_identity(seen: _Observed, agent: Counter, common: list[str] | None) -> dict:
+class _DnsTraffic:
+    """DNS queries between the scenario's firewall and its Internet DNS server, as logged."""
+
+    def __init__(self, configuration: dict) -> None:
+        servers = {
+            h: c["groups"] for h, c in configuration.items() if "dnsservers" in c.get("groups", [])
+        }
+        self.senders = [h for h, groups in servers.items() if "firewall" in groups]
+        self.servers = [h for h, groups in servers.items() if "internet" in groups]
+        self.sent, self.forwarded, self.received = Counter(), Counter(), Counter()
+
+    def add(self, host: str, view: dict) -> None:
+        if host in self.senders and "ends" in view and view["flow"][-1].endswith(":53"):
+            self.sent[view["ends"]] += 1
+            return
+        words = view["log"].split() if host in self.senders + self.servers else []
+        if len(words) < 8 or not words[3].startswith("dnsmasq["):
+            return
+        if host in self.senders and words[4] == "forwarded" and not words[-1].startswith("127."):
+            self.forwarded[words[-1]] += 1
+        if host in self.servers and words[4].startswith("query["):
+            self.received[words[-1]] += 1
+
+    def contradiction(self, addresses: dict[str, set[str]]) -> dict[str, dict]:
+        """Describe the DNS server whose firewall sends it queries at another address only."""
+        if len(self.senders) != 1 or len(self.servers) != 1:
+            return {}
+        (sender,), (server,) = self.senders, self.servers
+        used = {dest for _, dest in self.sent} | self.forwarded.keys()
+        clients = {source for source, _ in self.sent} & self.received.keys()
+        if not clients or used & addresses[server]:
+            return {}
+        return {
+            server: {
+                "forwarder": sender,
+                "addresses": sorted(used),
+                "client_addresses": sorted(clients),
+                "flow_alerts": self.sent.total(),
+                "forward_alerts": self.forwarded.total(),
+                "client_query_alerts": sum(self.received[c] for c in clients),
+            }
+        }
+
+
+def _resolver_view(host: str, configured: set[str], found: dict | None) -> dict:
+    if found is None:
+        return {}
+    return {
+        "resolver": found,
+        "uncertainty": (
+            "Host attribution is uncertain: every upstream DNS query reported for the agent "
+            + f"{found['forwarder']} goes to {', '.join(found['addresses'])}, and none to the "
+            + f"address configured for the agent {host} ({', '.join(sorted(configured))}), which "
+            + f"logs queries from the same client {', '.join(found['client_addresses'])}. The "
+            + "observed address is evidence only and does not replace the configured one."
+        ),
+    }
+
+
+def _expected_identity(
+    seen: _Observed, agent: Counter, common: list[str] | None, resolver: dict | None
+) -> dict:
     flows = _flow_view(seen.flows, common)
     kinds = ("flow_address", "local_address", "relayed_telemetry", "reported_hostname")
     own = [k for k in kinds if (bool(flows) if k == "flow_address" else seen.conflicts[k])]
     across = [k for k in kinds if (common is not None if k == "flow_address" else agent[k])]
+    across = sorted(across + ["resolver_address"] * (resolver is not None))
     return {
         "reported_hostnames": sorted(seen.values["reported"]),
         "relayed_hostnames": sorted(seen.values["relayed"]),
@@ -757,6 +830,7 @@ def _expected_identity(seen: _Observed, agent: Counter, common: list[str] | None
         "conflicts": own,
         "agent_conflicts": across,
         "attribution": host_attribution(own, across),
+        **({"resolver": resolver} if resolver else {}),
         **flows,
     }
 
@@ -773,8 +847,18 @@ def _conflicts(view: dict, host: str, addresses: set[str]) -> Iterator[str]:
         yield "local_address"
 
 
-def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowledgeRecord]) -> dict:
-    """Compare every raw alert and annotation row of a scenario with the released records."""
+def verify_scenario(
+    root: Path,
+    network: str,
+    records: Iterable[NormalizedKnowledgeRecord],
+    *,
+    require_address_evidence: bool = False,
+) -> dict:
+    """Compare every raw alert and annotation row of a scenario with the released records.
+
+    `require_address_evidence` also rejects an uncontested agent whose configured address no
+    flow or log entry of the scenario shows. Silence about an address is not support for it.
+    """
     base = root / "data/raw/ait"
     configuration = yaml.safe_load((base / f"server_configs/{network}.yaml").read_bytes())
     hosts = {ip: name for name, h in configuration.items() for ip in h["ipv4_addresses"]}
@@ -825,7 +909,7 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
 
     observed = [_Observed() for _ in aggregates]
     agents, domains, citers = defaultdict(Counter), set(), {}
-    flows = defaultdict(Counter)
+    flows, dns, witnessed = defaultdict(Counter), _DnsTraffic(configuration), set()
     evidence = defaultdict(lambda: defaultdict(set))
     remaining, totals = Counter(), Counter()
     row = 0
@@ -885,6 +969,10 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                         totals["unpaired"] += 1
                         remaining[flow] += 0
                         seen.values["unpaired"].add(flow)
+                    dns.add(payload.host, view)
+                    if require_address_evidence:
+                        # Agent IDs repeat the configuration, so only flows and logs count.
+                        witnessed.update(view.get("ends") or ADDRESS.findall(view["log"]))
                     for field in LISTS:
                         seen.values[field].update(view.get(field, ()))
                     for field in ("reported", "relayed", "local"):
@@ -914,6 +1002,7 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
             raise ValueError(f"{network}: release names rows that the source does not have")
 
     common = {host: _common_flow_addresses(flows[host], addresses[host]) for host in agents}
+    resolvers = dns.contradiction(addresses)
     _expect(
         [a.model_dump(mode="json") for c in configurations for a in c.agents],
         [
@@ -929,13 +1018,17 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
                 "conflicts": sorted(
                     [kind for kind, n in agent.items() if n and kind != "alerts"]
                     + ["flow_address"] * (common[host] is not None)
+                    + ["resolver_address"] * (host in resolvers)
                 ),
+                **_resolver_view(host, addresses[host], resolvers.get(host)),
                 **_flow_view(flows[host], common[host]),
             }
             for host, agent in sorted(agents.items())
         ],
         f"{network} agents",
     )
+    if require_address_evidence:
+        check_address_evidence(network, configurations[0].agents, witnessed)
     relationships = _expected_relationships(aggregates, citing, citers, wanted)
     starts = defaultdict(list)
     for index, (record, seen) in enumerate(zip(aggregates, observed, strict=True)):
@@ -943,11 +1036,9 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
         for field in LISTS:
             _expect(getattr(payload, field), sorted(seen.values[field]), f"{name} {field}")
         _expect(set(payload.sample_logs), seen.values["sample_logs"], f"{name} sample logs")
-        _expect(
-            payload.identity.model_dump(mode="json"),
-            _expected_identity(seen, agents[payload.host], common[payload.host]),
-            f"{name} host identity",
-        )
+        host = payload.host
+        identity = _expected_identity(seen, agents[host], common[host], resolvers.get(host))
+        _expect(payload.identity.model_dump(mode="json"), identity, f"{name} host identity")
         totals["contradictory_hostnames"] += payload.identity.hostname_conflict_alerts
         totals["disputed_aggregates"] += payload.identity.attribution == "disputed"
         precision = ("second", "microsecond")
@@ -995,6 +1086,23 @@ def verify_scenario(root: Path, network: str, records: Iterable[NormalizedKnowle
             if last - first >= WINDOW or following[0] - first < WINDOW:
                 raise ValueError(f"{network}: aggregate windows overlap or exceed {WINDOW} s")
     return dict(totals) | {"aggregates": len(aggregates)}
+
+
+def check_address_evidence(network: str, agents: Iterable, witnessed: set[str]) -> None:
+    """Require that some source shows a configured address of every uncontested agent.
+
+    This covers agents without Suricata alerts. An observed address is only compared with the
+    configuration. It never identifies a host.
+    """
+    silent = [
+        agent.host
+        for agent in agents
+        if not agent.conflicts and witnessed.isdisjoint(map(str, agent.addresses))
+    ]
+    if silent:
+        raise ValueError(
+            f"{network}: no source shows the configured address of uncontested {', '.join(silent)}"
+        )
 
 
 def _check_inferences(record, seen: _Observed, domains: set[str], streams: dict) -> None:
@@ -1096,7 +1204,9 @@ def verify_ait(root: Path, directory: Path | None = None) -> dict[str, dict]:
         by_network[record.entity.scope].append(record)
     totals = {}
     for network in NETWORKS:
-        totals[network] = verify_scenario(root, network, by_network[network])
+        totals[network] = verify_scenario(
+            root, network, by_network[network], require_address_evidence=True
+        )
         audit = reproduce_scenario(root, raw, network, by_network[network])
         _expect(processing[network], audit, f"{network} processing audit")
     return totals

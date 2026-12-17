@@ -1,9 +1,16 @@
-"""Publish or check the combined DN-07 corpus."""
+"""Publish or check the combined corpus."""
 
 import argparse
 from pathlib import Path
 
-from cybersoc.data.corpus import RELEASE_PATH, load_corpus, publish_corpus, read_corpus
+from cybersoc.data.corpus import (
+    ARCHIVED,
+    RELEASE_PATH,
+    check_archived_corpus,
+    load_corpus,
+    publish_corpus,
+    read_corpus,
+)
 from cybersoc.data.releases import check_manifest
 from cybersoc.data.validators.cross_domain import check_cited_rows
 
@@ -19,7 +26,15 @@ def main():
         action="store_true",
         help="Also compare every technique link with the raw AIT alerts and labels",
     )
+    mode.add_argument(
+        "--check-archive", action="store_true", help="Check the seals of the superseded corpora"
+    )
     args = parser.parse_args()
+    if args.check_archive:
+        for version in ARCHIVED:
+            pins = check_archived_corpus(args.root, version).releases
+            print(f"{version}: {', '.join(pin.dataset_version for pin in pins)}")
+        return
     if args.check or args.check_sources:
         corpus = (
             load_corpus(args.root) if args.output is None else read_corpus(args.root, args.output)
