@@ -82,7 +82,7 @@ General Manager. No reviews are pending in this release.
 | `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references. `ait-ads-normalized-2026.12.3` is the only active release. |
 | `processed/external/` | Versioned [ATT&CK, CWE, KEV and CVE knowledge](../docs/data/external-normalization.md). `external-knowledge-normalized-2026.12` is active. |
 | `processed/corpus/` | The [combined corpus](../docs/data/combined-corpus.md), which pins the three active releases. `cybersoc-corpus-2026.12.1` is active. Start here to read the data. |
-| `evaluation/internal/` | Reserved for independent held-out cases |
+| `evaluation/internal/` | [DN-08 independent held-out evaluation](evaluation/internal/README.md) |
 
 See [collection and attribution](../docs/data/ait-and-external.md) and
 [the three-domain audit](../docs/data/using-the-data.md).
@@ -146,7 +146,7 @@ scenario metadata in the audit view and exclude them from model inputs.
 Group related cases, revisions, repeated patterns and shared event evidence
 before splitting. Keep held-out groups and later findings out of retrieval.
 See the [evaluation safeguards](../docs/data/architecture.md#classification-shortcuts-and-isolation).
-No evaluation split has been created.
+DN-08 adds independently constructed cases outside this historical release.
 
 ## Isolated reproduction
 
@@ -166,6 +166,5 @@ diff -r -x 'ait-ads-*' -x 'external-knowledge-*' data/manifests "$out/data/manif
 diff -r data/raw/internal "$out/data/raw/internal"
 ```
 
-Only the sealed releases, their inputs and the reserved directory layout
-belong in Git. Keep local experiments and generated copies outside the
-tracked release paths.
+The sealed releases, their inputs and the published evaluation belong in Git.
+Keep local experiments and generated copies outside the tracked release paths.

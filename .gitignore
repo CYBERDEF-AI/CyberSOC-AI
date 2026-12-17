@@ -107,3 +107,8 @@ htmlcov/
 !/data/processed/corpus/cybersoc-corpus-2026.12/audit.json
 !/data/processed/corpus/cybersoc-corpus-2026.12.1/manifest.json
 !/data/processed/corpus/cybersoc-corpus-2026.12.1/audit.json
+# DN-08 independent internal evaluation release.
+!/data/evaluation/internal/README.md
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/manifest.json
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/inputs/*.jsonl
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/ground-truth/*.jsonl

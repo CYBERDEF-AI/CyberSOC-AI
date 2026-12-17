@@ -90,8 +90,9 @@ Subsequent phases must apply the following controls before indexing.
    source types, counts or missing fields predict labels on their own. Report
    residual correlations and grouped coverage alongside evaluation results.
 
-These are requirements for future work. No evaluation partitions or indexes
-have been built from the frozen SOC release.
+[DN-08](../../data/evaluation/internal/README.md) applies these controls to independently
+constructed cases. The evaluation leaves the frozen SOC history intact and uses its own
+input and reference files.
 
 The implemented internal validators check envelope and revision integrity,
 reference resolution, availability, effective dates and sealed release hashes.
