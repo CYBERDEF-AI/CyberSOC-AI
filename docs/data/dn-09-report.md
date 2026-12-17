@@ -62,9 +62,10 @@ dependency. Loading the corpus and the runtime image do not need it.
 
 ## Verification status
 
-The project owner ran the complete suite on DN-08b (`b52fedd`): 760 passed, with no failures or
-skips. DN-09 adds 17 test cases. The suite, the Ruff checks and the corpus and evaluation validation
-were left for manual execution and had not been run on DN-09 when this report was written.
+The project owner ran every command below on DN-09 (`b8edb89`). The complete suite gave 777 passed,
+with no failures or skips: the 760 tests of DN-08b (`b52fedd`) and 17 new ones. All four archives, the
+corpus and both evaluation releases validated, and the Ruff lint and format checks passed. The mutation
+checks and the Docker build were not repeated.
 
 ```sh
 . .venv/bin/activate
