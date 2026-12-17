@@ -9,7 +9,7 @@ pins 39 source dependencies and contains the SHA-256 of the canonical
 [Full record examples](examples/internal-normalized-records.json) cover a host,
 a policy, a work order, an observation, an approved investigation, and an
 audit-only conclusion. The original [DN-04 release](../../data/processed/internal/aster-vale-internal-2026.12/manifest.json)
-remains sealed and available for audit. See the [DN-04b correction report](dn-04b-report.md).
+remains sealed, with its records in an [archive](../../data/archive/README.md). See the [DN-04b correction report](dn-04b-report.md).
 
 ## Source mapping
 
@@ -99,7 +99,9 @@ membership. Review and derivation dependencies still carry exclusions.
 python scripts/publish_normalized_internal.py
 python scripts/publish_normalized_internal.py --check
 python scripts/publish_normalized_internal.py --output /tmp/aster-vale-reproduction
-python scripts/publish_normalized_internal.py --check --output data/processed/internal/aster-vale-internal-2026.12
+# Restore and check the superseded DN-04 release.
+python scripts/archive_releases.py restore aster-vale-internal-2026.12 --output /tmp/aster-vale-archive
+python scripts/publish_normalized_internal.py --check --output /tmp/aster-vale-archive/aster-vale-internal-2026.12
 ```
 
 `--check` validates the content checksum, normalized IDs, exact native

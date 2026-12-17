@@ -25,7 +25,9 @@ def main():
         help="Also compare the release with every raw row and with a fresh derivation",
     )
     mode.add_argument(
-        "--check-archive", action="store_true", help="Validate the superseded releases"
+        "--check-archive",
+        action="store_true",
+        help="Restore each superseded release to a temporary directory and validate it",
     )
     args = parser.parse_args()
     directory = args.output if args.output is not None else args.root / RELEASE_PATH
@@ -34,8 +36,11 @@ def main():
             print(f"{network}: " + ", ".join(f"{k} {n:,}" for k, n in sorted(totals.items())))
         return
     if args.check_archive:
+        from cybersoc.data.archives import restored  # needs the development dependencies
+
         for version in ARCHIVED:
-            manifest, _ = load_archived_ait(args.root, version)
+            with restored(args.root, version) as release:
+                manifest, _ = load_archived_ait(args.root, version, release)
             print(f"{version}: {manifest.record_count} records, {manifest.content_sha256}")
         return
     if args.check:

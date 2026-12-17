@@ -78,11 +78,12 @@ General Manager. No reviews are pending in this release.
 | `raw/ait/` | Original alert streams, annotation files and scenario configurations |
 | `raw/external/` | Pinned ATT&CK, KEV, CWE and CVE files |
 | `manifests/` | Six internal and two public source manifests |
-| `processed/internal/` | Versioned Aster Vale normalized corpus. [DN-04b](../docs/data/internal-normalization.md) is active for retrieval. |
-| `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references. `ait-ads-normalized-2026.12.3` is the only active release. |
+| `processed/internal/` | Versioned Aster Vale normalized corpus. [DN-04b](../docs/data/internal-normalization.md) is active for retrieval. DN-04 keeps only its manifest here. |
+| `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references. `ait-ads-normalized-2026.12.3` is the only active release. Superseded versions keep only their manifest and audit here. |
 | `processed/external/` | Versioned [ATT&CK, CWE, KEV and CVE knowledge](../docs/data/external-normalization.md). `external-knowledge-normalized-2026.12` is active. |
 | `processed/corpus/` | The [combined corpus](../docs/data/combined-corpus.md), which pins the three active releases. `cybersoc-corpus-2026.12.1` is active. Start here to read the data. |
-| `evaluation/internal/` | [DN-08 independent held-out evaluation](evaluation/internal/README.md) |
+| `evaluation/internal/` | [Independent held-out evaluation](evaluation/internal/README.md). `aster-vale-evaluation-2026.12.1` is active, and the original DN-08 release is kept beside it. |
+| `archive/` | [Archived records of four superseded releases](archive/README.md), with checksums and restoration commands |
 
 See [collection and attribution](../docs/data/ait-and-external.md) and
 [the three-domain audit](../docs/data/using-the-data.md).

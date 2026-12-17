@@ -22,7 +22,7 @@ def test_data_config_partitions_and_sources():
     assert set(paths["raw"]) == set(paths["processed"]) == {"external", "internal", "ait"}
     assert set(paths["evaluation"]) == {"internal"}
 
-    directories = [paths["manifests"], paths["corpus"]]
+    directories = [paths["manifests"], paths["corpus"], paths["archive"]]
     for partition in ("raw", "processed", "evaluation"):
         for dataset, path in paths[partition].items():
             assert path == f"data/{partition}/{dataset}"

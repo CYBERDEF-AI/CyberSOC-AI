@@ -42,7 +42,7 @@ def test_corpus_pins_the_active_releases_and_copies_no_records(corpus):
     assert pinned == {version for version, _ in ACTIVE.values()}
     assert not pinned & SUPERSEDED
     held = {p.name for d in ACTIVE for p in (ROOT / "data/processed" / d).iterdir() if p.is_dir()}
-    # Superseded releases stay on disk, sealed by their own tests, and out of the corpus.
+    # Superseded releases keep their sealed manifests here, and stay out of the corpus.
     assert held == pinned | SUPERSEDED
     assert {r.dataset_version for r in corpus.records} == pinned
 

@@ -56,7 +56,8 @@ PUBLISHED = {
     MANIFEST_FILE: "2104d82365850e0cd2f1275671089d17565fadf62db887bf156fa0fdbe33e16b",
     AUDIT_FILE: "c331b15d5d1cdc023946c7dd17b781650711431aaecf2c7950b0fc0e3999b729",
 }
-# The superseded DN-05, DN-05b and DN-07 releases. They stay sealed and readable, not for new use.
+# The superseded DN-05, DN-05b and DN-07 releases, not for new use. Their manifests and audits stay
+# in the checkout. `cybersoc.data.archives` restores their records.
 ARCHIVED = {
     "ait-ads-normalized-2026.12": {
         MANIFEST_FILE: "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11",
@@ -465,9 +466,11 @@ def archive_path(version: str) -> Path:
     return RELEASE_PATH.parent / version
 
 
-def load_archived_ait(root: Path, version: str) -> tuple[DomainManifest, Records]:
-    """Validate a superseded release against its seals and the shared contract."""
-    directory = root / archive_path(version)
+def load_archived_ait(
+    root: Path, version: str, directory: Path | None = None
+) -> tuple[DomainManifest, Records]:
+    """Validate a restored superseded release against its seals and the shared contract."""
+    directory = root / archive_path(version) if directory is None else directory
     _check_seals(directory, ARCHIVED[version])
     authority = SourceAuthority.accepted(root, domains=("ait",))
     return read_release(directory, authority, NETWORKS, producer_rules=False)

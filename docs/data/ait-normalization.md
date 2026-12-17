@@ -10,8 +10,8 @@ See the [DN-07b report](dn-07b-report.md) for the latest correction, the
 [DN-07 report](dn-07-report.md#c1-contradicted-addresses-in-shaw) for the one before it, the
 [DN-05b report](dn-05b-report.md) for the changes from DN-05 and the limitations, and the
 [DN-05 report](dn-05-report.md) for the original statistics. The superseded releases
-`ait-ads-normalized-2026.12`, `2026.12.1` and `2026.12.2` stay sealed for traceability. Do not index or cite
-them. Load the active release through the [combined corpus](combined-corpus.md).
+`ait-ads-normalized-2026.12`, `2026.12.1` and `2026.12.2` stay sealed for traceability, with their records
+in [archives](../../data/archive/README.md). Do not index or cite them. Load the active release through the [combined corpus](combined-corpus.md).
 
 ## Files
 
@@ -31,7 +31,7 @@ python scripts/publish_normalized_ait.py                  # needs the raw files,
 python scripts/publish_normalized_ait.py --output /tmp/ait-reproduction
 python scripts/publish_normalized_ait.py --check          # no raw files needed
 python scripts/publish_normalized_ait.py --check-sources  # compares every raw row, about 5 minutes
-python scripts/publish_normalized_ait.py --check-archive  # validates the superseded releases
+python scripts/publish_normalized_ait.py --check-archive  # restores and validates the superseded releases
 python scripts/check_ait_mutations.py
 ```
 

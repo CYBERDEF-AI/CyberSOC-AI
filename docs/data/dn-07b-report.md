@@ -97,5 +97,6 @@ Shaw `inet-dns` was the only uncontested agent without address evidence in any s
   files, which CI does not have.
 - **`uncontested` is still not a verification.** One sighting of the address is enough.
 - **Storage.** The release adds 222 MiB to a checkout, which now holds about 972 MiB of normalized
-  data. The storage policy proposed in the [DN-07 report](dn-07-report.md#storage) is still open.
+  data. The storage policy proposed in the [DN-07 report](dn-07-report.md#storage) was
+  still open then. [DN-09](dn-09-report.md) resolved it.
 - The other limitations of the [DN-07 report](dn-07-report.md#limitations) still apply.

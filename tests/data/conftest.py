@@ -1,10 +1,12 @@
-"""Copy only the pinned internal dependencies a mutation test needs."""
+"""Copy the pinned internal dependencies of mutation tests and restore archived releases."""
 
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
+from cybersoc.data.archives import restore
 from cybersoc.data.schemas.contracts import DatasetManifest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +28,16 @@ def copy_internal():
                 shutil.copyfile(ROOT / relative, dest)
 
     return copy
+
+
+@pytest.fixture
+def restore_release(tmp_path):
+    """Restore superseded releases from their archives, and delete the files after the test.
+
+    Pytest keeps the directories of past runs, and one AIT release takes 230 MB.
+    """
+    with TemporaryDirectory(dir=tmp_path) as temp:
+        yield lambda version: restore(ROOT, version, Path(temp) / version)
 
 
 @pytest.fixture

@@ -75,29 +75,26 @@ htmlcov/
 # Source manifests for locally collected datasets
 !/data/manifests/external-knowledge-2026.12-raw.json
 !/data/manifests/ait-ads-2026.12-raw.json
-# DN-04 normalized internal release.
-!/data/processed/internal/aster-vale-internal-2026.12/manifest.json
-!/data/processed/internal/aster-vale-internal-2026.12/records.jsonl
-# DN-04b active internal release.
+# Active internal release (DN-04b).
 !/data/processed/internal/aster-vale-internal-2026.12.1/manifest.json
 !/data/processed/internal/aster-vale-internal-2026.12.1/records.jsonl
-# DN-05 normalized AIT release.
+# Superseded releases keep their sealed metadata. Their records are in data/archive, and
+# restored copies stay ignored.
+!/data/processed/internal/aster-vale-internal-2026.12/manifest.json
 !/data/processed/ait/ait-ads-normalized-2026.12/manifest.json
 !/data/processed/ait/ait-ads-normalized-2026.12/audit.json
-!/data/processed/ait/ait-ads-normalized-2026.12/records/*.jsonl
-# DN-05b AIT release.
 !/data/processed/ait/ait-ads-normalized-2026.12.1/manifest.json
 !/data/processed/ait/ait-ads-normalized-2026.12.1/audit.json
-!/data/processed/ait/ait-ads-normalized-2026.12.1/records/*.jsonl
+!/data/processed/ait/ait-ads-normalized-2026.12.2/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12.2/audit.json
+!/data/archive/README.md
+!/data/archive/index.json
+!/data/archive/*.tar.zst
 # DN-06 active external release.
 !/data/processed/external/external-knowledge-normalized-2026.12/manifest.json
 !/data/processed/external/external-knowledge-normalized-2026.12/audit.json
 !/data/processed/external/external-knowledge-normalized-2026.12/NOTICE.md
 !/data/processed/external/external-knowledge-normalized-2026.12/records/*/*.jsonl
-# DN-07 AIT release.
-!/data/processed/ait/ait-ads-normalized-2026.12.2/manifest.json
-!/data/processed/ait/ait-ads-normalized-2026.12.2/audit.json
-!/data/processed/ait/ait-ads-normalized-2026.12.2/records/*.jsonl
 # DN-07b active AIT release.
 !/data/processed/ait/ait-ads-normalized-2026.12.3/manifest.json
 !/data/processed/ait/ait-ads-normalized-2026.12.3/audit.json

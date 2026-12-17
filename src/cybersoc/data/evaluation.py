@@ -45,6 +45,13 @@ RELEASE_PROVENANCE = {
         recorded_at=datetime(2026, 12, 17, 19, 57, 7, tzinfo=UTC),
     ),
 }
+# Pins of both published releases. A changed release needs a new version and a new pin.
+MANIFEST_SHA256 = {
+    "aster-vale-evaluation-2026.12": (
+        "b68472f3ae75be6fbed288ff627d91c20a802770de7a940488d60f34ac98479f"
+    ),
+    VERSION: "ebee5c63fbd2e1751d2af3bd681fe01fa83178d5db45624854482d3fbf49e296",
+}
 COVERAGE_START = datetime(2026, 1, 1, tzinfo=UTC)
 COVERAGE_END = datetime(2026, 12, 1, tzinfo=UTC)
 INPUT_FILES = {
@@ -419,6 +426,8 @@ def _check_files(directory: Path, files: dict[str, bytes]) -> None:
 def check_release(directory: Path, corpus: Corpus, *, version: str = VERSION):
     files, nearest = validate(directory, corpus, version=version)
     _check_files(directory, files)
+    if sha256(files["manifest.json"]).hexdigest() != MANIFEST_SHA256[version]:
+        raise ValueError(f"evaluation manifest seal mismatch: {version}")
     return nearest
 
 

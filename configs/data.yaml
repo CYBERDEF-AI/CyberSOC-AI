@@ -15,6 +15,7 @@ paths:
     internal: data/processed/internal
     ait: data/processed/ait
   corpus: data/processed/corpus
+  archive: data/archive
   evaluation:
     internal: data/evaluation/internal
   manifests: data/manifests

@@ -21,7 +21,8 @@ jobs:
         run: |
           checkout="$(mktemp -d)"
           git -c core.autocrlf=true checkout-index --all --prefix="$checkout/"
-          git ls-files -z -- data/manifests data/processed data/raw/internal scripts |
+          git ls-files -z -- data/archive data/evaluation/internal data/manifests data/processed \
+            data/raw/internal scripts |
           while IFS= read -r -d '' path; do
             git show ":$path" | cmp - "$checkout/$path"
           done

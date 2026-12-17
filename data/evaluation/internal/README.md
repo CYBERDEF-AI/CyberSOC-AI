@@ -4,7 +4,7 @@ DN-08b release [**aster-vale-evaluation-2026.12.1**](aster-vale-evaluation-2026.
 revises the 22 independently authored cases for the fictional Aster Vale enterprise.
 Both releases pin **cybersoc-corpus-2026.12.1** at **2026-12-15 22:00 UTC**.
 The [original DN-08 release](aster-vale-evaluation-2026.12/manifest.json) remains sealed.
-DN-08b is ready for manual verification.
+DN-08b is accepted and is the active evaluation. Use it for all comparisons.
 
 | Task | Distribution | Difficulty |
 | --- | --- | --- |
@@ -115,30 +115,19 @@ cue the outcome.
 
 ## Validation and reproduction
 
-Run from the repository root. The repository requires Python 3.11. The existing
-`.venv/bin/python` is a dangling symlink. The temporary Python 3.11.18 runtime
-can load the pinned packages from the existing virtual environment. If the
-temporary runtime has been removed, create a fresh virtual environment using
-Python 3.11 and install the project with `pip install -e '.[dev]'`.
+DN-08b was accepted at commit `b52fedd`. The project owner ran the complete test suite on that commit:
+760 tests passed, with no failures or skips. The active manifest has the SHA-256
+`ebee5c63fbd2e1751d2af3bd681fe01fa83178d5db45624854482d3fbf49e296`. The checker and the tests compare
+both releases with the checksums pinned in
+[`evaluation.py`](../../../src/cybersoc/data/evaluation.py).
+
+Run these from the repository root in the [development environment](../../../README.md#setup).
 
 ```sh
-dn08_python=/tmp/dn08-python/cpython-3.11-linux-x86_64-gnu/bin/python3.11
-export PYTHONPATH="$PWD/src:$PWD/.venv/lib/python3.11/site-packages"
-"$dn08_python" -m pytest -q tests/data/test_evaluation.py -k dn08b
-"$dn08_python" scripts/publish_evaluation.py --version aster-vale-evaluation-2026.12.1
-./.venv/bin/ruff check .
-```
-
-For the complete evaluation regression module, omit `-k dn08b`. To check the
-original release, pass `--version aster-vale-evaluation-2026.12` to the checker.
-The tests, validators, and release reproduction were deferred for manual execution.
-
-To check and reproduce DN-08b in one command, use the same environment with
-a temporary output directory.
-
-```sh
-"$dn08_python" scripts/publish_evaluation.py --version aster-vale-evaluation-2026.12.1 \
-  --output "$(mktemp -d)/release"
+python -m pytest -q tests/data/test_evaluation.py
+python scripts/publish_evaluation.py
+python scripts/publish_evaluation.py --version aster-vale-evaluation-2026.12  # original release
+python scripts/publish_evaluation.py --output "$(mktemp -d)/release"          # also reproduces it
 ```
 
 The checker verifies the corpus seals and eligibility, evidence chronology,

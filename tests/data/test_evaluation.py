@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from cybersoc.data.corpus import load_corpus
 from cybersoc.data.evaluation import (
     INPUT_FILES,
+    MANIFEST_SHA256,
     RELEASE_PATH,
     TRUTH_FILES,
     _check_retrieval_leakage,
@@ -64,8 +65,9 @@ def test_dn08b_title_and_ground_truth_corrections():
         assert alerts[case_id]["input"]["alert"]["title"] == title
 
     truth = _rows_by_id(RELEASE, QUESTION_TRUTH)
-    assert "Document that the External SOC Analyst is unavailable." in (
-        truth["AVE-QA-004"]["required_factual_claims"]
+    assert (
+        "Document that the External SOC Analyst is unavailable."
+        in (truth["AVE-QA-004"]["required_factual_claims"])
     )
     records = ROOT / INTERNAL_RELEASE_PATH / "records.jsonl"
     with records.open(encoding="utf-8") as stream:
@@ -116,6 +118,20 @@ def test_dn08b_original_release_still_matches_its_seal():
     )
     for artifact in json.loads(raw)["artifacts"]:
         assert sha256((ROOT / artifact["path"]).read_bytes()).hexdigest() == artifact["sha256"]
+
+
+def test_active_release_matches_its_pin():
+    raw = (RELEASE / "manifest.json").read_bytes()
+    assert sha256(raw).hexdigest() == MANIFEST_SHA256[RELEASE.name]
+    for artifact in json.loads(raw)["artifacts"]:
+        assert sha256((ROOT / artifact["path"]).read_bytes()).hexdigest() == artifact["sha256"]
+
+
+def test_valid_but_changed_release_breaks_the_pin(copy_release, corpus, tmp_path):
+    edit(copy_release, QUESTION_TRUTH, lambda rows: rows[0].update(expected_outcome="Reworded."))
+    publish(copy_release, tmp_path / "out", corpus)
+    with pytest.raises(ValueError, match="manifest seal mismatch"):
+        check_release(tmp_path / "out", corpus)
 
 
 def test_published_release_and_distribution(corpus):

@@ -113,6 +113,9 @@ checkout does not benefit and holds 449 MB for both. Within a record, sample log
 the bytes. The path and digest of each source, repeated about 159,000 times, take about 9%. The
 largest file is 47 MB, close to the 50 MB at which GitHub warns.
 
+> Decided in DN-09: superseded records are [archived in the repository](../../data/archive/README.md).
+> The text below is the original proposal.
+
 **Recommended policy, for approval:**
 
 1. Keep code, manifests, audit files and seals in Git for every release. They are small and

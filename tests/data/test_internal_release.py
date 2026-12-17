@@ -240,9 +240,9 @@ def test_reproduction_immutability_and_revision_stability(tmp_path, release):
     assert {record.record_id for record in rebound} == {record.record_id for record in records}
 
 
-def test_active_release_preserves_every_native_payload_and_edge(release):
+def test_active_release_preserves_every_native_payload_and_edge(release, restore_release):
     new_manifest, new = release
-    archive = ROOT / RELEASE_PATH.parent / ARCHIVE_VERSION
+    archive = restore_release(ARCHIVE_VERSION)
     old_manifest, old = load_internal(ROOT, archive)
     assert new_manifest.source_artifacts == old_manifest.source_artifacts
     assert len(new) == len(old) == 2407

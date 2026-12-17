@@ -204,13 +204,17 @@ def test_uncontested_shaw_dns_server_has_no_key(release, aggregates):
         ("ait-ads-normalized-2026.12.2", {"inet-dns"}, 129),
     ],
 )
-def test_corrections_change_only_the_contradicted_shaw_agents(release, version, hosts, count):
+def test_corrections_change_only_the_contradicted_shaw_agents(
+    release, restore_release, version, hosts, count
+):
     """Compare record IDs with the sealed earlier lines. They exclude the release version."""
+    folder = restore_release(version)
     for name, digest in ARCHIVED[version].items():
+        assert sha256((folder / name).read_bytes()).hexdigest() == digest
         assert sha256((ROOT / archive_path(version) / name).read_bytes()).hexdigest() == digest
     before = {}
     for network in NETWORKS:
-        with open(ROOT / archive_path(version) / f"records/{network}.jsonl") as lines:
+        with open(folder / f"records/{network}.jsonl") as lines:
             for line in map(json.loads, lines):
                 before[EntityKey(**line["entity"]).key()] = line["record_id"]
     assert before.keys() == {r.entity.key() for r in release[1]}
@@ -221,9 +225,9 @@ def test_corrections_change_only_the_contradicted_shaw_agents(release, version, 
     }
 
 
-def test_first_release_is_unchanged_and_keeps_the_same_entities(release):
+def test_first_release_is_unchanged_and_keeps_the_same_entities(release, restore_release):
     """Compare the sealed DN-05 lines with the active records without a full load."""
-    folder = ROOT / archive_path("ait-ads-normalized-2026.12")
+    folder = restore_release("ait-ads-normalized-2026.12")
     for name, digest in ARCHIVED[folder.name].items():
         assert sha256((folder / name).read_bytes()).hexdigest() == digest
     active = {r.entity.key(): r for r in release[1]}
@@ -335,9 +339,9 @@ def test_raw_dns_traffic_contradicts_only_the_shaw_configuration():
 
 
 @NEEDS_RAW
-def test_source_check_detects_b1_in_the_superseded_release(monkeypatch):
+def test_source_check_detects_b1_in_the_superseded_release(monkeypatch, restore_release):
     """Both checks must find it: the DNS rule, and the general one if that rule were missing."""
-    path = ROOT / archive_path("ait-ads-normalized-2026.12.2") / "records/shaw.jsonl"
+    path = restore_release("ait-ads-normalized-2026.12.2") / "records/shaw.jsonl"
     records = [
         NormalizedKnowledgeRecord.model_validate_json(line)
         for line in path.read_bytes().splitlines()

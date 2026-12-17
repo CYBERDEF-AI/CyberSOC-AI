@@ -9,12 +9,37 @@ describe public knowledge. Shared names, addresses or techniques cannot establis
 a common entity or prove that an event occurred in another domain.
 
 Collection ends with eight raw manifests. Vector and graph preparation will consume
-the same logical corpus after shared normalization. Only internal cases are eligible
-for future independent evaluation. Historical schema vocabulary remains readable.
+the same logical corpus. Only internal cases are used for independent evaluation. Historical schema vocabulary remains readable.
 See the [DN-02 audit](using-the-data.md) and the
 [shared normalization contract](normalization-contract.md) and its
 [DN-03 final review](dn-03-final-review.md). Consumers read all three domains through the
 [combined corpus](combined-corpus.md).
+
+## From sources to consumers
+
+```mermaid
+flowchart LR
+    Raw["data/raw<br>pinned sources"] --> Processed["data/processed<br>one active release per domain"]
+    Processed --> Corpus["cybersoc-corpus-2026.12.1<br>pins all three"]
+    Corpus --> Select["Corpus.select and Corpus.edges"]
+    Select --> Retrieval["Vector and graph retrieval<br>not implemented"]
+    Corpus --> Audit["Corpus.audit<br>validation only"]
+    Evaluation["data/evaluation<br>held-out cases"] --> Scoring["Scoring<br>not implemented"]
+    Retrieval --> Scoring
+    Processed -->|superseded records| Archive["data/archive<br>verified Zstandard files"]
+```
+
+| Stage | In Git | Pinned by |
+| --- | --- | --- |
+| Raw Aster Vale sources | Yes | Six manifests in `data/manifests/` |
+| Raw AIT and external files | Manifests only. [Download the files](ait-and-external.md). | Two manifests with every SHA-256 |
+| Active domain releases | Yes | Manifests, and seals in the domain validators |
+| Corpus | Manifest and audit, without records | Seals in [`corpus.py`](../../src/cybersoc/data/corpus.py) |
+| Evaluation | Both releases | `MANIFEST_SHA256` in [`evaluation.py`](../../src/cybersoc/data/evaluation.py) |
+| Superseded domain releases | Manifest, audit and [archive](../../data/archive/README.md) | The original seals and the archive index |
+
+A published release never changes. A correction gets a new version, and the records of the old one
+move to an archive.
 
 ## Canonical representation
 

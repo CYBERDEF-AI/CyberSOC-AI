@@ -115,6 +115,9 @@ The records were not changed for these. They belong to the preparation step.
 
 ## Storage
 
+> Decided in DN-09: superseded records are [archived in the repository](../../data/archive/README.md).
+> The text below is the original proposal.
+
 | Measure | Size |
 | --- | ---: |
 | Normalized releases in a checkout | 751 MiB |
