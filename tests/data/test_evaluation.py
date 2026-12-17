@@ -154,12 +154,12 @@ def test_ineffective_ip_assignment_is_rejected(copy_release, corpus):
     previous = next(
         r
         for r in corpus.records
-        if r.entity.local_id == "IPA-0005" and r.attributes.value.address == "10.10.10.15"
+        if r.entity.local_id == "IPA-0005" and str(r.attributes.value.address) == "10.10.10.15"
     )
     current = next(
         r
         for r in corpus.records
-        if r.entity.local_id == "IPA-0005" and r.attributes.value.address == "10.10.10.25"
+        if r.entity.local_id == "IPA-0005" and str(r.attributes.value.address) == "10.10.10.25"
     )
 
     def replace_revision(rows):

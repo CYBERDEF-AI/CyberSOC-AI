@@ -73,7 +73,9 @@ independent human approval or analyst validation.
 
 The protocol has not been run. These 22 fixed cases are suited to a small
 controlled comparison. Label balance and fictional evidence do not represent
-an operational SOC distribution. Difficulty is an author judgment. The task
+an operational SOC distribution. All five alerts with high initial severity
+are true positive or undetermined, so severity can cue the classification.
+Difficulty is an author judgment. The task
 does not measure live-source availability, raw telemetry parsing, external
 validity across enterprises or performance on unseen techniques.
 
