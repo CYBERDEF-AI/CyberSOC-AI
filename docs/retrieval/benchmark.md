@@ -160,5 +160,5 @@ No thresholds are set here. Both retrieval owners must agree:
 python -m pytest -q tests/benchmark/test_benchmark_cases.py tests/benchmark/test_benchmark_metrics.py \
   tests/benchmark/test_benchmark_harness.py tests/benchmark/test_benchmark_isolation.py \
   tests/benchmark/test_benchmark_release.py   # fast
-python -m pytest -q tests/benchmark/test_benchmark_corpus.py   # loads the corpus: several minutes
+python -m pytest -q tests/benchmark/test_benchmark_corpus.py   # loads the corpus: about 6 minutes
 ```

@@ -126,18 +126,13 @@ A shortened path step:
 }
 ```
 
-## Benchmark status
+## Outside this contract
 
-The 22 cases of `aster-vale-evaluation-2026.12.1` are now the shared **development benchmark** for
-tuning and comparison. Report results on them as development results, with counts. Do not present
-them as independent test performance, which needs a new independently authored test set. The sealed
-release files are unchanged.
-
-## Not in W0.1
-
-- Investigation query construction, benchmark harness and leakage controls, metrics and scoring.
-- Selection rules, such as AIT sampling.
-- Any retriever, embedding model or database.
+- Benchmark requests, leakage controls, metrics and scoring are in the [W0.2 benchmark](benchmark.md).
+  Every result on its 22 cases is a development result, never independent test performance.
+- Selection rules, such as AIT sampling, and every retriever, embedding model and database belong to
+  W1 and W2. [PROJECT_STATE.md](../../PROJECT_STATE.md#w0-shared-retrieval-foundation) shows how they
+  use this contract, with W0's validation and open approvals.
 
 ## Tests
 
