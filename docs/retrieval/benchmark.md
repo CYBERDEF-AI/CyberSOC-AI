@@ -12,20 +12,29 @@ This protocol measures Vector, Graph and Hybrid RAG retrieval on the 22 cases of
 
 | Step | Code | Sees ground truth |
 | --- | --- | --- |
+| 0. Check the release files against the pinned manifest and its artifact checksums | `release.verify_release` | Bytes only |
 | 1. Build one request per case from the inputs | `cases.build_cases` | No |
 | 2. Send each request to the retriever and record the response and wall time | `harness.collect` | No |
 | 3. Load the ground truth | `scoring.load_truth` | Yes, after step 2 |
 | 4. Check each response against the corpus, then score it | `scoring.score` | Yes |
 
-`harness.run_benchmark` runs the four steps in this order. A retriever receives only a
+`harness.run_benchmark` runs the five steps in this order. A retriever receives only a
 `RetrievalRequest`. The case ID stays in the harness, and tests check that `cybersoc.retrieval`
 never imports the benchmark.
 
 ```python
-report = run_benchmark(retriever, corpus, Path.cwd(), cutoffs=CUTOFFS, selections=[manifest])
+report = run_benchmark(retriever, corpus, Path.cwd(), cutoffs=PROPOSED_CUTOFFS, selections=[manifest])
 ```
 
-`CUTOFFS` is a team decision; see [Decisions](#decisions-left-to-the-team).
+`PROPOSED_CUTOFFS` is `(5, 10, 20)`, in `cybersoc.benchmark.scoring`. It is a proposal, pending
+approval by both retrieval owners, so `cutoffs` stays a required parameter. See
+[Decisions](#decisions-left-to-the-team).
+
+**Release integrity.** Step 0 rejects the run before any retrieval if `manifest.json` differs from
+its published pin (`MANIFEST_SHA256`) or if any input or ground-truth file differs from the checksum
+and record count in that manifest. It reads bytes only and does not load the corpus. Each report
+carries `evaluation_manifest_sha256`, beside the corpus version and manifest checksum. A direct
+caller of `scoring.score` must pass the fingerprint that `verify_release` returned.
 
 ## Requests
 
@@ -33,7 +42,7 @@ All pipelines receive identical requests. Construction is deterministic.
 
 | Field | Question | Investigation |
 | --- | --- | --- |
-| `request_id` | `dev-` and the first 16 hex characters of SHA-256 of `<benchmark version>/<case ID>`, so it does not reveal the case | Same |
+| `request_id` | `dev-` and the first 16 hex characters of SHA-256 of `<benchmark version>/<case ID>` | Same |
 | `task` | `question` | `investigation` |
 | `query` | The question text, unchanged | Fixed lines: `Alert`, `Category`, `Initial severity`, `Host`, `Detector`, `Observation`, then `Evidence:` and one `- source: observation` line per initial evidence item, in input order |
 | `filters` | `effective_at` = the question's `effective_at` | `effective_at` = the alert's `detected_at` |
@@ -43,9 +52,15 @@ No domain or scope filter is set, because the question category is ground truth.
 of the query text, because the filters carry them. A request that matches the evaluation's private
 markers (case IDs, revision IDs, outcome labels) is rejected before it is sent.
 
+The request ID obscures the case ID but is **not a security boundary**. The version is public and
+case IDs follow a known pattern, so anyone can recompute the mapping. Isolation from ground truth is
+procedural: the ground-truth files are in the repository, and nothing stops code in the same process
+from reading them. The [reporting rules](#reporting-rules) forbid it.
+
 ## Budgets
 
-- **Retrieval budget.** Every request asks for `k` evidence items, and `k` is the deepest cutoff.
+- **Retrieval budget.** Every request asks for `k` evidence items, and `k` is the deepest cutoff
+  (20 under the proposed cutoffs).
   A grouped item may hold several records, so a response can hold more than `k` records.
 - **Scoring depth.** Metrics read the ranked record list: `RetrievalResponse.references()`, which
   holds distinct records in evidence rank order, then passage order within an item.
@@ -55,7 +70,7 @@ markers (case IDs, revision IDs, outcome labels) is rejected before it is sent.
   - A record reached only through a graph path, without a passage, is not retrieved evidence.
 - **Context budget.** Model-facing text is passage titles, texts, added `context` and path
   descriptions. Citations do not count. Each case reports `context_chars` for its whole response.
-  - The budget itself will be set in tokens once W3 chooses the model.
+  - The budget itself is deferred: it will be set in tokens once W3 chooses the model.
   - Every architecture will get the same budget, filled in rank order and cut at passage
     boundaries.
   - Until then, compare `context_chars` beside each result. A retriever that wins only by
@@ -68,6 +83,13 @@ Before scoring, each response must:
 - repeat the exact request it was sent;
 - pass `check_response` against the corpus, with the pipeline's selection manifests when given.
 
+The whole run is rejected, not scored, if:
+- the responses come from more than one retriever run. Every response must name the same `run`
+  and `components`, with the same retriever, retriever and index versions and selection
+  fingerprints;
+- a supplied selection manifest fails `check_selection`, or the manifests are not exactly those
+  the run names (see [Coverage differences](#coverage-differences)).
+
 A response that fails retrieves nothing: every metric is zero, `valid` is false and `error` says
 why. Invalid cases stay in every mean.
 
@@ -79,11 +101,11 @@ L is the ranked record list, and L@k is its first k records.
 | Metric | Definition | Status |
 | --- | --- | --- |
 | `found_at[k]` | \|L@k ∩ R\| | Count |
-| `recall_at[k]` | \|L@k ∩ R\| / \|R\| | Supported. Equivalent eligible records outside R earn no credit, so this is conservative. |
+| `recall_at[k]` | \|L@k ∩ R\| / \|R\| | Coverage of the listed references. R is not exhaustive, so this is **not a lower bound on true recall**: it can be above or below it. Equivalent eligible records outside R earn no credit. |
 | `precision_at[k]` | \|L@k ∩ R\| / k, with k as the denominator even when fewer records are returned | **Lower bound.** R is not exhaustive. |
 | `first_reference_rank`, `reciprocal_rank` | The position p of the first record of R in L within the deepest cutoff, and 1/p (0 if none) | **Lower bound**, for the same reason |
 | `unjudged_records` | Records in L within the deepest cutoff that are not in R | Count. These may be valid equivalent evidence, so review them; never count them as wrong. |
-| `uncovered_references` | \|R − prepared records\| when selection manifests are given | Coverage, not quality |
+| `uncovered_references` | \|R − records the run prepared\| when selection manifests are given | Coverage, not quality |
 | `reported_latency_ms`, `wall_ms` | The retriever's own figure, and the harness's time around `retrieve` | Latency |
 
 **Groups:** `all`, each task, and each `task/category`. The category is the question category, or
@@ -101,10 +123,15 @@ the reference classification for investigations.
 
 ## Coverage differences
 
-Pipelines may prepare different records. Pass each pipeline's `SelectionManifest` to
-`run_benchmark`.
-- `uncovered_references` shows the references a pipeline could never return. Recall still counts
-  them as misses, so read the two side by side.
+Pipelines may prepare different records. Pass the manifests of the run being scored to
+`run_benchmark`: one for a vector or graph run, and one for each component of a hybrid run.
+- Each manifest must pass `check_selection`: it pins this corpus and holds only records the corpus
+  selects.
+- The manifests must be exactly those whose fingerprints the run names. An unrelated, missing or
+  duplicate manifest rejects the run, so another pipeline's records can never hide a coverage gap.
+- `uncovered_references` shows the references this run could never return. For a hybrid run, the
+  prepared records are the union of its components. If no response names a run, it is null.
+  Recall still counts uncovered references as misses, so read the two side by side.
 - `compare_selections(a, b)` counts the records only in a, only in b and in both.
 - Report coverage beside every comparison between pipelines.
 
@@ -122,14 +149,16 @@ Pipelines may prepare different records. Pass each pipeline's `SelectionManifest
 ## Decisions left to the team
 
 No thresholds are set here. Both retrieval owners must agree:
-- the cutoffs, and so `k`;
-- the context budget in tokens, after W3;
+- the cutoffs, and so `k`. Proposed: 5, 10 and 20 (`PROPOSED_CUTOFFS`), so `k` = 20. Pending
+  approval by both retrieval owners. Until then, state the cutoffs used in every report;
+- the context budget in tokens, deferred until W3 selects the model;
 - any minimum scores.
 
 ## Tests
 
 ```sh
 python -m pytest -q tests/benchmark/test_benchmark_cases.py tests/benchmark/test_benchmark_metrics.py \
-  tests/benchmark/test_benchmark_harness.py tests/benchmark/test_benchmark_isolation.py   # fast
+  tests/benchmark/test_benchmark_harness.py tests/benchmark/test_benchmark_isolation.py \
+  tests/benchmark/test_benchmark_release.py   # fast
 python -m pytest -q tests/benchmark/test_benchmark_corpus.py   # loads the corpus: several minutes
 ```

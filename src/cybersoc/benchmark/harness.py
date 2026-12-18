@@ -1,7 +1,8 @@
 """Run any `Retriever` over the benchmark, then score it.
 
 Collection and scoring are separate steps. `collect` sends each retriever only its request.
-`run_benchmark` opens the ground truth only after every response has been collected.
+`run_benchmark` first checks the sealed release by checksum, then collects every response, and only
+then opens the ground truth.
 """
 
 import time
@@ -10,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cybersoc.benchmark.cases import BenchmarkCase, build_cases
+from cybersoc.benchmark.release import verify_release
 from cybersoc.benchmark.scoring import BenchmarkReport, check_cutoffs, load_truth, score
 from cybersoc.data.corpus import Corpus
 from cybersoc.data.evaluation import VERSION
@@ -63,10 +65,20 @@ def run_benchmark(
     selections: Iterable[SelectionManifest] = (),
     version: str = VERSION,
 ) -> BenchmarkReport:
-    """Build requests with k equal to the deepest cutoff, collect, then load truth and score."""
+    """Verify the release, build requests with k equal to the deepest cutoff, collect, then score.
+
+    The cutoffs stay a parameter. `PROPOSED_CUTOFFS` awaits approval by both retrieval owners.
+    """
     cutoffs = check_cutoffs(cutoffs)
+    fingerprint = verify_release(root, version)
     runs = collect(retriever, build_cases(root, cutoffs[-1], version=version))
     truth = load_truth(root, version=version)
     return score(
-        runs, truth, corpus, cutoffs=cutoffs, selections=selections, benchmark_version=version
+        runs,
+        truth,
+        corpus,
+        cutoffs=cutoffs,
+        selections=selections,
+        benchmark_version=version,
+        evaluation_manifest_sha256=fingerprint,
     )

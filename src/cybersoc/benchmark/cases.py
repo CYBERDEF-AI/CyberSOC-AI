@@ -1,7 +1,7 @@
 """Build retrieval requests from benchmark inputs only. This module never reads ground truth.
 
 Every pipeline receives the same requests, so construction is fixed here and is deterministic.
-The case ID stays with the harness. The retriever sees only an opaque request ID.
+The case ID stays with the harness. The retriever sees only an obscured request ID.
 """
 
 import json
@@ -21,7 +21,10 @@ class BenchmarkCase:
 
 
 def request_id(case_id: str, version: str = VERSION) -> str:
-    """An opaque, reproducible ID that does not reveal the case."""
+    """A reproducible ID that obscures the case ID. It is not a security boundary.
+
+    The version is public and case IDs follow a known pattern, so anyone can recompute the mapping.
+    """
     return "dev-" + sha256(f"{version}/{case_id}".encode()).hexdigest()[:16]
 
 

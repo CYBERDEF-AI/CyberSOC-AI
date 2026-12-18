@@ -20,11 +20,11 @@ from cybersoc.benchmark.metrics import (
 )
 from cybersoc.data.corpus import Corpus
 from cybersoc.data.evaluation import RELEASE_ROOT, TRUTH_FILES, VERSION
-from cybersoc.data.schemas.contracts import Contract
+from cybersoc.data.schemas.contracts import Contract, Sha256
 from cybersoc.data.schemas.evaluation import InvestigationTruth
 from cybersoc.data.validators.normalized import RefKey, reference_key
-from cybersoc.retrieval.checks import check_response, corpus_pins
-from cybersoc.retrieval.contracts import RetrieverRun, SelectionManifest
+from cybersoc.retrieval.checks import check_response, check_selection, corpus_pins
+from cybersoc.retrieval.contracts import RetrievalResponse, RetrieverRun, SelectionManifest
 
 if TYPE_CHECKING:
     from cybersoc.benchmark.harness import CaseRun
@@ -34,6 +34,8 @@ DEVELOPMENT_STATEMENT = (
     "It is not independent test performance."
 )
 Task = Literal["question", "investigation"]
+# Proposed in W0 closure. Pending approval by both retrieval owners; pass cutoffs explicitly.
+PROPOSED_CUTOFFS = (5, 10, 20)
 
 
 @dataclass(frozen=True)
@@ -100,7 +102,7 @@ class CaseResult(Contract):
     valid: bool
     error: str | None
     references: int
-    uncovered_references: int | None  # references outside the prepared selections
+    uncovered_references: int | None  # references outside the run's own selections
     retrieved_records: int
     found_at: dict[int, int]
     recall_at: dict[int, float]
@@ -131,9 +133,10 @@ class BenchmarkReport(Contract):
     label: Literal["development"] = "development"
     statement: str = DEVELOPMENT_STATEMENT
     benchmark_version: str
+    evaluation_manifest_sha256: Sha256
     corpus_version: str
     corpus_manifest_sha256: str
-    runs: tuple[RetrieverRun, ...]
+    runs: tuple[RetrieverRun, ...]  # the run, then any hybrid components; empty if none answered
     selection_fingerprints: tuple[str, ...]
     cutoffs: tuple[int, ...]
     request_k: int
@@ -161,10 +164,13 @@ def score(
     cutoffs: Sequence[int],
     selections: Iterable[SelectionManifest] = (),
     benchmark_version: str = VERSION,
+    evaluation_manifest_sha256: str,
 ) -> BenchmarkReport:
     """Validate each response against the corpus, then score it against its references.
 
-    An invalid or missing response retrieves nothing, so all its metrics are zero.
+    An invalid or missing response retrieves nothing, so all its metrics are zero. All responses
+    must come from one retriever run. `evaluation_manifest_sha256` is the fingerprint that
+    `release.verify_release` returned for the release the truth was loaded from.
     """
     cutoffs = check_cutoffs(cutoffs)
     selections = tuple(selections)
@@ -174,27 +180,64 @@ def score(
         raise ValueError("runs must cover each ground-truth case exactly once")
     if any(run.request.k != cutoffs[-1] for run in runs):
         raise ValueError("every request must ask for k equal to the deepest cutoff")
-    prepared = (
-        {reference_key(ref) for manifest in selections for ref in manifest.references}
-        if selections
-        else None
-    )
+    identity = _run_identity(run.response for run in runs)
+    prepared = _prepared(selections, identity, corpus)
     cases = tuple(
         _score_case(run, truth[run.case_id], corpus, cutoffs, selections, prepared) for run in runs
     )
-    seen = [r for run in runs if run.response for r in (run.response.run, *run.response.components)]
     pins = corpus_pins(corpus)
     return BenchmarkReport(
         benchmark_version=benchmark_version,
+        evaluation_manifest_sha256=evaluation_manifest_sha256,
         corpus_version=pins["corpus_version"],
         corpus_manifest_sha256=pins["corpus_manifest_sha256"],
-        runs=tuple({run.model_dump_json(): run for run in seen}.values()),
+        runs=() if identity is None else (identity[0], *identity[1]),
         selection_fingerprints=tuple(manifest.fingerprint for manifest in selections),
         cutoffs=cutoffs,
         request_k=cutoffs[-1],
         cases=cases,
         groups=_groups(cases, cutoffs),
     )
+
+
+Identity = tuple[RetrieverRun, tuple[RetrieverRun, ...]]
+
+
+def _run_identity(responses: Iterable[RetrievalResponse | None]) -> Identity | None:
+    """The one run, with its components, behind every response. Mixed versions are rejected."""
+    found = {(r.run, r.components) for r in responses if r is not None}
+    if len(found) > 1:
+        names = sorted(
+            f"{run.retriever}:{run.retriever_version}:{run.index_version}"
+            for identity in found
+            for run in (identity[0], *identity[1])
+        )
+        raise ValueError(f"responses come from more than one retriever run: {names}")
+    return next(iter(found), None)
+
+
+def _prepared(
+    selections: tuple[SelectionManifest, ...], identity: Identity | None, corpus: Corpus
+) -> frozenset | None:
+    """The records the run prepared, from exactly the manifests its retrievers name."""
+    if not selections:
+        return None
+    fingerprints = [manifest.fingerprint for manifest in selections]
+    if len(fingerprints) != len(set(fingerprints)):
+        raise ValueError("duplicate selection manifest")
+    for manifest in selections:
+        check_selection(manifest, corpus)
+    if identity is None:
+        return None  # no response names a run, so no manifest can be tied to one
+    run, components = identity
+    expected = {own.selection_fingerprint for own in components or (run,)}
+    if set(fingerprints) != expected:
+        raise ValueError(
+            "selection manifests must be exactly those of the run's retrievers: "
+            f"unrelated {sorted(set(fingerprints) - expected)}, "
+            f"missing {sorted(expected - set(fingerprints))}"
+        )
+    return frozenset(reference_key(ref) for manifest in selections for ref in manifest.references)
 
 
 def _score_case(run, truth, corpus, cutoffs, selections, prepared) -> CaseResult:

@@ -2,8 +2,11 @@
 
 Status on 2026-12-18. The data phase (DN-01 to DN-09) is complete and accepted. Its 777 tests passed at
 commit `0c85689`. W0.1, the [shared retrieval contract](docs/retrieval/contract.md), was accepted at `2aedfdd`.
-W0.2, the [retrieval benchmark](docs/retrieval/benchmark.md), adds benchmark requests, record-level metrics
-and a harness, and is awaiting review. Retrievers, models, agents and the dashboard are not implemented yet.
+W0.2, the [retrieval benchmark](docs/retrieval/benchmark.md), with benchmark requests, record-level metrics
+and a harness, was independently accepted at `ff57644`. A W0 closure correction followed. It ties selection
+coverage to the scored run, checks the sealed evaluation release, and rejects mixed retriever runs. The
+benchmark cutoffs and the context budget still need approval by both retrieval owners. Retrievers, models,
+agents and the dashboard are not implemented yet.
 
 To start work, set up your machine with [Reproduce the data](docs/data/reproduce.md), then read [How to use the data](#how-to-use-the-data), the
 [shared retrieval contract](#w0-shared-retrieval-contract) and the section for your workstream.
@@ -161,8 +164,9 @@ remain proposals.
 3. Done in W0.2: the 22 evaluation cases are the shared development benchmark, with deterministic
    requests, record-level metrics and a retriever-independent harness in `src/cybersoc/benchmark/`. See
    the [benchmark protocol](docs/retrieval/benchmark.md). A new independent test set may be written later.
-4. Metrics are defined in W0.2. The cutoffs, and so `k`, the context budget in tokens and any minimum
-   scores remain team decisions, to fix before W1 and W2 tune.
+4. Metrics are defined in W0.2. The proposed cutoffs are 5, 10 and 20, so `k` = 20, pending approval by
+   both retrieval owners. The context budget in tokens is deferred until W3 selects the model. Minimum
+   scores remain a team decision. Fix the cutoffs before W1 and W2 tune.
 
 | Evidence field | Content |
 | --- | --- |
@@ -180,7 +184,9 @@ fingerprint, any hybrid components, the corpus version, manifest checksum and cu
   only records that `Corpus.select` allows for those filters.
 - A result counts as correct by `reference`. Several passages from one record count once, and `@k`
   counts distinct records, not evidence items.
-- Reference lists are not exhaustive, so precision and MRR are lower bounds.
+- Reference lists are not exhaustive, so precision and MRR are lower bounds. Recall measures coverage of
+  the listed references, not a bound on true recall.
+- A benchmark run scores one retriever run. Its selection manifests must be exactly those the run names.
 - The 22 cases are a development benchmark for tuning and comparison. Report development results only.
   Independent test performance needs a new independent test set, used once configurations are frozen.
 
@@ -347,7 +353,8 @@ for integration. W5 for the final version.
 | Decision | Who | Needed before |
 | --- | --- | --- |
 | Owners for W3, W4, W5 and W6 | Team | Phase 2 |
-| Selection rules such as AIT sampling, benchmark cutoffs, context budget and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
+| Selection rules such as AIT sampling, benchmark cutoffs (proposed: 5, 10, 20) and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
+| Context budget in tokens | Both retrieval owners | After W3 selects the model |
 | Whether to author a new independent test set | Team | Any claim of independent test performance |
 | The four architectures to compare | Team | W5 |
 | GPU and target hardware | Team | W3 and W4 |
