@@ -1,0 +1,67 @@
+{
+  "contract_version": "1.0.0",
+  "request": {
+    "request_id": "example-vector-1",
+    "task": "question",
+    "query": "Who must review a proposed case closure?",
+    "k": 5,
+    "filters": {
+      "domains": [
+        "internal"
+      ],
+      "scopes": null,
+      "excluded_groups": [],
+      "excluded_revisions": [],
+      "effective_at": "2026-11-16T09:00:00Z",
+      "event_window": null
+    }
+  },
+  "run": {
+    "retriever": "vector",
+    "retriever_version": "example-0",
+    "index_version": "example-index-0",
+    "selection_fingerprint": "1d42aadfe654798682e6d1aba6ae82fd5f7b68d2d9321593088cd6df2b270e50"
+  },
+  "components": [],
+  "corpus_version": "cybersoc-corpus-2026.12.1",
+  "corpus_manifest_sha256": "bee84ca73ea3cf8fbd39fcaa9ff904df6b813b815bbae529cc9c6fe6ec8b20b7",
+  "knowledge_cutoff_at": "2026-12-15T22:00:00Z",
+  "score_kind": "cosine",
+  "evidence": [
+    {
+      "rank": 1,
+      "score": 0.74,
+      "passages": [
+        {
+          "citation": {
+            "reference": {
+              "dataset": "internal",
+              "dataset_version": "aster-vale-internal-2026.12.1",
+              "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a"
+            },
+            "entity": {
+              "dataset": "internal",
+              "scope": "aster-vale",
+              "namespace": "policy",
+              "local_id": "POL-0005"
+            },
+            "kind": "policy",
+            "source": "Aster Vale retrospective policy and playbook revisions of aster-vale-security-2026.2",
+            "source_version": "1.4.0+sha256.7571b27f8f3549d00b117475c0f9d20d11abd1b65b0e28e310c6f7001716781e",
+            "available_at": "2026-12-15T16:00:00Z"
+          },
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management",
+          "text": "Duty. Record referral and arrange a qualified independent reviewer when both administrators are ineligible or unavailable. Own business decisions without substituting for independent assessment approval.",
+          "span": [
+            802,
+            1005
+          ],
+          "context": "Section of Policy v1.4.0: Security Monitoring and Incident Management"
+        }
+      ],
+      "paths": [],
+      "origins": []
+    }
+  ],
+  "latency_ms": 12.5
+}

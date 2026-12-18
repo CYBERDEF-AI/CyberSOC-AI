@@ -1,10 +1,16 @@
-# DN-08 independent evaluation
+# DN-08 evaluation cases: the development benchmark
 
 DN-08b release [**aster-vale-evaluation-2026.12.1**](aster-vale-evaluation-2026.12.1/manifest.json)
 revises the 22 independently authored cases for the fictional Aster Vale enterprise.
 Both releases pin **cybersoc-corpus-2026.12.1** at **2026-12-15 22:00 UTC**.
 The [original DN-08 release](aster-vale-evaluation-2026.12/manifest.json) remains sealed.
-DN-08b is accepted and is the active evaluation. Use it for all comparisons.
+DN-08b is accepted and is the active release.
+
+**Status since W0 (2026-12-18).** The team made these 22 cases the shared development benchmark
+for tuning and comparison. Results on them are development results. They cannot be reported
+as independent test performance, which needs a new, independently authored test set. The cases
+remain independently authored, and the sealed release files are unchanged. Retrieval on these
+cases is scored with the [W0.2 retrieval benchmark](../../../docs/retrieval/benchmark.md).
 
 | Task | Distribution | Difficulty |
 | --- | --- | --- |
@@ -50,8 +56,8 @@ independent analyst sign-off for DN-08b.
    that selection. Keep the same corpus and eligibility rules across systems.
    Use the alert detection time or question effective date for time-effective
    internal context. Keep event evidence, evaluation files, evaluation metadata,
-   corpus audit material and scorer output out of indexes, examples, training,
-   tuning and response caches.
+   corpus audit material and scorer output out of indexes, examples, training
+   and response caches. Tuning against benchmark scores is allowed; see the status above.
 2. Use `cybersoc.data.evaluation.load_inputs` and send only the returned payload.
    Use the join ID outside the model to track outputs. Use a shared task template
    per task, the same payload serialization and ordering, and the same evidence for
@@ -73,7 +79,8 @@ independent analyst sign-off for DN-08b.
    evidence as valid. Record grader disagreements if multiple graders are used.
 
 The protocol has not been run. These 22 fixed cases are suited to a small
-controlled comparison. Label balance and fictional evidence do not represent
+controlled comparison. Because they are used for tuning, results describe
+development performance only. Label balance and fictional evidence do not represent
 an operational SOC distribution. Difficulty is an author judgment. The task
 does not measure live-source availability, raw telemetry parsing, external
 validity across enterprises or performance on unseen techniques.
