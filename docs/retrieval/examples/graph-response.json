@@ -1,0 +1,184 @@
+{
+  "contract_version": "1.0.0",
+  "request": {
+    "request_id": "example-graph-1",
+    "task": "question",
+    "query": "How can T1110.002 Brute Force: Password Cracking be mitigated?",
+    "k": 5,
+    "filters": {
+      "domains": [
+        "external"
+      ],
+      "scopes": null,
+      "excluded_groups": [],
+      "excluded_revisions": [],
+      "effective_at": null,
+      "event_window": null
+    }
+  },
+  "run": {
+    "retriever": "graph",
+    "retriever_version": "example-0",
+    "index_version": "example-graph-0",
+    "selection_fingerprint": "282b983cdc7fdb6917187a1ea217067a86cb57f35c84d982f802ca35e24e3d0e"
+  },
+  "components": [],
+  "corpus_version": "cybersoc-corpus-2026.12.1",
+  "corpus_manifest_sha256": "bee84ca73ea3cf8fbd39fcaa9ff904df6b813b815bbae529cc9c6fe6ec8b20b7",
+  "knowledge_cutoff_at": "2026-12-15T22:00:00Z",
+  "score_kind": "path_weight",
+  "evidence": [
+    {
+      "rank": 1,
+      "score": 2.0,
+      "passages": [
+        {
+          "citation": {
+            "reference": {
+              "dataset": "external",
+              "dataset_version": "external-knowledge-normalized-2026.12",
+              "record_id": "revision:0e81ba79b66dda6eb4aa17ebc1266c62362f2faa42cebc100ca68e43841e5467"
+            },
+            "entity": {
+              "dataset": "external",
+              "scope": "public",
+              "namespace": "mitre_attack",
+              "local_id": "attack-pattern--1d24cdee-9ea2-4189-b08e-af110bf2435d"
+            },
+            "kind": "external_knowledge",
+            "source": "mitre_attack",
+            "source_version": "20.1",
+            "available_at": "2026-12-15T00:00:00Z"
+          },
+          "title": "T1110.002 Brute Force: Password Cracking",
+          "text": "MITRE ATT&CK sub-technique of T1110 Brute Force: T1110.002 Password Cracking.",
+          "span": [
+            0,
+            77
+          ],
+          "context": null
+        },
+        {
+          "citation": {
+            "reference": {
+              "dataset": "external",
+              "dataset_version": "external-knowledge-normalized-2026.12",
+              "record_id": "revision:3b1af417bd8836e369ff452d7fad6dcee2ee78b303b8666a45e6ddea2310e9ea"
+            },
+            "entity": {
+              "dataset": "external",
+              "scope": "public",
+              "namespace": "mitre_attack",
+              "local_id": "course-of-action--b045d015-6bed-4490-bd38-56b41ece59a0"
+            },
+            "kind": "external_knowledge",
+            "source": "mitre_attack",
+            "source_version": "20.1",
+            "available_at": "2026-12-15T00:00:00Z"
+          },
+          "title": "M1032 Multi-factor Authentication (mitigation)",
+          "text": "MITRE ATT&CK mitigation M1032 Multi-factor Authentication.",
+          "span": [
+            0,
+            58
+          ],
+          "context": null
+        },
+        {
+          "citation": {
+            "reference": {
+              "dataset": "external",
+              "dataset_version": "external-knowledge-normalized-2026.12",
+              "record_id": "revision:4cab22c7e36e120e64317779ddae2478ffa8cff53bfe71578a87b1e7e79fa8f0"
+            },
+            "entity": {
+              "dataset": "external",
+              "scope": "public",
+              "namespace": "mitre_attack",
+              "local_id": "course-of-action--90c218c3-fbf8-4830-98a7-e8cfb7eaa485"
+            },
+            "kind": "external_knowledge",
+            "source": "mitre_attack",
+            "source_version": "20.1",
+            "available_at": "2026-12-15T00:00:00Z"
+          },
+          "title": "M1027 Password Policies (mitigation)",
+          "text": "MITRE ATT&CK mitigation M1027 Password Policies.",
+          "span": [
+            0,
+            48
+          ],
+          "context": null
+        }
+      ],
+      "paths": [
+        {
+          "steps": [
+            {
+              "source": {
+                "dataset": "external",
+                "scope": "public",
+                "namespace": "mitre_attack",
+                "local_id": "course-of-action--b045d015-6bed-4490-bd38-56b41ece59a0"
+              },
+              "source_reference": {
+                "dataset": "external",
+                "dataset_version": "external-knowledge-normalized-2026.12",
+                "record_id": "revision:3b1af417bd8836e369ff452d7fad6dcee2ee78b303b8666a45e6ddea2310e9ea"
+              },
+              "predicate": "mitigates",
+              "target": {
+                "dataset": "external",
+                "scope": "public",
+                "namespace": "mitre_attack",
+                "local_id": "attack-pattern--1d24cdee-9ea2-4189-b08e-af110bf2435d"
+              },
+              "target_reference": {
+                "dataset": "external",
+                "dataset_version": "external-knowledge-normalized-2026.12",
+                "record_id": "revision:0e81ba79b66dda6eb4aa17ebc1266c62362f2faa42cebc100ca68e43841e5467"
+              },
+              "claim": "source_statement",
+              "description": "Use multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+              "traversal": "reverse"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "source": {
+                "dataset": "external",
+                "scope": "public",
+                "namespace": "mitre_attack",
+                "local_id": "course-of-action--90c218c3-fbf8-4830-98a7-e8cfb7eaa485"
+              },
+              "source_reference": {
+                "dataset": "external",
+                "dataset_version": "external-knowledge-normalized-2026.12",
+                "record_id": "revision:4cab22c7e36e120e64317779ddae2478ffa8cff53bfe71578a87b1e7e79fa8f0"
+              },
+              "predicate": "mitigates",
+              "target": {
+                "dataset": "external",
+                "scope": "public",
+                "namespace": "mitre_attack",
+                "local_id": "attack-pattern--1d24cdee-9ea2-4189-b08e-af110bf2435d"
+              },
+              "target_reference": {
+                "dataset": "external",
+                "dataset_version": "external-knowledge-normalized-2026.12",
+                "record_id": "revision:0e81ba79b66dda6eb4aa17ebc1266c62362f2faa42cebc100ca68e43841e5467"
+              },
+              "claim": "source_statement",
+              "description": "Refer to NIST guidelines when creating password policies.",
+              "traversal": "reverse"
+            }
+          ]
+        }
+      ],
+      "origins": []
+    }
+  ],
+  "latency_ms": 48.0
+}

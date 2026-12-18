@@ -9,7 +9,7 @@ describe public knowledge. Shared names, addresses or techniques cannot establis
 a common entity or prove that an event occurred in another domain.
 
 Collection ends with eight raw manifests. Vector and graph preparation will consume
-the same logical corpus. Only internal cases are used for independent evaluation. Historical schema vocabulary remains readable.
+the same logical corpus. The evaluation cases are internal only. Since W0 they are the development benchmark. Historical schema vocabulary remains readable.
 See the [DN-02 audit](using-the-data.md) and the
 [shared normalization contract](normalization-contract.md) and its
 [DN-03 final review](dn-03-final-review.md). Consumers read all three domains through the
@@ -24,7 +24,7 @@ flowchart LR
     Corpus --> Select["Corpus.select and Corpus.edges"]
     Select --> Retrieval["Vector and graph retrieval<br>not implemented"]
     Corpus --> Audit["Corpus.audit<br>validation only"]
-    Evaluation["data/evaluation<br>held-out cases"] --> Scoring["Scoring<br>not implemented"]
+    Evaluation["data/evaluation<br>development benchmark"] --> Scoring["Scoring<br>not implemented"]
     Retrieval --> Scoring
     Processed -->|superseded records| Archive["data/archive<br>verified Zstandard files"]
 ```

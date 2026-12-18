@@ -1,7 +1,8 @@
 # CyberSOC-AI project state
 
 Status on 2026-12-17, at commit `0c85689`. The data phase (DN-01 to DN-09) is complete and accepted,
-with all 777 tests passing. Retrieval, models, agents and the dashboard are not implemented yet.
+with all 777 tests passing. On 2026-12-18, W0.1 added the [shared retrieval contract](docs/retrieval/contract.md).
+Retrievers, models, agents and the dashboard are not implemented yet.
 
 To start work, set up your machine with [Reproduce the data](docs/data/reproduce.md), then read [How to use the data](#how-to-use-the-data), the
 [shared retrieval contract](#w0-shared-retrieval-contract) and the section for your workstream.
@@ -24,7 +25,7 @@ CyberSOC-AI is a SOC assistant for Aster Vale, a fictional enterprise. It should
 | DN-01 to DN-03 | Verified raw sources, normalization audit and one shared record contract |
 | DN-04 to DN-06 | Normalized Aster Vale, AIT ADS and public knowledge releases, with corrections |
 | DN-07, DN-07b | One combined corpus with validated cross-domain links |
-| DN-08, DN-08b | Independent evaluation dataset, with corrections |
+| DN-08, DN-08b | Independently authored evaluation cases, with corrections. Now the development benchmark. |
 | DN-09 | Superseded releases archived, checksums pinned, full suite passed |
 
 ## Active data
@@ -35,7 +36,7 @@ CyberSOC-AI is a SOC assistant for Aster Vale, a fictional enterprise. It should
 | — `aster-vale-internal-2026.12.1` | Simulated enterprise facts and SOC history | 2,407 | 2,352 |
 | — `ait-ads-normalized-2026.12.3` | Lab alert aggregates from eight scenarios | 38,817 | 38,809 |
 | — `external-knowledge-normalized-2026.12` | ATT&CK, CWE, CISA KEV and one CVE record | 8,181 | 7,665 |
-| `aster-vale-evaluation-2026.12.1` | Held-out cases | 22 cases | Never |
+| `aster-vale-evaluation-2026.12.1` | Development benchmark | 22 cases | Never |
 
 The knowledge cutoff is 2026-12-15T22:00Z. `Corpus.edges` returns 55,317 relationships for the full
 selection:
@@ -50,6 +51,9 @@ selection:
 benign positive, false positive, undetermined), and 10 questions, two for each category (internal
 knowledge, policy and procedure, multi-hop, external knowledge, cross-domain). The
 [evaluation guide](data/evaluation/internal/README.md) defines the protocol, which has not been run yet.
+Since W0, these cases are the shared development benchmark for tuning and comparison. Results on them are
+development results. Independent test performance cannot be claimed without a new, independently authored
+test set.
 
 ## Architecture
 
@@ -66,10 +70,11 @@ flowchart LR
     Hybrid --> Answer
     Answer --> Agents["Agents, guardrails<br>and dashboard"]
     Answer --> Score["Scoring"]
-    Eval["Held-out evaluation"] --> Score
+    Eval["Development benchmark"] --> Score
 ```
 
-Only the corpus and the evaluation dataset exist today. Everything else in the diagram is planned.
+Only the corpus, the evaluation dataset and the shared evidence format exist today. Everything else in the
+diagram is planned.
 
 ### How to use the data
 
@@ -97,13 +102,13 @@ These rules apply to every workstream:
 
 | Limitation | Consequence |
 | --- | --- |
-| Five alert names give 83% of the AIT aggregates | Sample or deduplicate, with the same choice in both pipelines |
+| Five alert names give 83% of the AIT aggregates | Sample or deduplicate, and record the choice in each pipeline's selection manifest |
 | T1078 has 10,489 of the 11,492 technique links, from ordinary Dovecot logins | Weight or limit these links in the graph |
 | 7,823 AIT aggregates have a contested host | Do not create host nodes for them. Use the agent key. |
 | No link connects Aster Vale to AIT or public knowledge | Cross-domain questions need a bridge by content. Do not present an inferred link as a fact. |
 | One CVE record; 3,973 other cited CVEs have none | The system cannot answer most CVE questions or confirm that a product is vulnerable |
 | Some texts are very short, and 47 weaknesses exceed 4,000 characters | Add context to short texts and split long ones |
-| 22 evaluation cases, without independent analyst sign-off | Report counts beside percentages and avoid broad claims |
+| 22 benchmark cases, used for tuning, without independent analyst sign-off | Report counts beside percentages, label results as development results and avoid broad claims |
 | The corpus supports retrospective analysis only | Do not claim real-time or point-in-time performance |
 
 The [DN-07 report](docs/data/dn-07-report.md) and [DN-09 report](docs/data/dn-09-report.md) give the details.
@@ -115,7 +120,7 @@ The [DN-07 report](docs/data/dn-07-report.md) and [DN-09 report](docs/data/dn-09
 | [W0 Shared retrieval contract](#w0-shared-retrieval-contract) | Ahmed and the graph team | Data phase | Now |
 | [W1 Vector RAG](#w1-vector-rag) | Ahmed | W0 for its output | Now |
 | [W2 Graph RAG and Neo4j](#w2-graph-rag-and-neo4j) | Teammates | W0 for its output | Now |
-| [W3 SLM benchmarking and fine-tuning](#w3-slm-benchmarking-and-fine-tuning) | To assign | W0 development set | Candidate review now |
+| [W3 SLM benchmarking and fine-tuning](#w3-slm-benchmarking-and-fine-tuning) | To assign | W0 development benchmark | Candidate review now |
 | [W4 Inference optimization](#w4-inference-optimization) | To assign | W3 shortlist | After the shortlist |
 | [W5 Hybrid RAG and comparison](#w5-hybrid-rag-and-comparative-evaluation) | To assign | W1, W2, W3 | Scoring code after W0 |
 | [W6 Agents, security, LLMOps, dashboard](#w6-agentic-ai-llm-security-llmops-and-dashboard) | To assign | W0, then W1 or W2 | Design and mock-ups after W0 |
@@ -124,7 +129,7 @@ The [DN-07 report](docs/data/dn-07-report.md) and [DN-09 report](docs/data/dn-09
 
 | Phase | Retrieval | Models | Platform | Exit condition |
 | --- | --- | --- | --- | --- |
-| 1. Agree | W0 contract and development set | W3 candidate list | W6 threat model | W0 merged |
+| 1. Agree | W0 contract and development benchmark | W3 candidate list | W6 threat model | W0 merged |
 | 2. Build in parallel | W1 and W2, independently | W3 benchmark | W6 tracing, and dashboard on sample evidence | W1 and W2 accepted, base model chosen |
 | 3. Combine | W5 hybrid | W3 fine-tuning, W4 | W6 agent on one retriever | Configurations frozen |
 | 4. Compare | W5 final evaluation | W4 final measurements | W6 security tests | Comparison report accepted |
@@ -135,7 +140,7 @@ W0 contract needs approval from both retrieval owners.
 
 ## Workstreams
 
-The package paths, field names and tools below are proposals until W0 is merged.
+W0.1 fixes the evidence format. The other package paths and tools below remain proposals.
 
 ### W0 Shared retrieval contract
 
@@ -145,39 +150,41 @@ The package paths, field names and tools below are proposals until W0 is merged.
 
 **Implementation steps**
 
-1. Define the evidence format below as typed models, for example in `src/cybersoc/retrieval/contracts.py`.
-2. Publish one shared selection: the corpus version, the AIT sampling rule and the resulting list of
-   record references. Both pipelines prepare exactly this list.
-3. Write a development set of questions and alerts, separate from the 22 held-out cases. Use it for all
-   tuning.
+1. Done in W0.1: typed models in `src/cybersoc/retrieval/contracts.py` and corpus checks in
+   `src/cybersoc/retrieval/checks.py`. See the [contract](docs/retrieval/contract.md).
+2. Each pipeline publishes its own selection manifest: the corpus version, its selection rule, such as AIT
+   sampling, and the resulting record references. Vector and graph coverage may differ. The fingerprint
+   in every response makes each selection reproducible.
+3. Use the 22 evaluation cases as the shared development benchmark. A new independent test set may be
+   written later.
 4. Fix the metrics, the result size (`k`), the context budget and the minimum scores before W1 and W2 tune.
 
 | Evidence field | Content |
 | --- | --- |
-| `reference` | `(dataset, dataset_version, record_id)` from `Citation.reference`: the key for joining and scoring |
-| `entity`, `kind`, `domain`, `scope` | Identity from the citation. The scope marks AIT content as a lab observation. |
-| `source`, `source_version`, `available_at` | Provenance from the citation |
-| `title`, `text` | The passage for the model |
-| `span` | Position of the passage in the record text. Empty for a whole record. |
-| `retriever`, `rank`, `score` | `vector`, `graph` or `hybrid`. Scores are not comparable between retrievers, so fusion uses ranks. |
-| `path` | Graph edges that led to the record, each with `predicate`, `claim`, `description` and both references. Empty for vector results. |
+| `passages` | One or more passages. Each has its record's citation (`reference`, `entity`, `kind`, `source`, `source_version`, `available_at`), the verbatim `title` and `text`, an optional `span` and optional retriever-added `context`. The scope marks AIT content as a lab observation. |
+| `rank`, `score` | Rank in the response. Scores are not comparable between retrievers, so fusion uses ranks. |
+| `paths` | For graph results: walks over corpus edges. Each step is the edge as stated, with `predicate`, `claim`, `description` and both references, plus the direction it was followed. |
+| `origins` | For hybrid results: the rank and score from each component retriever |
 
-Each response also records the query, the filters, the corpus version, the index version and the latency.
+Each response also records the request and its filters, the retriever and index versions, the selection
+fingerprint, any hybrid components, the corpus version, manifest checksum and cutoff, and the latency.
 
 **Shared evaluation rules**
 
 - Both retrievers accept the same filters: domain, scope, effective time and event window. They return
   only records that `Corpus.select` allows for those filters.
 - A result counts as correct by `reference`. Several passages from one record count once.
-- The held-out cases are used once configurations are frozen, never for tuning.
+- The 22 cases are a development benchmark for tuning and comparison. Report development results only.
+  Independent test performance needs a new independent test set, used once configurations are frozen.
 
-**Deliverables.** Contract models, shared selection, development set, metric code and sample evidence files.
+**Deliverables.** Contract models and checks (W0.1, done), selection manifests, metric code and sample
+evidence files.
 
 **Acceptance criteria**
 
 - Both retrieval owners approve the contract.
 - Tests reject evidence with an unknown reference, missing provenance or text from outside the corpus.
-- A check shows that the development set does not overlap with the held-out cases.
+- Reports label benchmark results as development results.
 
 ### W1 Vector RAG
 
@@ -189,9 +196,9 @@ Each response also records the query, the filters, the corpus version, the index
 
 **Implementation steps**
 
-1. Prepare documents from the shared selection: add context to short or generic texts from the record
+1. Prepare documents from its own selection manifest: add context to short or generic texts from the record
    itself, and split long ones by section.
-2. Compare a few embedding models and chunk sizes on the development set.
+2. Compare a few embedding models and chunk sizes on the development benchmark.
 3. Build a versioned index with the citation stored beside each passage.
 4. Add the shared filters, then keyword search and reranking if they improve the development scores.
 5. Return the W0 evidence format and measure quality and latency.
@@ -218,17 +225,17 @@ tests and a short results report.
 
 1. Design the graph schema from `EntityKey`, record references, predicates and edge claims. Keep
    entities and their revisions distinct.
-2. Run a pinned Neo4j version locally and load the shared selection and `Corpus.edges`.
+2. Run a pinned Neo4j version locally and load its own selection and `Corpus.edges`.
 3. Create AIT host nodes only where `ait_host_key()` returns a key, and limit the weight of T1078 links.
 4. Link question terms to graph entities and retrieve bounded paths with parameterized Cypher.
-5. Return the W0 evidence format, including `path`, and measure quality and latency.
+5. Return the W0 evidence format, including `paths`, and measure quality and latency.
 
 **Deliverables.** Package `src/cybersoc/retrieval/graph/`, the schema document, a repeatable Neo4j load,
 queries, tests and a short results report.
 
 **Acceptance criteria**
 
-- Loading twice gives the same graph. Node and edge counts reconcile with the shared selection, with
+- Loading twice gives the same graph. Node and edge counts reconcile with its selection manifest, with
   every exclusion explained.
 - Every edge keeps its `claim`, and no inferred link appears as a source statement.
 - Aster Vale, AIT and public entities are never merged.
@@ -239,7 +246,7 @@ queries, tests and a short results report.
 
 **Objective.** Choose a small model by measurement, then fine-tune it only if that improves results.
 
-**Prerequisites.** The W0 development set and evidence format. Confirmed GPU access and model licences.
+**Prerequisites.** The W0 development benchmark and evidence format. Confirmed GPU access and model licences.
 
 **Implementation steps**
 
@@ -292,9 +299,10 @@ training configuration, adapter and model card.
 **Implementation steps**
 
 1. Merge vector and graph evidence by `reference`. Start with rank fusion and keep all provenance and paths.
-2. Tune fusion and any query routing on the development set only.
+2. Tune fusion and any query routing on the development benchmark only.
 3. Freeze the code, prompts, model, settings and context budget.
-4. Run the held-out cases through no retrieval, Vector RAG, Graph RAG and Hybrid RAG.
+4. Run the benchmark cases through no retrieval, Vector RAG, Graph RAG and Hybrid RAG. These are
+   development results. An independent comparison needs a new independent test set.
 5. Score after all responses are collected, following the
    [evaluation protocol](data/evaluation/internal/README.md#protocol-for-all-four-rag-architectures).
 
@@ -309,7 +317,7 @@ comparison report.
 - All systems use the same corpus, model, inputs and context budget.
 - The report gives accuracy, macro F1 and per-class counts for alerts, claim coverage by category for
   questions, citation support and latency.
-- It includes error analysis and states the limits of 22 cases.
+- It includes error analysis and states the limits of 22 development cases.
 - It reports the result even if Hybrid RAG does not win.
 
 ### W6 Agentic AI, LLM security, LLMOps and dashboard
@@ -331,7 +339,8 @@ for integration. W5 for the final version.
 | Decision | Who | Needed before |
 | --- | --- | --- |
 | Owners for W3, W4, W5 and W6 | Team | Phase 2 |
-| AIT sampling rule, metrics and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
+| Selection rules such as AIT sampling, metrics and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
+| Whether to author a new independent test set | Team | Any claim of independent test performance |
 | The four architectures to compare | Team | W5 |
 | GPU and target hardware | Team | W3 and W4 |
 | Whether to add the missing CVE records in a new corpus version | Team | Freezing W1 and W2 |
