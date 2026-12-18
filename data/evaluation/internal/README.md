@@ -9,7 +9,8 @@ DN-08b is accepted and is the active release.
 **Status since W0 (2026-12-18).** The team made these 22 cases the shared development benchmark
 for tuning and comparison. Results on them are development results. They cannot be reported
 as independent test performance, which needs a new, independently authored test set. The cases
-remain independently authored, and the sealed release files are unchanged.
+remain independently authored, and the sealed release files are unchanged. Retrieval on these
+cases is scored with the [W0.2 retrieval benchmark](../../../docs/retrieval/benchmark.md).
 
 | Task | Distribution | Difficulty |
 | --- | --- | --- |

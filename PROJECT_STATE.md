@@ -1,8 +1,9 @@
 # CyberSOC-AI project state
 
-Status on 2026-12-17, at commit `0c85689`. The data phase (DN-01 to DN-09) is complete and accepted,
-with all 777 tests passing. On 2026-12-18, W0.1 added the [shared retrieval contract](docs/retrieval/contract.md).
-Retrievers, models, agents and the dashboard are not implemented yet.
+Status on 2026-12-18. The data phase (DN-01 to DN-09) is complete and accepted. Its 777 tests passed at
+commit `0c85689`. W0.1, the [shared retrieval contract](docs/retrieval/contract.md), was accepted at `2aedfdd`.
+W0.2, the [retrieval benchmark](docs/retrieval/benchmark.md), adds benchmark requests, record-level metrics
+and a harness, and is awaiting review. Retrievers, models, agents and the dashboard are not implemented yet.
 
 To start work, set up your machine with [Reproduce the data](docs/data/reproduce.md), then read [How to use the data](#how-to-use-the-data), the
 [shared retrieval contract](#w0-shared-retrieval-contract) and the section for your workstream.
@@ -50,7 +51,8 @@ selection:
 **Evaluation dataset.** It has 12 alert investigations, three for each classification (true positive,
 benign positive, false positive, undetermined), and 10 questions, two for each category (internal
 knowledge, policy and procedure, multi-hop, external knowledge, cross-domain). The
-[evaluation guide](data/evaluation/internal/README.md) defines the protocol, which has not been run yet.
+[evaluation guide](data/evaluation/internal/README.md) defines the answer protocol, which has not been run
+yet. The [retrieval benchmark](docs/retrieval/benchmark.md) defines how retrieval is scored on these cases.
 Since W0, these cases are the shared development benchmark for tuning and comparison. Results on them are
 development results. Independent test performance cannot be claimed without a new, independently authored
 test set.
@@ -73,7 +75,7 @@ flowchart LR
     Eval["Development benchmark"] --> Score
 ```
 
-Only the corpus, the evaluation dataset and the shared evidence format exist today. Everything else in the
+Only the corpus, the evaluation dataset, the shared evidence format and retrieval scoring exist today. Everything else in the
 diagram is planned.
 
 ### How to use the data
@@ -140,7 +142,8 @@ W0 contract needs approval from both retrieval owners.
 
 ## Workstreams
 
-W0.1 fixes the evidence format. The other package paths and tools below remain proposals.
+W0.1 fixes the evidence format and W0.2 the retrieval benchmark. The other package paths and tools below
+remain proposals.
 
 ### W0 Shared retrieval contract
 
@@ -155,9 +158,11 @@ W0.1 fixes the evidence format. The other package paths and tools below remain p
 2. Each pipeline publishes its own selection manifest: the corpus version, its selection rule, such as AIT
    sampling, and the resulting record references. Vector and graph coverage may differ. The fingerprint
    in every response makes each selection reproducible.
-3. Use the 22 evaluation cases as the shared development benchmark. A new independent test set may be
-   written later.
-4. Fix the metrics, the result size (`k`), the context budget and the minimum scores before W1 and W2 tune.
+3. Done in W0.2: the 22 evaluation cases are the shared development benchmark, with deterministic
+   requests, record-level metrics and a retriever-independent harness in `src/cybersoc/benchmark/`. See
+   the [benchmark protocol](docs/retrieval/benchmark.md). A new independent test set may be written later.
+4. Metrics are defined in W0.2. The cutoffs, and so `k`, the context budget in tokens and any minimum
+   scores remain team decisions, to fix before W1 and W2 tune.
 
 | Evidence field | Content |
 | --- | --- |
@@ -173,18 +178,21 @@ fingerprint, any hybrid components, the corpus version, manifest checksum and cu
 
 - Both retrievers accept the same filters: domain, scope, effective time and event window. They return
   only records that `Corpus.select` allows for those filters.
-- A result counts as correct by `reference`. Several passages from one record count once.
+- A result counts as correct by `reference`. Several passages from one record count once, and `@k`
+  counts distinct records, not evidence items.
+- Reference lists are not exhaustive, so precision and MRR are lower bounds.
 - The 22 cases are a development benchmark for tuning and comparison. Report development results only.
   Independent test performance needs a new independent test set, used once configurations are frozen.
 
-**Deliverables.** Contract models and checks (W0.1, done), selection manifests, metric code and sample
-evidence files.
+**Deliverables.** Contract models and checks (W0.1); benchmark requests, metrics and harness (W0.2); then
+selection manifests and sample evidence files from W1 and W2.
 
 **Acceptance criteria**
 
 - Both retrieval owners approve the contract.
 - Tests reject evidence with an unknown reference, missing provenance or text from outside the corpus.
 - Reports label benchmark results as development results.
+- Benchmark tests run with mock retrievers, and ground truth stays on the scorer side.
 
 ### W1 Vector RAG
 
@@ -309,8 +317,8 @@ training configuration, adapter and model card.
 The protocol refers to four architectures without naming them. The four in step 4 are a proposal for the team to
 confirm in W0.
 
-**Deliverables.** Package `src/cybersoc/retrieval/hybrid/`, the scoring code, saved run outputs and the
-comparison report.
+**Deliverables.** Package `src/cybersoc/retrieval/hybrid/`, answer scoring code (retrieval scoring is in
+W0.2), saved run outputs and the comparison report.
 
 **Acceptance criteria**
 
@@ -339,7 +347,7 @@ for integration. W5 for the final version.
 | Decision | Who | Needed before |
 | --- | --- | --- |
 | Owners for W3, W4, W5 and W6 | Team | Phase 2 |
-| Selection rules such as AIT sampling, metrics and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
+| Selection rules such as AIT sampling, benchmark cutoffs, context budget and minimum scores | Both retrieval owners | Tuning in W1 and W2 |
 | Whether to author a new independent test set | Team | Any claim of independent test performance |
 | The four architectures to compare | Team | W5 |
 | GPU and target hardware | Team | W3 and W4 |

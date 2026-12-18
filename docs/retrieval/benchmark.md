@@ -1,0 +1,135 @@
+# W0.2 retrieval benchmark protocol
+
+This protocol measures Vector, Graph and Hybrid RAG retrieval on the 22 cases of
+`aster-vale-evaluation-2026.12.1`. It uses the [W0.1 contract](contract.md). The code is in
+[`src/cybersoc/benchmark/`](../../src/cybersoc/benchmark/).
+
+> **Every result is development performance.** The 22 cases are the shared development benchmark
+> and are used for tuning. A result on them is never independent test performance, which needs a
+> new, independently authored test set. Each report has `label: "development"` and says so.
+
+## Flow
+
+| Step | Code | Sees ground truth |
+| --- | --- | --- |
+| 1. Build one request per case from the inputs | `cases.build_cases` | No |
+| 2. Send each request to the retriever and record the response and wall time | `harness.collect` | No |
+| 3. Load the ground truth | `scoring.load_truth` | Yes, after step 2 |
+| 4. Check each response against the corpus, then score it | `scoring.score` | Yes |
+
+`harness.run_benchmark` runs the four steps in this order. A retriever receives only a
+`RetrievalRequest`. The case ID stays in the harness, and tests check that `cybersoc.retrieval`
+never imports the benchmark.
+
+```python
+report = run_benchmark(retriever, corpus, Path.cwd(), cutoffs=CUTOFFS, selections=[manifest])
+```
+
+`CUTOFFS` is a team decision; see [Decisions](#decisions-left-to-the-team).
+
+## Requests
+
+All pipelines receive identical requests. Construction is deterministic.
+
+| Field | Question | Investigation |
+| --- | --- | --- |
+| `request_id` | `dev-` and the first 16 hex characters of SHA-256 of `<benchmark version>/<case ID>`, so it does not reveal the case | Same |
+| `task` | `question` | `investigation` |
+| `query` | The question text, unchanged | Fixed lines: `Alert`, `Category`, `Initial severity`, `Host`, `Detector`, `Observation`, then `Evidence:` and one `- source: observation` line per initial evidence item, in input order |
+| `filters` | `effective_at` = the question's `effective_at` | `effective_at` = the alert's `detected_at` |
+| `k` | The deepest cutoff | Same |
+
+No domain or scope filter is set, because the question category is ground truth. Times are kept out
+of the query text, because the filters carry them. A request that matches the evaluation's private
+markers (case IDs, revision IDs, outcome labels) is rejected before it is sent.
+
+## Budgets
+
+- **Retrieval budget.** Every request asks for `k` evidence items, and `k` is the deepest cutoff.
+  A grouped item may hold several records, so a response can hold more than `k` records.
+- **Scoring depth.** Metrics read the ranked record list: `RetrievalResponse.references()`, which
+  holds distinct records in evidence rank order, then passage order within an item.
+  - `@k` means the first `k` distinct records, not the first `k` evidence items. A grouped item
+    uses one slot for each record it cites, so grouping cannot widen the budget.
+  - Records beyond the deepest cutoff are counted in `retrieved_records` but never scored.
+  - A record reached only through a graph path, without a passage, is not retrieved evidence.
+- **Context budget.** Model-facing text is passage titles, texts, added `context` and path
+  descriptions. Citations do not count. Each case reports `context_chars` for its whole response.
+  - The budget itself will be set in tokens once W3 chooses the model.
+  - Every architecture will get the same budget, filled in rank order and cut at passage
+    boundaries.
+  - Until then, compare `context_chars` beside each result. A retriever that wins only by
+    returning much more text has not won.
+
+## Validity
+
+Before scoring, each response must:
+- be returned without an exception;
+- repeat the exact request it was sent;
+- pass `check_response` against the corpus, with the pipeline's selection manifests when given.
+
+A response that fails retrieves nothing: every metric is zero, `valid` is false and `error` says
+why. Invalid cases stay in every mean.
+
+## Metrics
+
+Each case has a set R of distinct reference records (`knowledge_references` from the ground truth).
+L is the ranked record list, and L@k is its first k records.
+
+| Metric | Definition | Status |
+| --- | --- | --- |
+| `found_at[k]` | \|L@k ∩ R\| | Count |
+| `recall_at[k]` | \|L@k ∩ R\| / \|R\| | Supported. Equivalent eligible records outside R earn no credit, so this is conservative. |
+| `precision_at[k]` | \|L@k ∩ R\| / k, with k as the denominator even when fewer records are returned | **Lower bound.** R is not exhaustive. |
+| `first_reference_rank`, `reciprocal_rank` | The position p of the first record of R in L within the deepest cutoff, and 1/p (0 if none) | **Lower bound**, for the same reason |
+| `unjudged_records` | Records in L within the deepest cutoff that are not in R | Count. These may be valid equivalent evidence, so review them; never count them as wrong. |
+| `uncovered_references` | \|R − prepared records\| when selection manifests are given | Coverage, not quality |
+| `reported_latency_ms`, `wall_ms` | The retriever's own figure, and the harness's time around `retrieve` | Latency |
+
+**Groups:** `all`, each task, and each `task/category`. The category is the question category, or
+the reference classification for investigations.
+- `found_at` and `references` are summed over cases.
+- Recall, precision and `mrr` are means over cases.
+- Latency gives the mean, median and maximum.
+
+**Not supported:**
+- nDCG and other graded metrics, because there are no graded judgments.
+- True precision.
+- Scoring of the investigation `supporting_evidence` indexes, which point into the input packet,
+  not the corpus.
+- Answer, claim and classification quality, which belong to W5 scoring.
+
+## Coverage differences
+
+Pipelines may prepare different records. Pass each pipeline's `SelectionManifest` to
+`run_benchmark`.
+- `uncovered_references` shows the references a pipeline could never return. Recall still counts
+  them as misses, so read the two side by side.
+- `compare_selections(a, b)` counts the records only in a, only in b and in both.
+- Report coverage beside every comparison between pipelines.
+
+## Reporting rules
+
+- Label results as development performance, and keep the report's `statement`.
+- Give counts beside every percentage: `cases`, `valid_cases`, `references` and `found_at`. Category
+  groups hold 2 or 3 cases, so a single case moves a category mean by 33 to 50 percentage points.
+- Report recall with `unjudged_records`, precision and MRR as lower bounds, and `context_chars`
+  and coverage beside quality.
+- Use fresh run state, and do not cache responses by request ID across configurations. Tune on
+  these cases only through their scores. Never add their text, references or IDs to an index, a
+  prompt, a training set or a cache.
+
+## Decisions left to the team
+
+No thresholds are set here. Both retrieval owners must agree:
+- the cutoffs, and so `k`;
+- the context budget in tokens, after W3;
+- any minimum scores.
+
+## Tests
+
+```sh
+python -m pytest -q tests/benchmark/test_benchmark_cases.py tests/benchmark/test_benchmark_metrics.py \
+  tests/benchmark/test_benchmark_harness.py tests/benchmark/test_benchmark_isolation.py   # fast
+python -m pytest -q tests/benchmark/test_benchmark_corpus.py   # loads the corpus: several minutes
+```
