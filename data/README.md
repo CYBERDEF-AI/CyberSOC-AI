@@ -72,19 +72,21 @@ General Manager. No reviews are pending in this release.
 
 ## Data layout
 
-`raw/internal` and `manifests` contain published data. AIT ADS and external
-knowledge files are rebuilt by the `scripts/download_*`, `scripts/publish_ait_*` and
-`scripts/publish_external_knowledge.py` commands and checked by
-`scripts/check_ait_manifests.py`. The [IK-07 proposal](../docs/data/architecture.md#pending-ik-07-decision)
-awaits team agreement.
-
-| Directory | Purpose |
+| Directory | Responsibility |
 | --- | --- |
-| `raw/internal/` | Frozen Aster Vale artifacts and pinned dependencies |
-| `manifests/` | Release identities, provenance, paths and SHA-256 digests |
-| `raw/{external,ait}/` | Reserved source locations |
-| `processed/{external,internal,ait}/` | Reserved for processed knowledge |
-| `evaluation/{internal,ait}/` | Reserved for isolated evaluation |
+| `raw/internal/` | Frozen Aster Vale sources and dependencies tracked in Git |
+| `raw/ait/` | Original alert streams, annotation files and scenario configurations |
+| `raw/external/` | Pinned ATT&CK, KEV, CWE and CVE files |
+| `manifests/` | Six internal and two public source manifests |
+| `processed/internal/` | Versioned Aster Vale normalized corpus. [DN-04b](../docs/data/internal-normalization.md) is active for retrieval. DN-04 keeps only its manifest here. |
+| `processed/ait/` | Versioned [AIT alert aggregates](../docs/data/ait-normalization.md), supplementary lab references. `ait-ads-normalized-2026.12.3` is the only active release. Superseded versions keep only their manifest and audit here. |
+| `processed/external/` | Versioned [ATT&CK, CWE, KEV and CVE knowledge](../docs/data/external-normalization.md). `external-knowledge-normalized-2026.12` is active. |
+| `processed/corpus/` | The [combined corpus](../docs/data/combined-corpus.md), which pins the three active releases. `cybersoc-corpus-2026.12.1` is active. Start here to read the data. |
+| `evaluation/internal/` | [Independent held-out evaluation](evaluation/internal/README.md). `aster-vale-evaluation-2026.12.1` is active, and the original DN-08 release is kept beside it. |
+| `archive/` | [Archived records of four superseded releases](archive/README.md), with checksums and restoration commands |
+
+See [collection and attribution](../docs/data/ait-and-external.md) and
+[the three-domain audit](../docs/data/using-the-data.md).
 
 ## Authoritative internal releases
 
@@ -143,9 +145,9 @@ none of the 32 replacement cases is undetermined, so a provenance marker
 could reveal information about the label. Keep provenance, synthetic IDs and
 scenario metadata in the audit view and exclude them from model inputs.
 Group related cases, revisions, repeated patterns and shared event evidence
-before splitting. Keep held-out groups and later findings out of retrieval
-and training. See the [evaluation safeguards](../docs/data/architecture.md#classification-shortcuts-and-isolation).
-No evaluation split has been created.
+before splitting. Keep held-out groups and later findings out of retrieval.
+See the [evaluation safeguards](../docs/data/architecture.md#classification-shortcuts-and-isolation).
+DN-08 adds independently constructed cases outside this historical release.
 
 ## Isolated reproduction
 
@@ -165,6 +167,5 @@ diff -r -x 'ait-ads-*' -x 'external-knowledge-*' data/manifests "$out/data/manif
 diff -r data/raw/internal "$out/data/raw/internal"
 ```
 
-Only the sealed releases, their inputs and the reserved directory layout
-belong in Git. Keep local experiments and generated copies outside the
-tracked release paths.
+The sealed releases, their inputs and the published evaluation belong in Git.
+Keep local experiments and generated copies outside the tracked release paths.

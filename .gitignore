@@ -72,10 +72,44 @@ htmlcov/
 !/data/raw/internal/soc/aster-vale-soc-2026.6/scenario-families.json
 !/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_identity.json
 !/data/raw/internal/environment/aster-vale-security-2026.5/reviewer_access.json
-# AIT and external release manifests. Their data files are rebuilt by scripts.
-!/data/manifests/
+# Source manifests for locally collected datasets
 !/data/manifests/external-knowledge-2026.12-raw.json
-!/data/manifests/external-knowledge-2026.12-processed.json
 !/data/manifests/ait-ads-2026.12-raw.json
-!/data/manifests/ait-ads-2026.12-processed.json
-!/data/manifests/ait-ads-2026.12-evaluation.json
+# Active internal release (DN-04b).
+!/data/processed/internal/aster-vale-internal-2026.12.1/manifest.json
+!/data/processed/internal/aster-vale-internal-2026.12.1/records.jsonl
+# Superseded releases keep their sealed metadata. Their records are in data/archive, and
+# restored copies stay ignored.
+!/data/processed/internal/aster-vale-internal-2026.12/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12/audit.json
+!/data/processed/ait/ait-ads-normalized-2026.12.1/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12.1/audit.json
+!/data/processed/ait/ait-ads-normalized-2026.12.2/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12.2/audit.json
+!/data/archive/README.md
+!/data/archive/index.json
+!/data/archive/*.tar.zst
+# DN-06 active external release.
+!/data/processed/external/external-knowledge-normalized-2026.12/manifest.json
+!/data/processed/external/external-knowledge-normalized-2026.12/audit.json
+!/data/processed/external/external-knowledge-normalized-2026.12/NOTICE.md
+!/data/processed/external/external-knowledge-normalized-2026.12/records/*/*.jsonl
+# DN-07b active AIT release.
+!/data/processed/ait/ait-ads-normalized-2026.12.3/manifest.json
+!/data/processed/ait/ait-ads-normalized-2026.12.3/audit.json
+!/data/processed/ait/ait-ads-normalized-2026.12.3/records/*.jsonl
+# Combined corpora of DN-07 and DN-07b (active). They pin domain releases and hold no records.
+!/data/processed/corpus/cybersoc-corpus-2026.12/manifest.json
+!/data/processed/corpus/cybersoc-corpus-2026.12/audit.json
+!/data/processed/corpus/cybersoc-corpus-2026.12.1/manifest.json
+!/data/processed/corpus/cybersoc-corpus-2026.12.1/audit.json
+# DN-08 independent internal evaluation release.
+!/data/evaluation/internal/README.md
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/manifest.json
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/inputs/*.jsonl
+!/data/evaluation/internal/aster-vale-evaluation-2026.12/ground-truth/*.jsonl
+# DN-08b correction release.
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/manifest.json
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/inputs/*.jsonl
+!/data/evaluation/internal/aster-vale-evaluation-2026.12.1/ground-truth/*.jsonl

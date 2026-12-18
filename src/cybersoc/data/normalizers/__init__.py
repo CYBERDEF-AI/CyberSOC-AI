@@ -1,4 +1,4 @@
-"""Turn raw AIT alerts into incidents: label join, copy filter, relabel and grouping."""
+"""Turn raw AIT alerts into incidents: label join, copy filter, optional inference and grouping."""
 
 from .ait_filter import drop_fast_log_copies
 from .ait_group import group

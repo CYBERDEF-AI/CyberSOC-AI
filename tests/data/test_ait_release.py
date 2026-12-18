@@ -1,9 +1,9 @@
 import json
-import runpy
 from pathlib import Path
 
 import pytest
 
+from cybersoc.data.normalizers.external import to_knowledge_record
 from cybersoc.data.releases import (
     EXTERNAL_VERSION,
     MANIFESTS,
@@ -13,10 +13,7 @@ from cybersoc.data.releases import (
     manifest_bytes,
     manifest_path,
 )
-from cybersoc.data.schemas.contracts import DatasetManifest, KnowledgeRecord
-
-ROOT = Path(__file__).resolve().parents[2]
-KNOWLEDGE = runpy.run_path(str(ROOT / "scripts/publish_external_knowledge.py"))
+from cybersoc.data.schemas.contracts import KnowledgeRecord
 
 ROWS = [
     {
@@ -48,9 +45,7 @@ ROWS = [
 
 @pytest.mark.parametrize("row, source", zip(ROWS, ["mitre_attack", "cwe", "cve"], strict=True))
 def test_knowledge_conversion(row, source):
-    record = KnowledgeRecord.model_validate_json(
-        KNOWLEDGE["to_knowledge_record"](row).model_dump_json()
-    )
+    record = KnowledgeRecord.model_validate_json(to_knowledge_record(row).model_dump_json())
     assert (record.dataset, record.dataset_version, record.record_id) == (
         "external",
         EXTERNAL_VERSION,
@@ -66,7 +61,7 @@ def test_knowledge_conversion(row, source):
 
 def test_unknown_knowledge_source_fails():
     with pytest.raises(KeyError):
-        KNOWLEDGE["to_knowledge_record"](ROWS[0] | {"source": {"name": "x", "version": "1"}})
+        to_knowledge_record(ROWS[0] | {"source": {"name": "x", "version": "1"}})
 
 
 def write(root: Path, path: str, text: str) -> None:
@@ -76,41 +71,29 @@ def write(root: Path, path: str, text: str) -> None:
 
 @pytest.fixture
 def release(tmp_path):
-    write(tmp_path, "data/processed/ait/incidents.jsonl", '{"a":1}\n{"a":2}\n')
-    write(tmp_path, "data/processed/ait/labels.jsonl", '{"b":1}\n')
-    write(tmp_path, "data/processed/ait/.gitkeep", "")
     write(tmp_path, "data/raw/ait/alerts_csv/fox_alerts.txt", "time,name\n")
+    write(tmp_path, "data/raw/ait/.gitkeep", "")
+    write(tmp_path, "data/raw/external/sample.json", "{}")
     return tmp_path
 
 
 def test_manifest_is_deterministic_and_checks(release):
-    for partition in ("processed", "raw"):
-        first = manifest_bytes(build_manifest(release, "ait", partition))
-        assert first == manifest_bytes(build_manifest(release, "ait", partition))
-        write(release, str(manifest_path("ait", partition)), first.decode())
-        assert check_manifest(release, "ait", partition) == (2 if partition == "processed" else 1)
-    manifest = DatasetManifest.model_validate_json(
-        (release / manifest_path("ait", "processed")).read_bytes()
-    )
-    assert [(a.path, a.record_count) for a in manifest.artifacts] == [
-        ("data/processed/ait/incidents.jsonl", 2),
-        ("data/processed/ait/labels.jsonl", 1),
-    ]
-    raw = json.loads((release / manifest_path("ait", "raw")).read_bytes())
-    assert raw["artifacts"][0]["record_count"] is None
+    assert set(MANIFESTS) == {("ait", "raw"), ("external", "raw")}
+    for dataset, partition in MANIFESTS:
+        first = manifest_bytes(build_manifest(release, dataset, partition))
+        write(release, str(manifest_path(dataset, partition)), first.decode())
+        write(release, f"data/processed/{dataset}/extra.jsonl", "{}")
+        assert first == manifest_bytes(build_manifest(release, dataset, partition))
+        assert check_manifest(release, dataset, partition) == 1
+        assert json.loads(first)["artifacts"][0]["record_count"] is None
 
 
 def test_manifest_check_fails_on_changed_or_extra_files(release):
-    manifest = manifest_bytes(build_manifest(release, "ait", "processed")).decode()
-    write(release, str(manifest_path("ait", "processed")), manifest)
-    write(release, "data/processed/ait/labels.jsonl", '{"b":2}\n')
-    with pytest.raises(ValueError, match="labels.jsonl"):
-        check_manifest(release, "ait", "processed")
-    write(release, "data/processed/ait/extra.jsonl", "{}\n")
+    manifest = manifest_bytes(build_manifest(release, "ait", "raw")).decode()
+    write(release, str(manifest_path("ait", "raw")), manifest)
+    write(release, "data/raw/ait/alerts_csv/fox_alerts.txt", "changed")
+    with pytest.raises(ValueError, match="fox_alerts.txt"):
+        check_manifest(release, "ait", "raw")
+    write(release, "data/raw/ait/extra.json", "{}")
     with pytest.raises(ValueError, match="listed files differ"):
-        check_manifest(release, "ait", "processed")
-
-
-def test_manifest_names_are_unique_and_valid():
-    names = {manifest_path(dataset, partition) for dataset, partition in MANIFESTS}
-    assert len(names) == len(MANIFESTS) == 5
+        check_manifest(release, "ait", "raw")

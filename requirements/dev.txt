@@ -6,3 +6,4 @@ pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.0.2
 ruff==0.15.0
+zstandard==0.26.0

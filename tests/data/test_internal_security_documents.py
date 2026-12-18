@@ -1,6 +1,5 @@
 import json
 import runpy
-import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -313,10 +312,9 @@ def test_review_rules_and_assessment_standards_apply_to_every_playbook(documents
 
 
 @pytest.fixture
-def publisher(monkeypatch, tmp_path):
+def publisher(monkeypatch, tmp_path, security_source):
     module = runpy.run_path(str(ROOT / GENERATOR))
-    source = tmp_path / "source"
-    shutil.copytree(ROOT / "data", source / "data")
+    source = security_source
     monkeypatch.setitem(module["render_release"].__globals__, "ROOT", source)
     return module, source, tmp_path / "output"
 

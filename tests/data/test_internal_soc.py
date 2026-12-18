@@ -3,7 +3,6 @@
 import json
 import re
 import runpy
-import shutil
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -79,8 +78,8 @@ def test_deterministic_publication(tmp_path):
     assert (tmp_path / SOC_MANIFEST).read_bytes() == b"occupied"
 
 
-def test_seals_and_unrelated_manifest(tmp_path):
-    shutil.copytree(ROOT / "data", tmp_path / "data")
+def test_seals_and_unrelated_manifest(tmp_path, copy_internal):
+    copy_internal(tmp_path)
     other = tmp_path / "data/manifests/other.json"
     other.write_text("invalid")
     with pytest.warns(UserWarning, match="unrelated manifest .*other.json"):

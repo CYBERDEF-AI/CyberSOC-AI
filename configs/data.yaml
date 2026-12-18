@@ -14,15 +14,19 @@ paths:
     external: data/processed/external
     internal: data/processed/internal
     ait: data/processed/ait
+  corpus: data/processed/corpus
+  archive: data/archive
   evaluation:
     internal: data/evaluation/internal
-    ait: data/evaluation/ait
   manifests: data/manifests
-approaches:
-  A:
-    knowledge: [external, internal]
-    evaluation: internal
-  B:
-    knowledge: [external, ait]
-    evaluation: ait
-external_sources: [mitre_attack, cve, cwe, cisa_kev, threat_intelligence]
+knowledge_domains:
+  internal:
+    origin: simulated
+    entity_scope: aster_vale
+  ait:
+    origin: published
+    entity_scope: ait_scenario
+  external:
+    origin: published
+    entity_scope: publisher
+external_sources: [mitre_attack, cve, cwe, cisa_kev]

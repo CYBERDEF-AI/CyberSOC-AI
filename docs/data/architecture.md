@@ -1,47 +1,53 @@
 # Data contracts and experimental methodology
 
-## Pending IK-07 decision
+## Three knowledge domains
 
-The implementation ends at validated, versioned internal history and the
-approved retrieval projection. The team is considering shared normalization
-with three separate sources of knowledge.
+[Configuration](../../configs/data.yaml) declares one set of sources with separate
+entity scopes. Aster Vale is authoritative for its assets, authorization and SOC
+decisions. AIT scenarios are independent lab environments. External references
+describe public knowledge. Shared names, addresses or techniques cannot establish
+a common entity or prove that an event occurred in another domain.
 
-| Domain | Proposed role | Current state |
+Collection ends with eight raw manifests. Vector and graph preparation will consume
+the same logical corpus. Only internal cases are used for independent evaluation. Historical schema vocabulary remains readable.
+See the [DN-02 audit](using-the-data.md) and the
+[shared normalization contract](normalization-contract.md) and its
+[DN-03 final review](dn-03-final-review.md). Consumers read all three domains through the
+[combined corpus](combined-corpus.md).
+
+## From sources to consumers
+
+```mermaid
+flowchart LR
+    Raw["data/raw<br>pinned sources"] --> Processed["data/processed<br>one active release per domain"]
+    Processed --> Corpus["cybersoc-corpus-2026.12.1<br>pins all three"]
+    Corpus --> Select["Corpus.select and Corpus.edges"]
+    Select --> Retrieval["Vector and graph retrieval<br>not implemented"]
+    Corpus --> Audit["Corpus.audit<br>validation only"]
+    Evaluation["data/evaluation<br>held-out cases"] --> Scoring["Scoring<br>not implemented"]
+    Retrieval --> Scoring
+    Processed -->|superseded records| Archive["data/archive<br>verified Zstandard files"]
+```
+
+| Stage | In Git | Pinned by |
 | --- | --- | --- |
-| Aster Vale | Enterprise inventory, policy, work orders and SOC evidence | Frozen internal releases |
-| AIT ADS | Independent supplementary alert reference, with its own identities and provenance | Reserved paths and contract vocabulary only |
-| External cybersecurity knowledge | Common published reference material | Configured source names only |
+| Raw Aster Vale sources | Yes | Six manifests in `data/manifests/` |
+| Raw AIT and external files | Manifests only. [Download the files](ait-and-external.md). | Two manifests with every SHA-256 |
+| Active domain releases | Yes | Manifests, and seals in the domain validators |
+| Corpus | Manifest and audit, without records | Seals in [`corpus.py`](../../src/cybersoc/data/corpus.py) |
+| Evaluation | Both releases | `MANIFEST_SHA256` in [`evaluation.py`](../../src/cybersoc/data/evaluation.py) |
+| Superseded domain releases | Manifest, audit and [archive](../../data/archive/README.md) | The original seals and the archive index |
 
-AIT alerts would provide comparative context. They cannot establish an event,
-asset identity or authorization at Aster Vale. External references likewise
-cannot establish internal occurrence. The team still needs to agree on shared
-fields, domain-specific mappings, allowed links and evaluation boundaries.
-There is no shared normalizer, AIT integration, collector, retrieval service,
-agent or evaluation pipeline in this branch.
-
-## Existing experiment configuration
-
-The original experiment plan proposed comparing internal and AIT inputs while
-holding external knowledge constant. [The configuration](../../configs/data.yaml)
-retains these partition names and the contracts still enforce the reference
-boundaries. The table describes reserved paths for that comparison. It does
-not commit IK-07 to either experimental design.
-
-| Approach | Knowledge | Evaluation |
-| --- | --- | --- |
-| A | `processed/external` and `processed/internal` | `evaluation/internal` |
-| B | `processed/external` and `processed/ait` | `evaluation/ait` |
-
-Paths are relative to `data/`. Configured external sources include MITRE
-ATT&CK, CVE, CWE, CISA KEV and threat intelligence. Only the internal raw
-partition contains published records.
+A published release never changes. A correction gets a new version, and the records of the old one
+move to an archive.
 
 ## Canonical representation
 
 The [Pydantic models](../../src/cybersoc/data/schemas/contracts.py) support
 versioned envelopes. Schema 1.0.0 covers inventory, security documents and
 the evaluation contract. Operations use 1.1.0, archived SOC inputs use 1.3.0
-and active SOC history uses 1.5.0. The reserved processed and evaluation
+and active SOC history uses 1.5.0. The active [internal](internal-normalization.md) and [AIT](ait-normalization.md) releases
+use the v2 normalization envelope. Processed and evaluation
 formats use one UTF-8 JSON object per line. Each manifest is a single JSON
 object. Raw artifacts retain their source format. Each record declares its dataset and dataset version. Knowledge
 references use the tuple `(dataset, dataset_version, record_id)`. Evaluation
@@ -79,14 +85,14 @@ All 35 undetermined proposals fall outside that subset. Storage maintenance
 also has only benign outcomes. These associations describe this fixture.
 They do not establish how well a model reasons about evidence.
 
-Subsequent phases must apply the following controls before fitting or indexing.
+Subsequent phases must apply the following controls before indexing.
 
 1. **Separate lineage from content.** Preserve full provenance, exact identifiers,
    checksums, source paths, generator versions, sample ordering and scenario
    metadata in the audit view. Exclude provenance at every nesting level,
    replacement markers, synthetic IDs, revision hashes, family and pattern keys,
    file positions and generator metadata from model inputs, prompts, embeddings,
-   search text, ranking features and training examples. Use internal keys for
+   search text, ranking features and demonstrations. Use internal keys for
    joins and citations. Retain relevant observed facts, product semantics and
    source time uncertainty. Enforce cutoffs outside the model.
 2. **Group related cases before assigning partitions.** Start with the sealed
@@ -99,9 +105,8 @@ Subsequent phases must apply the following controls before fitting or indexing.
    event-specific information. General company policies, playbooks and reusable
    inventory facts alone do not link otherwise independent incidents.
 3. **Isolate evaluation subjects.** Withhold the entire evaluation group and its
-   derivatives from training, demonstrations, retrieval indexes, caches and
-   tuning. Supply only the task's permitted observations and evidence available
-   by the decision cutoff. Keep labels, analyst rationales, evidence role
+   derivatives from demonstrations, retrieval indexes and caches. Supply only the task's permitted observations and evidence available
+   by the applicable corpus cutoff. Keep labels, analyst rationales, evidence role
    assignments, later findings and reviews out of the evaluation input.
    Approval determines historical retrieval eligibility before split filtering.
    It never overrides a holdout or time boundary.
@@ -110,8 +115,9 @@ Subsequent phases must apply the following controls before fitting or indexing.
    source types, counts or missing fields predict labels on their own. Report
    residual correlations and grouped coverage alongside evaluation results.
 
-These are requirements for future work. No evaluation partitions or indexes
-have been built from the frozen SOC release.
+[DN-08](../../data/evaluation/internal/README.md) applies these controls to independently
+constructed cases. The evaluation leaves the frozen SOC history intact and uses its own
+input and reference files.
 
 The implemented internal validators check envelope and revision integrity,
 reference resolution, availability, effective dates and sealed release hashes.
@@ -125,9 +131,12 @@ verify subject availability and isolation across dependency groups.
 operation records and raw manifest. Inventory and security documents use
 schema 1.0.0. The initial operational assessment cutoff is 2026-12-15T16:00:00Z
 inclusive. The complete retrospective SOC release uses 2026-12-15T22:00:00Z
-after proposals and reviews. Apply availability at assessment time and validity at activity time.
-Retrospective references cannot demonstrate contemporaneous knowledge. Future
-evaluation answers must stay outside the retrieval corpus and all indexes.
+after proposals and reviews. The primary benchmark uses a fixed retrospective
+corpus at the declared cutoff. Apply effective dates and event windows when
+the query calls for them. Historical similarity uses eligible alerts across
+occurrence dates. Point-in-time experiments can instead pin a decision cutoff
+and use historical material available by that time. Future evaluation answers
+must stay outside the retrieval corpus and all indexes.
 
 [Historical SOC contracts](internal-soc-history.md) use schema 1.5.0 for
 typed internal knowledge. Observations and alerts retain factual content.

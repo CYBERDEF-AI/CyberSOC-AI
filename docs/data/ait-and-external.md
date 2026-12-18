@@ -1,163 +1,57 @@
-# AIT alerts and external knowledge
+# Collect and verify public sources
 
-This page explains the AIT and external data code: what each file does, how to run it,
-and where it is used. The internal Aster Vale data is described in the
-[data README](../../data/README.md) and is not changed by this code.
-Which file to use for RAG, GraphRAG, fine-tuning and evaluation: [Using the data](using-the-data.md).
-
-## Two datasets
-
-- **external**: public security knowledge (MITRE ATT&CK techniques, mitigations and
-  malware; CWE weaknesses; CISA KEV vulnerabilities; CVE-2020-24186). One record per
-  entry, written as the project `KnowledgeRecord` (kind `external_knowledge`).
-- **ait**: alerts of the AIT Alert Data Set v1 (Zenodo record 8263181, CC BY 4.0),
-  grouped into incidents. Each incident is a `KnowledgeRecord` (dataset `ait`, kind
-  `alert`) with the incident in `attributes`. The labels are kept in a separate file
-  and are never part of the incident.
-
-## Build order
-
-Run from the repository root in a POSIX shell. Each command stops at the first error.
-Run pytest BEFORE building the data (see the Trap below).
+Use the [Python 3.11 setup](../../README.md#setup) from the repository root.
+A clean checkout includes the internal release and public manifests. For each
+absent source run its download command once. Existing targets are protected.
+The downloads total approximately 158 MB and expand to about 3 GiB.
 
 ```sh
-python3.11 -m venv .venv
-. .venv/bin/activate
-python -m pip install --constraint requirements/dev.txt '.[dev]'
-python -m pip check
-ruff check src scripts tests
-ruff format --check src scripts tests
-python -m pytest
 python scripts/download_ait.py
 python scripts/download_external_knowledge.py
-python scripts/publish_external_knowledge.py
-python scripts/publish_ait_incidents.py
-python scripts/publish_ait_training.py
-python scripts/publish_ait_evaluation.py
-python scripts/publish_ait_manifests.py
 python scripts/check_ait_manifests.py
-python scripts/check_ait_quality.py
-python scripts/render_ait_review.py
 ```
 
-The downloads stop if their files already exist. The data files are not in Git; the
-five manifests in `data/manifests/` are, and `check_ait_manifests.py` proves that a
-rebuild gives the same bytes. Publish scripts read their inputs from the repository
-and accept `--output-root` to write the outputs somewhere else, for example a folder
-on a big disk, to check that a second build is identical (the outputs are about
-180 MB; avoid a RAM-backed `/tmp`).
+On a populated checkout run only the check. It verifies exact file membership,
+SHA-256 and release metadata for 32 AIT and four external files. Investigate
+mismatches against the pinned sources. To isolate a retry, both collectors
+accept `--output-root` pointing to an empty staging directory. The checker
+reads the checkout. For reproducibility, `publish_ait_manifests.py --output-root`
+requires a separate destination with no existing manifest files. Compare the
+result with the committed originals.
 
-Expected result (verified twice, 2026-12-15 and 2026-12-16): `check_ait_manifests.py`
-prints OK for 5 manifests, `check_ait_quality.py` prints "all passed", and the build
-gives 4,280 knowledge records, 38,809 incidents (4,397 attacks), 1,884 training lines
-and 17,335 evaluation records.
+Collection stops at raw files. The [external guide](external-normalization.md) describes the
+normalized release, which carries the notices below in its `NOTICE.md`. The [audit](using-the-data.md) explains why prior
+processed, training, review and evaluation outputs are outside this release.
+On older checkouts move any such ignored files outside `data/` for safekeeping.
+Internal mutation tests copy only the internal dependencies declared by their fixtures.
 
-## Requirements (measured)
+## Attribution
 
-- Python 3.11; the package installed as above.
-- Download: 158 MB (ait_ads.zip 96.2 MB, label archive 2.8 MB, external knowledge
-  59.3 MB).
-- Disk: 3.2 GB for `data/` after the build.
-- RAM: peak 1.95 GB (`publish_ait_incidents.py`).
-- Time: about 3 minutes for the build order after pytest (2 min 42 s and 2 min 52 s
-  in two runs; most of it is the download and `publish_ait_incidents.py`).
+- **Alert archive.** Max Landauer, Florian Skopik and Markus Wurzenberger,
+  AIT Austrian Institute of Technology, [AIT Alert Data Set v1](https://doi.org/10.5281/zenodo.8263181)
+  (2023), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  [Zenodo record metadata](https://zenodo.org/api/records/8263181) declares `cc-by-4.0`.
+  The collector extracts the original JSON files and flattens archive directories.
+- **Annotations and server configurations.** The collector preserves the bytes
+  from [ait-aecid/alert-data-set at ce927dd](https://github.com/ait-aecid/alert-data-set/tree/ce927ddaeaa674f6909e1de676fa7dc293e393bd).
+  The [repository LICENSE at that commit](https://github.com/ait-aecid/alert-data-set/blob/ce927ddaeaa674f6909e1de676fa7dc293e393bd/LICENSE)
+  is GNU GPL v3. The CSV-formatted `alerts_csv/*.txt` and YAML files are
+  collected from this repository. See the [normalization audit](using-the-data.md#ait-ads-v1)
+  for the distinction between upstream annotations and team-derived fields.
 
-**Trap.** 22 test runs at 7 places in the internal tests copy the whole `data/` tree
-into the pytest temp directory:
+The upstream repository requests citation of Landauer, Skopik and Wurzenberger
+(2024), *Introducing a New Alert Data Set for Multi-Step Attack Analysis*,
+Proceedings of the 17th Cyber Security Experimentation and Test Workshop.
+[Upstream citation](https://github.com/ait-aecid/alert-data-set#ait-alert-data-set-ait-ads)
 
-| Place | Test | Runs |
-| --- | --- | --- |
-| `tests/data/test_internal_operations.py:253` | `test_tamper_rejection` | 5 |
-| `tests/data/test_internal_security_documents.py:319` | `publisher` fixture (4 tests) | 9 |
-| `tests/data/test_investigations.py:226` | `test_native_integrity_fails_closed` | 4 |
-| `tests/data/test_investigations.py:237` | `test_invalid_eve_shape_and_binding_with_valid_artifact_checksums` | 1 |
-| `tests/data/test_investigations.py:510` | `test_incomplete_or_early_release_fails_closed` | 1 |
-| `tests/data/test_internal_soc.py:83` | `test_seals_and_unrelated_manifest` | 1 |
-| `tests/data/test_soc_history.py:777` | `test_future_reserved_release` | 1 |
+ElrhAhmed produced the simulated Aster Vale releases. soulaimane-22 contributed
+the AIT and public knowledge pipelines. The [collector](../../src/cybersoc/data/collectors/external.py)
+pins each external file and checksum. The following notices are retained from
+the original contribution.
 
-After the build each copy is 3.2 GB, about 70 GB in total. Run pytest BEFORE building
-data; do not run it afterwards unless you have more than 70 GB free.
+## External source notices
 
-## Files
-
-### Scripts (`scripts/`)
-
-| File | What it does | Output |
-| --- | --- | --- |
-| `download_ait.py` | Downloads the alerts (MD5-checked), the label files and the host configs at a pinned commit | `data/raw/ait/{ait_ads,alerts_csv,server_configs}/` |
-| `download_external_knowledge.py` | Downloads the 4 pinned knowledge files (sha256-checked) | `data/raw/external/` |
-| `publish_external_knowledge.py` | Builds one record per live entry; links become `related_records` | `data/processed/external/knowledge.jsonl` |
-| `publish_ait_incidents.py` | Joins alerts to labels, drops fast.log copies, relabels hidden DNS exfiltration, groups incidents | `data/processed/ait/incidents.jsonl`, `labels.jsonl`, `incident_alerts.jsonl` |
-| `publish_ait_training.py` | Picks the training examples (train networks only, fixed seed) | `data/processed/ait/train.jsonl` |
-| `publish_ait_evaluation.py` | One `EvaluationRecord` per validation and test incident | `data/evaluation/ait/evaluation.jsonl` |
-| `publish_ait_manifests.py` | Writes the 5 manifests (file paths, sha256, line counts) | `data/manifests/*-2026.12-*.json` |
-| `check_ait_manifests.py` | Checks every file against its manifest | prints OK or stops |
-| `check_ait_quality.py` | Checks fields and labels; prints balance and a name-only baseline | prints a report |
-| `render_ait_review.py` | Picks 100 incidents for a manual review | `data/review/ait/review.md` |
-
-### Library (`src/cybersoc/data/`)
-
-| File | What it does | Used by |
-| --- | --- | --- |
-| `releases.py` | The one place for dataset versions and fixed dates; builds and checks manifests | publish scripts, manifest scripts |
-| `schemas/ait.py` | Incident payload, label and trace models; networks, splits, ATT&CK mapping | all AIT scripts |
-| `normalizers/` | Label join, fast.log copy filter, relabel, grouping ([README](../../src/cybersoc/data/normalizers/README.md)) | `publish_ait_incidents.py` |
-| `collectors/` | Pinned downloads ([README](../../src/cybersoc/data/collectors/README.md)) | download scripts |
-| `validators/ait.py` | Label spec, `model_input()`, quality checks | training, evaluation, quality scripts |
-
-### Tests (`tests/data/`)
-
-`test_ait_normalizers.py`, `test_ait_labels.py` and `test_ait_release.py` use tiny
-in-code examples only (no download, no big data). They run with `python -m pytest`.
-
-## How incidents are made
-
-1. Row N of a label file belongs to raw alert N (all Wazuh lines, then all AMiner lines).
-   The alert name and IP must match on every row.
-2. A Wazuh alert from `/var/log/suricata/fast.log` is dropped when it pairs one-to-one with
-   a Suricata alert (same host, signature, protocol, addresses, ports and microsecond
-   timestamp). The few that do not pair are kept.
-3. An unlabelled alert is labelled `dnsteal` when its DNS query has the exfiltration
-   format and uses a domain of the network's dnsteal alerts. It is marked relabelled.
-4. An incident is the alerts with the same network, host and alert name, each less than
-   300 seconds after the first one.
-
-Incident ids (`fox-000001`, ...) are assigned in time order per network, so adding or
-removing incidents renumbers the later ones. To compare two builds, match incidents by
-network + first_seen + host + alert_name, not by id.
-
-## What the model sees
-
-`model_input()` in `validators/ait.py` is the only selection of model input:
-`first_seen`, `last_seen`, `host`, `source`, `alert_name`, `alert_count`, `sample_logs`.
-The training file uses it. The native metadata (rule ids, levels, groups, MITRE ids,
-signature ids, severities, categories, log sources) stays in `incidents.jsonl` and is
-not in the model input. Labels and `time_labels` are only in `labels.jsonl`.
-
-## Labels
-
-The project outcomes are the internal ones. AIT only knows "attack" or "no labelled
-attack step", so the mapping is:
-
-| AIT incident | expected_outcome | Provenance origin |
-| --- | --- | --- |
-| attack | `true_positive;techniques=<ids>` | `published`, or `derived` if relabelled |
-| normal with scanner trace | `undetermined` | `derived` |
-| other normal | `benign_positive\|false_positive` (either is correct) | `published` |
-
-Evaluation records exist only for the validation network (wheeler) and the test
-networks (russellmitchell, shaw, wardbeck). Train networks: fox, harrison, santos, wilson.
-
-event_label to ATT&CK: dns_scan T1590.002, service_scan T1046, wpscan T1595.002,
-dirb T1595.003, webshell_cmd T1505.003, online_cracking T1110.001, crack_passwords
-T1110.002, attacker_change_user T1078, escalated_sudo_command T1548.003, dnsteal T1048.
-
-## Known limits
-
-- "Normal" means "no labelled attack step". It is not a verified benign verdict.
-- 33 incidents labelled normal contain requests from the attacker's scanners
-  ("Nmap Scripting Engine" or "WPScan"). They are marked `scanner_trace` and expect
-  `undetermined`.
-- The external knowledge is pinned and dated 2026-12-15. Newer ATT&CK, KEV or CWE
-  entries are not included.
-- AIT data comes from simulated lab networks, not from a real company.
+- MITRE ATT&CK® Enterprise 20.1. © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. License: The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy. Terms: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+- CWE™ 5.0. © 2006–2026, The MITRE Corporation. CWE, CWSS, CWRAF, and the CWE logo are trademarks of The MITRE Corporation. License: The MITRE Corporation hereby grants you a non-exclusive, royalty-free license to use CWE for research, development, and commercial purposes. Any copy you make for such purposes is authorized on the condition that you reproduce MITRE’s copyright designation and this license in any such copy. Terms: https://cwe.mitre.org/about/termsofuse.html
+- CISA Known Exploited Vulnerabilities (KEV) catalog 2026.12.11, distributed under the Creative Commons 0 1.0 License. Use does not imply endorsement by CISA or DHS. Terms: https://www.cisa.gov/sites/default/files/licenses/kev/license.txt
+- CVE® List (CVE-2020-24186). Copyright © 1999-2026, The MITRE Corporation. CVE is a trademark and the CVE logo is a registered trademark of The MITRE Corporation. License: MITRE hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute Common Vulnerabilities and Exposures (CVE™). Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy. Terms: https://www.cve.org/Legal/TermsOfUse

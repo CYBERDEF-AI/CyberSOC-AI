@@ -1,0 +1,1973 @@
+[
+  {
+    "annotations": null,
+    "assessment_use": "historical",
+    "attributes": {
+      "type": "internal_inventory",
+      "value": {
+        "company_id": "ORG-0001",
+        "criticality": "medium",
+        "entity_id": "HOST-0001",
+        "entity_type": "host",
+        "environment": "production",
+        "host_type": "workstation",
+        "hostname": "ws-01.astervale.example",
+        "mac_address": "02:00:00:00:00:01",
+        "operating_system": "Windows 11 Enterprise 24H2",
+        "primary_user_id": "USR-0001",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": null
+      }
+    },
+    "available_at": "2026-12-14T00:00:00Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "HOST-0001",
+      "namespace": "inventory",
+      "scope": "aster-vale"
+    },
+    "kind": "host",
+    "model_content": {
+      "text": "Hostname. ws-01.astervale.example\nHost type. workstation\nOperating system. Windows 11 Enterprise 24H2\nEnvironment. production\nCriticality. medium\nEffective from 2026-01-01T00:00:00+00:00. Validity has no recorded end.\nInventory revision recorded in snapshot 2026-12-14T00:00:00+00:00.",
+      "title": "ws-01.astervale.example"
+    },
+    "occurred_at": null,
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/environment/hosts.json",
+          "locator": "/0",
+          "original_id": "HOST-0001:657c4ff489058d2aac34994ce377c80b4bea071eba3a7de102734c49294acdc9",
+          "sha256": "9d3abb08d983b06b907b3a60acfc545677698434e125e85f78a54dc33be50049"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-12-14T00:00:00Z",
+      "snapshot_at": "2026-12-14T00:00:00Z",
+      "source": "Aster Vale inventory (scripts/create_internal_inventory.py)",
+      "source_version": "1.1.0+sha256.2ee3dfc8cdc247ed31b8b1de210eb86b19ef204df0f4ed5b71ba070cc8b2ff49",
+      "transformation": null
+    },
+    "record_id": "revision:158d6380c0e7f31c7433dc75c411688453c5e32b2eba546ce38b077499c46b14",
+    "related_records": [
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/environment/hosts.json",
+            "locator": "/0",
+            "original_id": "HOST-0001:657c4ff489058d2aac34994ce377c80b4bea071eba3a7de102734c49294acdc9",
+            "sha256": "9d3abb08d983b06b907b3a60acfc545677698434e125e85f78a54dc33be50049"
+          }
+        ],
+        "predicate": "company_id",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "ORG-0001",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/environment/hosts.json",
+            "locator": "/0",
+            "original_id": "HOST-0001:657c4ff489058d2aac34994ce377c80b4bea071eba3a7de102734c49294acdc9",
+            "sha256": "9d3abb08d983b06b907b3a60acfc545677698434e125e85f78a54dc33be50049"
+          }
+        ],
+        "predicate": "primary_user_id",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "USR-0001",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      }
+    ],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "snapshot",
+      "availability_evidence": null,
+      "availability_precision": "microsecond",
+      "occurrence_end": null,
+      "occurrence_precision": null,
+      "recorded_precision": "microsecond",
+      "validity": {
+        "end": "open",
+        "start": {
+          "at": "2026-01-01T00:00:00Z",
+          "precision": "microsecond"
+        }
+      }
+    },
+    "visibility": "retrievable"
+  },
+  {
+    "annotations": null,
+    "assessment_use": "historical",
+    "attributes": {
+      "type": "internal_policy",
+      "value": {
+        "applicable_entities": [
+          {
+            "entity_id": "ORG-0001",
+            "entity_type": "company"
+          },
+          {
+            "entity_id": "HOST-0007",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "HOST-0008",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "HOST-0011",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "HOST-0012",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "HOST-0013",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "HOST-0014",
+            "entity_type": "host"
+          },
+          {
+            "entity_id": "NET-0003",
+            "entity_type": "network"
+          },
+          {
+            "entity_id": "SW-0011",
+            "entity_type": "software"
+          },
+          {
+            "entity_id": "USR-0007",
+            "entity_type": "user"
+          },
+          {
+            "entity_id": "USR-0008",
+            "entity_type": "user"
+          }
+        ],
+        "approval": {
+          "approved_at": "2026-12-15T00:00:00Z",
+          "approver_id": "USR-0001",
+          "approver_role": "General Manager"
+        },
+        "approval_status": "approved",
+        "company_id": "ORG-0001",
+        "description": "Named identities and resource entitlements for Aster Vale.",
+        "document_id": "POL-0001",
+        "document_type": "security_policy",
+        "inventory_version": "aster-vale-2026.2",
+        "related_policies": [
+          {
+            "policy_id": "POL-0003",
+            "relationship": "complements"
+          },
+          {
+            "policy_id": "POL-0005",
+            "relationship": "requires"
+          }
+        ],
+        "responsible_department": "IT and Security",
+        "responsible_roles": [
+          "Systems Administrator",
+          "Security Administrator"
+        ],
+        "scope_level": "company_wide",
+        "sections": {
+          "assessment_standards": null,
+          "authorized_activities": [
+            "Use a named active account on the assigned workstation with the recorded resource and access level.",
+            "The Systems Administrator may administer the directory, application, and database hosts from Management under the listed grants.",
+            "The Security Administrator may administer the monitoring host and Wazuh Manager under the listed grants."
+          ],
+          "escalation_requirements": [
+            "Send mismatched identities or grants to the Security Administrator for assessment. Involve the Systems Administrator for directory records and notify the General Manager when privileged access or business impact requires a decision."
+          ],
+          "exceptions": [
+            "Record the business need, named account, resource, access level and expiration. The General Manager approves the business need and the Security Administrator reviews scope before use."
+          ],
+          "independent_review": null,
+          "purpose": "Keep access attributable to one employee and limited to documented duties.",
+          "responsibilities": [
+            {
+              "duty": "Maintain directory and account records and reconcile requests with the approved scope.",
+              "role": "Systems Administrator"
+            },
+            {
+              "duty": "Review privileged grants and triage identity and access discrepancies.",
+              "role": "Security Administrator"
+            },
+            {
+              "duty": "Approve business need for new or expanded privileged access and time-bound exceptions.",
+              "role": "General Manager"
+            }
+          ],
+          "restrictions": [
+            "A privileged flag establishes eligibility for explicit administrative grants only. Ordinary read and write entitlements follow their own grants and do not require that flag. Primary user and service contact fields confer no entitlement.",
+            "Account sharing, access outside the approved level, and assuming a missing grant from a job title are prohibited.",
+            "The Systems Administrator and Security Administrator exercise administrative access only for the listed resources from the assigned Management workstation. Source-zone admission does not confer destination privileges."
+          ],
+          "scope": "Applies to employee accounts, workstation sessions, directory access, and host and software grants."
+        },
+        "supersedes_version": "1.0.0",
+        "title": "Identity and Access Management",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": null,
+        "version": "1.1.0"
+      }
+    },
+    "available_at": "2026-12-15T00:00:00Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "POL-0001",
+      "namespace": "policy",
+      "scope": "aster-vale"
+    },
+    "kind": "policy",
+    "model_content": {
+      "text": "Named identities and resource entitlements for Aster Vale.\nEffective from 2026-01-01T00:00:00+00:00. Validity has no recorded end.\nVersion 1.1.0. Declared predecessor version 1.0.0.\nPurpose. Keep access attributable to one employee and limited to documented duties.\nScope. Applies to employee accounts, workstation sessions, directory access, and host and software grants.\nResponsibilities. Role. Systems Administrator\nDuty. Maintain directory and account records and reconcile requests with the approved scope.\nRole. Security Administrator\nDuty. Review privileged grants and triage identity and access discrepancies.\nRole. General Manager\nDuty. Approve business need for new or expanded privileged access and time-bound exceptions.\nAuthorized activities. Use a named active account on the assigned workstation with the recorded resource and access level.\nThe Systems Administrator may administer the directory, application, and database hosts from Management under the listed grants.\nThe Security Administrator may administer the monitoring host and Wazuh Manager under the listed grants.\nRestrictions. A privileged flag establishes eligibility for explicit administrative grants only. Ordinary read and write entitlements follow their own grants and do not require that flag. Primary user and service contact fields confer no entitlement.\nAccount sharing, access outside the approved level, and assuming a missing grant from a job title are prohibited.\nThe Systems Administrator and Security Administrator exercise administrative access only for the listed resources from the assigned Management workstation. Source-zone admission does not confer destination privileges.\nExceptions. Record the business need, named account, resource, access level and expiration. The General Manager approves the business need and the Security Administrator reviews scope before use.\nEscalation requirements. Send mismatched identities or grants to the Security Administrator for assessment. Involve the Systems Administrator for directory records and notify the General Manager when privileged access or business impact requires a decision.",
+      "title": "Policy v1.1.0: Identity and Access Management"
+    },
+    "occurred_at": null,
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+          "locator": "/",
+          "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+          "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-12-15T00:00:00Z",
+      "snapshot_at": "2026-12-15T00:00:00Z",
+      "source": "Aster Vale documents using aster-vale-2026.2 SHA-256 8730fb26074a9816a2b5a88930aa22329a2174e5afb9c71fe075b3450181f225.",
+      "source_version": "1.1.0+sha256.ce67813ee93eec92a336c939d3933bbc920ccf2dd5f5cb3049e0def8cab1668d",
+      "transformation": null
+    },
+    "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+    "related_records": [
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "ORG-0001",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0007",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0008",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0011",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0012",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0013",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "HOST-0014",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "NET-0003",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "SW-0011",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "USR-0007",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "applicable_entities",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "USR-0008",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "approver_id",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "USR-0001",
+          "namespace": "inventory",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "complements",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "POL-0003",
+          "namespace": "policy",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/policies/aster-vale-security-2026.2/POL-0001.json",
+            "locator": "/",
+            "original_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21",
+            "sha256": "b5bcc8e1996e004c9d9a8bec2de2b610a13c104b8b08a3be7026204648e41b78"
+          }
+        ],
+        "predicate": "requires",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "local_id": "POL-0005",
+          "namespace": "policy",
+          "scope": "aster-vale"
+        },
+        "unresolved": null
+      }
+    ],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "snapshot",
+      "availability_evidence": null,
+      "availability_precision": "microsecond",
+      "occurrence_end": null,
+      "occurrence_precision": null,
+      "recorded_precision": "microsecond",
+      "validity": {
+        "end": "open",
+        "start": {
+          "at": "2026-01-01T00:00:00Z",
+          "precision": "microsecond"
+        }
+      }
+    },
+    "visibility": "retrievable"
+  },
+  {
+    "annotations": null,
+    "assessment_use": "retrospective",
+    "attributes": {
+      "type": "internal_operation",
+      "value": {
+        "account_id": null,
+        "activity_id": "ACT-0001",
+        "actual": {
+          "end": "2026-01-12T08:18:00Z",
+          "start": "2026-01-12T07:35:00Z"
+        },
+        "approval_status": "approved",
+        "authorization": {
+          "approved_at": "2026-01-09T15:20:00Z",
+          "approver_id": "USR-0001",
+          "reviewed_at": "2026-01-09T12:50:00Z",
+          "reviewer_id": "USR-0008"
+        },
+        "available_at": "2026-12-15T16:00:00Z",
+        "category": "scheduled_maintenance",
+        "description": "Check free capacity before the first payroll cycle.",
+        "evidence_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "USR-0007:90a56482253b7dc1e1fa73ff25dc230c7df1f6e8fac855b8f210b7b372d78b71"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "USR-0001:d0c4d15602c296ae8f1cc196e01e4ea56a32acf706f4da151a4356871513ca86"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "USR-0008:94563b1ff411b77b4c08db0cec2354fa27e7eaf7092be29f752a602c53d8a3a8"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "HOST-0007:fadd0395e2f5eac7ef8bf781c30c897f2a41a640899b27d446f1b3933f4f6354"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "IPA-0007:c007b89ae58934ea96704223d2d4c7712d0dab771d8fb5a9bfd0ac168e918c31"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "NET-0003:6b84c47c496004841e55fbb3fd03031d69f9a0686299fc24e432cad965ed1617"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0701:8c3bbd9cf1cb0c2cd6849a20c7e4f8609f86681adbe1ac9a28d57b02c9d50f0c"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0702:49eda8cb83c793b3223b3d63f6e118a697478923977ff05d9a319de2f79b94b0"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "HOST-0011:475984c4d204955af789014b9800362cf77f7b2b2a2be9da587dafdbcfa8270c"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0703:7fec6d40ceabe6149a14f6a9236c7bedb608809653760700a22ecadb1c6f6622"
+          }
+        ],
+        "exception_expires_at": null,
+        "executor_id": "USR-0007",
+        "host_id": "HOST-0011",
+        "inventory_item_id": null,
+        "outcome": "Capacity met the payroll reserve.",
+        "planned": {
+          "end": "2026-01-12T09:00:00Z",
+          "start": "2026-01-12T07:30:00Z"
+        },
+        "policy_basis": "retrospective",
+        "policy_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0003:eba1be8b217cf411897ff032e3224d81567558eea25413269c5d5af8d4f6063a"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0004:47e2a315ad473ac484a6c21fe864998e902fabdea39915c797d603f873286675"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0005:2f4318e09b278c4d49496a5a0457bc77771e65a9be6cc18317e7294aeadc75b4"
+          }
+        ],
+        "provenance": {
+          "origin": "simulated",
+          "recorded_at": "2026-01-12T08:55:00Z",
+          "source": "Aster Vale work order WO-0001",
+          "source_version": "1.1.0"
+        },
+        "published_at": "2026-12-15T15:00:00Z",
+        "requested_at": "2026-01-09T08:50:00Z",
+        "roster_subject_ids": [],
+        "scope": "host_admin",
+        "status": "completed",
+        "title": "Directory storage check",
+        "unresolved_question": null,
+        "workload_contact_id": null
+      }
+    },
+    "available_at": "2026-12-15T16:00:00Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "ACT-0001",
+      "namespace": "operation",
+      "scope": "aster-vale"
+    },
+    "kind": "operation",
+    "model_content": {
+      "text": "Check free capacity before the first payroll cycle.\nCategory. scheduled maintenance. Status. completed.\nExecutor. Youssef Berrada. Host. dc-01.astervale.example.\nApproval status. approved. Authorization scope. host admin.\nPlanned window 2026-01-12T07:30:00+00:00 through 2026-01-12T09:00:00+00:00.\nApproved at 2026-01-09T15:20:00+00:00.\nActual window 2026-01-12T07:35:00+00:00 through 2026-01-12T08:18:00+00:00.\nCapacity met the payroll reserve.",
+      "title": "Directory storage check"
+    },
+    "occurred_at": "2026-01-12T07:35:00Z",
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+          "locator": "/0",
+          "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+          "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-01-12T08:55:00Z",
+      "snapshot_at": null,
+      "source": "Aster Vale work order WO-0001",
+      "source_version": "1.1.0",
+      "transformation": null
+    },
+    "record_id": "revision:3bf438b554d13be4ab3060901c7e3dde49dd26e81ff0fdf1de3590f413a726fb",
+    "related_records": [
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8f4a20a4442c4490a6a349af431ada2f5258ff93358135142477d164f40f6233"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a721b531dff3573f550d35acd03acb4928b69acbd7bcc128e8d57a0131ea83ac"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:07432542245a299a7262ebc5af0853a6fb1c6af954bf14caa74e90ac2195dde0"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:81b8092ebee0c026ff4a3ce4ae7ea0701394e18dc8dfe169f3547dc45c396633"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7282d3980a4a99508509e4a706bdb7bcd9786184fad381500aa395f5245bcbc0"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:3b510df68413cbe402666c8665cae6647aad5e1649e2aeba9769949fc7fdac93"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8e03ef0af51ac4b47e10839fcc64c0b8b836faa43fb7f69422aa108ce50cbcd7"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:0cfa807d7488be4e63aa88f498a293253da6b70b43079b69a8e8b7cf906d68ea"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:afb55d0e362450704e1ebf36404468802d4c05d361db955db9165017157651b2"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e32843581d23603b40f05c8a54ef00412f246666022ba985178526accdfb80c6"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+            "locator": "/0",
+            "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+            "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:adb2b13ea2b829cda67d4948cb868e7b032951ca49cf941108c00bca38511a75"
+        },
+        "unresolved": null
+      }
+    ],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "documented",
+      "availability_evidence": {
+        "artifact_id": "data/raw/internal/operations/aster-vale-operations-2026.2/activities.json",
+        "locator": "/0",
+        "original_id": "ACT-0001:8536703b1e49c3efdeebb7d41d23d1d33a47c41616e42e806f79dbf1ef394799",
+        "sha256": "735540bc494e647506cf6e19974cff945dcf758aa70e5e2ebb087ee4d5c99cb4"
+      },
+      "availability_precision": "microsecond",
+      "occurrence_end": {
+        "at": "2026-01-12T08:18:00Z",
+        "precision": "microsecond"
+      },
+      "occurrence_precision": "microsecond",
+      "recorded_precision": "microsecond",
+      "validity": null
+    },
+    "visibility": "retrievable"
+  },
+  {
+    "annotations": null,
+    "assessment_use": "historical",
+    "attributes": {
+      "type": "internal_soc",
+      "value": {
+        "attributes": {
+          "count": 5,
+          "result": "failure",
+          "signal": "authentication"
+        },
+        "available_at": "2026-01-06T07:48:15Z",
+        "host_id": "HOST-0002",
+        "limitations": [],
+        "monitoring_source_id": "INST-1302",
+        "network_id": "NET-0001",
+        "observation_id": "OBS-0001",
+        "observed_facts": [
+          "Five rejected unlocks in 90 seconds."
+        ],
+        "occurred_at": "2026-01-06T07:48:00Z",
+        "provenance": {
+          "origin": "simulated",
+          "recorded_at": "2026-01-06T07:48:05Z",
+          "source": "Aster Vale INST-1302 local journal",
+          "source_version": "1.0.0"
+        },
+        "user_id": "USR-0002"
+      }
+    },
+    "available_at": "2026-01-06T07:48:15Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "OBS-0001",
+      "namespace": "soc",
+      "scope": "aster-vale"
+    },
+    "kind": "observation",
+    "model_content": {
+      "text": "2026-01-06T07:48:00+00:00 on ws-02.astervale.example.\nFive rejected unlocks in 90 seconds.",
+      "title": "Observation"
+    },
+    "occurred_at": "2026-01-06T07:48:00Z",
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+          "locator": "/0",
+          "original_id": "OBS-0001:c3bdd0e6c036a35489cb36e1ac713c7d212d95973277153c1b8ecbf75943b83c",
+          "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-01-06T07:48:05Z",
+      "snapshot_at": null,
+      "source": "Aster Vale INST-1302 local journal",
+      "source_version": "1.0.0",
+      "transformation": null
+    },
+    "record_id": "revision:9c26519d27c6c955d3d69f2cc079b8fd6578f75674fff9fbbbc2d2ddf2c9f592",
+    "related_records": [],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "documented",
+      "availability_evidence": {
+        "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+        "locator": "/0",
+        "original_id": "OBS-0001:c3bdd0e6c036a35489cb36e1ac713c7d212d95973277153c1b8ecbf75943b83c",
+        "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+      },
+      "availability_precision": "microsecond",
+      "occurrence_end": null,
+      "occurrence_precision": "microsecond",
+      "recorded_precision": "microsecond",
+      "validity": null
+    },
+    "visibility": "retrievable"
+  },
+  {
+    "annotations": null,
+    "assessment_use": "retrospective",
+    "attributes": {
+      "type": "internal_soc",
+      "value": {
+        "alert_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "ALT-0001:024a5c7cefea9c96f9d50306cf6ce2e2d1aaaf400376ac6d0c1cdd57572a68c1"
+          }
+        ],
+        "assessed_at": "2026-12-15T16:05:00Z",
+        "assessor_id": "USR-0007",
+        "available_at": "2026-12-15T16:05:00Z",
+        "evidence_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-0201:2d40de4d6cf534ed985b98dc9541cb3bdd3a265dbee4011b85c705709d307328"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-0202:e3db3160db0e2a789bb5cfbb1355a93dcf8f8b85f7568e01fea4d2b15a1d848f"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-7001:428f76f74e4921a0aa58135f2ecdb904c797a3a45cfd3bcf1eb21248c7551588"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-7007:ca4b599e633e0fc6277c52475b9c97816cc96193e7069ecb7bcd5fddd25efd21"
+          }
+        ],
+        "findings": [
+          {
+            "statement": "Five denials ended in an unlock with the same console session ID. The active-account record adds context for the retries.",
+            "supporting_refs": [
+              {
+                "dataset": "internal",
+                "dataset_version": "aster-vale-soc-2026.6",
+                "record_id": "EVD-0201:2d40de4d6cf534ed985b98dc9541cb3bdd3a265dbee4011b85c705709d307328"
+              }
+            ]
+          }
+        ],
+        "hypotheses": [
+          {
+            "statement": "A typing error during an unlock fits the unchanged session identifier better than a fresh login.",
+            "supporting_refs": [
+              {
+                "dataset": "internal",
+                "dataset_version": "aster-vale-soc-2026.6",
+                "record_id": "EVD-0201:2d40de4d6cf534ed985b98dc9541cb3bdd3a265dbee4011b85c705709d307328"
+              }
+            ]
+          }
+        ],
+        "inventory_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "HOST-0002:30fd6ff853d6c8416b0ff6addacb0372d8c03c42a001c9f0c1128cc4ef6b9650"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "INST-1302:f30e6dd9dd4e5f785991dcc8e1e7a220463e5a3ee4e5e2c4879af1bc3a4878eb"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "IPA-0002:f25ea1636d6d2062c95d3e2e928c6223b5f48c272f4207797c79c5e24cbce6d3"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "NET-0001:fd693fd380ddf5fc41deb5693003ad80e75c61902a1b00f1ba9ed9e7ace54602"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0201:928e8b2c6d785cb6721ab9cd9c558476332f963c8c63ad1e1a7ad1e359e65e04"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0202:21289e9144570a676eb0fed98452ac6f6322e185cb3aa743a360fb8b3bb01b0a"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "PERM-0203:7a0897d4f2e06beeed30debc4b088b6ed2070570b72c7f119435923d1171d07c"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-2026.2",
+            "record_id": "USR-0002:c8a2ea754664d6dad134a94b8d6e384ec868292c6763983cebaf03c75ad77b2b"
+          }
+        ],
+        "investigation_id": "INV-0001",
+        "opened_at": "2026-12-15T16:00:00Z",
+        "operation_refs": [],
+        "participant_ids": [],
+        "policy_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0001:54d61222b72034a8b70db0a1827c3de3789ae4f719628397147acb571d0abd21"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.2",
+            "record_id": "POL-0003:eba1be8b217cf411897ff032e3224d81567558eea25413269c5d5af8d4f6063a"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-security-2026.5",
+            "record_id": "POL-0005:4684a91304c342760f8d13569e2cef903e05ca1868dd2ef3ecde27ee5302bf1f"
+          }
+        ],
+        "provenance": {
+          "origin": "simulated",
+          "recorded_at": "2026-12-15T16:05:00Z",
+          "source": "Aster Vale retrospective case register",
+          "source_version": "1.0.0"
+        },
+        "status": "assessed",
+        "subject_ids": [
+          "USR-0002"
+        ],
+        "uncertainties": [
+          "Can the workstation user confirm who resumed the session?"
+        ],
+        "unresolved_questions": [
+          "USR-0007 to revisit by 2026-12-15 22:01 UTC. Can the workstation user confirm who resumed the session?"
+        ]
+      }
+    },
+    "available_at": "2026-12-15T16:05:00Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [
+      "family-session-continuity"
+    ],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "INV-0001",
+      "namespace": "soc",
+      "scope": "aster-vale"
+    },
+    "kind": "investigation",
+    "model_content": {
+      "text": "Assessed 2026-12-15T16:05:00+00:00.\nFinding. Five denials ended in an unlock with the same console session ID. The active-account record adds context for the retries.\nHypothesis. A typing error during an unlock fits the unchanged session identifier better than a fresh login.\nOpen question. Can the workstation user confirm who resumed the session?",
+      "title": "Investigation"
+    },
+    "occurred_at": "2026-12-15T16:05:00Z",
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+          "locator": "/1740",
+          "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+          "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-12-15T16:05:00Z",
+      "snapshot_at": null,
+      "source": "Aster Vale retrospective case register",
+      "source_version": "1.0.0",
+      "transformation": null
+    },
+    "record_id": "revision:9271590877bca87640ecf46db564d026f5a4943d21531407c3835f6cd3259a82",
+    "related_records": [
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "alert_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:966f06a0cdcb75cf4b65b97759984dbb65d60a5f39c3c2fa2573e4263983dde7"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:c507fe28b5a94527ec021cdc344c69f8f545b3d5c64b81ee1c844d7d59940914"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85c65e71d49d65418e385c368c383d845a23bdf1942ce86dbe9486c793ff95c2"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:b21404801a7523bed9387b2e6335e8c90c1e97902227a9401069379eee6a33c2"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "evidence_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5ac17694f5ed1645a2e6801e0bbf14c114a322b4ef0774d5082146b617c0f3d9"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:2f856b194b424dfe0e2111db1fe30ce7e2e70a0aea3de476445703abb79bec9a"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8ff19c3aaae66afbe18982ca0a30b9c7edd7e78eba83b8764f0c236bc83fb135"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:0c2f2829e06d4ddf1293f71238e508108588cf56c435b22de242ffa5be1ad81b"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:06f7431350f5bebc5a5e459cdebce4ac1fc8fac30216dd404a45ca59cf4a4565"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:929ed2a58b7b518597c52a270296adda4c0c186dfb9ed2c1e4359af8b6acb233"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:c92c98d8679056d1d39a133128c65b6291c0968ef7c44ccdcfd4e243d61f4979"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3dd86fa4e911ace1f2f04c8cd6f5937197006936485419056bef0853d4539fc"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "inventory_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:c82a5f5b4900a3becb0403c5232d20e83e304d5ec45e2079a5ff1c2c37ecf909"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/1740",
+            "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "policy_refs",
+        "retrievable": true,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a"
+        },
+        "unresolved": null
+      }
+    ],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "documented",
+      "availability_evidence": {
+        "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+        "locator": "/1740",
+        "original_id": "INV-0001:f3504ee712a795ed01c7bf1cef4dc09f3dce989936bc471a821356a120178af6",
+        "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+      },
+      "availability_precision": "microsecond",
+      "occurrence_end": null,
+      "occurrence_precision": "microsecond",
+      "recorded_precision": "microsecond",
+      "validity": null
+    },
+    "visibility": "retrievable"
+  },
+  {
+    "annotations": null,
+    "assessment_use": "retrospective",
+    "attributes": {
+      "type": "internal_soc",
+      "value": {
+        "available_at": "2026-12-15T20:42:00Z",
+        "classification": "undetermined",
+        "concluded_at": "2026-12-15T20:42:00Z",
+        "conclusion_id": "CON-0215",
+        "confidence": "low",
+        "contextual_evidence_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4551:82bf2ca2df280d85c0a404de0e8b32dc593db0e26328fa59a5de43a3344ffcd8"
+          }
+        ],
+        "contradictory_evidence_refs": [],
+        "human_review_required": true,
+        "investigation_ref": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-soc-2026.6",
+          "record_id": "INV-0215:20aee950632d53355adcd69ef194c062a75ad0b33d6dfe0e88b5a654bf8faf42"
+        },
+        "limitations": [
+          "Can a separate execution ledger establish what changed and under which authority?"
+        ],
+        "proposer_id": "USR-0007",
+        "provenance": {
+          "origin": "simulated",
+          "recorded_at": "2026-12-15T20:42:00Z",
+          "source": "Aster Vale retrospective proposal register",
+          "source_version": "1.0.0"
+        },
+        "rationale": "ACT-0011 covers a recovery point review with no live restore. The summary lacks execution authority and the final update falls after the review.",
+        "severity": null,
+        "supporting_evidence_refs": [
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4552:edaf22eb8e3cc56e183d3f180311b8d4922f6e1ea7c38475bb9c9bdccdcd2216"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4553:8f642a64516df13383a81f67b622190420c83b2e5be805461d77b4ba5e2c65c4"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4554:edf04e33ff62262205efabb31ac72f07c5e2cef2a5f44bbd81bcae641a344685"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4555:a6ba1093e0678aa8584ca015db031526bbc5d1e8b9e25a4570b51503af403126"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4556:a2cdd4d3c12ceb51a4f1856fcf4e781f4be97f682f0e1723d9ddd68f159668e3"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4557:8ab179e12898d1e0c0a7b4dac8ed6863e1b6455dd0ec2c2c2bc602d15186f84a"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4558:1a5c2ab644cef20c51597b41f96ed0ae7ec816dd4abece0c7572aad1884e4b02"
+          },
+          {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-soc-2026.6",
+            "record_id": "EVD-4559:356335314d032ccff2f552e1d1a635bae0f797249e4683e8db47b4ef69b767e9"
+          }
+        ]
+      }
+    },
+    "available_at": "2026-12-15T20:42:00Z",
+    "dataset": "internal",
+    "dataset_version": "aster-vale-internal-2026.12.1",
+    "dependency_groups": [
+      "family-change-authorization"
+    ],
+    "entity": {
+      "dataset": "internal",
+      "local_id": "CON-0215",
+      "namespace": "soc",
+      "scope": "aster-vale"
+    },
+    "kind": "conclusion",
+    "model_content": null,
+    "occurred_at": "2026-12-15T20:42:00Z",
+    "provenance": {
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+          "locator": "/2028",
+          "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+          "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+        }
+      ],
+      "origin": "simulated",
+      "recorded_at": "2026-12-15T20:42:00Z",
+      "snapshot_at": null,
+      "source": "Aster Vale retrospective proposal register",
+      "source_version": "1.0.0",
+      "transformation": null
+    },
+    "record_id": "revision:d0621a4e71f4845f5c76280e73e122cceafcbcf879bcdedfc0a6a4145c96b3e7",
+    "related_records": [
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "investigation_ref",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7591f4835f4105856ce13151a0f1a49c7152864c2050e7d145a36ad30c0a4311"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1bdd4d4fae9c5d3bec92fca81878ea70d51b1f9eb3eff80c2936ade8db5668e6"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:ec6b0127aa67c83855ad77916bad06a73289e326474ca7daa4da4caf0473bbc6"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:65020d0ed95fab44a42f11ca26872b057e224d8e2b9a065425b300b126430f68"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:2fae5967a725ca8eb64860ba6de41e38d63ac699b505f6db2fc1aeb4282f9f08"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4942e82e268e5651af282da4b54f07cdaa804636d7e4b6ec33e4162a04420b15"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1b1fdfde2bcd3fb51e7c962639285c996528b839738520fb1663951a0b486c0e"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9bd97ce8e620950ac63562450298549f76b9712380c727e3f4517dd3aedf62a"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "supporting_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a4f6b722e2987bccb7be507ece4d15568c39fb00f7a3d5ae347916bda2658e26"
+        },
+        "unresolved": null
+      },
+      {
+        "basis": "source",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+            "locator": "/2028",
+            "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+            "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+          }
+        ],
+        "predicate": "contextual_evidence_refs",
+        "retrievable": false,
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:79103e3255c19c79009d7bf4936d8868dee5895fbadf6133d8c1e177b65b769d"
+        },
+        "unresolved": null
+      }
+    ],
+    "schema_version": "2.0.0",
+    "temporal": {
+      "availability_basis": "documented",
+      "availability_evidence": {
+        "artifact_id": "data/raw/internal/soc/aster-vale-soc-2026.6/history.json",
+        "locator": "/2028",
+        "original_id": "CON-0215:1f71542d06a38616809b7dbcbe58bf23aab3268a4e0a01f58e81808a30d032c9",
+        "sha256": "73e15b27d4da82e888094f44349c3cd1f99329d15a5c38d47895464cec27a7de"
+      },
+      "availability_precision": "microsecond",
+      "occurrence_end": null,
+      "occurrence_precision": "microsecond",
+      "recorded_precision": "microsecond",
+      "validity": null
+    },
+    "visibility": "audit_only"
+  }
+]

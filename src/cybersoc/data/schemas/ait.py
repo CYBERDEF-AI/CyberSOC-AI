@@ -1,9 +1,11 @@
-"""AIT Alert Data Set contracts: incident payload (model input) and label (answer key).
+"""AIT Alert Data Set contracts: incident payload (model input) and annotation.
 
 The incident payload is stored in the attributes of a KnowledgeRecord (dataset ait).
-Labels are a separate answer key and never appear in the payload.
+Labels are separate annotations and never appear in the payload.
 """
 
+import re
+from collections.abc import Iterable, Iterator
 from typing import Literal
 
 from pydantic import ConfigDict, Field
@@ -20,12 +22,8 @@ NETWORKS = (
     "wheeler",
     "wilson",
 )
-SPLITS = {
-    "train": ("fox", "harrison", "santos", "wilson"),
-    "validation": ("wheeler",),
-    "test": ("russellmitchell", "shaw", "wardbeck"),
-}
-# event_label -> ATT&CK technique id
+NO_ATTACK = "-"  # upstream has no annotated step
+# Team mapping from an upstream event_label to an ATT&CK technique ID.
 TECHNIQUES = {
     "dns_scan": "T1590.002",
     "service_scan": "T1046",
@@ -39,6 +37,74 @@ TECHNIQUES = {
     "dnsteal": "T1048",
 }
 
+# A locator names one or more 1-based rows of an artifact, for example "line:4" or
+# "data-row:1-4,9". Suppressed duplicate reports carry the "duplicate-" prefix.
+LocatorUnit = Literal["line", "duplicate-line", "data-row", "duplicate-data-row"]
+ROW_LOCATOR = re.compile(
+    r"(?P<unit>line|duplicate-line|data-row|duplicate-data-row)"
+    r":(?P<runs>[1-9]\d*(?:-[1-9]\d*)?(?:,[1-9]\d*(?:-[1-9]\d*)?)*)"
+)
+ROW_UNIT = re.compile(r"(?:duplicate-)?(?:line|data-row)(?![A-Za-z])")
+
+
+def row_locator(unit: LocatorUnit, rows: Iterable[int]) -> str:
+    """Encode every row number exactly, joining consecutive rows into runs."""
+    runs: list[list[int]] = []
+    for row in sorted(rows):
+        if runs and row == runs[-1][1] + 1:
+            runs[-1][1] = row
+        else:
+            runs.append([row, row])
+    if not runs or runs[0][0] < 1:
+        raise ValueError("a row locator requires positive row numbers")
+    if any(left[1] >= right[0] for left, right in zip(runs, runs[1:], strict=False)):
+        raise ValueError("a row locator cannot repeat a row")
+    return f"{unit}:" + ",".join(f"{a}" if a == b else f"{a}-{b}" for a, b in runs)
+
+
+def locator_runs(locator: str) -> tuple[str, list[tuple[int, int]]]:
+    """Parse a row locator into its unit and ordered, disjoint inclusive runs."""
+    match = ROW_LOCATOR.fullmatch(locator)
+    if match is None:
+        raise ValueError(f"not a row locator: {locator[:80]}")
+    runs = []
+    for part in match["runs"].split(","):
+        first, _, last = part.partition("-")
+        run = int(first), int(last or first)
+        if run[1] < run[0] or (last and run[0] == run[1]) or (runs and run[0] <= runs[-1][1] + 1):
+            raise ValueError(f"row locator is not canonical: {locator[:80]}")
+        runs.append(run)
+    return match["unit"], runs
+
+
+def unit_runs(locator: str, unit: LocatorUnit) -> list[tuple[int, int]]:
+    """Parse a row locator that must count in one given unit."""
+    found, runs = locator_runs(locator)
+    if found != unit:
+        raise ValueError(f"expected a {unit} locator: {locator[:80]}")
+    return runs
+
+
+def check_disjoint(runs: Iterable[tuple[int, int]], message: str) -> None:
+    ordered = sorted(runs)
+    if any(left[1] >= right[0] for left, right in zip(ordered, ordered[1:], strict=False)):
+        raise ValueError(message)
+
+
+def locator_rows(locator: str) -> Iterator[int]:
+    for first, last in locator_runs(locator)[1]:
+        yield from range(first, last + 1)
+
+
+def locator_size(locator: str) -> int:
+    """Count the rows a locator names. Other locator styles name one location.
+
+    A malformed row locator is an error. It never counts as another style.
+    """
+    if ROW_UNIT.match(locator) is None:
+        return 1
+    return sum(last - first + 1 for first, last in locator_runs(locator)[1])
+
 
 class AitContract(Contract):
     model_config = ConfigDict(frozen=True)
@@ -50,7 +116,7 @@ class AitHost(AitContract):
 
 
 class AitIncident(AitContract):
-    """Model-visible incident payload. Native metadata: sorted distinct values of its alerts."""
+    """Candidate incident payload. Native metadata: sorted distinct values of its alerts."""
 
     incident_id: str
     scenario: str
@@ -79,7 +145,12 @@ class AitIncidentAlerts(AitContract):
 
 
 class AitLabel(AitContract):
-    """Answer key of one incident; never model-visible."""
+    """Group summary derived from upstream event and time labels.
+
+    label_origin describes the inputs to attack_steps and time_labels. Counts,
+    is_attack, technique_ids and scanner_trace are computed by the team pipeline.
+    is_attack=False means no annotated attack step, never verified benign.
+    """
 
     incident_id: str
     is_attack: bool
@@ -87,5 +158,5 @@ class AitLabel(AitContract):
     attack_steps: list[str]
     technique_ids: list[str]
     time_labels: list[str] = Field(min_length=1)
-    label_origin: Literal["author", "relabelled"]
+    label_origin: Literal["author"]
     scanner_trace: bool

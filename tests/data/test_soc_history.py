@@ -771,10 +771,8 @@ def test_ingest():
         ingest_soc_history(ROOT, "[]")
 
 
-def test_future_reserved_release(tmp_path):
-    import shutil
-
-    shutil.copytree(ROOT / "data", tmp_path / "data")
+def test_future_reserved_release(tmp_path, copy_internal):
+    copy_internal(tmp_path)
     directory = tmp_path / "data/manifests"
     declared = json.loads((directory / f"internal-{SECURITY}.json").read_bytes())
     declared["dataset_version"] = "another-release"

@@ -1,0 +1,169 @@
+{
+ "compression": {
+  "level": 19,
+  "window_log": 27,
+  "enable_ldm": true
+ },
+ "releases": {
+  "ait-ads-normalized-2026.12": {
+   "directory": "data/processed/ait/ait-ads-normalized-2026.12",
+   "archive": "data/archive/ait-ads-normalized-2026.12.tar.zst",
+   "bytes": 10906445,
+   "sha256": "d19b020c48bd58ab736d52d7eb7105f7d694233044fdad2d6af998fa8986ddbb",
+   "files": {
+    "audit.json": {
+     "bytes": 39234,
+     "sha256": "afa662c6a1b070c000d6ba0b6f52bbc906f1e9fe5eba0d67e7a69fea880e2ba9"
+    },
+    "manifest.json": {
+     "bytes": 4580,
+     "sha256": "0e856df3b24cc9d9b151b7e0a888bf16685fbcfc5dc88029cf2d32fae26b6c11"
+    },
+    "records/fox.jsonl": {
+     "bytes": 16348778,
+     "sha256": "f2f3b4a80d222f8231a4e10b6b2842b7dc804d5dd231bddc2dbfcd3afa05ee59"
+    },
+    "records/harrison.jsonl": {
+     "bytes": 43760111,
+     "sha256": "9c1615ca7459152efd6019205fc727173718e1a51142731033cd4918138d9afc"
+    },
+    "records/russellmitchell.jsonl": {
+     "bytes": 11676826,
+     "sha256": "81910cb3b13f78e80954a938c186809ee8f6f055fef3c9c088fef79a19f9ee15"
+    },
+    "records/santos.jsonl": {
+     "bytes": 29523661,
+     "sha256": "210a3cbd687d8958f3f96b402d65e317d936962d6d87e05138fae4b058630919"
+    },
+    "records/shaw.jsonl": {
+     "bytes": 16036656,
+     "sha256": "9578b36e77ab779a5c07daf4b5d1652665d16f169d223461a36ea65d246bfd03"
+    },
+    "records/wardbeck.jsonl": {
+     "bytes": 20399681,
+     "sha256": "1cdff3cfc58237aef9d9519bbb2250d1bbb429d37c657e43a46f596879c281d9"
+    },
+    "records/wheeler.jsonl": {
+     "bytes": 41626213,
+     "sha256": "6938e647c6282522150be3e47a66a4b07c0f96c89273651151f83106b4453638"
+    },
+    "records/wilson.jsonl": {
+     "bytes": 37849322,
+     "sha256": "0eea4cd584d6b889aee11058f696101578781871744053193f17b4a94a899e1a"
+    }
+   }
+  },
+  "ait-ads-normalized-2026.12.1": {
+   "directory": "data/processed/ait/ait-ads-normalized-2026.12.1",
+   "archive": "data/archive/ait-ads-normalized-2026.12.1.tar.zst",
+   "bytes": 11575531,
+   "sha256": "f750a34fd3ecf2752f9b4a939228b71ef6615779be80b75e3160dd01d7c758ce",
+   "files": {
+    "audit.json": {
+     "bytes": 53254,
+     "sha256": "65ae96e3d94b5128310e72742f737ec20558c422cf677c61467c097e46f268f3"
+    },
+    "manifest.json": {
+     "bytes": 4582,
+     "sha256": "4f76a10679701faad3a97f984a776ef359429eb129aac50b669209015d728cb5"
+    },
+    "records/fox.jsonl": {
+     "bytes": 18427836,
+     "sha256": "60ffaa22dbc19039d6f968f04febdb2c602c85068468198579d7bde70576f2bc"
+    },
+    "records/harrison.jsonl": {
+     "bytes": 46774690,
+     "sha256": "0c3be53c597daa61301f4a06fd99fd6c85042eb1acec7b3613d47831e4a37dc4"
+    },
+    "records/russellmitchell.jsonl": {
+     "bytes": 12213147,
+     "sha256": "45499bf6edec7c4c4ca2d0230065113faf906fbb458ca032476629dcf21e8954"
+    },
+    "records/santos.jsonl": {
+     "bytes": 30696182,
+     "sha256": "8378b98f4515e33fe6809c04444a3460ce9008f6d7a7af8dd7eee7b770a0b2e8"
+    },
+    "records/shaw.jsonl": {
+     "bytes": 17208670,
+     "sha256": "304cc73b4d3a03701a267222d85cc4385b9c35bed5c0eadbd1c2aff21a64a4f9"
+    },
+    "records/wardbeck.jsonl": {
+     "bytes": 21468516,
+     "sha256": "83ffab8a882fe068a89fc27c25109f8353bf8cfc68006053b5f8d1880633131b"
+    },
+    "records/wheeler.jsonl": {
+     "bytes": 44718604,
+     "sha256": "790a8fbd3b45b8e7f5f7d2d3001393a58eed4de4f2b6fc83b8b55c88caba868d"
+    },
+    "records/wilson.jsonl": {
+     "bytes": 40476055,
+     "sha256": "37172b0872d436f7e5523f06095fe172b680fd9a3b1a4bb914602be2422857f8"
+    }
+   }
+  },
+  "ait-ads-normalized-2026.12.2": {
+   "directory": "data/processed/ait/ait-ads-normalized-2026.12.2",
+   "archive": "data/archive/ait-ads-normalized-2026.12.2.tar.zst",
+   "bytes": 11577435,
+   "sha256": "1fa1344dd9448b115dbba29c38b98f94c8480d721c8053c4471bb67f9d3e8b71",
+   "files": {
+    "audit.json": {
+     "bytes": 55227,
+     "sha256": "4f94084741856e90efa7556c1cfce5ec77fa03c7653d62b7ddcb0606f7d5aa6e"
+    },
+    "manifest.json": {
+     "bytes": 4582,
+     "sha256": "a69f7e09226fd4ae7906df7c906135abc1ac592fdfed14ca66b52187e047f2c0"
+    },
+    "records/fox.jsonl": {
+     "bytes": 18427836,
+     "sha256": "2870b891207c3ca42ec7eb39d33aec74bbf746bbbb4906f40c25d7d1e500a45b"
+    },
+    "records/harrison.jsonl": {
+     "bytes": 46774690,
+     "sha256": "4f1133d4be3c6e3c69b7ffca812c543202d84976762475face29186d598fdea6"
+    },
+    "records/russellmitchell.jsonl": {
+     "bytes": 12213147,
+     "sha256": "3266263c7de1fedbaa725ac8d858f329621e432fa5f9be90040dc02756882e11"
+    },
+    "records/santos.jsonl": {
+     "bytes": 30696182,
+     "sha256": "d6d81b54f7b0b3e13f09b5e9eb425e56395b5be7d5b5870f7c865cda0655aedd"
+    },
+    "records/shaw.jsonl": {
+     "bytes": 17433794,
+     "sha256": "f5fa2c716559e4c84d5bac51f15867c47b0747d10ba4b67e58c007de29dabf6e"
+    },
+    "records/wardbeck.jsonl": {
+     "bytes": 21468516,
+     "sha256": "788866126acbf3979342f6150b13fbdb4bac0a22c7b4470dd9b689a761de13c8"
+    },
+    "records/wheeler.jsonl": {
+     "bytes": 44718604,
+     "sha256": "7e26867ecab265cc2bec0c7286a7f73e601cf0ffba47c65b02e8b52cb5f04b5e"
+    },
+    "records/wilson.jsonl": {
+     "bytes": 40476055,
+     "sha256": "7d24f6ca3a2c84eaf2b074360ca10b8c5884e4b179203264303c4a16f1f9825b"
+    }
+   }
+  },
+  "aster-vale-internal-2026.12": {
+   "directory": "data/processed/internal/aster-vale-internal-2026.12",
+   "archive": "data/archive/aster-vale-internal-2026.12.tar.zst",
+   "bytes": 437948,
+   "sha256": "1bb80b0435b913a5d81ae861219d938f7f635b1713e7365f993033208044b0f3",
+   "files": {
+    "manifest.json": {
+     "bytes": 6347,
+     "sha256": "96747027b4b5fc8244c8a10a36840fef4c2bbb84e75b1cd0ab0a3c71230eb095"
+    },
+    "records.jsonl": {
+     "bytes": 10191605,
+     "sha256": "77073b1decba0cd7a3de81f571ae71b24d8f37a9ea7d51ca1106d0e7cef2d291"
+    }
+   }
+  }
+ }
+}

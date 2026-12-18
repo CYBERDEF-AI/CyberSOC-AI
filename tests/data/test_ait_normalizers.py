@@ -1,8 +1,10 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from cybersoc.data.normalizers import drop_fast_log_copies, group, label_dns_exfiltration
+from cybersoc.data.normalizers.ait_incidents import build_incident, build_record
 from cybersoc.data.normalizers.ait_read import (
     FAST_LOG,
     Alert,
@@ -11,6 +13,7 @@ from cybersoc.data.normalizers.ait_read import (
     microseconds,
     suricata_flow,
 )
+from cybersoc.data.validators.ait import check_incident
 
 FAST_LINE = (
     "01/15/2022-03:45:39.681006  [**] [1:2013504:6] ET POLICY GNU/Linux APT User-Agent "
@@ -104,10 +107,10 @@ def test_relabel_marks_aminer_exfiltration_queries():
     match = alert(2, "aminer", log=f"dnsmasq[12]: query[A] {EXFIL} from 10.0.0.2")
     other = alert(3, "aminer", log="dnsmasq[12]: query[A] aGVs-.ZG8-.f.txt.other.org from x")
     out = label_dns_exfiltration("net", [dnsteal, match, other])
-    assert [(a.event_label, a.relabelled) for a in out] == [
-        ("dnsteal", False),
-        ("dnsteal", True),
-        ("-", False),
+    assert [(a.event_label, a.inferred_label) for a in out] == [
+        ("dnsteal", None),
+        ("-", "dnsteal"),
+        ("-", None),
     ]
 
 
@@ -124,3 +127,114 @@ def test_grouping_window_is_less_than_300_seconds():
     alerts = [alert(1, time=0), alert(2, time=299), alert(3, time=300), alert(4, time=0, name="m")]
     incidents = group(alerts)
     assert [[a.row for a in i] for i in incidents] == [[4], [1, 2], [3]]
+
+
+@pytest.fixture
+def incident_alerts():
+    return [
+        alert(
+            row,
+            time=row + 10,
+            log=log,
+            label="service_scan",
+            time_label="service_scans",
+            inferred_label="dnsteal",
+            native=native,
+        )
+        for row, (log, native) in enumerate(
+            [
+                ("first", Native(rule_ids=("2",), rule_levels=(8,), mitre_ids=("T1046",))),
+                ("first", Native(rule_ids=("1",), rule_levels=(3, 8))),
+                ("second", Native(rule_groups=("authentication",))),
+                ("third", Native(log_sources=("/var/log/example",))),
+                ("fourth", Native()),
+                ("fifth", Native()),
+                ("sixth", Native()),
+            ],
+            1,
+        )
+    ]
+
+
+def test_incident_builders_preserve_group_information(incident_alerts):
+    incident = build_incident("fox-000001", "fox", incident_alerts)
+    record = build_record(incident, incident_alerts)
+    assert incident.incident_id == record.record_id == "fox-000001"
+    assert incident.scenario == "fox"
+    assert incident.host.model_dump() == {"name": "h", "ip": "10.0.0.1"}
+    assert (incident.source, incident.alert_name, incident.alert_count) == ("wazuh", "n", 7)
+    assert incident.sample_logs == ["first", "second", "third", "fourth", "fifth"]
+    assert incident.rule_ids == ["1", "2"]
+    assert incident.rule_levels == [3, 8]
+    assert incident.rule_groups == ["authentication"]
+    assert incident.mitre_ids == ["T1046"]
+    assert incident.log_sources == ["/var/log/example"]
+    assert all(check_incident(incident.model_dump()).values())
+    assert record.dataset == "ait"
+    assert record.kind == "alert"
+    assert record.provenance.origin == "derived"
+    assert record.occurred_at.isoformat() == "1970-01-01T00:00:11+00:00"
+    assert record.available_at.isoformat() == "1970-01-01T00:00:17+00:00"
+    assert record.attributes == incident.model_dump(mode="json")
+    assert {"event_label", "time_label", "inferred_label"}.isdisjoint(record.attributes)
+    repeated = build_incident("fox-000001", "fox", incident_alerts)
+    assert build_record(repeated, incident_alerts).model_dump_json() == record.model_dump_json()
+
+
+@pytest.mark.parametrize(("field", "value"), [("ip", "10.0.0.2"), ("source", "aminer")])
+def test_build_incident_rejects_inconsistent_group(incident_alerts, field, value):
+    incident_alerts[-1] = incident_alerts[-1]._replace(**{field: value})
+    with pytest.raises(ValueError, match=f"{field} not unique"):
+        build_incident("fox-000001", "fox", incident_alerts)
+
+
+def test_build_record_rejects_reversed_times(incident_alerts):
+    incident = build_incident("fox-000001", "fox", incident_alerts)
+    with pytest.raises(ValidationError, match="occurred_at must be at or before available_at"):
+        build_record(incident, incident_alerts[::-1])
+
+
+@pytest.mark.parametrize(
+    ("data", "rule"),
+    [
+        ({"extra": "unguarded"}, "incident has exactly the expected fields"),
+        ({"incident_id": "shaw-000001"}, "id starts with its network"),
+        ({"alert_count": 0}, "alert_count is at least 1"),
+        ({"last_seen": "1970-01-01T00:05:11Z"}, "incident lasts 0 to 299 seconds"),
+        ({"sample_logs": []}, "1 to 5 sample logs"),
+        ({"sample_logs": [" "]}, "no empty sample log"),
+        ({"sample_logs": ["a" * 2001]}, "no sample log over 2000 characters"),
+        ({"sample_logs": ["echo", "echo"]}, "no repeated sample log"),
+        ({"alert_name": "Detection T1110.001"}, "no technique ID in the alert name"),
+    ],
+)
+def test_incident_validator_rejects_invalid_fields(incident_alerts, data, rule):
+    incident = build_incident("fox-000001", "fox", incident_alerts).model_dump()
+    assert not check_incident(incident | data)[rule]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("host", "other", "host not unique"),
+        ("name", "other", "alert name not unique"),
+        ("time", 0, "chronological"),
+    ],
+)
+def test_incident_builder_rejects_cross_group_or_out_of_order_rows(
+    incident_alerts, field, value, message
+):
+    incident_alerts[-1] = incident_alerts[-1]._replace(**{field: value})
+    with pytest.raises(ValueError, match=message):
+        build_incident("fox-000001", "fox", incident_alerts)
+
+
+def test_builders_reject_empty_and_mismatched_groups(incident_alerts):
+    with pytest.raises(ValueError, match="requires alerts"):
+        build_incident("fox-000001", "fox", [])
+    incident = build_incident("fox-000001", "fox", incident_alerts)
+    with pytest.raises(ValueError, match="alert count"):
+        build_record(incident, incident_alerts[:-1])
+    incident_alerts[-1] = incident_alerts[-1]._replace(time=20)
+    with pytest.raises(ValueError, match="alert times"):
+        build_record(incident, incident_alerts)

@@ -8,3 +8,12 @@
 /scripts/*.py text eol=lf
 /scripts/*.psv text eol=lf
 /scripts/*.txt text eol=lf
+
+# Preserve the canonical normalized release bytes and content digests.
+/data/processed/** -text
+
+# Preserve the archives of superseded releases and the index that holds their checksums.
+/data/archive/** -text
+
+# Preserve evaluation artifact checksums across checkout configurations.
+/data/evaluation/internal/** -text

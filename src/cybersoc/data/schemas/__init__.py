@@ -15,6 +15,8 @@ from .environment import (
     parse_environment_record,
 )
 from .inventory import CompanyProfile, MonitoringSource
+from .normalized import NormalizedKnowledgeRecord, knowledge_record_adapter
+from .normalized_manifests import CorpusManifest, DomainManifest
 from .operations import OperationalActivity, RefinedActivity, parse_operation_record
 from .security_documents import (
     SecurityDocument,
@@ -43,8 +45,10 @@ __all__ = [
     "AssessmentStatement",
     "Company",
     "CompanyProfile",
+    "CorpusManifest",
     "Conclusion",
     "DatasetManifest",
+    "DomainManifest",
     "EnvironmentPayload",
     "EvaluationRecord",
     "Evidence",
@@ -55,6 +59,7 @@ __all__ = [
     "KnowledgeRecord",
     "MonitoringSource",
     "Network",
+    "NormalizedKnowledgeRecord",
     "Observation",
     "ObservationAttributes",
     "OperationalActivity",
@@ -67,6 +72,7 @@ __all__ = [
     "Software",
     "SoftwareInstallation",
     "User",
+    "knowledge_record_adapter",
     "parse_environment_record",
     "parse_operation_record",
     "parse_policy_record",

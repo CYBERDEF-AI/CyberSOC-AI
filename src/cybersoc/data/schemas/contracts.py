@@ -21,6 +21,7 @@ Dataset = Literal["external", "internal", "ait"]
 CaseDataset = Literal["internal", "ait"]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Timestamp = Annotated[
     AwareDatetime, Field(strict=True), AfterValidator(lambda value: value.astimezone(UTC))
 ]
@@ -116,7 +117,9 @@ class KnowledgeRecord(RecordRef):
             raise ValueError("occurred_at must be at or before available_at")
         allowed = {"external", self.dataset}
         if any(ref.dataset not in allowed for ref in self.related_records):
-            raise ValueError("knowledge references must stay in the same approach")
+            raise ValueError(
+                "knowledge references must target the same domain or external knowledge"
+            )
         return self
 
 
@@ -132,7 +135,7 @@ class EvaluationRecord(DatasetVersion):
     @model_validator(mode="after")
     def check_evaluation(self) -> Self:
         if self.subject.dataset != self.dataset:
-            raise ValueError("the subject must belong to the evaluation approach")
+            raise ValueError("the subject must belong to the evaluation dataset")
         if self.dataset == "internal" and self.provenance.origin != "simulated":
             raise ValueError("internal evaluation must declare simulated origin")
         if self.knowledge_cutoff_at > self.provenance.recorded_at:
@@ -142,7 +145,7 @@ class EvaluationRecord(DatasetVersion):
 
 class DatasetArtifact(Contract):
     path: Text
-    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    sha256: Sha256
     record_count: Annotated[int, Field(strict=True, ge=0)] | None = None
 
 

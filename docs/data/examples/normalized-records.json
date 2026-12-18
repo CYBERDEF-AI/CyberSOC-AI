@@ -1,0 +1,329 @@
+[
+  {
+    "dataset": "external",
+    "dataset_version": "external-example",
+    "record_id": "revision:94aab82b07f3ab8690c4c947e77de82733fdaf02f7cdc608bbef44bb60ab6d6f",
+    "schema_version": "2.0.0",
+    "kind": "external_knowledge",
+    "provenance": {
+      "origin": "published",
+      "source": "mitre_attack",
+      "source_version": "fixture-v1",
+      "recorded_at": "2026-12-16T00:00:00Z",
+      "locations": [
+        {
+          "artifact_id": "data/raw/external/example-attack.json",
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "locator": "/objects/0",
+          "original_id": null
+        }
+      ],
+      "snapshot_at": "2026-12-15T00:00:00Z",
+      "transformation": null
+    },
+    "available_at": "2026-12-15T00:00:00Z",
+    "occurred_at": null,
+    "related_records": [],
+    "attributes": {
+      "type": "external_reference",
+      "entity_type": "technique",
+      "native_id": "attack-pattern--example",
+      "public_id": "T1046",
+      "name": "Network Service Discovery",
+      "description": null,
+      "source_url": null,
+      "source_status": "active",
+      "is_subtechnique": null,
+      "published_at": null,
+      "modified_at": null,
+      "kev": null
+    },
+    "entity": {
+      "dataset": "external",
+      "scope": "public",
+      "namespace": "mitre_attack",
+      "local_id": "attack-pattern--example"
+    },
+    "temporal": {
+      "occurrence_precision": null,
+      "occurrence_end": null,
+      "validity": null,
+      "availability_basis": "snapshot",
+      "availability_precision": "microsecond",
+      "availability_evidence": null,
+      "recorded_precision": "microsecond"
+    },
+    "annotations": null,
+    "visibility": "retrievable",
+    "model_content": {
+      "title": "Representative entry",
+      "text": "Reviewed example text."
+    },
+    "assessment_use": "historical",
+    "dependency_groups": []
+  },
+  {
+    "dataset": "internal",
+    "dataset_version": "internal-example",
+    "record_id": "revision:82e3454f853cbe0b3e0aacd1a75504cb881b840d890b02e07fb9db7056b25486",
+    "schema_version": "2.0.0",
+    "kind": "environment",
+    "provenance": {
+      "origin": "simulated",
+      "source": "aster-vale",
+      "source_version": "fixture-v1",
+      "recorded_at": "2026-12-16T00:00:00Z",
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/example-inventory.json",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "locator": "/0",
+          "original_id": "ORG-0001"
+        }
+      ],
+      "snapshot_at": "2026-12-15T00:00:00Z",
+      "transformation": null
+    },
+    "available_at": "2026-12-15T00:00:00Z",
+    "occurred_at": null,
+    "related_records": [],
+    "attributes": {
+      "type": "internal_inventory",
+      "value": {
+        "entity_id": "ORG-0001",
+        "valid_from": "2022-01-15T00:00:00Z",
+        "valid_to": null,
+        "entity_type": "company",
+        "name": "Aster Vale",
+        "dns_domain": null
+      }
+    },
+    "entity": {
+      "dataset": "internal",
+      "scope": "aster-vale",
+      "namespace": "inventory",
+      "local_id": "ORG-0001"
+    },
+    "temporal": {
+      "occurrence_precision": null,
+      "occurrence_end": null,
+      "validity": {
+        "start": {
+          "at": "2022-01-15T00:00:00Z",
+          "precision": "day"
+        },
+        "end": "open"
+      },
+      "availability_basis": "snapshot",
+      "availability_precision": "microsecond",
+      "availability_evidence": null,
+      "recorded_precision": "microsecond"
+    },
+    "annotations": null,
+    "visibility": "retrievable",
+    "model_content": {
+      "title": "Representative entry",
+      "text": "Reviewed example text."
+    },
+    "assessment_use": "historical",
+    "dependency_groups": [
+      "shared-order"
+    ]
+  },
+  {
+    "dataset": "internal",
+    "dataset_version": "internal-example",
+    "record_id": "revision:6061269d70586acc67f0106597cdaab47587ba33120b0c26ce7f1cd73018a96c",
+    "schema_version": "2.0.0",
+    "kind": "document",
+    "provenance": {
+      "origin": "simulated",
+      "source": "aster-vale",
+      "source_version": "fixture-v1",
+      "recorded_at": "2026-12-16T00:00:00Z",
+      "locations": [
+        {
+          "artifact_id": "data/raw/internal/example-notes.md",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "locator": "lines:1-3",
+          "original_id": null
+        }
+      ],
+      "snapshot_at": "2026-12-15T00:00:00Z",
+      "transformation": null
+    },
+    "available_at": "2026-12-15T00:00:00Z",
+    "occurred_at": null,
+    "related_records": [
+      {
+        "predicate": "describes",
+        "evidence": [
+          {
+            "artifact_id": "data/raw/internal/example-notes.md",
+            "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "locator": "lines:1-3",
+            "original_id": null
+          }
+        ],
+        "subject": null,
+        "target": {
+          "dataset": "internal",
+          "dataset_version": "internal-example",
+          "record_id": "revision:82e3454f853cbe0b3e0aacd1a75504cb881b840d890b02e07fb9db7056b25486"
+        },
+        "unresolved": null,
+        "basis": "source",
+        "retrievable": true
+      }
+    ],
+    "attributes": {
+      "type": "document",
+      "title": "Operations note",
+      "body": "# Operations note\n",
+      "format": "markdown",
+      "language": null
+    },
+    "entity": {
+      "dataset": "internal",
+      "scope": "aster-vale",
+      "namespace": "document",
+      "local_id": "note-1"
+    },
+    "temporal": {
+      "occurrence_precision": null,
+      "occurrence_end": null,
+      "validity": null,
+      "availability_basis": "snapshot",
+      "availability_precision": "microsecond",
+      "availability_evidence": null,
+      "recorded_precision": "microsecond"
+    },
+    "annotations": null,
+    "visibility": "retrievable",
+    "model_content": {
+      "title": "Representative entry",
+      "text": "Reviewed example text."
+    },
+    "assessment_use": "historical",
+    "dependency_groups": []
+  },
+  {
+    "dataset": "ait",
+    "dataset_version": "ait-example",
+    "record_id": "revision:112d5494e8cbb630a9d6b43ba11c30ac8faed52debd872bc6eaf0c508fa477e0",
+    "schema_version": "2.0.0",
+    "kind": "alert",
+    "provenance": {
+      "origin": "published",
+      "source": "fox",
+      "source_version": "fixture-v1",
+      "recorded_at": "2026-12-16T00:00:00Z",
+      "locations": [
+        {
+          "artifact_id": "data/raw/ait/example-alerts.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "locator": "line:4",
+          "original_id": "event-4"
+        }
+      ],
+      "snapshot_at": "2026-12-15T00:00:00Z",
+      "transformation": null
+    },
+    "available_at": "2026-12-15T00:00:00Z",
+    "occurred_at": "2022-01-15T00:00:00Z",
+    "related_records": [],
+    "attributes": {
+      "type": "ait_alert",
+      "detector": "suricata",
+      "alert_name": "Lab alert",
+      "host": "lab-host",
+      "address": "192.0.2.4",
+      "alert_count": 2,
+      "sample_logs": [],
+      "log_sources": [
+        "/var/log/suricata/eve.json"
+      ],
+      "rule_ids": [],
+      "rule_levels": [],
+      "rule_groups": [],
+      "mitre_ids": [],
+      "signature_ids": [],
+      "severities": [],
+      "categories": []
+    },
+    "entity": {
+      "dataset": "ait",
+      "scope": "fox",
+      "namespace": "alert",
+      "local_id": "event-4"
+    },
+    "temporal": {
+      "occurrence_precision": "second",
+      "occurrence_end": null,
+      "validity": null,
+      "availability_basis": "snapshot",
+      "availability_precision": "microsecond",
+      "availability_evidence": null,
+      "recorded_precision": "microsecond"
+    },
+    "annotations": {
+      "sources": [],
+      "author_rows": [
+        {
+          "source": {
+            "artifact_id": "data/raw/ait/example-labels.csv",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "data-row:4",
+            "original_id": null
+          },
+          "event_label": "service_scan",
+          "time_label": "false_positive"
+        },
+        {
+          "source": {
+            "artifact_id": "data/raw/ait/example-labels.csv",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "data-row:5",
+            "original_id": null
+          },
+          "event_label": "-",
+          "time_label": "dnsteal"
+        }
+      ],
+      "mappings": [
+        {
+          "event_label": "service_scan",
+          "technique_id": "T1046",
+          "target": {
+            "dataset": "external",
+            "dataset_version": "external-example",
+            "record_id": "revision:94aab82b07f3ab8690c4c947e77de82733fdaf02f7cdc608bbef44bb60ab6d6f"
+          },
+          "mapping_version": "legacy-v1"
+        }
+      ],
+      "inferences": [
+        {
+          "signal": "dns_exfiltration",
+          "rule_version": "test-1",
+          "evidence": [
+            {
+              "artifact_id": "data/raw/ait/example-alerts.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "locator": "line:4",
+              "original_id": "event-4"
+            }
+          ],
+          "certainty": "possible"
+        }
+      ]
+    },
+    "visibility": "retrievable",
+    "model_content": {
+      "title": "Representative entry",
+      "text": "Reviewed example text."
+    },
+    "assessment_use": "historical",
+    "dependency_groups": []
+  }
+]
