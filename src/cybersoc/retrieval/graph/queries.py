@@ -1,0 +1,54 @@
+"""Read-only, parameterized Cypher for graph retrieval, and its settings."""
+import re
+from dataclasses import dataclass
+
+CLAIM_WEIGHT = {"source_statement": 1.0, "detector_correlation": 0.3, "detector_association": 0.2}
+EXCLUDED_PREDICATES = ("company_id",)  # links almost every Aster Vale record to ORG-0001
+# Governance metadata: who approved or reviews a document says little about the asset asked about.
+# Down-weighted, not excluded: a question about review routing may still need them.
+PREDICATE_WEIGHT = {"approver_id": 0.3, "review_policy_id": 0.3, "roles": 0.3}
+STRONG_SEED = 2.0   # exact names and IDs; full-text seeds score at most 1.0
+FORBIDDEN = re.compile(
+    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bapoc\.",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class Settings:
+    max_hops: int = 3          # path length bound
+    max_degree: int = 50       # nodes above it are never crossed, only reached
+    per_seed: int = 300        # paths kept per seed, shortest first
+    max_seeds: int = 8         # strongest seeds that we expand
+    fulltext_limit: int = 10   # full-text seed candidates
+    hop_decay: float = 0.5     # each extra hop halves the weight
+    paths_per_result: int = 2  # paths shown with one result
+    max_text: int = 2000       # longer texts become a span from the start
+
+
+def expand_query(max_hops: int) -> str:
+    """A path bound cannot be a Cypher parameter, so it is a checked integer here."""
+    if not isinstance(max_hops, int) or not 1 <= max_hops <= 4:
+        raise ValueError("max_hops must be an integer from 1 to 4")
+    query = f"""
+        UNWIND $seeds AS seed
+        MATCH (s:Record {{ref: seed}})
+        MATCH p = (s)-[:EDGE*1..{max_hops}]-(t:Record)
+        WHERE all(r IN relationships(p) WHERE NOT r.predicate IN $excluded AND r.claim IN $claims)
+          AND all(n IN nodes(p)[1..-1] WHERE n.degree <= $max_degree)
+          AND t.dataset IN $domains
+        WITH seed, p ORDER BY length(p), [n IN nodes(p) | n.ref]
+        WITH seed, collect(p)[..$per_seed] AS paths
+        UNWIND paths AS p
+        RETURN seed,
+               [n IN nodes(p) | n.ref] AS nodes,
+               [r IN relationships(p) | [startNode(r).ref, r.predicate, endNode(r).ref, r.claim]] AS steps
+    """
+    assert_read_only(query)
+    return query
+
+
+
+def assert_read_only(query: str) -> None:
+    if found := sorted({m.group(0).upper() for m in FORBIDDEN.finditer(query)}):
+        raise ValueError(f"retrieval queries must be read-only: {found}")
