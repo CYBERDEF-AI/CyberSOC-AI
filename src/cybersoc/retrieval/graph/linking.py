@@ -5,8 +5,10 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from neo4j import Driver
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 ID_PATTERN = re.compile(r"\b(T\d{4}(?:\.\d{3})?|CWE-\d+|CVE-\d{4}-\d{4,})\b", re.IGNORECASE)
 LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
@@ -90,7 +92,7 @@ def read_nodes(folder: Path) -> list[dict]:
         return [json.loads(line) for line in lines]
 
 
-def neo4j_fulltext(driver: Driver, database: str = "neo4j") -> FullText:
+def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
     def search(query: str, limit: int) -> list[tuple[str, float]]:
         records = driver.execute_query(
             "CALL db.index.fulltext.queryNodes('record_text', $q) YIELD node, score "

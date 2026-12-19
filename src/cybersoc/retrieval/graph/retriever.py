@@ -4,8 +4,7 @@ import hashlib
 import math
 import time
 from collections import Counter, defaultdict
-
-from neo4j import Driver
+from typing import TYPE_CHECKING
 
 from cybersoc.data.corpus import Corpus
 from cybersoc.retrieval.checks import corpus_pins
@@ -32,6 +31,9 @@ from cybersoc.retrieval.graph.queries import (
     expand_query,
 )
 
+if TYPE_CHECKING:
+    from neo4j import Driver
+
 VERSION = "graph-0.2.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 
@@ -41,7 +43,7 @@ class GraphRetriever:
         self,
         corpus: Corpus,
         manifest: SelectionManifest,
-        driver: Driver,
+        driver: "Driver",
         linker: Linker,
         build: dict,
         settings: Settings = Settings(),
