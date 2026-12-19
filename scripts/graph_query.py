@@ -1,7 +1,8 @@
 """Run graph retrieval on development questions, print the ranking and check the contract."""
-from datetime import datetime
+
 import argparse
 import json
+from datetime import datetime
 from pathlib import Path
 
 from cybersoc.data.corpus import load_corpus
@@ -27,7 +28,7 @@ parser.add_argument("--effective-at", default="2026-11-30T12:00:00Z")
 parser.add_argument("--k", type=int, default=20)
 args = parser.parse_args()
 
-effective_at = datetime.fromisoformat(args.effective_at)   # Python 3.11 accepte le "Z" final
+effective_at = datetime.fromisoformat(args.effective_at)  # Python 3.11 accepte le "Z" final
 if effective_at.tzinfo is None:
     raise SystemExit("--effective-at must include a time zone, for example 2026-11-30T12:00:00Z")
 
@@ -45,7 +46,10 @@ with connect(root) as driver:
     retriever = GraphRetriever(corpus, manifest, driver, Linker(nodes), build)
     for number, query in enumerate(args.query or DEFAULT, 1):
         request = RetrievalRequest(
-            request_id=f"dev-graph-{number}", task="question", query=query, k=args.k,
+            request_id=f"dev-graph-{number}",
+            task="question",
+            query=query,
+            k=args.k,
             filters=RetrievalFilters(effective_at=effective_at),
         )
         response = retriever.retrieve(request)

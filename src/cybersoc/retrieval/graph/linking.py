@@ -11,8 +11,8 @@ from neo4j import Driver
 ID_PATTERN = re.compile(r"\b(T\d{4}(?:\.\d{3})?|CWE-\d+|CVE-\d{4}-\d{4,})\b", re.IGNORECASE)
 LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
 POLICY_PREFIX = re.compile(r"^(Policy|Playbook) v[\d.]+:\s*")
-MIN_LENGTH = 4    # shorter names, such as "IT", match too many questions
-MAX_SHARED = 3    # a title shared by more records, such as "Access permission", is not a name
+MIN_LENGTH = 4  # shorter names, such as "IT", match too many questions
+MAX_SHARED = 3  # a title shared by more records, such as "Access permission", is not a name
 
 FullText = Callable[[str, int], list[tuple[str, float]]]
 
@@ -32,22 +32,22 @@ class Linker:
         for node in nodes:
             ref, title, kind = node["ref"], node["title"], node["kind"]
             if kind == "host":
-                add(title, ref)                         # db-01.astervale.example
-                add(title.split(".")[0], ref)           # db-01
+                add(title, ref)  # db-01.astervale.example
+                add(title.split(".")[0], ref)  # db-01
             elif kind == "user":
-                add(title, ref)                         # Youssef Berrada
+                add(title, ref)  # Youssef Berrada
                 for part in title.split():
                     name_parts[part.lower()].add(ref)
                 if role := re.search(r"^Job role\. (.+)$", node["text"], re.MULTILINE):
-                    add(role.group(1), ref)             # Systems Administrator
+                    add(role.group(1), ref)  # Systems Administrator
             elif kind == "policy" and POLICY_PREFIX.match(title):
                 add(POLICY_PREFIX.sub("", title), ref)  # Identity and Access Management
             elif shared[title.lower()] <= MAX_SHARED:
-                add(title, ref)                         # Servers, Management, PostgreSQL...
+                add(title, ref)  # Servers, Management, PostgreSQL...
             if node["dataset"] == "external" and (match := ID_PATTERN.match(title)):
-                add(match.group(1), ref)                # T1078, CWE-209
+                add(match.group(1), ref)  # T1078, CWE-209
 
-        for part, refs in name_parts.items():           # "Nadia" alone, if one user has it
+        for part, refs in name_parts.items():  # "Nadia" alone, if one user has it
             if len(refs) == 1:
                 add(part, next(iter(refs)))
 
@@ -59,9 +59,13 @@ class Linker:
     def matches(self, query: str) -> dict[str, list[str]]:
         """The names found in the query, and the nodes they name. For debugging."""
         text = query.lower()
-        return {name: sorted(self.names[name]) for name, p in self.patterns.items() if p.search(text)}
+        return {
+            name: sorted(self.names[name]) for name, p in self.patterns.items() if p.search(text)
+        }
 
-    def seeds(self, query: str, fulltext: FullText | None = None, limit: int = 10) -> dict[str, float]:
+    def seeds(
+        self, query: str, fulltext: FullText | None = None, limit: int = 10
+    ) -> dict[str, float]:
         """Node ref -> seed score: 3 for an exact ID, 2 for an exact name, up to 1 for full text."""
         found: dict[str, float] = {}
         for name, refs in self.matches(query).items():

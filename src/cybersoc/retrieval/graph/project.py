@@ -47,32 +47,36 @@ def project(corpus: Corpus, manifest: SelectionManifest, out: Path) -> dict:
     for document in selection.documents:
         citation, record = document.citation, records[document.citation.reference]
         host = record.ait_host_key()  # None outside AIT, and when the host is contested
-        nodes.append({
-            "ref": ref_id(citation.reference),
-            "entity": ent_id(citation.entity),
-            "dataset": citation.entity.dataset,
-            "scope": citation.entity.scope,
-            "namespace": citation.entity.namespace,
-            "local_id": citation.entity.local_id,
-            "kind": citation.kind,
-            "subtype": getattr(record.attributes, "entity_type", None),
-            "title": document.content.title,
-            "text": document.content.text,
-            "available_at": citation.available_at.isoformat(),
-            "ait_host": ent_id(host) if host else None,  # a property, never an edge
-        })
+        nodes.append(
+            {
+                "ref": ref_id(citation.reference),
+                "entity": ent_id(citation.entity),
+                "dataset": citation.entity.dataset,
+                "scope": citation.entity.scope,
+                "namespace": citation.entity.namespace,
+                "local_id": citation.entity.local_id,
+                "kind": citation.kind,
+                "subtype": getattr(record.attributes, "entity_type", None),
+                "title": document.content.title,
+                "text": document.content.text,
+                "available_at": citation.available_at.isoformat(),
+                "ait_host": ent_id(host) if host else None,  # a property, never an edge
+            }
+        )
 
     edges = []
     for edge in corpus.edges(selection):
         source, target = ref_id(edge.source_reference), ref_id(edge.target_reference)
-        edges.append({
-            "id": edge_id(source, edge.predicate, target),
-            "source": source,
-            "target": target,
-            "predicate": edge.predicate,
-            "claim": edge.claim,
-            "description": edge.description,
-        })
+        edges.append(
+            {
+                "id": edge_id(source, edge.predicate, target),
+                "source": source,
+                "target": target,
+                "predicate": edge.predicate,
+                "claim": edge.claim,
+                "description": edge.description,
+            }
+        )
 
     out.mkdir(parents=True, exist_ok=True)
     digests = {}

@@ -1,4 +1,5 @@
 """Read-only, parameterized Cypher for graph retrieval, and its settings."""
+
 import re
 from dataclasses import dataclass
 
@@ -7,7 +8,7 @@ EXCLUDED_PREDICATES = ("company_id",)  # links almost every Aster Vale record to
 # Governance metadata: who approved or reviews a document says little about the asset asked about.
 # Down-weighted, not excluded: a question about review routing may still need them.
 PREDICATE_WEIGHT = {"approver_id": 0.3, "review_policy_id": 0.3, "roles": 0.3}
-STRONG_SEED = 2.0   # exact names and IDs; full-text seeds score at most 1.0
+STRONG_SEED = 2.0  # exact names and IDs; full-text seeds score at most 1.0
 FORBIDDEN = re.compile(
     r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bapoc\.",
     re.IGNORECASE,
@@ -16,14 +17,14 @@ FORBIDDEN = re.compile(
 
 @dataclass(frozen=True)
 class Settings:
-    max_hops: int = 3          # path length bound
-    max_degree: int = 50       # nodes above it are never crossed, only reached
-    per_seed: int = 300        # paths kept per seed, shortest first
-    max_seeds: int = 8         # strongest seeds that we expand
-    fulltext_limit: int = 10   # full-text seed candidates
-    hop_decay: float = 0.5     # each extra hop halves the weight
+    max_hops: int = 3  # path length bound
+    max_degree: int = 50  # nodes above it are never crossed, only reached
+    per_seed: int = 300  # paths kept per seed, shortest first
+    max_seeds: int = 8  # strongest seeds that we expand
+    fulltext_limit: int = 10  # full-text seed candidates
+    hop_decay: float = 0.5  # each extra hop halves the weight
     paths_per_result: int = 2  # paths shown with one result
-    max_text: int = 2000       # longer texts become a span from the start
+    max_text: int = 2000  # longer texts become a span from the start
 
 
 def expand_query(max_hops: int) -> str:
@@ -42,11 +43,11 @@ def expand_query(max_hops: int) -> str:
         UNWIND paths AS p
         RETURN seed,
                [n IN nodes(p) | n.ref] AS nodes,
-               [r IN relationships(p) | [startNode(r).ref, r.predicate, endNode(r).ref, r.claim]] AS steps
+               [r IN relationships(p) | 
+			[startNode(r).ref, r.predicate, endNode(r).ref, r.claim]] AS steps
     """
     assert_read_only(query)
     return query
-
 
 
 def assert_read_only(query: str) -> None:

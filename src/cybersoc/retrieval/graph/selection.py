@@ -15,10 +15,11 @@ def build_selection(corpus: Corpus, domains: Iterable[str] | None = None) -> Sel
     selection = corpus.select(domains=domains)
     keys = sorted({document.citation.reference for document in selection.documents})
     pins = corpus_pins(corpus)
+    scope = list(domains) if domains else "all"
     manifest = SelectionManifest(
         corpus_version=pins["corpus_version"],
         corpus_manifest_sha256=pins["corpus_manifest_sha256"],
-        rule=f"graph-v1: every record of Corpus.select(domains={list(domains) if domains else 'all'})",
+        rule=f"graph-v1: every record of Corpus.select(domains={scope})",
         references=tuple(
             NormalizedRef(dataset=a, dataset_version=b, record_id=c) for a, b, c in keys
         ),

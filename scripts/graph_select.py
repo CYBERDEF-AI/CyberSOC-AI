@@ -7,8 +7,9 @@ from cybersoc.data.corpus import load_corpus
 from cybersoc.retrieval.graph.selection import build_selection, write_selection
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--domains", nargs="*", default=None,
-                    help="internal, ait, external; omit for all three")
+parser.add_argument(
+    "--domains", nargs="*", default=None, help="internal, ait, external; omit for all three"
+)
 args = parser.parse_args()
 
 root = Path.cwd()

@@ -11,11 +11,21 @@ DATABASE = "neo4j"
 
 # Node labels come from this fixed list, never from record text.
 LABELS = {
-    "alert": "Alert", "conclusion": "Conclusion", "document": "Document",
-    "environment": "Environment", "evidence": "Evidence", "external_knowledge": "Knowledge",
-    "host": "Host", "human_review": "Review", "investigation": "Investigation",
-    "network": "Network", "observation": "Observation", "operation": "Operation",
-    "policy": "Policy", "software": "Software", "user": "User",
+    "alert": "Alert",
+    "conclusion": "Conclusion",
+    "document": "Document",
+    "environment": "Environment",
+    "evidence": "Evidence",
+    "external_knowledge": "Knowledge",
+    "host": "Host",
+    "human_review": "Review",
+    "investigation": "Investigation",
+    "network": "Network",
+    "observation": "Observation",
+    "operation": "Operation",
+    "policy": "Policy",
+    "software": "Software",
+    "user": "User",
 }
 
 SCHEMA = (
@@ -67,21 +77,27 @@ def load(driver: Driver, folder: Path) -> dict:
         for kind, label in LABELS.items():
             part = [r for r in batch if r["kind"] == kind]
             if part:
-                q(f"""
+                q(
+                    f"""
                     UNWIND $rows AS r
                     MERGE (n:Record {{ref: r.ref}})
                     SET n += r, n:{label}
                     MERGE (e:Entity {{key: r.entity}})
                     MERGE (e)-[:HAS_REVISION]->(n)
-                """, rows=part)
+                """,
+                    rows=part,
+                )
 
     for batch in rows(folder / "edges.jsonl"):
-        q("""
+        q(
+            """
             UNWIND $rows AS r
             MATCH (s:Record {ref: r.source}), (t:Record {ref: r.target})
             MERGE (s)-[e:EDGE {id: r.id}]->(t)
             SET e.predicate = r.predicate, e.claim = r.claim, e.description = r.description
-        """, rows=batch)
+        """,
+            rows=batch,
+        )
 
     q("MATCH (n:Record) SET n.degree = COUNT { (n)-[:EDGE]-() }")
     return verify(driver, folder)
@@ -95,7 +111,9 @@ def verify(driver: Driver, folder: Path) -> dict:
     edge_ids = driver.execute_query(
         "MATCH ()-[e:EDGE]->() RETURN e.id AS id ORDER BY id", database_=DATABASE
     ).records
-    expected_ids = [json.loads(line)["id"] for line in (folder / "edges.jsonl").open(encoding="utf-8")]
+    expected_ids = [
+        json.loads(line)["id"] for line in (folder / "edges.jsonl").open(encoding="utf-8")
+    ]
     claims = {
         r["claim"]: r["n"]
         for r in driver.execute_query(
@@ -107,7 +125,8 @@ def verify(driver: Driver, folder: Path) -> dict:
         "edges": one("MATCH ()-[e:EDGE]->() RETURN count(e)"),
         "entities": one("MATCH (e:Entity) RETURN count(e)"),
         "mixed_entities": one(
-            "MATCH (e:Entity)-[:HAS_REVISION]->(n) WITH e, count(DISTINCT n.dataset + '|' + n.scope) AS d "
+            "MATCH (e:Entity)-[:HAS_REVISION]->(n) "
+            "WITH e, count(DISTINCT n.dataset + '|' + n.scope) AS d "
             "WHERE d > 1 RETURN count(e)"
         ),
         "edges_sha256": hashlib.sha256("\n".join(r["id"] for r in edge_ids).encode()).hexdigest(),

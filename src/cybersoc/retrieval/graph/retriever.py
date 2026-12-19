@@ -10,13 +10,26 @@ from neo4j import Driver
 from cybersoc.data.corpus import Corpus
 from cybersoc.retrieval.checks import corpus_pins
 from cybersoc.retrieval.contracts import (
-    EvidenceCitation, GraphPath, Passage, PathStep, RetrievalFilters, RetrievalRequest,
-    RetrievalResponse, RetrievedEvidence, RetrieverRun, SelectionManifest,
+    EvidenceCitation,
+    GraphPath,
+    Passage,
+    PathStep,
+    RetrievalFilters,
+    RetrievalRequest,
+    RetrievalResponse,
+    RetrievedEvidence,
+    RetrieverRun,
+    SelectionManifest,
 )
 from cybersoc.retrieval.graph.linking import Linker, neo4j_fulltext
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
-    CLAIM_WEIGHT, EXCLUDED_PREDICATES, PREDICATE_WEIGHT, STRONG_SEED, Settings, expand_query,
+    CLAIM_WEIGHT,
+    EXCLUDED_PREDICATES,
+    PREDICATE_WEIGHT,
+    STRONG_SEED,
+    Settings,
+    expand_query,
 )
 
 VERSION = "graph-0.2.0"
@@ -25,8 +38,15 @@ ALL_DOMAINS = ("ait", "external", "internal")
 
 
 class GraphRetriever:
-    def __init__(self, corpus: Corpus, manifest: SelectionManifest, driver: Driver,
-                 linker: Linker, build: dict, settings: Settings = Settings()) -> None:
+    def __init__(
+        self,
+        corpus: Corpus,
+        manifest: SelectionManifest,
+        driver: Driver,
+        linker: Linker,
+        build: dict,
+        settings: Settings = Settings(),
+    ) -> None:
         self.corpus, self.manifest, self.driver = corpus, manifest, driver
         self.linker, self.settings = linker, settings
         self.pins = corpus_pins(corpus)
@@ -34,7 +54,8 @@ class GraphRetriever:
         self.fulltext = neo4j_fulltext(driver)
         digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
         self.run = RetrieverRun(
-            retriever="graph", retriever_version=VERSION,
+            retriever="graph",
+            retriever_version=VERSION,
             index_version="graph-" + digest.hexdigest()[:12],
             selection_fingerprint=manifest.fingerprint,
         )
@@ -63,23 +84,37 @@ class GraphRetriever:
         found = self.linker.seeds(request.query, self.fulltext, s.fulltext_limit)
         seeds = {ref: score for ref, score in found.items() if ref in documents}
         expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[: s.max_seeds]
-        rows = self.driver.execute_query(self.query, {
-            "seeds": expand, "excluded": list(EXCLUDED_PREDICATES), "claims": list(CLAIM_WEIGHT),
-            "max_degree": s.max_degree, "per_seed": s.per_seed,
-            "domains": list(request.filters.domains or ALL_DOMAINS),
-        }, database_="neo4j").records if expand else []
+        rows = (
+            self.driver.execute_query(
+                self.query,
+                {
+                    "seeds": expand,
+                    "excluded": list(EXCLUDED_PREDICATES),
+                    "claims": list(CLAIM_WEIGHT),
+                    "max_degree": s.max_degree,
+                    "per_seed": s.per_seed,
+                    "domains": list(request.filters.domains or ALL_DOMAINS),
+                },
+                database_="neo4j",
+            ).records
+            if expand
+            else []
+        )
 
-        best: dict[str, dict] = defaultdict(dict)   # target -> seed -> (weight, nodes, steps)
+        best: dict[str, dict] = defaultdict(dict)  # target -> seed -> (weight, nodes, steps)
         for row in rows:
             nodes, steps = row["nodes"], [tuple(step) for step in row["steps"]]
             if len(set(nodes)) != len(nodes):
-                continue                                         # a walk never revisits a node
+                continue  # a walk never revisits a node
             if any(n not in documents for n in nodes) or any(st[:3] not in edges for st in steps):
-                continue                                         # outside the dated selection
+                continue  # outside the dated selection
             weight = seeds[row["seed"]] * s.hop_decay ** (len(steps) - 1)
             for i, (_, predicate, _, claim) in enumerate(steps):
-                weight *= (CLAIM_WEIGHT[claim] * PREDICATE_WEIGHT.get(predicate, 1.0)
-                           / (1 + math.log2(fanout[(nodes[i], predicate)])))
+                weight *= (
+                    CLAIM_WEIGHT[claim]
+                    * PREDICATE_WEIGHT.get(predicate, 1.0)
+                    / (1 + math.log2(fanout[(nodes[i], predicate)]))
+                )
             target = nodes[-1]
             if weight > best[target].get(row["seed"], (0.0,))[0]:
                 best[target][row["seed"]] = (weight, nodes, steps)
@@ -99,8 +134,12 @@ class GraphRetriever:
             for rank, (ref, score) in enumerate(ranked, 1)
         )
         return RetrievalResponse(
-            request=request, run=self.run, **self.pins, score_kind="path_weight",
-            evidence=evidence, latency_ms=(time.perf_counter() - start) * 1000,
+            request=request,
+            run=self.run,
+            **self.pins,
+            score_kind="path_weight",
+            evidence=evidence,
+            latency_ms=(time.perf_counter() - start) * 1000,
         )
 
     def _evidence(self, rank, ref, score, documents, edges, reached) -> RetrievedEvidence:
@@ -114,11 +153,16 @@ class GraphRetriever:
             span=(0, limit) if cut else None,
         )
         paths = tuple(
-            GraphPath(steps=tuple(
-                PathStep.from_edge(edges[step[:3]], "forward" if step[0] == nodes[i] else "reverse")
-                for i, step in enumerate(steps)
-            ))
-            for _, nodes, steps in sorted(reached.values(), key=lambda v: (-v[0], v[1]))
-            [: self.settings.paths_per_result]
+            GraphPath(
+                steps=tuple(
+                    PathStep.from_edge(
+                        edges[step[:3]], "forward" if step[0] == nodes[i] else "reverse"
+                    )
+                    for i, step in enumerate(steps)
+                )
+            )
+            for _, nodes, steps in sorted(reached.values(), key=lambda v: (-v[0], v[1]))[
+                : self.settings.paths_per_result
+            ]
         )
         return RetrievedEvidence(rank=rank, score=round(score, 6), passages=(passage,), paths=paths)
