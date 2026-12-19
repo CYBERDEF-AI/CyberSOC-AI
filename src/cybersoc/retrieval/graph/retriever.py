@@ -33,7 +33,6 @@ from cybersoc.retrieval.graph.queries import (
 )
 
 VERSION = "graph-0.2.0"
-VERSION = "graph-0.1.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 
 
