@@ -20,7 +20,8 @@ from cybersoc.retrieval.contracts import (
     RetrieverRun,
     SelectionManifest,
 )
-from cybersoc.retrieval.graph.linking import Linker, neo4j_fulltext
+from cybersoc.retrieval.graph.investigation import InvestigationQuery, parse_investigation
+from cybersoc.retrieval.graph.linking import Linker, lucene_query, neo4j_fulltext
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
     CLAIM_WEIGHT,
@@ -34,7 +35,7 @@ from cybersoc.retrieval.graph.queries import (
 if TYPE_CHECKING:
     from neo4j import Driver
 
-VERSION = "graph-0.2.0"
+VERSION = "graph-0.3.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 
 
@@ -84,6 +85,10 @@ class GraphRetriever:
         documents, edges, fanout = self._dated(request.filters)
 
         found = self.linker.seeds(request.query, self.fulltext, s.fulltext_limit)
+        case = parse_investigation(request.query) if request.task == "investigation" else None
+        if case is not None:
+            for ref, score in self._case_seeds(case).items():
+                found[ref] = max(found.get(ref, 0.0), score)
         seeds = {ref: score for ref, score in found.items() if ref in documents}
         expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[: s.max_seeds]
         rows = (
@@ -143,6 +148,24 @@ class GraphRetriever:
             evidence=evidence,
             latency_ms=(time.perf_counter() - start) * 1000,
         )
+
+    def _case_seeds(self, case: InvestigationQuery) -> dict[str, float]:
+        """Similar past alerts and the procedures for this category, scored up to case_seed."""
+        s = self.settings
+        if s.case_seed <= 0:
+            return {}
+        searches = (
+            (["alert"], f"{case.alert} {case.category} {case.observation}", s.similar_alerts),
+            (["policy"], f"{case.category} {case.detector} {case.alert}", s.procedures),
+        )
+        seeds: dict[str, float] = {}
+        for kinds, text, limit in searches:
+            hits = self.fulltext(lucene_query(text), limit, kinds)
+            top = max((score for _, score in hits), default=0.0)
+            for ref, score in hits:
+                if top:
+                    seeds[ref] = max(seeds.get(ref, 0.0), s.case_seed * score / top)
+        return seeds
 
     def _top(self, scores: dict, documents: dict, k: int) -> list[tuple[str, float]]:
         """The k best records, with at most max_per_kind of one kind when it is set."""

@@ -25,8 +25,10 @@ class Settings:
     hop_decay: float = 0.5  # each extra hop halves the weight
     paths_per_result: int = 2  # paths shown with one result
     max_text: int = 2000  # longer texts become a span from the start
-    max_text: int = 2000  # longer texts become a span from the start
     max_per_kind: int | None = None  # at most this many results of one record kind; None = no cap
+    case_seed: float = 1.0  # investigations: weight of similar past alerts and procedures; 0 = off
+    similar_alerts: int = 5  # past alerts found by full text on title, category and observation
+    procedures: int = 3  # policies and playbooks found by full text on category and detector
 
 
 def expand_query(max_hops: int) -> str:

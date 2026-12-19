@@ -16,10 +16,7 @@ from cybersoc.retrieval.graph.selection import read_selection
 CUTOFFS = (5, 10, 20)  # proposed, pending approval by both retrieval owners
 VARIANTS = {
     "base": {},
-    "kind3": {"max_per_kind": 3},
-    "kind4": {"max_per_kind": 4},
-    "kind6": {"max_per_kind": 6},
-    "kind4ft20": {"max_per_kind": 4, "fulltext_limit": 20},
+    "nocase": {"case_seed": 0.0},
 }
 
 
