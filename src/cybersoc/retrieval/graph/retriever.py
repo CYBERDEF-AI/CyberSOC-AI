@@ -45,6 +45,7 @@ class GraphRetriever:
         linker: Linker,
         build: dict,
         settings: Settings = Settings(),
+        version: str = VERSION,
     ) -> None:
         self.corpus, self.manifest, self.driver = corpus, manifest, driver
         self.linker, self.settings = linker, settings
@@ -54,7 +55,7 @@ class GraphRetriever:
         digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
         self.run = RetrieverRun(
             retriever="graph",
-            retriever_version=VERSION,
+            retriever_version=version,
             index_version="graph-" + digest.hexdigest()[:12],
             selection_fingerprint=manifest.fingerprint,
         )
@@ -127,7 +128,7 @@ class GraphRetriever:
             return seeds.get(ref, 0.0) + strong_sum + weak_best
 
         scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
-        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[: request.k]
+        ranked = self._top(scores, documents, request.k)
         evidence = tuple(
             self._evidence(rank, ref, score, documents, edges, best.get(ref, {}))
             for rank, (ref, score) in enumerate(ranked, 1)
@@ -140,6 +141,25 @@ class GraphRetriever:
             evidence=evidence,
             latency_ms=(time.perf_counter() - start) * 1000,
         )
+
+    def _top(self, scores: dict, documents: dict, k: int) -> list[tuple[str, float]]:
+        """The k best records, with at most max_per_kind of one kind when it is set."""
+        ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        cap = self.settings.max_per_kind
+        if cap is None:
+            return ordered[:k]
+        chosen, held, count = [], [], Counter()
+        for ref, score in ordered:
+            kind = documents[ref].citation.kind
+            if count[kind] < cap:
+                chosen.append((ref, score))
+                count[kind] += 1
+                if len(chosen) == k:
+                    break
+            else:
+                held.append((ref, score))
+        chosen.extend(held[: k - len(chosen)])  # fill up if the cap left free slots
+        return sorted(chosen, key=lambda item: (-item[1], item[0]))
 
     def _evidence(self, rank, ref, score, documents, edges, reached) -> RetrievedEvidence:
         document, limit = documents[ref], self.settings.max_text
