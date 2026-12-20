@@ -29,6 +29,12 @@ class Settings:
     case_seed: float = 1.0  # investigations: weight of similar past alerts and procedures; 0 = off
     similar_alerts: int = 5  # past alerts found by full text on title, category and observation
     procedures: int = 3  # policies and playbooks found by full text on category and detector
+    investigation_weights: tuple[
+        tuple[str, float], ...
+    ] = ()  # extra predicate weights, investigations
+    similar_evidence: int = 0  # past observations and evidence found from Evidence lines; 0 = off
+    fulltext_datasets: tuple[str, ...] = ()  # datasets for general full-text seeds; () = all
+    case_same_domain: bool = False  # investigations: similar alerts from the host's dataset only
 
 
 def expand_query(max_hops: int) -> str:

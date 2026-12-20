@@ -29,6 +29,7 @@ LABELS = {
     "software": "Software",
     "user": "User",
 }
+DATASET_LABELS = {"internal": "Internal", "external": "External", "ait": "Ait"}
 
 SCHEMA = (
     "CREATE CONSTRAINT record_ref IF NOT EXISTS FOR (n:Record) REQUIRE n.ref IS UNIQUE",
@@ -37,6 +38,9 @@ SCHEMA = (
     "CREATE INDEX record_local_id IF NOT EXISTS FOR (n:Record) ON (n.local_id)",
     "CREATE INDEX record_ait_host IF NOT EXISTS FOR (n:Record) ON (n.ait_host)",
     "CREATE FULLTEXT INDEX record_text IF NOT EXISTS FOR (n:Record) ON EACH [n.title, n.text]",
+    "CREATE FULLTEXT INDEX record_text_kb IF NOT EXISTS "
+    "FOR (n:Internal|External) ON EACH [n.title, n.text]",
+    "CREATE FULLTEXT INDEX record_text_ait IF NOT EXISTS FOR (n:Ait) ON EACH [n.title, n.text]",
 )
 
 
@@ -78,19 +82,22 @@ def load(driver: "Driver", folder: Path) -> dict:
     for batch in rows(folder / "nodes.jsonl"):
         if unknown := {r["kind"] for r in batch} - LABELS.keys():
             raise ValueError(f"no label for kinds: {sorted(unknown)}")
+        if unknown := {r["dataset"] for r in batch} - DATASET_LABELS.keys():
+            raise ValueError(f"no label for datasets: {sorted(unknown)}")
         for kind, label in LABELS.items():
-            part = [r for r in batch if r["kind"] == kind]
-            if part:
-                q(
-                    f"""
-                    UNWIND $rows AS r
-                    MERGE (n:Record {{ref: r.ref}})
-                    SET n += r, n:{label}
-                    MERGE (e:Entity {{key: r.entity}})
-                    MERGE (e)-[:HAS_REVISION]->(n)
-                """,
-                    rows=part,
-                )
+            for dataset, dataset_label in DATASET_LABELS.items():
+                part = [r for r in batch if r["kind"] == kind and r["dataset"] == dataset]
+                if part:
+                    q(
+                        f"""
+                        UNWIND $rows AS r
+                        MERGE (n:Record {{ref: r.ref}})
+                        SET n += r, n:{label}:{dataset_label}
+                        MERGE (e:Entity {{key: r.entity}})
+                        MERGE (e)-[:HAS_REVISION]->(n)
+                        """,
+                        rows=part,
+                    )
 
     for batch in rows(folder / "edges.jsonl"):
         q(
@@ -104,6 +111,7 @@ def load(driver: "Driver", folder: Path) -> dict:
         )
 
     q("MATCH (n:Record) SET n.degree = COUNT { (n)-[:EDGE]-() }")
+    q("CALL db.awaitIndexes(300)")
     return verify(driver, folder)
 
 

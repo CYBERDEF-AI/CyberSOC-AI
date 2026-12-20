@@ -14,9 +14,25 @@ from cybersoc.retrieval.graph.retriever import VERSION, GraphRetriever
 from cybersoc.retrieval.graph.selection import read_selection
 
 CUTOFFS = (5, 10, 20)  # proposed, pending approval by both retrieval owners
+DOSSIER = tuple(
+    (predicate, 1.5)
+    for predicate in (
+        "alert_refs",
+        "investigation_ref",
+        "conclusion_ref",
+        "evidence_refs",
+        "observation_refs",
+        "supporting_evidence_refs",
+        "contextual_evidence_refs",
+        "contradictory_evidence_refs",
+    )
+)
+GENERIC = (("applicable_entities", 0.5),)
 VARIANTS = {
     "base": {},
-    "nocase": {"case_seed": 0.0},
+    "ftnoait": {"fulltext_datasets": ("external", "internal")},
+    "samedom": {"case_same_domain": True},
+    "both": {"fulltext_datasets": ("external", "internal"), "case_same_domain": True},
 }
 
 

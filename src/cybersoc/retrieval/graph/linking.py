@@ -17,6 +17,18 @@ MIN_LENGTH = 4  # shorter names, such as "IT", match too many questions
 MAX_SHARED = 3  # a title shared by more records, such as "Access permission", is not a name
 
 FullText = Callable[..., list[tuple[str, float]]]
+KNOWLEDGE_DATASETS = {"internal", "external"}
+
+
+def index_for(datasets: list[str] | None) -> str:
+    """A separate index keeps AIT text out of the term statistics of company and public text."""
+    if not datasets:
+        return "record_text"
+    if set(datasets) <= KNOWLEDGE_DATASETS:
+        return "record_text_kb"
+    if set(datasets) == {"ait"}:
+        return "record_text_ait"
+    return "record_text"
 
 
 class Linker:
@@ -66,7 +78,11 @@ class Linker:
         }
 
     def seeds(
-        self, query: str, fulltext: FullText | None = None, limit: int = 10
+        self,
+        query: str,
+        fulltext: FullText | None = None,
+        limit: int = 10,
+        datasets: list[str] | None = None,
     ) -> dict[str, float]:
         """Node ref -> seed score: 3 for an exact ID, 2 for an exact name, up to 1 for full text."""
         found: dict[str, float] = {}
@@ -75,7 +91,10 @@ class Linker:
             for ref in refs:
                 found[ref] = max(found.get(ref, 0.0), score)
         if fulltext is not None:
-            hits = fulltext(lucene_query(query), limit)
+            if datasets is None:
+                hits = fulltext(lucene_query(query), limit)
+            else:
+                hits = fulltext(lucene_query(query), limit, datasets=datasets)
             top = max((score for _, score in hits), default=0.0)
             for ref, score in hits:
                 found.setdefault(ref, score / top if top else 0.0)
@@ -93,12 +112,24 @@ def read_nodes(folder: Path) -> list[dict]:
 
 
 def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
-    def search(query: str, limit: int, kinds: list[str] | None = None) -> list[tuple[str, float]]:
+    def search(
+        query: str,
+        limit: int,
+        kinds: list[str] | None = None,
+        datasets: list[str] | None = None,
+    ) -> list[tuple[str, float]]:
         records = driver.execute_query(
-            "CALL db.index.fulltext.queryNodes('record_text', $q) YIELD node, score "
-            "WHERE $kinds IS NULL OR node.kind IN $kinds "
+            "CALL db.index.fulltext.queryNodes($index, $q) YIELD node, score "
+            "WHERE ($kinds IS NULL OR node.kind IN $kinds) "
+            "AND ($datasets IS NULL OR node.dataset IN $datasets) "
             "RETURN node.ref AS ref, score LIMIT $limit",
-            {"q": query, "limit": limit, "kinds": kinds},
+            {
+                "index": index_for(datasets),
+                "q": query,
+                "limit": limit,
+                "kinds": kinds,
+                "datasets": datasets,
+            },
             database_=database,
         ).records
         return [(record["ref"], record["score"]) for record in records]

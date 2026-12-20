@@ -84,7 +84,12 @@ class GraphRetriever:
         s = self.settings
         documents, edges, fanout = self._dated(request.filters)
 
-        found = self.linker.seeds(request.query, self.fulltext, s.fulltext_limit)
+        found = self.linker.seeds(
+            request.query,
+            self.fulltext,
+            s.fulltext_limit,
+            datasets=list(s.fulltext_datasets) or None,
+        )
         case = parse_investigation(request.query) if request.task == "investigation" else None
         if case is not None:
             for ref, score in self._case_seeds(case).items():
@@ -109,6 +114,7 @@ class GraphRetriever:
         )
 
         best: dict[str, dict] = defaultdict(dict)  # target -> seed -> (weight, nodes, steps)
+        task_weight = dict(s.investigation_weights) if request.task == "investigation" else {}
         for row in rows:
             nodes, steps = row["nodes"], [tuple(step) for step in row["steps"]]
             if len(set(nodes)) != len(nodes):
@@ -120,6 +126,7 @@ class GraphRetriever:
                 weight *= (
                     CLAIM_WEIGHT[claim]
                     * PREDICATE_WEIGHT.get(predicate, 1.0)
+                    * task_weight.get(predicate, 1.0)
                     / (1 + math.log2(fanout[(nodes[i], predicate)]))
                 )
             target = nodes[-1]
@@ -154,13 +161,21 @@ class GraphRetriever:
         s = self.settings
         if s.case_seed <= 0:
             return {}
+        datasets = None
+        if s.case_same_domain and case.host:
+            named = self.linker.matches(case.host).values()
+            datasets = sorted({ref.split("|", 1)[0] for refs in named for ref in refs}) or None
         searches = (
             (["alert"], f"{case.alert} {case.category} {case.observation}", s.similar_alerts),
             (["policy"], f"{case.category} {case.detector} {case.alert}", s.procedures),
         )
+        if s.similar_evidence and case.evidence:
+            searches += (
+                (["observation", "evidence"], " ".join(case.evidence), s.similar_evidence),
+            )
         seeds: dict[str, float] = {}
         for kinds, text, limit in searches:
-            hits = self.fulltext(lucene_query(text), limit, kinds)
+            hits = self.fulltext(lucene_query(text), limit, kinds, datasets)
             top = max((score for _, score in hits), default=0.0)
             for ref, score in hits:
                 if top:
