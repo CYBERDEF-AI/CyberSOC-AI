@@ -5,8 +5,9 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 2 (Aster Vale and public knowledge), version `graph-0.3.0`.** Level 1 is under
-> review. Every quality figure in this document is a development result on the shared development
+> **Status: level 3 (all domains), version `graph-0.3.0`.** Level 1 is under
+> review. AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
+> Every quality figure in this document is a development result on the shared development
 > benchmark, which is used for tuning. It is not independent test performance. See
 > [Results so far](#results-so-far).
 
@@ -156,6 +157,7 @@ Run every command from the repository root. Outputs go to `artifacts/graph/<sele
 | 6. Benchmark | `python scripts/graph_benchmark.py <selection>` | `benchmark-<version>.json` |
 | 7. Summarize | `python scripts/graph_report.py artifacts/graph/<selection>/benchmark-<version>.json` | One line per case, then group means |
 | 8. Compare settings | `python scripts/graph_sweep.py <selection> [--only <variants>]` | `sweep/<variant>.json`, `sweep/summary.json` and a comparison table |
+| 9. Diagnose | `python scripts/graph_diagnose.py <selection> [--task investigation\|question]` | Result kinds, path lengths and seeds per case |
 
 `--domains` accepts `internal`, `ait` and `external`. Omit it for all three domains. The folder name
 is the sorted domain list, for example `external-internal`, or `all`.
@@ -228,7 +230,10 @@ Defaults in `queries.Settings` and `queries.py`, version `graph-0.3.0`:
 | `CLAIM_WEIGHT` | 1.0 / 0.3 / 0.2 | `source_statement` / `detector_correlation` / `detector_association` |
 | `PREDICATE_WEIGHT` | 0.3 | `approver_id`, `review_policy_id`, `roles`: governance metadata |
 | `EXCLUDED_PREDICATES` | `company_id` | Links almost every Aster Vale record to ORG-0001 |
-
+| `fulltext_datasets` | `()` (all) | Restricts full-text seed search to the listed datasets, for example `("external", "internal")`. Off by default. |
+| `case_same_domain` | `False` | Investigations: similar past alerts and procedures come only from the domain of the host named in the alert. Off by default. |
+| `investigation_weights` | `()` | Per-predicate weights for investigations. Tested, not adopted. |
+| `similar_evidence` | 0 | Similar evidence lines searched for an investigation. Tested, not adopted. |
 Every change is recorded in [`docs/retrieval/graph-tuning.md`](../../../../docs/retrieval/graph-tuning.md)
 with its reason and its observed effect.
 
@@ -353,9 +358,39 @@ that reproduced the previous scores exactly (details in the tuning log):
 3. Investigation seeds from similar past alerts and procedures: adopted with weight 1.0 as 0.3.0.
    Weight 2.0 gave slightly higher recall but lost rank 1 on some investigations.
 
+**Level 3 build** (`Corpus.select()`, all domains):
+
+| Item | Value |
+| --- | --- |
+| Records (nodes) | 48,826 (10,017 Aster Vale and public, 38,809 AIT) |
+| Edges | 55,317 |
+| Entities | 48,815 |
+| Selection fingerprint | `bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1` |
+| `nodes.jsonl` SHA-256 | 'ba234269cd6e248bcfac9bf8e0538376bb654b11b41afe964268321187e7dc6a' |
+| `edges.jsonl` SHA-256 | 'f5247216429cf96ff7b66a4c58f8af3d42f22a944d8e3f155fe68ed076119f8f' |
+| Neo4j edge-ID digest | `48a5400cc20d0a69fbbb38df1b493a901e627ad07f1d3796fab6b58ffa265c53` |
+| Mixed entities | 0 |
+
+**Level 3 development benchmark.** The benchmark has no AIT references (89 internal, 4 external),
+so these scores say nothing about AIT. Loading AIT lowered the scores, because AIT text and
+alerts compete with the other records. Two opt-in settings remove that effect:
+
+| Settings | Group | Found @5 / @10 / @20 | Recall @20 | MRR |
+| --- | --- | --- | --- | --- |
+| defaults | All | 47 / 60 / 76 | 0.647 | 0.826 |
+| defaults | Investigations | | 0.501 | 0.958 |
+| defaults | Questions | | 0.822 | 0.667 |
+| `fulltext_datasets` and `case_same_domain` | All | 47 / 60 / 81 | 0.688 | 0.826 |
+| `fulltext_datasets` and `case_same_domain` | Investigations | 28 / 37 / 57 | 0.534 | 0.917 |
+| `fulltext_datasets` and `case_same_domain` | Questions | 19 / 23 / 24 | 0.872 | 0.717 |
+
+With both settings, the scores equal level 2. Same-domain case seeds alone raised investigation
+recall to 0.527. Filtering full text by dataset alone changed nothing. Both are off by default
+until the team decides how AIT questions should be handled.
 ## Limitations and open decisions
 
-- **Coverage.** Level 2 covers every benchmark reference. AIT alerts need level 3.
+- **AIT is not evaluated.** The development benchmark has no AIT reference. An AIT evaluation
+  needs a dedicated benchmark, written independently of any tuning.
 - **Investigations.** Recall at 20 is 0.534: the references of an investigation (6 to 14 records)
   do not all fit in 20 results beside the other connected records.
 - **Lexicon noise.** Thousands of ATT&CK and CWE names are in the lexicon, and some tool or malware
@@ -377,7 +412,7 @@ that reproduced the previous scores exactly (details in the tuning log):
 | --- | --- | --- |
 | 1 (done, in review) | `internal` | Working pipeline, valid W0 responses |
 | 2 (done) | `internal` + `external` | Benchmark on the 22 cases, tuning on scores, version 0.3.0 |
-| 3 (next) | all domains | AIT, `detector_*` claims, T1078 and hubs, final tuning and W2 report |
+| 3 (done, AIT not evaluated) | all domains | AIT loaded, `detector_*` claims, opt-in settings, scores equal to level 2 |
 
 Remaining work: level 3, the W2 results report, the schema document in `docs/retrieval/`, and a
 pinned Neo4j image digest.
