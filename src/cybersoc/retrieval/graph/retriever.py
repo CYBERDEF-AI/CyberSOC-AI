@@ -35,8 +35,9 @@ from cybersoc.retrieval.graph.queries import (
 if TYPE_CHECKING:
     from neo4j import Driver
 
-VERSION = "graph-0.3.0"
+VERSION = "graph-0.4.0"
 ALL_DOMAINS = ("ait", "external", "internal")
+RANK_OFFSET = 60  # usual constant of reciprocal rank fusion; fixed, not tuned
 
 
 class GraphRetriever:
@@ -142,7 +143,11 @@ class GraphRetriever:
             return seeds.get(ref, 0.0) + strong_sum + weak_best
 
         scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
-        ranked = self._top(scores, documents, request.k)
+        # The long text of an alert reorders its results badly, so only questions do it.
+        rerank = s.rerank if request.task == "question" else 0
+        ranked = self._top(scores, documents, max(request.k, rerank))
+        if rerank:
+            ranked = self._rerank(request.query, ranked)[: request.k]
         evidence = tuple(
             self._evidence(rank, ref, score, documents, edges, best.get(ref, {}))
             for rank, (ref, score) in enumerate(ranked, 1)
@@ -151,7 +156,7 @@ class GraphRetriever:
             request=request,
             run=self.run,
             **self.pins,
-            score_kind="path_weight",
+            score_kind="rank_fusion" if rerank else "path_weight",
             evidence=evidence,
             latency_ms=(time.perf_counter() - start) * 1000,
         )
@@ -181,6 +186,20 @@ class GraphRetriever:
                 if top:
                     seeds[ref] = max(seeds.get(ref, 0.0), s.case_seed * score / top)
         return seeds
+
+    def _rerank(self, query: str, ranked: list[tuple[str, float]]) -> list[tuple[str, float]]:
+        """Reorder the first `rerank` records by graph rank and text rank. No record is added.
+
+        Each ranking adds 1 / (RANK_OFFSET + rank). The text search sees only these records, so
+        the graph decides what is eligible and the text helps to order it.
+        """
+        pool = [ref for ref, _ in ranked[: self.settings.rerank]]
+        hits = self.fulltext(lucene_query(query), len(pool), refs=pool) if pool else []
+        fused = {ref: 1 / (RANK_OFFSET + rank) for rank, (ref, _) in enumerate(ranked, 1)}
+        ordered = sorted(hits, key=lambda hit: (-hit[1], hit[0]))
+        for rank, (ref, _) in enumerate(ordered, 1):
+            fused[ref] += 1 / (RANK_OFFSET + rank)
+        return sorted(fused.items(), key=lambda item: (-item[1], item[0]))
 
     def _top(self, scores: dict, documents: dict, k: int) -> list[tuple[str, float]]:
         """The k best records, with at most max_per_kind of one kind when it is set."""

@@ -35,6 +35,7 @@ class Settings:
     similar_evidence: int = 0  # past observations and evidence found from Evidence lines; 0 = off
     fulltext_datasets: tuple[str, ...] = ()  # datasets for general full-text seeds; () = all
     case_same_domain: bool = False  # investigations: similar alerts from the host's dataset only
+    rerank: int = 100  # questions: reorder this many results by graph and text rank; 0 = off
 
 
 def expand_query(max_hops: int) -> str:

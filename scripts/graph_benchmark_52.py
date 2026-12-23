@@ -4,7 +4,7 @@ Follows data/evaluation/representative/README.md. Every response is collected be
 reference answers are opened. These are development results, not final test results.
 
 Usage, from the repository root, with Neo4j running and the selection loaded:
-    python scripts/graph_benchmark_52.py all
+    python -u scripts/graph_benchmark_52.py all --only defaults
 """
 
 import argparse
@@ -28,17 +28,43 @@ from cybersoc.retrieval.graph.retriever import GraphRetriever
 from cybersoc.retrieval.graph.selection import read_selection
 
 CUTOFFS = (5, 10, 20)
+DEEP_CUTOFFS = (5, 10, 20, 50, 100)  # diagnosis only, never a reported result
 MANIFEST_SHA256 = "6005e1bbb9f439444191f9ee0862490fb1ce6f42e90eeb86e071bd80958d5d17"
 VARIANTS = {
     "defaults": Settings(),
     "both": Settings(fulltext_datasets=("external", "internal"), case_same_domain=True),
+    "norerank": Settings(rerank=0),
 }
+
+
+def print_halves(report) -> None:
+    """The original 22 and the 30 added cases apart. Averages only, never a single case."""
+    last = CUTOFFS[-1]
+    for prefix, label in (("AVE-", "original"), ("AVX-", "added")):
+        for task in ("investigation", "question"):
+            cases = [
+                case
+                for case in report.cases
+                if case.evaluation_id.startswith(prefix) and case.task == task
+            ]
+            recall = sum(case.recall_at[last] for case in cases) / len(cases)
+            mrr = sum(case.reciprocal_rank for case in cases) / len(cases)
+            found = sum(case.found_at[last] for case in cases)
+            total = sum(case.references for case in cases)
+            print(
+                f"  {label:8} {task:13} {len(cases):>2} cases  "
+                f"R@{last} {recall:.2%}  MRR {mrr:.3f}  found {found}/{total}"
+            )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("name", help="folder under artifacts/graph, for example all")
+    parser.add_argument("--only", nargs="+", choices=list(VARIANTS), help="variants to run")
+    parser.add_argument("--deep", action="store_true", help="also score at 50 and 100")
     args = parser.parse_args()
+    cutoffs = DEEP_CUTOFFS if args.deep else CUTOFFS
+    suffix = "-deep" if args.deep else ""
 
     root = Path.cwd()
     graph = root / "artifacts/graph" / args.name
@@ -57,11 +83,11 @@ def main() -> None:
     # 2. Build the 52 requests.
     inputs = json.loads((shared / "inputs.json").read_text(encoding="utf-8"))
     cases = [
-        *build_cases(root, CUTOFFS[-1]),
+        *build_cases(root, cutoffs[-1]),
         *(
             BenchmarkCase(
                 case["case_id"],
-                build_request(case["case_id"], case["payload"], CUTOFFS[-1], release["version"]),
+                build_request(case["case_id"], case["payload"], cutoffs[-1], release["version"]),
             )
             for case in inputs["cases"]
         ),
@@ -78,6 +104,8 @@ def main() -> None:
     runs = {}
     with connect(root) as driver:
         for variant, settings in VARIANTS.items():
+            if args.only and variant not in args.only:
+                continue
             print(f"running {variant}...")
             retriever = GraphRetriever(
                 corpus,
@@ -108,7 +136,7 @@ def main() -> None:
             responses,
             truth,
             corpus,
-            cutoffs=CUTOFFS,
+            cutoffs=cutoffs,
             selections=[selection],
             benchmark_version=f"{VERSION}+{release['version']}",
             evaluation_manifest_sha256=MANIFEST_SHA256,
@@ -116,16 +144,17 @@ def main() -> None:
         print(f"\n== {variant}")
         for group in report.groups:
             if group.group in ("all", "question", "investigation"):
-                recall = "  ".join(f"R@{k} {group.recall_at[k]:.2%}" for k in CUTOFFS)
+                recall = "  ".join(f"R@{k} {group.recall_at[k]:.2%}" for k in cutoffs)
                 print(
                     f"{group.group:14} {group.valid_cases}/{group.cases} valid  "
                     f"{recall}  MRR {group.mrr:.3f}"
                 )
+        print_halves(report)
         errors = {str(case.error) for case in report.cases if case.error}
         for error in sorted(errors):
             print(f"error: {error}")
         if hasattr(report, "model_dump_json"):
-            out = graph / f"benchmark52-{GRAPH_VERSION}-{variant}.json"
+            out = graph / f"benchmark52-{GRAPH_VERSION}-{variant}{suffix}.json"
             out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
             print(f"saved {out.relative_to(root)}")
 
