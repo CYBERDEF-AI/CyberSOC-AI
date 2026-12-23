@@ -18,8 +18,8 @@ class FakeDriver:
     def __init__(self, refs: list[str]) -> None:
         self.refs, self.pools = refs, []
 
-    def execute_query(self, query, parameters, database_):
-        if "fulltext" not in query:
+    def execute_query(self, query, parameters, **_):
+        if "fulltext" not in str(query):
             return SimpleNamespace(records=[])  # no paths
         a, b, c = self.refs
         pool = parameters["refs"]
@@ -41,6 +41,7 @@ def run(fake, k: int = 5, task: str = "question", **settings):
         Linker([]),
         {"sha256": {"nodes": "a", "edges": "b"}},
         settings=Settings(**settings),
+        check=False,
     )
     request = RetrievalRequest(request_id="test-rerank", task=task, query="logons", k=k)
     response = retriever.retrieve(request)

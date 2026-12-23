@@ -6,6 +6,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from cybersoc.retrieval.graph.queries import run_read
+
 if TYPE_CHECKING:
     from neo4j import Driver
 
@@ -112,7 +114,42 @@ def load(driver: "Driver", folder: Path) -> dict:
 
     q("MATCH (n:Record) SET n.degree = COUNT { (n)-[:EDGE]-() }")
     q("CALL db.awaitIndexes(300)")
-    return verify(driver, folder)
+    found = verify(driver, folder)
+    # Written last, so an interrupted or failed load leaves no mark and retrieval refuses it.
+    build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+    q("CREATE (b:Build) SET b = $mark", mark=build_mark(build))
+    return found
+
+
+def build_mark(build: dict) -> dict:
+    """What identifies a loaded build: its selection, and the digest of its node and edge files."""
+    digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
+    return {
+        "index_version": "graph-" + digest.hexdigest()[:12],
+        "selection_fingerprint": build["selection_fingerprint"],
+    }
+
+
+def check_loaded(driver: "Driver", build: dict) -> None:
+    """Refuse to retrieve from another graph, an unfinished load, or added or removed records."""
+    marks = [
+        dict(row["mark"])
+        for row in run_read(driver, "MATCH (b:Build) RETURN properties(b) AS mark", {})
+    ]
+    if marks != [build_mark(build)]:
+        held = ", ".join(str(mark.get("index_version")) for mark in marks) or "no finished load"
+        raise RuntimeError(
+            f"Neo4j holds {held}, not {build_mark(build)['index_version']}. "
+            "Load it again: python scripts/graph_load.py <selection>"
+        )
+    nodes = run_read(driver, "MATCH (n:Record) RETURN count(n) AS n", {})[0]["n"]
+    edges = run_read(driver, "MATCH ()-[e:EDGE]->() RETURN count(e) AS n", {})[0]["n"]
+    if (nodes, edges) != (build["nodes"], build["edges"]):
+        raise RuntimeError(
+            f"Neo4j holds {nodes} records and {edges} edges, but the build has "
+            f"{build['nodes']} and {build['edges']}. "
+            "Load it again: python scripts/graph_load.py <selection>"
+        )
 
 
 def verify(driver: "Driver", folder: Path) -> dict:

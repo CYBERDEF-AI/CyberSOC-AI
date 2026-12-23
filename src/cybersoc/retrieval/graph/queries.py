@@ -2,6 +2,10 @@
 
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 CLAIM_WEIGHT = {"source_statement": 1.0, "detector_correlation": 0.3, "detector_association": 0.2}
 EXCLUDED_PREDICATES = ("company_id",)  # links almost every Aster Vale record to ORG-0001
@@ -11,6 +15,7 @@ PREDICATE_WEIGHT = {"approver_id": 0.3, "review_policy_id": 0.3, "roles": 0.3}
 # Records of past cases. They lead to policies, assets and evidence for a new alert.
 CASE_KINDS = {"alert", "conclusion", "human_review", "investigation", "observation"}
 STRONG_SEED = 2.0  # exact names and IDs; full-text seeds score at most 1.0
+QUERY_TIMEOUT = 60.0  # seconds; Neo4j stops a longer retrieval query
 FORBIDDEN = re.compile(
     r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bapoc\.",
     re.IGNORECASE,
@@ -65,6 +70,23 @@ def expand_query(max_hops: int) -> str:
     """
     assert_read_only(query)
     return query
+
+
+def run_read(driver: "Driver", query: str, parameters: dict, database: str = "neo4j") -> list:
+    """The one way retrieval queries Neo4j: checked for writes, in read mode, with a time limit.
+
+    Read mode alone is no access control: Neo4j Community gives every user full rights.
+    """
+    assert_read_only(query)
+    options = {}
+    try:
+        from neo4j import Query, RoutingControl
+    except ImportError:  # the shared CI has no driver, and its tests use stand-ins
+        pass
+    else:
+        query = Query(query, timeout=QUERY_TIMEOUT)
+        options["routing_"] = RoutingControl.READ
+    return driver.execute_query(query, parameters, database_=database, **options).records
 
 
 def assert_read_only(query: str) -> None:

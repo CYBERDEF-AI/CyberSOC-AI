@@ -20,8 +20,8 @@ class FakeDriver:
     def __init__(self, ref: str) -> None:
         self.ref, self.general, self.by_kind = ref, [], []
 
-    def execute_query(self, query, parameters, database_):
-        if "fulltext" not in query:
+    def execute_query(self, query, parameters, **_):
+        if "fulltext" not in str(query):
             return SimpleNamespace(records=[])  # no paths
         if parameters["kinds"] is None:
             self.general.append(parameters["q"])
@@ -50,6 +50,7 @@ def test_general_search_is_skipped_for_formatted_alerts(
         Linker([]),
         {"sha256": {"nodes": "a", "edges": "b"}},
         settings=Settings(rerank=0, **settings),
+        check=False,
     )
     response = retriever.retrieve(
         RetrievalRequest(request_id="test-text", task=task, query=query, k=5)

@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from cybersoc.retrieval.graph.queries import run_read
+
 if TYPE_CHECKING:
     from neo4j import Driver
 
@@ -119,7 +121,8 @@ def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
         datasets: list[str] | None = None,
         refs: list[str] | None = None,
     ) -> list[tuple[str, float]]:
-        records = driver.execute_query(
+        records = run_read(
+            driver,
             "CALL db.index.fulltext.queryNodes($index, $q) YIELD node, score "
             "WHERE ($kinds IS NULL OR node.kind IN $kinds) "
             "AND ($datasets IS NULL OR node.dataset IN $datasets) "
@@ -133,8 +136,8 @@ def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
                 "datasets": datasets,
                 "refs": refs,
             },
-            database_=database,
-        ).records
+            database,
+        )
         return [(record["ref"], record["score"]) for record in records]
 
     return search

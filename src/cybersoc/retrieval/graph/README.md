@@ -61,7 +61,7 @@ records it reaches and returns each one with the corpus edges that connect it.
 | **Deterministic** | Sorted, hashed build files. The same selection always gives the same bytes, the same Neo4j graph and the same ranking. |
 | **No model in retrieval** | Seeds come from exact names, identifiers and Neo4j full-text search. The model never writes Cypher. |
 | **Optional driver** | The package imports without the `neo4j` driver. The driver is imported only to connect, so the shared CI runs the graph tests without it. |
-| **Read-only, parameterized Cypher** | Queries are fixed templates with parameters. The path query is also checked for write keywords. |
+| **Read-only, parameterized Cypher** | Queries are fixed templates with parameters. `run_read` checks each one for write keywords, and sends it in read mode with a 60-second limit. |
 | **Edges stay as stated** | Every edge keeps its predicate, its `claim` and its description. Paths record the traversal direction without reversing the stated edge. |
 | **Domains never merge** | Aster Vale, AIT and public identities stay separate. A verification step fails the load if one entity mixes datasets or scopes. |
 | **Time-correct** | Request filters such as `effective_at` are applied at query time with `Corpus.select(**filters)`, so only the revision in force is returned. |
@@ -169,6 +169,12 @@ is the sorted domain list, for example `external-internal`, or `all`.
 - edge counts per `claim` equal `build.json`;
 - no `Entity` mixes datasets or scopes.
 
+A verified load ends with a `Build` node that holds the index version and the selection
+fingerprint. `GraphRetriever` refuses to start if this mark or the record and edge counts differ from
+`build.json`, so it never answers from another graph or an unfinished load. This check does not find a
+changed text or edge. Such a change could affect the ranking, but never the returned passages and
+paths: they come from the corpus, not from Neo4j.
+
 ## Retrieval algorithm
 
 For each `RetrievalRequest`:
@@ -264,6 +270,8 @@ with its reason and its observed effect.
 - **Benchmark isolation.** The package never imports the benchmark, the evaluation data or
   `corpus.audit`. Development questions were used only to check that the code works. From now on,
   tuning uses `run_benchmark` scores only, as the benchmark protocol requires.
+- **Neo4j Community has no read-only user.** Every user has full rights, so the protection is in
+  `run_read`, not in the database.
 - **Secrets.** The Neo4j password lives in `artifacts/neo4j/.env`, ignored by Git. Neo4j listens on
   `127.0.0.1` only.
 
@@ -477,6 +485,7 @@ tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
   test_graph_agreement.py   test_graph_case_records.py  test_graph_case_text.py
+  test_graph_build_check.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

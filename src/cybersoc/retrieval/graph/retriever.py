@@ -22,6 +22,7 @@ from cybersoc.retrieval.contracts import (
 )
 from cybersoc.retrieval.graph.investigation import InvestigationQuery, parse_investigation
 from cybersoc.retrieval.graph.linking import Linker, lucene_query, neo4j_fulltext
+from cybersoc.retrieval.graph.load import check_loaded
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
     CASE_KINDS,
@@ -31,6 +32,7 @@ from cybersoc.retrieval.graph.queries import (
     STRONG_SEED,
     Settings,
     expand_query,
+    run_read,
 )
 
 if TYPE_CHECKING:
@@ -51,7 +53,12 @@ class GraphRetriever:
         build: dict,
         settings: Settings = Settings(),
         version: str = VERSION,
+        check: bool = True,
     ) -> None:
+        if check:  # off only in tests with a stand-in driver
+            if build["selection_fingerprint"] != manifest.fingerprint:
+                raise ValueError("the build does not come from this selection manifest")
+            check_loaded(driver, build)
         self.corpus, self.manifest, self.driver = corpus, manifest, driver
         self.linker, self.settings = linker, settings
         self.pins = corpus_pins(corpus)
@@ -102,7 +109,8 @@ class GraphRetriever:
         limit = s.investigation_seeds if request.task == "investigation" else s.max_seeds
         expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[:limit]
         rows = (
-            self.driver.execute_query(
+            run_read(
+                self.driver,
                 self.query,
                 {
                     "seeds": expand,
@@ -112,8 +120,7 @@ class GraphRetriever:
                     "per_seed": s.per_seed,
                     "domains": list(request.filters.domains or ALL_DOMAINS),
                 },
-                database_="neo4j",
-            ).records
+            )
             if expand
             else []
         )
