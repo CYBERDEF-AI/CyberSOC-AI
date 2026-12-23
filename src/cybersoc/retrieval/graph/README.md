@@ -5,7 +5,7 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 3 (all domains), version `graph-0.3.0`.** Level 1 is under
+> **Status: level 3 (all domains), version `graph-0.5.0`.** Level 1 is under
 > review. AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
 > Every quality figure in this document is a development result on the shared development
 > benchmark, which is used for tuning. It is not independent test performance. See
@@ -61,7 +61,7 @@ records it reaches and returns each one with the corpus edges that connect it.
 | **Deterministic** | Sorted, hashed build files. The same selection always gives the same bytes, the same Neo4j graph and the same ranking. |
 | **No model in retrieval** | Seeds come from exact names, identifiers and Neo4j full-text search. The model never writes Cypher. |
 | **Optional driver** | The package imports without the `neo4j` driver. The driver is imported only to connect, so the shared CI runs the graph tests without it. |
-| **Read-only, parameterized Cypher** | Queries are fixed templates with parameters, checked for write keywords before use. |
+| **Read-only, parameterized Cypher** | Queries are fixed templates with parameters. The path query is also checked for write keywords. |
 | **Edges stay as stated** | Every edge keeps its predicate, its `claim` and its description. Paths record the traversal direction without reversing the stated edge. |
 | **Domains never merge** | Aster Vale, AIT and public identities stay separate. A verification step fails the load if one entity mixes datasets or scopes. |
 | **Time-correct** | Request filters such as `effective_at` are applied at query time with `Corpus.select(**filters)`, so only the revision in force is returned. |
@@ -136,7 +136,8 @@ retriever can filter predicates by parameter and the stated direction is preserv
 | `detector_association` | The Wazuh rule behind an AIT aggregate is tagged with a technique. Not a confirmation. |
 
 **Indexes and constraints:** unique `Record.ref`, `Entity.key` and `EDGE.id`; indexes on
-`local_id` and `ait_host`; a full-text index `record_text` on `title` and `text`.
+`local_id` and `ait_host`; full-text indexes on `title` and
+`text`: `record_text` (all records), `record_text_kb` (Aster Vale and public) and `record_text_ait`.
 
 ## Pipeline and commands
 
@@ -205,13 +206,18 @@ For each `RetrievalRequest`:
 6. **Record score.** Its own seed score, plus the best path from **each** strong seed (exact name or
    ID), plus only the single best path from any full-text seed. A record that connects two named
    entities ranks high. A hub reached from many weak seeds does not.
-7. **Evidence.** The top `k` records, ordered by score then reference. Each result has one verbatim
+   - **Investigations only:** a quarter (`agreement`) of the other full-text paths is added, so a
+     record that several similar alerts lead to moves up.
+7. **Reordering, questions only.** The 100 best records (`rerank`) get a second rank from a full-text
+   search over these records alone. The score becomes the sum of `1 / (60 + rank)` over both ranks. No
+   record is added.
+8. **Evidence.** The top `k` records, ordered by score then reference. Each result has one verbatim
    passage (a span of the first 2,000 characters for longer texts) and its two best paths, built
-   with `PathStep.from_edge`. `score_kind` is `path_weight`.
+   with `PathStep.from_edge`. `score_kind` is `path_weight`, or `rank_fusion` after the reordering.
 
 ## Settings
 
-Defaults in `queries.Settings` and `queries.py`, version `graph-0.3.0`:
+Defaults in `queries.Settings` and `queries.py`, version `graph-0.5.0`:
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -232,6 +238,8 @@ Defaults in `queries.Settings` and `queries.py`, version `graph-0.3.0`:
 | `EXCLUDED_PREDICATES` | `company_id` | Links almost every Aster Vale record to ORG-0001 |
 | `fulltext_datasets` | `()` (all) | Restricts full-text seed search to the listed datasets, for example `("external", "internal")`. Off by default. |
 | `case_same_domain` | `False` | Investigations: similar past alerts and procedures come only from the domain of the host named in the alert. Off by default. |
+| `agreement` | 0.25 | Investigations: share of the other full-text paths added to the best one. 0 turns it off. |
+| `rerank` | 100 | Questions: number of best results reordered by graph rank and text rank. 0 turns it off. |
 | `investigation_weights` | `()` | Per-predicate weights for investigations. Tested, not adopted. |
 | `similar_evidence` | 0 | Similar evidence lines searched for an investigation. Tested, not adopted. |
 Every change is recorded in [`docs/retrieval/graph-tuning.md`](../../../../docs/retrieval/graph-tuning.md)
@@ -387,11 +395,29 @@ alerts compete with the other records. Two opt-in settings remove that effect:
 With both settings, the scores equal level 2. Same-domain case seeds alone raised investigation
 recall to 0.527. Filtering full text by dataset alone changed nothing. Both are off by default
 until the team decides how AIT questions should be handled.
+
+**The 52 shared development requests** (22 original and 30 added, see
+`data/evaluation/representative/README.md`), level 3 build, 48,826 records, `k` = 20, 52/52 valid:
+
+| Version | Group | R@5 | R@10 | R@20 | MRR | Found @20 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.3.0 | All | 34.89% | 45.55% | 58.46% | 0.518 | 101 of 189 |
+| 0.4.0 | All | 36.02% | 48.01% | 62.63% | 0.560 | 104 of 189 |
+| **0.5.0** | **All** | **35.88%** | **48.25%** | **64.60%** | **0.566** | **109 of 189** |
+| 0.5.0 | Investigations (24) | 20.10% | 29.89% | 45.98% | 0.581 | 67 of 129 |
+| 0.5.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
+
+- The two opt-in settings (`fulltext_datasets`, `case_same_domain`) lowered recall at 20 from 58.46%
+  to 54.75% on these requests at 0.3.0. They stay off.
+- At 0.3.0, investigation recall was 41.71% at 20 and 83.87% at 100. The records are reached, and
+  their order is the main limit.
+- These requests are used for tuning. The results are development results, not test results.
+
 ## Limitations and open decisions
 
 - **AIT is not evaluated.** The development benchmark has no AIT reference. An AIT evaluation
   needs a dedicated benchmark, written independently of any tuning.
-- **Investigations.** Recall at 20 is 0.534: the references of an investigation (6 to 14 records)
+- **Investigations.** Recall at 20 is 0.534 on the original 12 alerts at 0.3.0: the references of an investigation (6 to 14 records)
   do not all fit in 20 results beside the other connected records.
 - **Lexicon noise.** Thousands of ATT&CK and CWE names are in the lexicon, and some tool or malware
   names are common words. Exact case may be needed for those names.
@@ -414,7 +440,7 @@ until the team decides how AIT questions should be handled.
 | 2 (done) | `internal` + `external` | Benchmark on the 22 cases, tuning on scores, version 0.3.0 |
 | 3 (done, AIT not evaluated) | all domains | AIT loaded, `detector_*` claims, opt-in settings, scores equal to level 2 |
 
-Remaining work: level 3, the W2 results report, the schema document in `docs/retrieval/`, and a
+Remaining work: the W2 results report, the schema document in `docs/retrieval/`, and a
 pinned Neo4j image digest.
 
 ## Files
@@ -433,10 +459,12 @@ src/cybersoc/retrieval/graph/
 scripts/
   graph_select.py  graph_project.py  graph_load.py
   graph_seeds.py   graph_query.py    graph_benchmark.py
-  graph_report.py  graph_sweep.py
+  graph_report.py  graph_sweep.py    graph_diagnose.py
+  graph_benchmark_52.py  the 52 shared development requests
 tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
-  test_graph_projection.py  test_graph_neo4j.py
+  test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
+  test_graph_agreement.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

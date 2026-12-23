@@ -34,6 +34,7 @@ VARIANTS = {
     "defaults": Settings(),
     "both": Settings(fulltext_datasets=("external", "internal"), case_same_domain=True),
     "norerank": Settings(rerank=0),
+    "noagree": Settings(agreement=0.0),
 }
 
 

@@ -35,7 +35,7 @@ from cybersoc.retrieval.graph.queries import (
 if TYPE_CHECKING:
     from neo4j import Driver
 
-VERSION = "graph-0.4.0"
+VERSION = "graph-0.5.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 RANK_OFFSET = 60  # usual constant of reciprocal rank fusion; fixed, not tuned
 
@@ -136,11 +136,15 @@ class GraphRetriever:
 
         strong = {ref for ref, score in seeds.items() if score >= STRONG_SEED}
 
+        agreement = s.agreement if request.task == "investigation" else 0.0
+
         def combined(ref: str) -> float:
             reached = {seed: w for seed, (w, _, _) in best.get(ref, {}).items() if seed != ref}
             strong_sum = sum(w for seed, w in reached.items() if seed in strong)
-            weak_best = max((w for seed, w in reached.items() if seed not in strong), default=0.0)
-            return seeds.get(ref, 0.0) + strong_sum + weak_best
+            weak = [w for seed, w in reached.items() if seed not in strong]
+            weak_best = max(weak, default=0.0)
+            others = agreement * (math.fsum(weak) - weak_best)
+            return seeds.get(ref, 0.0) + strong_sum + weak_best + others
 
         scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
         # The long text of an alert reorders its results badly, so only questions do it.
