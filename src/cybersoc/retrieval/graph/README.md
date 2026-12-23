@@ -410,14 +410,17 @@ until the team decides how AIT questions should be handled.
 | 0.3.0 | All | 34.89% | 45.55% | 58.46% | 0.518 | 101 of 189 |
 | 0.4.0 | All | 36.02% | 48.01% | 62.63% | 0.560 | 104 of 189 |
 | 0.5.0 | All | 35.88% | 48.25% | 64.60% | 0.566 | 109 of 189 |
-| **0.6.0** | **All** | **36.01%** | **50.32%** | **68.12%** | **0.570** | **119 of 189** |
-| 0.6.0 | Investigations (24) | 20.37% | 34.38% | 53.61% | 0.589 | 77 of 129 |
-| 0.6.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
+| 0.6.0 | All | 36.01% | 50.32% | 68.12% | 0.570 | 119 of 189 |
+| **0.7.0** | **All** | **36.14%** | **51.13%** | **71.34%** | **0.563** | **124 of 189** |
+| 0.7.0 | Investigations (24) | 20.67% | 36.14% | 60.59% | 0.575 | 82 of 129 |
+| 0.7.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
 
 - The two opt-in settings (`fulltext_datasets`, `case_same_domain`) lowered recall at 20 from 58.46%
   to 54.75% on these requests at 0.3.0. They stay off.
-- At 0.3.0, investigation recall was 41.71% at 20 and 83.87% at 100. The records are reached, and
-  their order is the main limit.
+- Investigation recall is 60.59% at 20 and 94.61% at 100. The records are reached, and their order
+  is the main limit.
+- For comparison, the Vector RAG result in that README is 84.56% at 20 with an MRR of 0.628, on the
+  same requests and records.
 - These requests are used for tuning. The results are development results, not test results.
 
 ## Limitations and open decisions
