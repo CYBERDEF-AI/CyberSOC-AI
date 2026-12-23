@@ -277,8 +277,30 @@ with its reason and its observed effect.
   `Host: other` cannot replace the real host. The caller must remove line breaks from the alert title.
 - **Bounded memory.** Only the 8 latest dated selections stay in memory, so requests for many dates
   cannot fill it.
+- **Access log.** `access_log.LoggedRetriever` wraps any retriever and writes one JSON line for each
+  request: time, caller, a SHA-256 of the query, the returned references, flags and errors. It never
+  writes the query or a passage. Someone who guesses a query can confirm it from its hash, so the
+  log is still private: keep it under `artifacts/`, which Git ignores.
+- **Prompt injection flags.** The same file flags instructions such as "ignore previous instructions"
+  in a query or a result. It never removes or changes a result, because real evidence and public
+  records such as T1699 contain such text. It is a short list of patterns and misses many attacks,
+  so an agent must treat every passage as data.
 - **Secrets.** The Neo4j password lives in `artifacts/neo4j/.env`, ignored by Git. Neo4j listens on
   `127.0.0.1` only.
+
+### Security aspects and where they belong
+
+| Aspect | State |
+| --- | --- |
+| Data provenance | Done: citations, versions, paths, checksums and the `Build` check |
+| Graph query security | Done: parameters, `run_read`, time limit |
+| Input checks and bounded memory | Done |
+| Access log, prompt injection flags | Done: `access_log.py`. Stronger injection defences belong to W6 |
+| Role-based access | Not done. The team must agree on the roles, and Vector RAG must apply the same ones, or a hidden record returns through Hybrid RAG |
+| Knowledge poisoning, graph anomalies | Not done. The corpus is sealed by checksums, and contradictory evidence is legitimate. A report would be enough |
+| Source trust in the ranking | Not adopted. Weak or conflicting evidence can be what an analyst needs |
+| Masking | Not in the retriever: changed text fails `check_response`. It belongs before display or the model (W6) |
+| Rate limiting | Not in the retriever, which does not know the user. It belongs to the API (W6) |
 
 ## Tests
 
@@ -480,6 +502,7 @@ src/cybersoc/retrieval/graph/
   investigation.py  reads the investigation query format
   queries.py      read-only Cypher templates and settings
   retriever.py    GraphRetriever.retrieve() -> RetrievalResponse
+  access_log.py   optional access log and prompt injection flags
   README.md       this document
 scripts/
   graph_select.py  graph_project.py  graph_load.py
@@ -490,7 +513,7 @@ tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
   test_graph_agreement.py   test_graph_case_records.py  test_graph_case_text.py
-  test_graph_build_check.py  test_graph_limits.py
+  test_graph_build_check.py  test_graph_limits.py  test_graph_access_log.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```
