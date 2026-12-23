@@ -77,8 +77,7 @@ Load the corpus once per run and reuse the object.
 | Write indexes and other outputs under `artifacts/`, which Git ignores | Edit, regenerate or commit any published data |
 
 The [combined corpus guide](combined-corpus.md) explains the filters and edge types. The
-[project state](../../PROJECT_STATE.md) describes the limitations to plan for and the shared retrieval
-contract.
+[retrieval contract](../retrieval/contract.md) describes the shared request and response format.
 
 ## B. Rebuild from the original sources
 

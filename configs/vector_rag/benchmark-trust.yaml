@@ -1,0 +1,6 @@
+# Expected SHA-256 of the 52-question development benchmark manifest.
+representative:
+  aster-vale-enterprise-1.1.0: "6005e1bbb9f439444191f9ee0862490fb1ce6f42e90eeb86e071bd80958d5d17"
+# Expected SHA-256 of full-binding.json, which ties the benchmark to the full-corpus artifacts.
+full:
+  binding: "2750a1311ac54778b81a696891e6e8c82d630a57658ba6afefbe61de87a20d67"

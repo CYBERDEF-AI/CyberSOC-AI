@@ -1,0 +1,846 @@
+{
+  "cases": [
+    {
+      "capability": "multi_evidence",
+      "case_id": "AVX-AI-001",
+      "group": "alert:ALT-0033",
+      "nonrelevant": [],
+      "note": "The observations do not establish the actor's identity.",
+      "positives": [
+        {
+          "excerpt": "Record authentication result, UTC time window, stated identity, source and target from available records.",
+          "rationale": "Explains which fields can corroborate the alert independently of its denial count.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c"
+          }
+        },
+        {
+          "excerpt": "Criticality. high",
+          "rationale": "Identifies the criticality of the observed workstation.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:08cffacffa482116dd60d1e0233a8ea4534f887c80f62947fa3f86f2f97c9106"
+          }
+        }
+      ],
+      "sought": "Applicable authentication procedure and asset sensitivity.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "technique_identification",
+      "case_id": "AVX-AI-002",
+      "group": "alert:ALT-0040",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "An anomaly persists but the actor or intent remains ambiguous.",
+          "rationale": "Supports treating an authentication anomaly as requiring more evidence.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c"
+          }
+        },
+        {
+          "excerpt": "Adversaries may use brute force techniques to gain access to accounts",
+          "rationale": "Relevant technique hypothesis for repeated failed authentication.",
+          "role": "supporting",
+          "source": {
+            "dataset": "external",
+            "dataset_version": "external-knowledge-normalized-2026.12",
+            "record_id": "revision:bd447770cb08005f0de705c4e44a6fbbe0433785589a236a581153eadbb56366"
+          }
+        }
+      ],
+      "sought": "Potential credential-guessing technique and threshold for attribution or access.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "multi_evidence",
+      "case_id": "AVX-AI-003",
+      "group": "alert:ALT-0064",
+      "nonrelevant": [],
+      "note": "Timing alone does not establish that the configuration caused the service stop.",
+      "positives": [
+        {
+          "excerpt": "Check the relevant maintenance window and any authorized software exception.",
+          "rationale": "Defines independent maintenance and endpoint context to obtain.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:d3a804c9fba64e226e7678708ab3c9b4d7b69a4a42692ba316db45eab242a585"
+          }
+        },
+        {
+          "excerpt": "Seek a change record with approval, approved scope, planned window and expected result.",
+          "rationale": "Specifies how to corroborate a suspected approved change.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c"
+          }
+        }
+      ],
+      "sought": "Endpoint collection and approved change evidence.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "incident_response",
+      "case_id": "AVX-AI-004",
+      "group": "alert:ALT-0138",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Resolve the host, criticality, workload contact and effective installations.",
+          "rationale": "Sets out what to establish before an endpoint impact claim.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:d3a804c9fba64e226e7678708ab3c9b4d7b69a4a42692ba316db45eab242a585"
+          }
+        },
+        {
+          "excerpt": "Criticality. high",
+          "rationale": "Helps scope the possible impact of a change on the named host.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0"
+          }
+        }
+      ],
+      "sought": "Endpoint attribution and service criticality.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "network_anomaly_assessment",
+      "case_id": "AVX-AI-005",
+      "group": "alert:ALT-0163",
+      "nonrelevant": [],
+      "note": "A received packet does not establish authentication, reachability of the application or user identity.",
+      "positives": [
+        {
+          "excerpt": "Confirm sensor scope and which endpoints and zones are plausibly observable.",
+          "rationale": "Explains why the observed packet establishes only limited visibility.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06"
+          }
+        }
+      ],
+      "sought": "Sensor scope and the enterprise distinction between observed flow and attributed activity.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "asset_security",
+      "case_id": "AVX-AI-006",
+      "group": "alert:ALT-0179",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Criticality. critical",
+          "rationale": "Establishes the risk significance of the enterprise asset.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:7e6003e5e113c72902fc35a1d85dd14d2f6cb7cfde1c5b6d5ec368cb40b100c7"
+          }
+        },
+        {
+          "excerpt": "obtain independent endpoint or account evidence before attributing a user or claiming authorization.",
+          "rationale": "Specifies how to corroborate evidence beyond the sensor.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06"
+          }
+        }
+      ],
+      "sought": "Named database host criticality and evidence needed to corroborate destination access.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "insufficient_evidence",
+      "case_id": "AVX-AI-007",
+      "group": "alert:ALT-0191",
+      "nonrelevant": [],
+      "note": "The supplied export leaves package identity and installation status unresolved.",
+      "positives": [
+        {
+          "excerpt": "Distinguish observed presence, use and administrative authorization in the evidence notes.",
+          "rationale": "Explains the distinct facts that need evidence.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:8929dd0e8efdbd109c244219e01497afe1e073a3ca39c6417cd19f6faecb9c7c"
+          }
+        },
+        {
+          "excerpt": "A catalog listing alone approves neither installation on every host nor access.",
+          "rationale": "Provides the governing approval constraints.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386"
+          }
+        }
+      ],
+      "sought": "Determine what is needed to resolve product identity, installation status and authorization.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "multi_evidence",
+      "case_id": "AVX-AI-008",
+      "group": "alert:ALT-0207",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Identify the host and compare product, version and date with the catalog and host-specific effective installation.",
+          "rationale": "Specifies date- and host-specific corroboration.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:8929dd0e8efdbd109c244219e01497afe1e073a3ca39c6417cd19f6faecb9c7c"
+          }
+        },
+        {
+          "excerpt": "Identify the workload contact, expected prior and successor states, executor, window and applicable resource grant.",
+          "rationale": "Explains independent rollout checks.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c"
+          }
+        }
+      ],
+      "sought": "Approval and expected-versus-observed package change evidence.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "insufficient_evidence",
+      "case_id": "AVX-AI-009",
+      "group": "alert:ALT-0220",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "The approval, authorized executor, window, host, activity and observed outcome agree.",
+          "rationale": "States the criteria the incomplete receipt cannot by itself satisfy.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c"
+          }
+        },
+        {
+          "excerpt": "Document proposed scope, time window, executor, expected state and evidence references.",
+          "rationale": "Identifies what the policy requires to corroborate a planned change.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:8f4a20a4442c4490a6a349af431ada2f5258ff93358135142477d164f40f6233"
+          }
+        }
+      ],
+      "sought": "Approval and completion evidence required for maintenance attribution.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "historical_alert",
+      "case_id": "AVX-AI-010",
+      "group": "alert:ALT-0067",
+      "nonrelevant": [],
+      "note": "Initial packet is the rollup signal. The underlying counters are a separate data source to retrieve.",
+      "positives": [
+        {
+          "excerpt": "Raw local counters include entries for that interval.",
+          "rationale": "Directly corroborates underlying records despite the omitted rollup interval.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:77e1c315c72e8abfce3d0530fb465bbd98cab24e20b07664b223e1d21f973a05"
+          }
+        },
+        {
+          "excerpt": "List evidence received, missing source or time range, and the consequence of each gap",
+          "rationale": "Frames how to document the remaining limits.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438"
+          }
+        }
+      ],
+      "sought": "Independent local counter evidence about whether the underlying interval contains records.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "historical_alert",
+      "case_id": "AVX-AI-011",
+      "group": "alert:ALT-0032",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Reported offset returned to four seconds.",
+          "rationale": "Provides separately collected evidence on whether the large offset persisted.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:de61f20ed2de987e100bab516313f6b89f065eff3164a0264cfda71d0e24c39d"
+          }
+        },
+        {
+          "excerpt": "Identify the question under review and which sources should be relevant to the host, zone and period.",
+          "rationale": "Supports choosing time-relevant corroboration.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438"
+          }
+        }
+      ],
+      "sought": "Separate later observation within the same brief and procedure for handling timing uncertainty.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "temporal_revision",
+      "case_id": "AVX-AI-012",
+      "group": "alert:ALT-0086",
+      "nonrelevant": [],
+      "note": "The inventory target supports expected placement, a different fact from the observed version.",
+      "positives": [
+        {
+          "excerpt": "Installed version. 140.8.0 ESR",
+          "rationale": "Corroborates the time-effective approved placement independently of the observed browser version.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:40cf0f1afa8eba4284a12a70a68c29be55a4c9e77a672a71b789ac31316aae7d"
+          }
+        },
+        {
+          "excerpt": "Seek a change record with approval, approved scope, planned window and expected result.",
+          "rationale": "The version match alone leaves maintenance approval unresolved.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c"
+          }
+        }
+      ],
+      "sought": "Effective software placement and maintenance authorization requirements.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "asset_security",
+      "case_id": "AVX-QA-001",
+      "group": "host:admin-08",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Operating system. Ubuntu 24.04 LTS\nEnvironment. production\nCriticality. high",
+          "rationale": "Establishes the baseline and criticality for the named enterprise workstation.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:08cffacffa482116dd60d1e0233a8ea4534f887c80f62947fa3f86f2f97c9106"
+          }
+        }
+      ],
+      "sought": "Operating system and managed criticality.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "asset_security",
+      "case_id": "AVX-QA-002",
+      "group": "control:suricata",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Observed networks. Servers",
+          "rationale": "Identifies the documented observation scope.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2"
+          }
+        },
+        {
+          "excerpt": "Host id. soc-01.astervale.example",
+          "rationale": "Independently identifies the installed sensor host.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:1d7a5ce1f572e633461fa27db4f5460d97b58497ac233404720480864c4687cd"
+          }
+        }
+      ],
+      "sought": "Monitoring coverage and deployment location.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "incident_response",
+      "case_id": "AVX-QA-003",
+      "group": "control:network-zone-grants",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "It grants no destination authorization, elevation or unrestricted movement.",
+          "rationale": "Corporate connectivity is not sufficient evidence of server application entitlement.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb"
+          }
+        }
+      ],
+      "sought": "Enterprise distinction between network admission and application access.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "incident_response",
+      "case_id": "AVX-QA-004",
+      "group": "control:review-independence",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Record referral and arrange a qualified independent reviewer when both administrators are ineligible or unavailable.",
+          "rationale": "Assigns the responsibility to the General Manager in the role heading.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a"
+          }
+        }
+      ],
+      "sought": "Responsible escalation role.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "incident_response",
+      "case_id": "AVX-QA-005",
+      "group": "control:software-authorization",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "A catalog listing alone approves neither installation on every host nor access.",
+          "rationale": "The governing policy distinguishes catalog approval from host-specific permission.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386"
+          }
+        }
+      ],
+      "sought": "Approval criteria and applicable host evidence.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "temporal_revision",
+      "case_id": "AVX-QA-006",
+      "group": "revision:ws04-firefox",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Installed version. 140.6.0 ESR",
+          "rationale": "This host-specific installation is valid before March 22.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:389a991b12348116aa6d84dbf1f2c8f35bb4a6cbe348733bfd37b4d20a69579c"
+          }
+        }
+      ],
+      "sought": "Firefox installation revision at the requested instant.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "temporal_revision",
+      "case_id": "AVX-QA-007",
+      "group": "revision:ws05-address",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Address. 10.10.10.15",
+          "rationale": "The recorded DHCP assignment ends at the July 1 boundary.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:d9cc2ddf2a1dcb8a8bbb9046a8869e52328efa899e60a347a0fb1d3edb3140c0"
+          }
+        }
+      ],
+      "sought": "Historical lease valid before July 1.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "temporal_revision",
+      "case_id": "AVX-QA-008",
+      "group": "revision:db-postgresql",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Installed version. 17.8",
+          "rationale": "The installation revision applies from March 15.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a19fa22d6523ac70c4faa526fb57660a94484a71667ccce6c07dcc3d31f836ab"
+          }
+        }
+      ],
+      "sought": "The successor installation revision.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "historical_alert",
+      "case_id": "AVX-QA-009",
+      "group": "alert:ALT-0072",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "First local status request timed out.",
+          "rationale": "Documents the local timeout.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c6185e928d4d1de74294b12368dade47f0c7ee713c21ffa657fd0c325b95f6f2"
+          }
+        },
+        {
+          "excerpt": "Directory service listed as running.",
+          "rationale": "Provides a separate service-state observation.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:39bc0e12634dce5582a8cc09bf6dd3cc142710b5dd58719716aa60d56ea945f0"
+          }
+        },
+        {
+          "excerpt": "Next status request completed.",
+          "rationale": "Shows recovery of status response without establishing full service health.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:4cebb1bdf8a88d88a5cddaa81461bea141e2d2350ebde9b45f6e9455dd34fc68"
+          }
+        }
+      ],
+      "sought": "Original timeout and contemporaneous observations showing service status and response.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "historical_alert",
+      "case_id": "AVX-QA-010",
+      "group": "alert:ALT-0050",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "All eight object identifiers retained.",
+          "rationale": "Directly addresses whether the batch changed the recorded identifiers.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a09ffb3936662e1608ea927231a40baeb141513f7af50c2904f0699c65090144"
+          }
+        }
+      ],
+      "sought": "The follow-up observation about retained identifiers.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "technique_identification",
+      "case_id": "AVX-QA-011",
+      "group": "technique:credential-attempts",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Adversaries may use brute force techniques to gain access to accounts",
+          "rationale": "Supplies the technique family as a hypothesis for credential guessing.",
+          "role": "required",
+          "source": {
+            "dataset": "external",
+            "dataset_version": "external-knowledge-normalized-2026.12",
+            "record_id": "revision:bd447770cb08005f0de705c4e44a6fbbe0433785589a236a581153eadbb56366"
+          }
+        },
+        {
+          "excerpt": "Corroborated successful activity conflicts with the named entitlement or account status.",
+          "rationale": "Specifies the threshold relevant to a claim of unauthorized access.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c"
+          }
+        }
+      ],
+      "sought": "Technique definition and the enterprise corroboration criteria.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "vulnerability_assessment",
+      "case_id": "AVX-QA-012",
+      "group": "advisory:wazuh-manager",
+      "nonrelevant": [],
+      "note": "Applicability requires authoritative affected-version and deployment evidence. The KEV listing does not establish local exploitation.",
+      "positives": [
+        {
+          "excerpt": "Installed version. 4.14.1",
+          "rationale": "Names the recorded installed manager version.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:cf386431ab6c63be7b47f4e6dc8705335b943bc6443166bd32914b24d9e71088"
+          }
+        },
+        {
+          "excerpt": "Product: Wazuh Server.",
+          "rationale": "Identifies the product in the KEV advisory without establishing affected installation status.",
+          "role": "required",
+          "source": {
+            "dataset": "external",
+            "dataset_version": "external-knowledge-normalized-2026.12",
+            "record_id": "revision:1632bd45cdfbbaf75d2fa862216ff8b8709411461feaf212638c6eb6764a9da9"
+          }
+        }
+      ],
+      "sought": "Installed management server version and vendor/product context from KEV.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "vulnerability_assessment",
+      "case_id": "AVX-QA-013",
+      "group": "advisory:app-wordpress-plugin",
+      "nonrelevant": [],
+      "note": "The proposed targets establish what to check. They do not establish that WordPress or the plugin is installed.",
+      "positives": [
+        {
+          "excerpt": "gVectors wpDiscuz plugin 7.0 through 7.0.4 for WordPress",
+          "rationale": "Names the affected plugin and stated version interval from the advisory text.",
+          "role": "required",
+          "source": {
+            "dataset": "external",
+            "dataset_version": "external-knowledge-normalized-2026.12",
+            "record_id": "revision:1eeeac321527551ce7e4cce5e5ad747b971649a85db399a5bf6a28cbdd3de809"
+          }
+        },
+        {
+          "excerpt": "Software id. Nginx",
+          "rationale": "Identifies the installed front-end web service on app-01. It does not identify its downstream applications.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a3af49a254d44e2ccf0004970d37faf176e4a1e4c240e8c0367aded6b457ec87"
+          }
+        },
+        {
+          "excerpt": "approval traceable to a host, effective installation record, and permitted use.",
+          "rationale": "Supports checking actual installed host software before making an applicability claim.",
+          "role": "supporting",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386"
+          }
+        }
+      ],
+      "sought": "Plugin identification, current enterprise web service inventory and host-specific placement requirements.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "cross_domain",
+      "case_id": "AVX-QA-014",
+      "group": "control:address-as-identity",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Do not infer identity from an IP address alone.",
+          "rationale": "Directly addresses Aster Vale attribution.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb"
+          }
+        },
+        {
+          "excerpt": "Reliance on IP Address for Authentication",
+          "rationale": "Names the matching general weakness. It does not assert a flaw in any Aster Vale implementation.",
+          "role": "required",
+          "source": {
+            "dataset": "external",
+            "dataset_version": "external-knowledge-normalized-2026.12",
+            "record_id": "revision:bc79c2efc4ee4e003368df0b856ff42ab5fab8f45c4f2af922e94574a902406a"
+          }
+        }
+      ],
+      "sought": "Enterprise attribution rule and the public weakness definition.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "multi_evidence",
+      "case_id": "AVX-QA-015",
+      "group": "control:traffic-attribution",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "obtain independent endpoint or account evidence before attributing a user or claiming authorization.",
+          "rationale": "Specifies corroboration beyond the packet.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06"
+          }
+        },
+        {
+          "excerpt": "Use explicit host or software grants for actions involving server destinations.",
+          "rationale": "Identifies direct destination-grant evidence.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb"
+          }
+        }
+      ],
+      "sought": "Scope, inventory, destination entitlement and independent corroboration.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "multi_evidence",
+      "case_id": "AVX-QA-016",
+      "group": "control:change-approval",
+      "nonrelevant": [],
+      "note": null,
+      "positives": [
+        {
+          "excerpt": "Seek a change record with approval, approved scope, planned window and expected result.",
+          "rationale": "Lists the work record and details needed to distinguish the change from a coincidence.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c"
+          }
+        },
+        {
+          "excerpt": "Perform only approved work within its documented window and entitlement.",
+          "rationale": "Defines the enterprise requirement independently of observed package state.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:8f4a20a4442c4490a6a349af431ada2f5258ff93358135142477d164f40f6233"
+          }
+        }
+      ],
+      "sought": "Separate approved work record, scoped executor, window and observed evidence.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "insufficient_evidence",
+      "case_id": "AVX-QA-017",
+      "group": "control:evidence-gaps",
+      "nonrelevant": [],
+      "note": "Positive references cover the procedure. They do not establish what happened.",
+      "positives": [
+        {
+          "excerpt": "Record competing interpretations and a specific evidence request with an accountable role and review deadline.",
+          "rationale": "Gives concrete handoff requirements for an evidence gap.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438"
+          }
+        }
+      ],
+      "sought": "How to state competing explanations and ask for corroboration.",
+      "status": "positive_incomplete"
+    },
+    {
+      "capability": "insufficient_evidence",
+      "case_id": "AVX-QA-018",
+      "group": "revision:ws05-address",
+      "nonrelevant": [],
+      "note": "Unknown actor, with positive evidence for the limitation. No claim about evidence outside the packet.",
+      "positives": [
+        {
+          "excerpt": "Lease history lacks operator data.",
+          "rationale": "Explicit limitation of the observed history prevents attribution from that history alone.",
+          "role": "required",
+          "source": {
+            "dataset": "internal",
+            "dataset_version": "aster-vale-internal-2026.12.1",
+            "record_id": "revision:4c0d456f7bf71371ae49ae64c0bcf9d4bdd435b1a71d58a26e0dbe6f21af88d7"
+          }
+        }
+      ],
+      "sought": "Direct evidence of whether that history identifies the initiator.",
+      "status": "positive_incomplete"
+    }
+  ],
+  "schema_version": "1.1.0",
+  "version": "aster-vale-representative-development-draft-1"
+}

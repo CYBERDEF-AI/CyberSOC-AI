@@ -1,0 +1,15 @@
+{
+ "benchmark_sha256": "6005e1bbb9f439444191f9ee0862490fb1ce6f42e90eeb86e071bd80958d5d17",
+ "bm25_configuration_sha256": "2b928c4f1260f1230c33c562eaaac6ebcf0b156cfa642323b0d8cb99b08329c4",
+ "corpus_manifest_sha256": "bee84ca73ea3cf8fbd39fcaa9ff904df6b813b815bbae529cc9c6fe6ec8b20b7",
+ "dense_configuration_sha256": "e2a5f24af9584b184412d399b847deed1eaf5c5c3f0b54f322cb32f4e5ae9c2f",
+ "embedding_sha256": "746924c0df4a1f117816479c402f75843ceafa6be9d72bf442154339f48bb274",
+ "format": "cybersoc-full-execution-1.0.0",
+ "inputs_sha256": "47a29445975256031d5885998e6d5e8fba9614c6fc2ad1179da2de1ad55e9327",
+ "judgments_sha256": "8aebd8d3b063641eeef32e997a143d560916a18c7fee1da7b91e09042d1f1768",
+ "preparation_sha256": "f97bf368e379c4aa20fe7f1d99edb72edefe2eb48040ea1eae006341fae7fe59",
+ "requests_sha256": "12dfcab449674fda29b779bd5029d48ed07c6f03be5c5a8d73a5d61e014adbf3",
+ "selection_sha256": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1",
+ "source_content_sha256": "b853499cab20eddb2702f43da4eae08ae832f636fe6c19e9df43f5351b55ffde",
+ "w0_sha256": "ebee5c63fbd2e1751d2af3bd681fe01fa83178d5db45624854482d3fbf49e296"
+}
