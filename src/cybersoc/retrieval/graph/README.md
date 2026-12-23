@@ -5,8 +5,7 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 3 (all domains), version `graph-0.7.0`.** Level 1 is under
-> review. AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
+> **Status: level 3 (all domains), version `graph-0.7.0`.** AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
 > Every quality figure in this document is a development result on the shared development
 > benchmark, which is used for tuning. It is not independent test performance. See
 > [Results so far](#results-so-far).
@@ -159,6 +158,8 @@ Run every command from the repository root. Outputs go to `artifacts/graph/<sele
 | 7. Summarize | `python scripts/graph_report.py artifacts/graph/<selection>/benchmark-<version>.json` | One line per case, then group means |
 | 8. Compare settings | `python scripts/graph_sweep.py <selection> [--only <variants>]` | `sweep/<variant>.json`, `sweep/summary.json` and a comparison table |
 | 9. Diagnose | `python scripts/graph_diagnose.py <selection> [--task investigation\|question]` | Result kinds, path lengths and seeds per case |
+| 10. Benchmark, 52 requests | `python -u scripts/graph_benchmark_52.py all --only defaults` | Scores for the original and the added cases, `benchmark52-<version>-<variant>.json` |
+| 11. Check security | `python scripts/graph_security_check.py all` | 21 setup checks and attacks, `artifacts/graph/security-check.txt` |
 
 `--domains` accepts `internal`, `ait` and `external`. Omit it for all three domains. The folder name
 is the sorted domain list, for example `external-internal`, or `all`.
@@ -268,8 +269,9 @@ with its reason and its observed effect.
   model. References and provenance stay in the response for citation.
 - **No inferred edges.** A path step is always a `GraphEdge` of the dated selection.
 - **Benchmark isolation.** The package never imports the benchmark, the evaluation data or
-  `corpus.audit`. Development questions were used only to check that the code works. From now on,
-  tuning uses `run_benchmark` scores only, as the benchmark protocol requires.
+  `corpus.audit`. Tuning uses benchmark scores only, as the benchmark
+  protocol requires. Ideas for investigations were first tried on 146 practice alerts made from past
+  corpus investigations, with the records of each case hidden.
 - **Neo4j Community has no read-only user.** Every user has full rights, so the protection is in
   `run_read`, not in the database.
 - **Checked inputs.** A request text above 10,000 characters or a `k` above 200 is refused. In an
@@ -290,19 +292,34 @@ with its reason and its observed effect.
 
 ### Security aspects and where they belong
 
-| Aspect | State |
-| --- | --- |
-| Data provenance | Done: citations, versions, paths, checksums and the `Build` check |
-| Graph query security | Done: parameters, `run_read`, time limit |
-| Input checks and bounded memory | Done |
-| Access log, prompt injection flags | Done: `access_log.py`. Stronger injection defences belong to W6 |
-| Neo4j setup | Done: a default password is refused, and `scripts/graph_security_check.py` checks the pinned image, the local ports and the private files |
-| Attack tests | Done: the same script tries writes, injections, forged fields and oversized requests on the real graph |
-| Role-based access | Not done. The team must agree on the roles, and Vector RAG must apply the same ones, or a hidden record returns through Hybrid RAG |
-| Knowledge poisoning, graph anomalies | Not done. The corpus is sealed by checksums, and contradictory evidence is legitimate. A report would be enough |
-| Source trust in the ranking | Not adopted. Weak or conflicting evidence can be what an analyst needs |
-| Masking | Not in the retriever: changed text fails `check_response`. It belongs before display or the model (W6) |
-| Rate limiting | Not in the retriever, which does not know the user. It belongs to the API (W6) |
+| Aspect | State | Source |
+| --- | --- | --- |
+| Data provenance | Done: citations, versions, paths, checksums and the `Build` check | [1] section 5 |
+| Graph query security | Done: parameters, `run_read`, time limit | [1] section 8, [2] |
+| Input checks and bounded memory | Done | [1] section 8, [2] |
+| Access log, prompt injection flags | Done: `access_log.py`. Stronger injection defences belong to W6 | [1] sections 1, 3 and 12 |
+| Neo4j setup | Done: a default password is refused, and `scripts/graph_security_check.py` checks the pinned image, the local ports and the private files | [1] section 7, [3] |
+| Attack tests | Done: the same script tries writes, injections, forged fields and oversized requests on the real graph | [1] section 12 |
+| Role-based access | Not done. The team must agree on the roles, and Vector RAG must apply the same ones, or a hidden record returns through Hybrid RAG | [1] section 4, [4] |
+| Knowledge poisoning, graph anomalies | Not done. The corpus is sealed by checksums, and contradictory evidence is legitimate. A report would be enough | [1] sections 1 and 7 |
+| Source trust in the ranking | Not adopted. Weak or conflicting evidence can be what an analyst needs | [1] sections 1 and 5 |
+| Masking | Not in the retriever: changed text fails `check_response`. It belongs before display or the model (W6) | [1] section 9 |
+| Rate limiting | Not in the retriever, which does not know the user. It belongs to the API (W6) | [1] section 8, [2] |
+
+Sources. They support these choices. This is not a claim of conformity.
+
+1. [OWASP RAG Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html),
+   also the security reference of the Vector RAG.
+2. [OWASP Top 10 for LLM Applications 2025, LLM10 Unbounded Consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/):
+   input size limits and timeouts.
+3. [Docker, image digests](https://docs.docker.com/dhi/core-concepts/digests/): a tag can change, a
+   digest cannot.
+4. [Neo4j, Cypher and Neo4j](https://neo4j.com/docs/cypher-manual/current/introduction/cypher-neo4j):
+   in Community Edition, all users have full access rights.
+
+The bounded memory and the forged alert fields come from a review of this code, not from a source.
+On 2026-12-23 the security script passed 21 of 21 checks. These exact attacks failed, which does not
+prove that the system is secure.
 
 ## Tests
 
@@ -313,6 +330,11 @@ with its reason and its observed effect.
 | `test_graph_investigation.py` | The investigation query format is read, and free text is not taken for it | Nothing |
 | `test_graph_projection.py` | Stable selection; byte-identical projection; edges repeat the corpus claims exactly; no entity mixes domains | The corpus (about 3 minutes) |
 | `test_graph_neo4j.py` | Two loads give the same graph; a response passes `check_response` and is stable | A local Neo4j. Opt-in, and it empties the database. |
+| `test_graph_rerank.py` | Question results are reordered, and no record is added | Nothing |
+| `test_graph_agreement.py`, `test_graph_case_records.py`, `test_graph_case_text.py` | The ranking rules of investigations, and that questions do not use them | Nothing |
+| `test_graph_build_check.py` | A wrong or unfinished graph is refused; queries are read-only with a time limit | Nothing |
+| `test_graph_limits.py` | Forged fields, oversized requests and the bounded cache | Nothing |
+| `test_graph_access_log.py`, `test_graph_password.py` | The log holds no text; flags remove nothing; a weak password is refused | Nothing |
 
 ```sh
 python -m pytest -q tests/retrieval/graph                       # the Neo4j test is skipped
@@ -464,12 +486,12 @@ until the team decides how AIT questions should be handled.
 
 - **AIT is not evaluated.** The development benchmark has no AIT reference. An AIT evaluation
   needs a dedicated benchmark, written independently of any tuning.
-- **Investigations.** Recall at 20 is 0.534 on the original 12 alerts at 0.3.0: the references of an investigation (6 to 14 records)
-  do not all fit in 20 results beside the other connected records.
+- **Investigations.** Recall is 60.59% at 20 and 94.61% at 100: the graph reaches the records, but
+  without embeddings it orders them less well than Vector RAG.
 - **Similar past cases.** Since 0.6.0, fewer of them appear in the results of an investigation.
   They stay visible in the paths. A separate list would show them directly.
-- **Lexicon noise.** Thousands of ATT&CK and CWE names are in the lexicon, and some tool or malware
-  names are common words. Exact case may be needed for those names.
+- **Names.** Public titles hold an identifier, so a plain name such as "Brute Force" is not an exact
+  seed. IP addresses and record IDs such as `HOST-0013` are not exact seeds either.
 - **Request format.** Investigation seeds rely on the fixed benchmark format. Other callers, such as
   agents, get the general seeds unless they use the same lines.
 - **T1078.** At level 3, 10,489 of the 11,492 detector associations point to T1078 Valid Accounts,
@@ -489,8 +511,8 @@ until the team decides how AIT questions should be handled.
 | 2 (done) | `internal` + `external` | Benchmark on the 22 cases, tuning on scores, version 0.3.0 |
 | 3 (done, AIT not evaluated) | all domains | AIT loaded, `detector_*` claims, opt-in settings, scores equal to level 2 |
 
-Remaining work: the W2 results report, the schema document in `docs/retrieval/`, and a
-pinned Neo4j image digest.
+Remaining work: the W2 results report, the schema document in `docs/retrieval/`, role-based access
+with the team, and the comparison with Vector RAG.
 
 ## Files
 
