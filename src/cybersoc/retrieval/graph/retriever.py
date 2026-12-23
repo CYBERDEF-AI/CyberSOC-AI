@@ -3,7 +3,7 @@
 import hashlib
 import math
 import time
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from typing import TYPE_CHECKING
 
 from cybersoc.data.corpus import Corpus
@@ -25,9 +25,12 @@ from cybersoc.retrieval.graph.linking import Linker, lucene_query, neo4j_fulltex
 from cybersoc.retrieval.graph.load import check_loaded
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
+    CACHED_FILTERS,
     CASE_KINDS,
     CLAIM_WEIGHT,
     EXCLUDED_PREDICATES,
+    MAX_K,
+    MAX_QUERY_CHARS,
     PREDICATE_WEIGHT,
     STRONG_SEED,
     Settings,
@@ -71,7 +74,7 @@ class GraphRetriever:
             index_version="graph-" + digest.hexdigest()[:12],
             selection_fingerprint=manifest.fingerprint,
         )
-        self._cache: dict[str, tuple] = {}
+        self._cache: OrderedDict[str, tuple] = OrderedDict()  # the latest used is last
 
     def _dated(self, filters: RetrievalFilters) -> tuple:
         """Eligible documents and edges for these filters. select() is slow, so it is cached."""
@@ -86,10 +89,17 @@ class GraphRetriever:
                 fanout[(source, edge.predicate)] += 1
                 fanout[(target, edge.predicate)] += 1
             self._cache[key] = (documents, edges, fanout)
+            if len(self._cache) > CACHED_FILTERS:
+                self._cache.popitem(last=False)  # many dates must not fill the memory
+        self._cache.move_to_end(key)
         return self._cache[key]
 
     def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
         start = time.perf_counter()
+        if len(request.query) > MAX_QUERY_CHARS:
+            raise ValueError(f"the query is longer than {MAX_QUERY_CHARS} characters")
+        if request.k > MAX_K:
+            raise ValueError(f"k is above {MAX_K}")
         s = self.settings
         documents, edges, fanout = self._dated(request.filters)
 

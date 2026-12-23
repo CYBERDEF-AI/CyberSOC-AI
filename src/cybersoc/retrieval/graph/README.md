@@ -272,6 +272,11 @@ with its reason and its observed effect.
   tuning uses `run_benchmark` scores only, as the benchmark protocol requires.
 - **Neo4j Community has no read-only user.** Every user has full rights, so the protection is in
   `run_read`, not in the database.
+- **Checked inputs.** A request text above 10,000 characters or a `k` above 200 is refused. In an
+  alert, the first value of a field wins and no field is read after `Evidence:`, so a log line such as
+  `Host: other` cannot replace the real host. The caller must remove line breaks from the alert title.
+- **Bounded memory.** Only the 8 latest dated selections stay in memory, so requests for many dates
+  cannot fill it.
 - **Secrets.** The Neo4j password lives in `artifacts/neo4j/.env`, ignored by Git. Neo4j listens on
   `127.0.0.1` only.
 
@@ -485,7 +490,7 @@ tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
   test_graph_agreement.py   test_graph_case_records.py  test_graph_case_text.py
-  test_graph_build_check.py
+  test_graph_build_check.py  test_graph_limits.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

@@ -16,6 +16,9 @@ PREDICATE_WEIGHT = {"approver_id": 0.3, "review_policy_id": 0.3, "roles": 0.3}
 CASE_KINDS = {"alert", "conclusion", "human_review", "investigation", "observation"}
 STRONG_SEED = 2.0  # exact names and IDs; full-text seeds score at most 1.0
 QUERY_TIMEOUT = 60.0  # seconds; Neo4j stops a longer retrieval query
+MAX_QUERY_CHARS = 10_000  # a longer request text is refused
+MAX_K = 200  # more results than this are refused
+CACHED_FILTERS = 8  # dated selections kept in memory
 FORBIDDEN = re.compile(
     r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bapoc\.",
     re.IGNORECASE,
