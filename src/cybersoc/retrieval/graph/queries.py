@@ -8,6 +8,8 @@ EXCLUDED_PREDICATES = ("company_id",)  # links almost every Aster Vale record to
 # Governance metadata: who approved or reviews a document says little about the asset asked about.
 # Down-weighted, not excluded: a question about review routing may still need them.
 PREDICATE_WEIGHT = {"approver_id": 0.3, "review_policy_id": 0.3, "roles": 0.3}
+# Records of past cases. They lead to policies, assets and evidence for a new alert.
+CASE_KINDS = {"alert", "conclusion", "human_review", "investigation", "observation"}
 STRONG_SEED = 2.0  # exact names and IDs; full-text seeds score at most 1.0
 FORBIDDEN = re.compile(
     r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bapoc\.",
@@ -35,7 +37,9 @@ class Settings:
     similar_evidence: int = 0  # past observations and evidence found from Evidence lines; 0 = off
     fulltext_datasets: tuple[str, ...] = ()  # datasets for general full-text seeds; () = all
     case_same_domain: bool = False  # investigations: similar alerts from the host's dataset only
-    agreement: float = 0.25  # investigations: share added from the other weak-seed paths; 0 = off
+    case_records: float = 0.25  # investigations: factor on the score of past case records; 1 = off
+    investigation_seeds: int = 8  # investigations: strongest seeds that we expand
+    agreement: float = 1.0  # investigations: share added from the other weak-seed paths; 0 = off
     rerank: int = 100  # questions: reorder this many results by graph and text rank; 0 = off
 
 

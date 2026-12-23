@@ -24,6 +24,7 @@ from cybersoc.retrieval.graph.investigation import InvestigationQuery, parse_inv
 from cybersoc.retrieval.graph.linking import Linker, lucene_query, neo4j_fulltext
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
+    CASE_KINDS,
     CLAIM_WEIGHT,
     EXCLUDED_PREDICATES,
     PREDICATE_WEIGHT,
@@ -35,7 +36,7 @@ from cybersoc.retrieval.graph.queries import (
 if TYPE_CHECKING:
     from neo4j import Driver
 
-VERSION = "graph-0.5.0"
+VERSION = "graph-0.6.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 RANK_OFFSET = 60  # usual constant of reciprocal rank fusion; fixed, not tuned
 
@@ -96,7 +97,8 @@ class GraphRetriever:
             for ref, score in self._case_seeds(case).items():
                 found[ref] = max(found.get(ref, 0.0), score)
         seeds = {ref: score for ref, score in found.items() if ref in documents}
-        expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[: s.max_seeds]
+        limit = s.investigation_seeds if request.task == "investigation" else s.max_seeds
+        expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[:limit]
         rows = (
             self.driver.execute_query(
                 self.query,
@@ -147,6 +149,10 @@ class GraphRetriever:
             return seeds.get(ref, 0.0) + strong_sum + weak_best + others
 
         scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
+        if request.task == "investigation" and s.case_records != 1:
+            for ref in scores:
+                if documents[ref].citation.kind in CASE_KINDS:
+                    scores[ref] *= s.case_records
         # The long text of an alert reorders its results badly, so only questions do it.
         rerank = s.rerank if request.task == "question" else 0
         ranked = self._top(scores, documents, max(request.k, rerank))

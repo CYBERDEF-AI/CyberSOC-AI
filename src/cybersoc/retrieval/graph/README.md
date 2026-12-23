@@ -5,7 +5,7 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 3 (all domains), version `graph-0.5.0`.** Level 1 is under
+> **Status: level 3 (all domains), version `graph-0.6.0`.** Level 1 is under
 > review. AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
 > Every quality figure in this document is a development result on the shared development
 > benchmark, which is used for tuning. It is not independent test performance. See
@@ -206,8 +206,10 @@ For each `RetrievalRequest`:
 6. **Record score.** Its own seed score, plus the best path from **each** strong seed (exact name or
    ID), plus only the single best path from any full-text seed. A record that connects two named
    entities ranks high. A hub reached from many weak seeds does not.
-   - **Investigations only:** a quarter (`agreement`) of the other full-text paths is added, so a
-     record that several similar alerts lead to moves up.
+   - **Investigations only:** the other full-text paths are added too (`agreement`), so a record
+     that several similar alerts lead to moves up. Records of past cases (alerts, observations,
+     investigations, conclusions and reviews) keep a quarter of their score (`case_records`): they
+     lead to policies, assets and evidence, but should not take their places.
 7. **Reordering, questions only.** The 100 best records (`rerank`) get a second rank from a full-text
    search over these records alone. The score becomes the sum of `1 / (60 + rank)` over both ranks. No
    record is added.
@@ -217,7 +219,7 @@ For each `RetrievalRequest`:
 
 ## Settings
 
-Defaults in `queries.Settings` and `queries.py`, version `graph-0.5.0`:
+Defaults in `queries.Settings` and `queries.py`, version `graph-0.6.0`:
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -238,7 +240,9 @@ Defaults in `queries.Settings` and `queries.py`, version `graph-0.5.0`:
 | `EXCLUDED_PREDICATES` | `company_id` | Links almost every Aster Vale record to ORG-0001 |
 | `fulltext_datasets` | `()` (all) | Restricts full-text seed search to the listed datasets, for example `("external", "internal")`. Off by default. |
 | `case_same_domain` | `False` | Investigations: similar past alerts and procedures come only from the domain of the host named in the alert. Off by default. |
-| `agreement` | 0.25 | Investigations: share of the other full-text paths added to the best one. 0 turns it off. |
+| `case_records` | 0.25 | Investigations: factor on the score of past case records. 1 turns it off. |
+| `agreement` | 1.0 | Investigations: share of the other full-text paths added to the best one. 0 turns it off. |
+| `investigation_seeds` | 8 | Investigations: strongest seeds that are expanded |
 | `rerank` | 100 | Questions: number of best results reordered by graph rank and text rank. 0 turns it off. |
 | `investigation_weights` | `()` | Per-predicate weights for investigations. Tested, not adopted. |
 | `similar_evidence` | 0 | Similar evidence lines searched for an investigation. Tested, not adopted. |
@@ -403,9 +407,10 @@ until the team decides how AIT questions should be handled.
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.3.0 | All | 34.89% | 45.55% | 58.46% | 0.518 | 101 of 189 |
 | 0.4.0 | All | 36.02% | 48.01% | 62.63% | 0.560 | 104 of 189 |
-| **0.5.0** | **All** | **35.88%** | **48.25%** | **64.60%** | **0.566** | **109 of 189** |
-| 0.5.0 | Investigations (24) | 20.10% | 29.89% | 45.98% | 0.581 | 67 of 129 |
-| 0.5.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
+| 0.5.0 | All | 35.88% | 48.25% | 64.60% | 0.566 | 109 of 189 |
+| **0.6.0** | **All** | **36.01%** | **50.32%** | **68.12%** | **0.570** | **119 of 189** |
+| 0.6.0 | Investigations (24) | 20.37% | 34.38% | 53.61% | 0.589 | 77 of 129 |
+| 0.6.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
 
 - The two opt-in settings (`fulltext_datasets`, `case_same_domain`) lowered recall at 20 from 58.46%
   to 54.75% on these requests at 0.3.0. They stay off.
@@ -419,6 +424,8 @@ until the team decides how AIT questions should be handled.
   needs a dedicated benchmark, written independently of any tuning.
 - **Investigations.** Recall at 20 is 0.534 on the original 12 alerts at 0.3.0: the references of an investigation (6 to 14 records)
   do not all fit in 20 results beside the other connected records.
+- **Similar past cases.** Since 0.6.0, fewer of them appear in the results of an investigation.
+  They stay visible in the paths. A separate list would show them directly.
 - **Lexicon noise.** Thousands of ATT&CK and CWE names are in the lexicon, and some tool or malware
   names are common words. Exact case may be needed for those names.
 - **Request format.** Investigation seeds rely on the fixed benchmark format. Other callers, such as
@@ -464,7 +471,7 @@ scripts/
 tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
-  test_graph_agreement.py
+  test_graph_agreement.py   test_graph_case_records.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

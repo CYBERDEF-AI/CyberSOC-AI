@@ -49,7 +49,7 @@ def score_of_target(fake, task: str, **settings) -> float:
 @pytest.mark.parametrize(
     ("task", "settings", "expected"),
     [
-        ("investigation", {}, 1.125),  # default: 1.0 + a quarter of 0.5
+        ("investigation", {}, 1.5),  # default: 1.0 + 0.5
         ("investigation", {"agreement": 0.0}, 1.0),  # off: only the best path counts
         ("investigation", {"agreement": 0.5}, 1.25),  # 1.0 + half of 0.5
         ("question", {"agreement": 0.5}, 1.0),  # questions never use it

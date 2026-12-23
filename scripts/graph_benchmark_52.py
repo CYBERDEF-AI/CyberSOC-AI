@@ -35,6 +35,7 @@ VARIANTS = {
     "both": Settings(fulltext_datasets=("external", "internal"), case_same_domain=True),
     "norerank": Settings(rerank=0),
     "noagree": Settings(agreement=0.0),
+    "casemore": Settings(similar_alerts=12, investigation_seeds=18),
 }
 
 
