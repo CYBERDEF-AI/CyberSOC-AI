@@ -67,6 +67,7 @@ def test_every_record_has_one_whole_record_vector(indexed):
         "version": retriever.REPRESENTATION,
         "sources": 3,
         "truncated_sources": 1,
+        "searched_in": "file",
     }
 
 
@@ -111,13 +112,49 @@ def test_cli_rejects_invalid_options_before_loading(options, monkeypatch):
     assert failure.value.code == 2
 
 
-def test_cli_prints_a_valid_response(indexed, monkeypatch, capsys):
+@pytest.mark.parametrize("option, database", [([], True), (["--vectors", "file"], False)])
+def test_cli_prints_a_valid_response(indexed, monkeypatch, capsys, option, database):
     opened = VectorRetriever(**indexed.files)
     monkeypatch.setattr(corpus_module, "load_corpus", lambda root: indexed.corpus)
-    monkeypatch.setattr(VectorRetriever, "open", lambda root, corpus: opened)
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "fixture winner", "--k", "2", "--json"])
+    databases = []
+
+    def fake_open(root, corpus, *, database):
+        databases.append(database)
+        return opened
+
+    monkeypatch.setattr(VectorRetriever, "open", fake_open)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "fixture winner", "--k", "2", "--json", *option])
     runpy.run_path(str(SCRIPT), run_name="__main__")
     response = RetrievalResponse.model_validate_json(
         json.dumps(json.loads(capsys.readouterr().out))
     )
     assert len(response.evidence) == 2
+    assert databases == [database]
+
+
+class RecordingStore:
+    """Searches the file like Qdrant would, and records what the retriever asked for."""
+
+    def __init__(self, matrix):
+        self.matrix, self.shapes, self.searches = matrix, [], 0
+
+    def check_identity(self, shape):
+        self.shapes.append(shape)
+
+    def search(self, vector, rows, depth):
+        self.searches += 1
+        scores = self.matrix @ vector
+        return {row: float(scores[row]) for row in rows}
+
+
+@pytest.mark.parametrize("request_", requests(), ids=["question", "investigation"])
+def test_a_database_replaces_the_file_search_and_keeps_the_identity(indexed, request_):
+    plain = VectorRetriever(**indexed.files)
+    store = RecordingStore(plain._matrix)
+    opened = VectorRetriever(**indexed.files, store=store)
+    assert store.shapes == [plain._matrix.shape], "the collection is checked before use"
+    opened._matrix = None  # any search in the file would now fail
+    assert opened.run == plain.run
+    assert opened.provenance()["representation"]["searched_in"] == "qdrant"
+    assert opened.retrieve(request_).evidence == plain.retrieve(request_).evidence
+    assert store.searches >= 1

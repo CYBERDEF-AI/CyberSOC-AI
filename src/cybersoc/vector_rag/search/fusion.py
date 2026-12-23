@@ -297,6 +297,7 @@ class FusionRetriever:
         self._row = {key: row for row, key in enumerate(self._rows)}
         self._documents = {doc.key: doc for doc in documents}
         self._matrix = vectors.matrix
+        self._store = None  # a vector database to search instead of the matrix
         self._pins = pins
         self._corpus = corpus
         self._model_directory = model_directory
@@ -347,6 +348,8 @@ class FusionRetriever:
         return result
 
     def _dense(self, vector: np.ndarray, rows: list[int]) -> dict[int, float]:
+        if self._store is not None:
+            return self._store.search(vector, rows, DEPTH)
         scores = self._matrix @ vector
         return {row: float(scores[row]) for row in rows}
 

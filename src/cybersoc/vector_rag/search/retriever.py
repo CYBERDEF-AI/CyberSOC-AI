@@ -108,6 +108,7 @@ class VectorRetriever(anchors.AnchorRetriever):
         corpus,
         encoder_factory=BgeEncoder,
         eligibility_cache: bool = True,
+        store=None,
     ):
         vectors = open_vectors(
             preparation,
@@ -123,6 +124,10 @@ class VectorRetriever(anchors.AnchorRetriever):
             encoder_factory=encoder_factory,
             eligibility_cache=eligibility_cache,
         )
+        if store is not None:
+            # The database holds the same vectors, so the retriever keeps its identity.
+            store.check_identity(vectors.matrix.shape)
+            self._store = store
         self.anchor_index_version = self.run.index_version
         self.run = self.run.model_copy(
             update={
@@ -134,8 +139,19 @@ class VectorRetriever(anchors.AnchorRetriever):
         )
 
     @classmethod
-    def open(cls, root: Path, corpus, *, eligibility_cache: bool = True) -> Self:
-        """Open the full-corpus index at its default paths, with the pins of this repository."""
+    def open(
+        cls, root: Path, corpus, *, eligibility_cache: bool = True, database: bool = False
+    ) -> Self:
+        """Open the full-corpus index at its default paths, with the pins of this repository.
+
+        `database` searches the copy of the vectors in Qdrant instead of the local file.
+        """
+        embedding = read_trust_pin(root / EMBEDDING_TRUST, "full", "original")
+        store = None
+        if database:
+            from cybersoc.vector_rag.indexing.qdrant import QdrantStore
+
+            store = QdrantStore.open(root, embedding)
         trust = root / PREPARATION_TRUST
         pin = read_trust_pin(trust, "full", "original")
         return cls(
@@ -144,9 +160,10 @@ class VectorRetriever(anchors.AnchorRetriever):
             root / MODEL_DIR,
             preparation_trust=trust,
             profile="full",
-            embedding_sha256=read_trust_pin(root / EMBEDDING_TRUST, "full", "original"),
+            embedding_sha256=embedding,
             corpus=corpus,
             eligibility_cache=eligibility_cache,
+            store=store,
         )
 
     def provenance(self) -> dict:
@@ -156,5 +173,6 @@ class VectorRetriever(anchors.AnchorRetriever):
                 "version": REPRESENTATION,
                 "sources": len(self._rows),
                 "truncated_sources": len(self.truncated_sources),
+                "searched_in": "file" if self._store is None else "qdrant",
             },
         }

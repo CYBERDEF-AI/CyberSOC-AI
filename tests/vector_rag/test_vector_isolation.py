@@ -8,9 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src/cybersoc/vector_rag"
 # evaluate.py is the only script that may use the benchmark.
 SCRIPTS = [ROOT / "scripts/vector_rag" / name for name in ("prepare.py", "embed.py", "search.py")]
+SCRIPTS.append(ROOT / "scripts/vector_rag/load_qdrant.py")
 # Only `embedding/` may load the model runtime and read the trust files.
 ALLOWED_TOP_LEVEL = {"cybersoc", "numpy", "pydantic"}
 ALLOWED_IN_EMBEDDING = {"fastembed", "tokenizers", "yaml"}
+DATABASE = PACKAGE / "indexing/qdrant.py"  # the only file that may talk to the database
 FORBIDDEN_MODULES = (
     "cybersoc.benchmark",
     "cybersoc.data.evaluation",
@@ -39,6 +41,8 @@ def test_vector_code_imports_no_benchmark_evaluation_or_ml_module():
     for path in sources():
         embedding = PACKAGE / "embedding" in path.parents or path.name == "embed.py"
         allowed = ALLOWED_TOP_LEVEL | (ALLOWED_IN_EMBEDDING if embedding else set())
+        if path == DATABASE:
+            allowed = allowed | {"qdrant_client"}
         for module in imported(path):
             top = module.partition(".")[0]
             assert top in allowed or top in sys.stdlib_module_names, (path, module)

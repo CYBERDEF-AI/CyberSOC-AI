@@ -20,6 +20,9 @@ embedding = [
     "onnxruntime==1.23.2",
     "tokenizers==0.23.3",
 ]
+database = [
+    "qdrant-client==1.21.0",
+]
 dev = [
     "pytest==9.0.2",
     "ruff==0.15.0",

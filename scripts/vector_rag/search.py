@@ -1,7 +1,8 @@
 """Ask the final Vector RAG retriever one question and print the evidence it returns.
 
-Needs the corpus, the BGE model and the prepared full-corpus vectors. Loading them takes about two
-minutes and 2.3 GB of memory. The answer is ranked evidence with citations, not generated text.
+Needs the corpus, the BGE model, the prepared full-corpus vectors and the Qdrant database that holds
+a copy of them (see compose.yaml). Loading takes a few minutes and 2.3 GB of memory. The
+answer is ranked evidence with citations, not generated text.
 """
 
 import argparse
@@ -26,6 +27,12 @@ def main():
     parser.add_argument("--effective-at", help="ISO time with offset; use the revisions valid then")
     parser.add_argument("--k", type=int, default=5, help=f"number of results, at most {LIMIT}")
     parser.add_argument("--json", action="store_true", help="print the complete response")
+    parser.add_argument(
+        "--vectors",
+        choices=("qdrant", "file"),
+        default="qdrant",
+        help="search the Qdrant database, or the local vector file when it is not running",
+    )
     args = parser.parse_args()
     if not 1 <= args.k <= LIMIT:
         parser.error(f"--k must be in 1..{LIMIT}")
@@ -45,7 +52,8 @@ def main():
         parser.error(f"invalid request: {error.errors()[0]['msg']}")
     root = Path(__file__).resolve().parents[2]
     corpus = load_corpus(root)
-    response = VectorRetriever.open(root, corpus).retrieve(request)
+    retriever = VectorRetriever.open(root, corpus, database=args.vectors == "qdrant")
+    response = retriever.retrieve(request)
     check_response(response, corpus)
     if args.json:
         print(json.dumps(response.model_dump(mode="json"), indent=2))

@@ -53,8 +53,10 @@ retrievers can be compared on the same terms.
 
 ## Design choices
 
-- **Exact search, no vector database.** All vectors fit in one 75 MB file, and comparing them all
-  takes a fraction of a second.
+- **Vectors in Qdrant.** A local [Qdrant](https://qdrant.tech/) database holds a copy of the vectors, with the title,
+  text and source of each record. The pinned vector file stays the source of truth: every stored
+  vector is compared with it after loading. The search is exact and returned the same 20 records in
+  the same order as the file on all 52 evaluation requests. `--vectors file` works without a database.
 - **One vector per record.** Splitting long records into chunks did not improve the results.
 - **Pinned files.** The model, documents and vectors must match the SHA-256 values in
   [`configs/vector_rag/`](../../configs/vector_rag/).

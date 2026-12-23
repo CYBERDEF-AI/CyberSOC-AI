@@ -13,7 +13,9 @@ so all retrieved content is treated as **untrusted data, never as instructions**
 | Records outside the request | Domain, scope and date filters are applied before ranking. |
 | Leaked reference answers | The retrieval code cannot import the benchmark. Tests enforce this, and answers are opened only after the results are saved. |
 | Internal metadata reaching a model | Only the title and text are embedded. Audit notes and internal identifiers are excluded. |
-| Data leaving the computer | The model runs locally on CPU. Searching makes no network call. |
+| Data leaving the computer | The model runs locally on CPU. Searching only contacts the Qdrant database on the same computer. |
+| Other users of the network reading the database | Qdrant listens on this computer only and needs a key, which Git ignores. Its telemetry is off. |
+| Changed records in the database | It only returns row numbers and scores. Text and citations always come from the verified corpus. Loading compares every vector with the pinned file, but a later change to a stored vector could alter the ranking; run `load_qdrant.py` to check again. |
 
 ## What is not covered
 
