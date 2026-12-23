@@ -46,10 +46,17 @@ SCHEMA = (
 )
 
 
+# Values that a guess finds at once. Neo4j itself asks for at least 8 characters.
+WEAK_PASSWORDS = {"neo4j", "neo4jneo4j", "password", "password1", "changeme", "12345678"}
+
+
 def read_password(env_file: Path) -> str:
     for line in env_file.read_text(encoding="utf-8").splitlines():
         if line.startswith("NEO4J_PASSWORD="):
-            return line.split("=", 1)[1]
+            password = line.split("=", 1)[1].strip()
+            if len(password) < 8 or password.lower() in WEAK_PASSWORDS:
+                raise ValueError(f"the Neo4j password in {env_file} is empty, short or common")
+            return password
     raise ValueError(f"NEO4J_PASSWORD missing in {env_file}")
 
 

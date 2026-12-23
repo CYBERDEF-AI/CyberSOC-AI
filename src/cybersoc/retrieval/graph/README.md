@@ -296,6 +296,8 @@ with its reason and its observed effect.
 | Graph query security | Done: parameters, `run_read`, time limit |
 | Input checks and bounded memory | Done |
 | Access log, prompt injection flags | Done: `access_log.py`. Stronger injection defences belong to W6 |
+| Neo4j setup | Done: a default password is refused, and `scripts/graph_security_check.py` checks the pinned image, the local ports and the private files |
+| Attack tests | Done: the same script tries writes, injections, forged fields and oversized requests on the real graph |
 | Role-based access | Not done. The team must agree on the roles, and Vector RAG must apply the same ones, or a hidden record returns through Hybrid RAG |
 | Knowledge poisoning, graph anomalies | Not done. The corpus is sealed by checksums, and contradictory evidence is legitimate. A report would be enough |
 | Source trust in the ranking | Not adopted. Weak or conflicting evidence can be what an analyst needs |
@@ -509,11 +511,13 @@ scripts/
   graph_seeds.py   graph_query.py    graph_benchmark.py
   graph_report.py  graph_sweep.py    graph_diagnose.py
   graph_benchmark_52.py  the 52 shared development requests
+  graph_security_check.py  setup checks and attacks on the real graph
 tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
   test_graph_agreement.py   test_graph_case_records.py  test_graph_case_text.py
   test_graph_build_check.py  test_graph_limits.py  test_graph_access_log.py
+  test_graph_password.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```
