@@ -35,6 +35,11 @@ VARIANTS = {
     "both": Settings(fulltext_datasets=("external", "internal"), case_same_domain=True),
     "norerank": Settings(rerank=0),
     "noagree": Settings(agreement=0.0),
+    "text": Settings(case_text=True),
+    "noalerts": Settings(similar_alerts=0),
+    "noproc": Settings(procedures=0),
+    "proc5": Settings(procedures=5, investigation_seeds=10),
+    "proc8": Settings(procedures=8, investigation_seeds=13),
     "casemore": Settings(similar_alerts=12, investigation_seeds=18),
 }
 
@@ -49,6 +54,8 @@ def print_halves(report) -> None:
                 for case in report.cases
                 if case.evaluation_id.startswith(prefix) and case.task == task
             ]
+            if not cases:
+                continue
             recall = sum(case.recall_at[last] for case in cases) / len(cases)
             mrr = sum(case.reciprocal_rank for case in cases) / len(cases)
             found = sum(case.found_at[last] for case in cases)
@@ -63,10 +70,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("name", help="folder under artifacts/graph, for example all")
     parser.add_argument("--only", nargs="+", choices=list(VARIANTS), help="variants to run")
+    parser.add_argument("--task", choices=["investigation", "question"], help="one task only")
     parser.add_argument("--deep", action="store_true", help="also score at 50 and 100")
     args = parser.parse_args()
     cutoffs = DEEP_CUTOFFS if args.deep else CUTOFFS
-    suffix = "-deep" if args.deep else ""
+    suffix = ("-deep" if args.deep else "") + (f"-{args.task}" if args.task else "")
 
     root = Path.cwd()
     graph = root / "artifacts/graph" / args.name
@@ -96,6 +104,8 @@ def main() -> None:
     ]
     if len(cases) != 52:
         raise SystemExit(f"expected 52 requests, got {len(cases)}")
+    if args.task:
+        cases = [case for case in cases if case.request.task == args.task]
 
     # 3. Collect every response before opening the reference answers.
     selection = read_selection(graph / "selection.json")
@@ -131,6 +141,9 @@ def main() -> None:
                 reference_key(NormalizedRef(**positive["source"])) for positive in case["positives"]
             ),
         )
+
+    sent = {case.case_id for case in cases}
+    truth = {case_id: answer for case_id, answer in truth.items() if case_id in sent}
 
     print(f"\nindexed records: {build['nodes']}")
     for variant, responses in runs.items():

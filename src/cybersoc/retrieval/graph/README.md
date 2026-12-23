@@ -5,7 +5,7 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 3 (all domains), version `graph-0.6.0`.** Level 1 is under
+> **Status: level 3 (all domains), version `graph-0.7.0`.** Level 1 is under
 > review. AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
 > Every quality figure in this document is a development result on the shared development
 > benchmark, which is used for tuning. It is not independent test performance. See
@@ -187,6 +187,7 @@ For each `RetrievalRequest`:
      most similar past alerts (title, category and observation), and full text restricted to policy
      records finds the three closest procedures (category, detector and title). Both are scored up
      to `case_seed` (1.0). Text in any other format keeps the general seeds only.
+     Since 0.7.0, a request in this format skips the general full-text search (`case_text`).
    Seeds outside the dated selection are dropped.
 3. **Expansion** (`queries.py`). The eight strongest seeds are expanded through paths of one to
    three `EDGE` relationships, in either direction. `company_id` is never followed. Nodes above
@@ -219,7 +220,7 @@ For each `RetrievalRequest`:
 
 ## Settings
 
-Defaults in `queries.Settings` and `queries.py`, version `graph-0.6.0`:
+Defaults in `queries.Settings` and `queries.py`, version `graph-0.7.0`:
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -240,6 +241,7 @@ Defaults in `queries.Settings` and `queries.py`, version `graph-0.6.0`:
 | `EXCLUDED_PREDICATES` | `company_id` | Links almost every Aster Vale record to ORG-0001 |
 | `fulltext_datasets` | `()` (all) | Restricts full-text seed search to the listed datasets, for example `("external", "internal")`. Off by default. |
 | `case_same_domain` | `False` | Investigations: similar past alerts and procedures come only from the domain of the host named in the alert. Off by default. |
+| `case_text` | `False` | Investigations: also use the general full-text search. Free text always uses it. |
 | `case_records` | 0.25 | Investigations: factor on the score of past case records. 1 turns it off. |
 | `agreement` | 1.0 | Investigations: share of the other full-text paths added to the best one. 0 turns it off. |
 | `investigation_seeds` | 8 | Investigations: strongest seeds that are expanded |
@@ -471,7 +473,7 @@ scripts/
 tests/retrieval/graph/
   test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
   test_graph_projection.py  test_graph_neo4j.py  test_graph_rerank.py
-  test_graph_agreement.py   test_graph_case_records.py
+  test_graph_agreement.py   test_graph_case_records.py  test_graph_case_text.py
 artifacts/graph/<selection>/        (not in Git)
   selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

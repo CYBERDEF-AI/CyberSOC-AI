@@ -36,7 +36,7 @@ from cybersoc.retrieval.graph.queries import (
 if TYPE_CHECKING:
     from neo4j import Driver
 
-VERSION = "graph-0.6.0"
+VERSION = "graph-0.7.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 RANK_OFFSET = 60  # usual constant of reciprocal rank fusion; fixed, not tuned
 
@@ -86,13 +86,15 @@ class GraphRetriever:
         s = self.settings
         documents, edges, fanout = self._dated(request.filters)
 
+        case = parse_investigation(request.query) if request.task == "investigation" else None
+        # An alert has its own searches (_case_seeds). Its whole text finds too many side matches.
+        general = case is None or s.case_text
         found = self.linker.seeds(
             request.query,
-            self.fulltext,
+            self.fulltext if general else None,
             s.fulltext_limit,
             datasets=list(s.fulltext_datasets) or None,
         )
-        case = parse_investigation(request.query) if request.task == "investigation" else None
         if case is not None:
             for ref, score in self._case_seeds(case).items():
                 found[ref] = max(found.get(ref, 0.0), score)

@@ -37,6 +37,7 @@ class Settings:
     similar_evidence: int = 0  # past observations and evidence found from Evidence lines; 0 = off
     fulltext_datasets: tuple[str, ...] = ()  # datasets for general full-text seeds; () = all
     case_same_domain: bool = False  # investigations: similar alerts from the host's dataset only
+    case_text: bool = False  # investigations: also run the general text search on an alert
     case_records: float = 0.25  # investigations: factor on the score of past case records; 1 = off
     investigation_seeds: int = 8  # investigations: strongest seeds that we expand
     agreement: float = 1.0  # investigations: share added from the other weak-seed paths; 0 = off
