@@ -4,6 +4,8 @@ from math import log1p
 
 import pytest
 
+pytest.importorskip("numpy")
+
 from cybersoc.vector_rag.indexing.bm25 import BM25, tokenize
 
 

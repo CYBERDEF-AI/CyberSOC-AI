@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
+pytest.importorskip("numpy")
+
 from cybersoc.benchmark import representative_scoring
 from cybersoc.benchmark.cases import build_cases
 from cybersoc.benchmark.full_binding import FullBinding, read_full_binding
