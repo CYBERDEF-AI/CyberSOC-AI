@@ -5,9 +5,10 @@ relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, wit
 and the graph paths that led to them, so its output can be checked, scored and later fused with
 Vector RAG in Hybrid RAG (W5).
 
-> **Status: level 1 (Aster Vale only), version `graph-0.2.0`, under review.**
-> Every quality figure in this document is a development result on a few benchmark questions. It
-> is not independent test performance. See [Results so far](#results-so-far).
+> **Status: level 2 (Aster Vale and public knowledge), version `graph-0.3.0`.** Level 1 is under
+> review. Every quality figure in this document is a development result on the shared development
+> benchmark, which is used for tuning. It is not independent test performance. See
+> [Results so far](#results-so-far).
 
 ---
 
@@ -22,10 +23,11 @@ Vector RAG in Hybrid RAG (W5).
 7. [Retrieval algorithm](#retrieval-algorithm)
 8. [Settings](#settings)
 9. [Contract compliance and safety rules](#contract-compliance-and-safety-rules)
-10. [Results so far](#results-so-far)
-11. [Limitations and open decisions](#limitations-and-open-decisions)
-12. [Roadmap](#roadmap)
-13. [Files](#files)
+10. [Tests](#tests)
+11. [Results so far](#results-so-far)
+12. [Limitations and open decisions](#limitations-and-open-decisions)
+13. [Roadmap](#roadmap)
+14. [Files](#files)
 
 ---
 
@@ -56,7 +58,8 @@ records it reaches and returns each one with the corpus edges that connect it.
 | --- | --- |
 | **The corpus is the only source** | Nodes come from `Corpus.select()` and edges from `Corpus.edges()`. No ETL from raw files and no inferred relationship. |
 | **Deterministic** | Sorted, hashed build files. The same selection always gives the same bytes, the same Neo4j graph and the same ranking. |
-| **No model in retrieval** | Seeds come from exact names and Neo4j full-text search. The model never writes Cypher. |
+| **No model in retrieval** | Seeds come from exact names, identifiers and Neo4j full-text search. The model never writes Cypher. |
+| **Optional driver** | The package imports without the `neo4j` driver. The driver is imported only to connect, so the shared CI runs the graph tests without it. |
 | **Read-only, parameterized Cypher** | Queries are fixed templates with parameters, checked for write keywords before use. |
 | **Edges stay as stated** | Every edge keeps its predicate, its `claim` and its description. Paths record the traversal direction without reversing the stated edge. |
 | **Domains never merge** | Aster Vale, AIT and public identities stay separate. A verification step fails the load if one entity mixes datasets or scopes. |
@@ -71,6 +74,7 @@ load_corpus()                                       RetrievalRequest (query, k, 
     |                                                          |
     v                                                          v
 selection.py  -> SelectionManifest                  linking.py   seeds: exact names, IDs, full text
+                                                    investigation.py  similar past alerts, procedures
     |                                                          |
     v                                                          v
 project.py    -> nodes.jsonl, edges.jsonl,           queries.py   bounded paths (1-3 hops) in Neo4j
@@ -135,7 +139,8 @@ retriever can filter predicates by parameter and the stated direction is preserv
 
 ## Pipeline and commands
 
-Requirements: Python 3.11, the project installed with `-e '.[dev]'`, the `neo4j` driver (6.4.1),
+Requirements: Python 3.11, the project installed with `-e '.[dev,graph]'` (the `graph` extra adds
+the `neo4j` driver 6.4.1),
 and Neo4j 5.26 Community running locally through Docker (see `artifacts/neo4j/compose.yaml`, not in
 Git). The Neo4j password is read from `artifacts/neo4j/.env`, which Git ignores.
 
@@ -149,6 +154,8 @@ Run every command from the repository root. Outputs go to `artifacts/graph/<sele
 | 4. Inspect seeds | `python scripts/graph_seeds.py internal "<query>"` | Seeds found for a query |
 | 5. Retrieve | `python scripts/graph_query.py internal [--query "<q>"] [--effective-at <ISO time>]` | Ranked results, paths, `check_response` |
 | 6. Benchmark | `python scripts/graph_benchmark.py <selection>` | `benchmark-<version>.json` |
+| 7. Summarize | `python scripts/graph_report.py artifacts/graph/<selection>/benchmark-<version>.json` | One line per case, then group means |
+| 8. Compare settings | `python scripts/graph_sweep.py <selection> [--only <variants>]` | `sweep/<variant>.json`, `sweep/summary.json` and a comparison table |
 
 `--domains` accepts `internal`, `ait` and `external`. Omit it for all three domains. The folder name
 is the sorted domain list, for example `external-internal`, or `all`.
@@ -171,6 +178,12 @@ For each `RetrievalRequest`:
      prefix, and titles shared by at most three records. Score 2.0;
    - ATT&CK, CWE and CVE identifiers. Score 3.0;
    - Neo4j full-text hits, normalized to the best hit. Score at most 1.0.
+   - **investigations only** (`task: investigation`): the request uses the fixed format of the
+     benchmark (`Alert`, `Category`, `Initial severity`, `Host`, `Detector`, `Observation`, then
+     `Evidence:`), read by `investigation.py`. Full text restricted to alert records finds the five
+     most similar past alerts (title, category and observation), and full text restricted to policy
+     records finds the three closest procedures (category, detector and title). Both are scored up
+     to `case_seed` (1.0). Text in any other format keeps the general seeds only.
    Seeds outside the dated selection are dropped.
 3. **Expansion** (`queries.py`). The eight strongest seeds are expanded through paths of one to
    three `EDGE` relationships, in either direction. `company_id` is never followed. Nodes above
@@ -196,7 +209,7 @@ For each `RetrievalRequest`:
 
 ## Settings
 
-Defaults in `queries.Settings` and `queries.py`, version `graph-0.2.0`:
+Defaults in `queries.Settings` and `queries.py`, version `graph-0.3.0`:
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -208,6 +221,10 @@ Defaults in `queries.Settings` and `queries.py`, version `graph-0.2.0`:
 | `hop_decay` | 0.5 | Weight factor for each extra hop |
 | `paths_per_result` | 2 | Paths returned with one result |
 | `max_text` | 2000 | Characters before a passage becomes a span |
+| `max_per_kind` | off | Optional cap on results of one record kind. Tested and not adopted. |
+| `case_seed` | 1.0 | Investigations: score of similar past alerts and procedures. 0 turns it off. |
+| `similar_alerts` | 5 | Past alerts found for an investigation |
+| `procedures` | 3 | Policies and playbooks found for an investigation |
 | `CLAIM_WEIGHT` | 1.0 / 0.3 / 0.2 | `source_statement` / `detector_correlation` / `detector_association` |
 | `PREDICATE_WEIGHT` | 0.3 | `approver_id`, `review_policy_id`, `roles`: governance metadata |
 | `EXCLUDED_PREDICATES` | `company_id` | Links almost every Aster Vale record to ORG-0001 |
@@ -230,6 +247,25 @@ with its reason and its observed effect.
   tuning uses `run_benchmark` scores only, as the benchmark protocol requires.
 - **Secrets.** The Neo4j password lives in `artifacts/neo4j/.env`, ignored by Git. Neo4j listens on
   `127.0.0.1` only.
+
+## Tests
+
+| File | What it checks | Needs |
+| --- | --- | --- |
+| `test_graph_queries.py` | Paths are bounded and parameterized; write clauses are refused; claim weights cover every contract claim | Nothing |
+| `test_graph_linking.py` | Seeds from host names, roles, policy titles and identifiers; shared and short titles are ignored; whole words only; full text never overrides a name | Nothing |
+| `test_graph_investigation.py` | The investigation query format is read, and free text is not taken for it | Nothing |
+| `test_graph_projection.py` | Stable selection; byte-identical projection; edges repeat the corpus claims exactly; no entity mixes domains | The corpus (about 3 minutes) |
+| `test_graph_neo4j.py` | Two loads give the same graph; a response passes `check_response` and is stable | A local Neo4j. Opt-in, and it empties the database. |
+
+```sh
+python -m pytest -q tests/retrieval/graph                       # the Neo4j test is skipped
+CYBERSOC_NEO4J=1 python -m pytest -q tests/retrieval/graph/test_graph_neo4j.py
+python scripts/graph_load.py <selection>                        # reload the graph afterwards
+```
+
+The tests use synthetic records and a question that is not in the benchmark. The existing
+`tests/retrieval` suite, including the isolation test, passes with the package in place.
 
 ## Results so far
 
@@ -265,13 +301,67 @@ Latency: about 9 seconds for the first request of a filter value (corpus selecti
 cached on first use), then 0.6 to 2.6 seconds.
 
 These three questions are part of the development benchmark. They show that the pipeline works.
-They do not measure its quality. Benchmark scores follow in the level 2 report.
+They do not measure its quality.
+
+**Level 2 build** (`Corpus.select(domains=['external', 'internal'])`):
+
+| Item | Value |
+| --- | --- |
+| Records (nodes) | 10,017 (2,352 Aster Vale, 7,665 public) |
+| Edges | 43,161, all `source_statement` (6,266 Aster Vale, 36,895 public, none between them) |
+| Entities | 10,006 |
+| Selection fingerprint | `4ccf366ba5cfe38a1cf26051a6dbcab91d0aadfb88c52e051fa0c06b67affb22` |
+| `nodes.jsonl` SHA-256 | `26c362be5639f51b32d3b65f4ded59f2883e7e010c5c79fd52e085ee3afbb0cb` |
+| `edges.jsonl` SHA-256 | `381dd184794f9630bab9b5dee72da36b9f04ec6f6df8f50fa02f8b650234f0cd` |
+| Neo4j edge-ID digest | `c5a460d0312735a99dd5f96ac174ef1d5f47d31626ca008a58c664ab1b318c52` |
+| Index version | `graph-21fe05f79932` |
+| Mixed entities | 0 |
+
+The largest public predicates are `uses` (18,975), `Has_Member` (5,130),
+`x_mitre_data_component_ref` (4,190), `cwes` (1,788), `x_mitre_analytic_refs` (1,758) and
+`mitigates` (1,477).
+
+**Level 2 development benchmark** (`aster-vale-evaluation-2026.12.1`, 22 cases, cutoffs 5, 10 and
+20 as proposed, `k` = 20). Every response is valid, and no reference lies outside the selection
+(`uncovered_references` 0).
+
+| Group | Cases | References | Found @5 / @10 / @20 | Recall @20 | MRR | Version |
+| --- | --- | --- | --- | --- | --- | --- |
+| All | 22 | 138 | 46 / 58 / 76 | 0.666 | 0.826 | 0.2.0 |
+| All | 22 | 138 | 47 / 60 / 81 | **0.688** | **0.826** | **0.3.0** |
+| Investigations | 12 | 106 | 28 / 37 / 57 | 0.534 | 0.917 | 0.3.0 |
+| Questions | 10 | 32 | 19 / 23 / 24 | 0.872 | 0.717 | 0.3.0 |
+
+- Recall counts only the listed references, which are not exhaustive. Precision and MRR are lower
+  bounds. Records outside the references (`unjudged_records`, 13 to 19 per case) are not wrong by
+  default.
+- Category groups hold two or three cases, so one case moves a category mean by 33 to 50 points.
+  Only the three groups above are used for decisions.
+- Both multi-hop questions have a reference at rank 1. The weakest ranks are on policy-procedure and
+  external-knowledge questions (first reference at rank 2 or 3).
+- Context: 9,000 to 29,000 characters per response (mean about 16,800). Policy questions are the
+  largest, because policy passages reach the 2,000-character span.
+- Latency per request, uncached selection included: investigations 3.5 to 8.8 seconds, questions
+  0.3 to 3.5 seconds. The median varied from 2.9 to 4.1 seconds between runs on the same machine.
+
+**Tuning on scores only.** Three comparisons, each with the unchanged configuration as a control
+that reproduced the previous scores exactly (details in the tuning log):
+1. Ranking parameters (two hops, hop decay 0.7, twelve seeds, twenty full-text hits, degree 100):
+   none adopted, all within one to three references of the control.
+2. A cap on results per record kind (three, four, six): rejected. Caps of three and four lower
+   investigation recall, so the references are often several records of one kind.
+3. Investigation seeds from similar past alerts and procedures: adopted with weight 1.0 as 0.3.0.
+   Weight 2.0 gave slightly higher recall but lost rank 1 on some investigations.
 
 ## Limitations and open decisions
 
-- **Coverage.** Level 1 holds Aster Vale only. Questions on ATT&CK or CWE need level 2.
-- **Lexicon noise.** At level 2, thousands of ATT&CK and CWE names enter the lexicon, and some
-  tool or malware names are common words. The rule may need exact case for those names.
+- **Coverage.** Level 2 covers every benchmark reference. AIT alerts need level 3.
+- **Investigations.** Recall at 20 is 0.534: the references of an investigation (6 to 14 records)
+  do not all fit in 20 results beside the other connected records.
+- **Lexicon noise.** Thousands of ATT&CK and CWE names are in the lexicon, and some tool or malware
+  names are common words. Exact case may be needed for those names.
+- **Request format.** Investigation seeds rely on the fixed benchmark format. Other callers, such as
+  agents, get the general seeds unless they use the same lines.
 - **T1078.** At level 3, 10,489 of the 11,492 detector associations point to T1078 Valid Accounts,
   from ordinary Dovecot logins. They are weighted 0.2 and may need a further limit.
 - **Hubs.** Hosts and widely applicable policies have many neighbours. `max_degree` and the fan-out
@@ -285,12 +375,12 @@ They do not measure its quality. Benchmark scores follow in the level 2 report.
 
 | Level | Selection | Goal |
 | --- | --- | --- |
-| 1 (done) | `internal` | Working pipeline, valid W0 responses |
-| 2 (next) | `internal` + `external` | `run_benchmark` on the 22 cases, first tuning on scores |
-| 3 | all domains | AIT, T1078 and hub handling, final tuning and W2 report |
+| 1 (done, in review) | `internal` | Working pipeline, valid W0 responses |
+| 2 (done) | `internal` + `external` | Benchmark on the 22 cases, tuning on scores, version 0.3.0 |
+| 3 (next) | all domains | AIT, `detector_*` claims, T1078 and hubs, final tuning and W2 report |
 
-Remaining work: unit and contract tests in `tests/retrieval/graph/`, the schema document in
-`docs/retrieval/`, the results report, and a pinned Neo4j image digest.
+Remaining work: level 3, the W2 results report, the schema document in `docs/retrieval/`, and a
+pinned Neo4j image digest.
 
 ## Files
 
@@ -301,12 +391,17 @@ src/cybersoc/retrieval/graph/
   project.py      corpus -> nodes.jsonl, edges.jsonl, build.json
   load.py         Neo4j schema, load and verification
   linking.py      seeds from exact names, IDs and full text
+  investigation.py  reads the investigation query format
   queries.py      read-only Cypher templates and settings
   retriever.py    GraphRetriever.retrieve() -> RetrievalResponse
   README.md       this document
 scripts/
   graph_select.py  graph_project.py  graph_load.py
   graph_seeds.py   graph_query.py    graph_benchmark.py
+  graph_report.py  graph_sweep.py
+tests/retrieval/graph/
+  test_graph_queries.py  test_graph_linking.py  test_graph_investigation.py
+  test_graph_projection.py  test_graph_neo4j.py
 artifacts/graph/<selection>/        (not in Git)
-  selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json
+  selection.json  nodes.jsonl  edges.jsonl  build.json  benchmark-<version>.json  sweep/
 ```

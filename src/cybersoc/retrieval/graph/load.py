@@ -4,8 +4,10 @@ import hashlib
 import json
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from neo4j import Driver, GraphDatabase
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 DATABASE = "neo4j"
 
@@ -45,7 +47,9 @@ def read_password(env_file: Path) -> str:
     raise ValueError(f"NEO4J_PASSWORD missing in {env_file}")
 
 
-def connect(root: Path, uri: str = "bolt://localhost:7687") -> Driver:
+def connect(root: Path, uri: str = "bolt://localhost:7687") -> "Driver":
+    from neo4j import GraphDatabase
+
     password = read_password(root / "artifacts/neo4j/.env")
     return GraphDatabase.driver(uri, auth=("neo4j", password))
 
@@ -62,7 +66,7 @@ def rows(path: Path, size: int = 2000) -> Iterator[list[dict]]:
         yield batch
 
 
-def load(driver: Driver, folder: Path) -> dict:
+def load(driver: "Driver", folder: Path) -> dict:
     def q(cypher: str, **params):
         return driver.execute_query(cypher, params, database_=DATABASE).records
 
@@ -103,7 +107,7 @@ def load(driver: Driver, folder: Path) -> dict:
     return verify(driver, folder)
 
 
-def verify(driver: Driver, folder: Path) -> dict:
+def verify(driver: "Driver", folder: Path) -> dict:
     def one(cypher: str):
         return driver.execute_query(cypher, database_=DATABASE).records[0][0]
 

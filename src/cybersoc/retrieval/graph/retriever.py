@@ -4,8 +4,7 @@ import hashlib
 import math
 import time
 from collections import Counter, defaultdict
-
-from neo4j import Driver
+from typing import TYPE_CHECKING
 
 from cybersoc.data.corpus import Corpus
 from cybersoc.retrieval.checks import corpus_pins
@@ -21,7 +20,8 @@ from cybersoc.retrieval.contracts import (
     RetrieverRun,
     SelectionManifest,
 )
-from cybersoc.retrieval.graph.linking import Linker, neo4j_fulltext
+from cybersoc.retrieval.graph.investigation import InvestigationQuery, parse_investigation
+from cybersoc.retrieval.graph.linking import Linker, lucene_query, neo4j_fulltext
 from cybersoc.retrieval.graph.project import ref_id
 from cybersoc.retrieval.graph.queries import (
     CLAIM_WEIGHT,
@@ -32,7 +32,10 @@ from cybersoc.retrieval.graph.queries import (
     expand_query,
 )
 
-VERSION = "graph-0.2.0"
+if TYPE_CHECKING:
+    from neo4j import Driver
+
+VERSION = "graph-0.3.0"
 ALL_DOMAINS = ("ait", "external", "internal")
 
 
@@ -41,10 +44,11 @@ class GraphRetriever:
         self,
         corpus: Corpus,
         manifest: SelectionManifest,
-        driver: Driver,
+        driver: "Driver",
         linker: Linker,
         build: dict,
         settings: Settings = Settings(),
+        version: str = VERSION,
     ) -> None:
         self.corpus, self.manifest, self.driver = corpus, manifest, driver
         self.linker, self.settings = linker, settings
@@ -54,7 +58,7 @@ class GraphRetriever:
         digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
         self.run = RetrieverRun(
             retriever="graph",
-            retriever_version=VERSION,
+            retriever_version=version,
             index_version="graph-" + digest.hexdigest()[:12],
             selection_fingerprint=manifest.fingerprint,
         )
@@ -81,6 +85,10 @@ class GraphRetriever:
         documents, edges, fanout = self._dated(request.filters)
 
         found = self.linker.seeds(request.query, self.fulltext, s.fulltext_limit)
+        case = parse_investigation(request.query) if request.task == "investigation" else None
+        if case is not None:
+            for ref, score in self._case_seeds(case).items():
+                found[ref] = max(found.get(ref, 0.0), score)
         seeds = {ref: score for ref, score in found.items() if ref in documents}
         expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[: s.max_seeds]
         rows = (
@@ -127,7 +135,7 @@ class GraphRetriever:
             return seeds.get(ref, 0.0) + strong_sum + weak_best
 
         scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
-        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[: request.k]
+        ranked = self._top(scores, documents, request.k)
         evidence = tuple(
             self._evidence(rank, ref, score, documents, edges, best.get(ref, {}))
             for rank, (ref, score) in enumerate(ranked, 1)
@@ -140,6 +148,43 @@ class GraphRetriever:
             evidence=evidence,
             latency_ms=(time.perf_counter() - start) * 1000,
         )
+
+    def _case_seeds(self, case: InvestigationQuery) -> dict[str, float]:
+        """Similar past alerts and the procedures for this category, scored up to case_seed."""
+        s = self.settings
+        if s.case_seed <= 0:
+            return {}
+        searches = (
+            (["alert"], f"{case.alert} {case.category} {case.observation}", s.similar_alerts),
+            (["policy"], f"{case.category} {case.detector} {case.alert}", s.procedures),
+        )
+        seeds: dict[str, float] = {}
+        for kinds, text, limit in searches:
+            hits = self.fulltext(lucene_query(text), limit, kinds)
+            top = max((score for _, score in hits), default=0.0)
+            for ref, score in hits:
+                if top:
+                    seeds[ref] = max(seeds.get(ref, 0.0), s.case_seed * score / top)
+        return seeds
+
+    def _top(self, scores: dict, documents: dict, k: int) -> list[tuple[str, float]]:
+        """The k best records, with at most max_per_kind of one kind when it is set."""
+        ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        cap = self.settings.max_per_kind
+        if cap is None:
+            return ordered[:k]
+        chosen, held, count = [], [], Counter()
+        for ref, score in ordered:
+            kind = documents[ref].citation.kind
+            if count[kind] < cap:
+                chosen.append((ref, score))
+                count[kind] += 1
+                if len(chosen) == k:
+                    break
+            else:
+                held.append((ref, score))
+        chosen.extend(held[: k - len(chosen)])  # fill up if the cap left free slots
+        return sorted(chosen, key=lambda item: (-item[1], item[0]))
 
     def _evidence(self, rank, ref, score, documents, edges, reached) -> RetrievedEvidence:
         document, limit = documents[ref], self.settings.max_text

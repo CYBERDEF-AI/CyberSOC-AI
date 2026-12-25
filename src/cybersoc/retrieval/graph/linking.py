@@ -5,8 +5,10 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from neo4j import Driver
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 ID_PATTERN = re.compile(r"\b(T\d{4}(?:\.\d{3})?|CWE-\d+|CVE-\d{4}-\d{4,})\b", re.IGNORECASE)
 LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
@@ -14,7 +16,7 @@ POLICY_PREFIX = re.compile(r"^(Policy|Playbook) v[\d.]+:\s*")
 MIN_LENGTH = 4  # shorter names, such as "IT", match too many questions
 MAX_SHARED = 3  # a title shared by more records, such as "Access permission", is not a name
 
-FullText = Callable[[str, int], list[tuple[str, float]]]
+FullText = Callable[..., list[tuple[str, float]]]
 
 
 class Linker:
@@ -90,12 +92,13 @@ def read_nodes(folder: Path) -> list[dict]:
         return [json.loads(line) for line in lines]
 
 
-def neo4j_fulltext(driver: Driver, database: str = "neo4j") -> FullText:
-    def search(query: str, limit: int) -> list[tuple[str, float]]:
+def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
+    def search(query: str, limit: int, kinds: list[str] | None = None) -> list[tuple[str, float]]:
         records = driver.execute_query(
             "CALL db.index.fulltext.queryNodes('record_text', $q) YIELD node, score "
+            "WHERE $kinds IS NULL OR node.kind IN $kinds "
             "RETURN node.ref AS ref, score LIMIT $limit",
-            {"q": query, "limit": limit},
+            {"q": query, "limit": limit, "kinds": kinds},
             database_=database,
         ).records
         return [(record["ref"], record["score"]) for record in records]
