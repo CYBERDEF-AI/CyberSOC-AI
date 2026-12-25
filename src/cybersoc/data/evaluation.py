@@ -84,8 +84,13 @@ SIMILARITY_LIMIT = 0.35
 
 def load_inputs(directory: Path):
     """Read just the strict input schema and keep join IDs out of payloads."""
+    yield from decode_inputs({name: (directory / name).read_bytes() for name in INPUT_FILES})
+
+
+def decode_inputs(files):
+    """Decode the input files without opening truth or accessing release paths."""
     for name, schema in INPUT_FILES.items():
-        for line in (directory / name).read_bytes().splitlines():
+        for line in files[name].splitlines():
             row = schema.model_validate_json(line)
             if PRIVATE_MARKERS.search(row.input.model_dump_json()):
                 raise ValueError(f"evaluation metadata in model input: {row.evaluation_id}")

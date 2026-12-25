@@ -53,9 +53,14 @@ class CaseTruth:
 
 def load_truth(root: Path, *, version: str = VERSION) -> dict[str, CaseTruth]:
     directory = root / RELEASE_ROOT / version
+    return decode_truth({name: (directory / name).read_bytes() for name in TRUTH_FILES})
+
+
+def decode_truth(files: Mapping[str, bytes]) -> dict[str, CaseTruth]:
+    """Decode truth from the supplied bytes without taking another filesystem snapshot."""
     truth = {}
     for name, schema in TRUTH_FILES.items():
-        for line in (directory / name).read_bytes().splitlines():
+        for line in files[name].splitlines():
             row = schema.model_validate_json(line)
             investigation = isinstance(row, InvestigationTruth)
             truth[row.evaluation_id] = CaseTruth(
