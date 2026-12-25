@@ -1,6 +1,6 @@
-"""Collect one model's answers to the 12 development alert investigations.
+"""Collect one model's answers to the practice alerts or the 12 evaluation alerts.
 
-This script never opens the ground truth. Run score_results.py once every model has finished.
+This script never opens a verdict. Run score_results.py once every model has finished.
 
 Start Ollama with OLLAMA_CONTEXT_LENGTH=4096. Its OpenAI-compatible API ignores num_ctx, so the
 context is set on the server and checked here before the run.
@@ -22,25 +22,9 @@ from openai import OpenAI, OpenAIError
 from cybersoc.data.evaluation import MANIFEST_SHA256, RELEASE_PATH, VERSION, load_inputs
 
 NUM_CTX = 4096
-SETTINGS = {"temperature": 0, "seed": 42, "max_tokens": 1024}
-CASE_COUNT = 12
-# The class definitions paraphrase data/README.md. No evaluation case is quoted here.
-SYSTEM_PROMPT = """\
-You are a SOC analyst. Assess one security alert using only the alert and evidence provided.
-
-Choose exactly one classification:
-- true_positive: the evidence supports genuine suspicious activity or a verified adverse security \
-condition.
-- benign_positive: the detection is correct, but the activity is legitimate or expected.
-- false_positive: the detection or its attribution is incorrect.
-- undetermined: the evidence is insufficient or conflicting, so the outcome cannot be settled.
-
-Return one JSON object and nothing else, without Markdown, with these keys:
-{"classification": "true_positive | benign_positive | false_positive | undetermined",
- "severity": "low | medium | high | critical",
- "mitre_technique": "ATT&CK technique ID such as T0000, or null if none applies",
- "reasoning": "two or three sentences that cite the evidence",
- "missing_evidence": ["evidence still needed, or an empty list"]}"""
+SETTINGS = {"temperature": 0, "seed": 42, "max_tokens": 512}
+PRACTICE = Path("artifacts/slm/practice")
+PROMPTS = Path("scripts/slm/prompts")
 
 
 def ollama(host: str, path: str) -> dict:
@@ -67,7 +51,7 @@ class GpuSampler(threading.Thread):
             self.done.wait(0.25)
 
 
-def ask(client: OpenAI, model: str, prompt: str) -> dict:
+def ask(client: OpenAI, model: str, system: str, prompt: str) -> dict:
     """Send one request and time it. Streaming exposes the time to the first token."""
     start = time.perf_counter()
     first = None
@@ -75,7 +59,7 @@ def ask(client: OpenAI, model: str, prompt: str) -> dict:
     stream = client.chat.completions.create(
         model=model,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
         stream=True,
@@ -118,20 +102,30 @@ def is_json_object(text: str) -> bool:
         return False
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--host", default="http://localhost:11434")
-    args = parser.parse_args()
-
-    root = Path.cwd()
+def load_cases(root: Path, name: str) -> list[tuple[str, dict]]:
+    if name != "evaluation":
+        lines = (root / PRACTICE / f"{name}.inputs.jsonl").read_text(encoding="utf-8").splitlines()
+        return [(row["case_id"], row["input"]) for row in map(json.loads, lines)]
     release = root / RELEASE_PATH
     manifest = (release / "manifest.json").read_bytes()
     if sha256(manifest).hexdigest() != MANIFEST_SHA256[VERSION]:
         raise SystemExit("The evaluation manifest differs from its published pin.")
-    cases = [(i, payload) for i, payload in load_inputs(release) if i.startswith("AVE-AI-")]
-    if len(cases) != CASE_COUNT:
-        raise SystemExit(f"Expected {CASE_COUNT} alerts, found {len(cases)}.")
+    return [(i, payload) for i, payload in load_inputs(release) if i.startswith("AVE-AI-")]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", required=True)
+    parser.add_argument(
+        "--cases", required=True, choices=["train", "validation", "test", "evaluation"]
+    )
+    parser.add_argument("--prompt", required=True, help="a file name in scripts/slm/prompts")
+    parser.add_argument("--host", default="http://localhost:11434")
+    args = parser.parse_args()
+
+    root = Path.cwd()
+    system = (root / PROMPTS / f"{args.prompt}.txt").read_text(encoding="utf-8").strip()
+    cases = load_cases(root, args.cases)
 
     if loaded := [m["name"] for m in ollama(args.host, "/api/ps")["models"]]:
         raise SystemExit(f"Unload these models first: {loaded}")
@@ -144,7 +138,7 @@ def main() -> None:
     sampler = GpuSampler()
     sampler.start()
     # Load the model with an unrelated request, so no case pays the load time.
-    warmup = ask(client, args.model, "Reply with an empty JSON object.")
+    warmup = ask(client, args.model, system, "Reply with an empty JSON object.")
     status = next(m for m in ollama(args.host, "/api/ps")["models"] if m["name"] == args.model)
     if status.get("context_length") != NUM_CTX:
         raise SystemExit(f"Context is {status.get('context_length')}, expected {NUM_CTX}.")
@@ -154,7 +148,7 @@ def main() -> None:
         # The case ID stays outside the prompt.
         prompt = json.dumps(payload, indent=2, ensure_ascii=False)
         try:
-            result = ask(client, args.model, prompt)
+            result = ask(client, args.model, system, prompt)
         except OpenAIError as error:
             result = {"response": "", "valid_json": False, "error": repr(error)}
         results.append({"case_id": case_id, **result})
@@ -162,6 +156,9 @@ def main() -> None:
     sampler.done.set()
     sampler.join()
 
+    for r in results:
+        if r.get("prompt_tokens", 0) + SETTINGS["max_tokens"] > NUM_CTX:
+            raise SystemExit(f"{r['case_id']} does not fit in the context.")
     good = [r for r in results if r["error"] is None]
     if not good:
         raise SystemExit(f"Every request failed: {results[0]['error']}")
@@ -173,9 +170,10 @@ def main() -> None:
         "model_digest": digests[args.model],
         "ollama_version": ollama(args.host, "/api/version")["version"],
         "finished_at": datetime.now(UTC).isoformat(),
-        "evaluation_version": VERSION,
+        "cases": args.cases,
+        "prompt": args.prompt,
         "settings": {**SETTINGS, "num_ctx": NUM_CTX, "thinking": False},
-        "system_prompt": SYSTEM_PROMPT,
+        "system_prompt": system,
         "summary": {
             "requests": len(results),
             "errors": len(results) - len(good),
@@ -198,7 +196,8 @@ def main() -> None:
         "results": results,
     }
     slug = re.sub(r"[^A-Za-z0-9.]+", "-", args.model).strip("-").lower()
-    out = root / "artifacts/slm" / f"{date.today()}-{slug}" / "responses.json"
+    out = root / "artifacts/slm" / f"{date.today()}-{args.cases}-{args.prompt}-{slug}"
+    out = out / "responses.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
