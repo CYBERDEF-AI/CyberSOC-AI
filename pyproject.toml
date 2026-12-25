@@ -20,6 +20,8 @@ dev = [
     "zstandard==0.26.0",
 ]
 
+graph = ["neo4j==6.4.1"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false

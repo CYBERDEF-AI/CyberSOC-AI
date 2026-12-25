@@ -1,0 +1,167 @@
+"""W2 Graph RAG retriever: seeds, bounded paths, ranking, and W0 evidence."""
+
+import hashlib
+import math
+import time
+from collections import Counter, defaultdict
+
+from neo4j import Driver
+
+from cybersoc.data.corpus import Corpus
+from cybersoc.retrieval.checks import corpus_pins
+from cybersoc.retrieval.contracts import (
+    EvidenceCitation,
+    GraphPath,
+    Passage,
+    PathStep,
+    RetrievalFilters,
+    RetrievalRequest,
+    RetrievalResponse,
+    RetrievedEvidence,
+    RetrieverRun,
+    SelectionManifest,
+)
+from cybersoc.retrieval.graph.linking import Linker, neo4j_fulltext
+from cybersoc.retrieval.graph.project import ref_id
+from cybersoc.retrieval.graph.queries import (
+    CLAIM_WEIGHT,
+    EXCLUDED_PREDICATES,
+    PREDICATE_WEIGHT,
+    STRONG_SEED,
+    Settings,
+    expand_query,
+)
+
+VERSION = "graph-0.2.0"
+ALL_DOMAINS = ("ait", "external", "internal")
+
+
+class GraphRetriever:
+    def __init__(
+        self,
+        corpus: Corpus,
+        manifest: SelectionManifest,
+        driver: Driver,
+        linker: Linker,
+        build: dict,
+        settings: Settings = Settings(),
+    ) -> None:
+        self.corpus, self.manifest, self.driver = corpus, manifest, driver
+        self.linker, self.settings = linker, settings
+        self.pins = corpus_pins(corpus)
+        self.query = expand_query(settings.max_hops)
+        self.fulltext = neo4j_fulltext(driver)
+        digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
+        self.run = RetrieverRun(
+            retriever="graph",
+            retriever_version=VERSION,
+            index_version="graph-" + digest.hexdigest()[:12],
+            selection_fingerprint=manifest.fingerprint,
+        )
+        self._cache: dict[str, tuple] = {}
+
+    def _dated(self, filters: RetrievalFilters) -> tuple:
+        """Eligible documents and edges for these filters. select() is slow, so it is cached."""
+        key = filters.model_dump_json()
+        if key not in self._cache:
+            selection = self.corpus.select(**filters.select_kwargs())
+            documents = {ref_id(d.citation.reference): d for d in selection.documents}
+            edges, fanout = {}, Counter()
+            for edge in self.corpus.edges(selection):
+                source, target = ref_id(edge.source_reference), ref_id(edge.target_reference)
+                edges[(source, edge.predicate, target)] = edge
+                fanout[(source, edge.predicate)] += 1
+                fanout[(target, edge.predicate)] += 1
+            self._cache[key] = (documents, edges, fanout)
+        return self._cache[key]
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
+        start = time.perf_counter()
+        s = self.settings
+        documents, edges, fanout = self._dated(request.filters)
+
+        found = self.linker.seeds(request.query, self.fulltext, s.fulltext_limit)
+        seeds = {ref: score for ref, score in found.items() if ref in documents}
+        expand = sorted(seeds, key=lambda ref: (-seeds[ref], ref))[: s.max_seeds]
+        rows = (
+            self.driver.execute_query(
+                self.query,
+                {
+                    "seeds": expand,
+                    "excluded": list(EXCLUDED_PREDICATES),
+                    "claims": list(CLAIM_WEIGHT),
+                    "max_degree": s.max_degree,
+                    "per_seed": s.per_seed,
+                    "domains": list(request.filters.domains or ALL_DOMAINS),
+                },
+                database_="neo4j",
+            ).records
+            if expand
+            else []
+        )
+
+        best: dict[str, dict] = defaultdict(dict)  # target -> seed -> (weight, nodes, steps)
+        for row in rows:
+            nodes, steps = row["nodes"], [tuple(step) for step in row["steps"]]
+            if len(set(nodes)) != len(nodes):
+                continue  # a walk never revisits a node
+            if any(n not in documents for n in nodes) or any(st[:3] not in edges for st in steps):
+                continue  # outside the dated selection
+            weight = seeds[row["seed"]] * s.hop_decay ** (len(steps) - 1)
+            for i, (_, predicate, _, claim) in enumerate(steps):
+                weight *= (
+                    CLAIM_WEIGHT[claim]
+                    * PREDICATE_WEIGHT.get(predicate, 1.0)
+                    / (1 + math.log2(fanout[(nodes[i], predicate)]))
+                )
+            target = nodes[-1]
+            if weight > best[target].get(row["seed"], (0.0,))[0]:
+                best[target][row["seed"]] = (weight, nodes, steps)
+
+        strong = {ref for ref, score in seeds.items() if score >= STRONG_SEED}
+
+        def combined(ref: str) -> float:
+            reached = {seed: w for seed, (w, _, _) in best.get(ref, {}).items() if seed != ref}
+            strong_sum = sum(w for seed, w in reached.items() if seed in strong)
+            weak_best = max((w for seed, w in reached.items() if seed not in strong), default=0.0)
+            return seeds.get(ref, 0.0) + strong_sum + weak_best
+
+        scores = {ref: combined(ref) for ref in set(seeds) | set(best)}
+        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[: request.k]
+        evidence = tuple(
+            self._evidence(rank, ref, score, documents, edges, best.get(ref, {}))
+            for rank, (ref, score) in enumerate(ranked, 1)
+        )
+        return RetrievalResponse(
+            request=request,
+            run=self.run,
+            **self.pins,
+            score_kind="path_weight",
+            evidence=evidence,
+            latency_ms=(time.perf_counter() - start) * 1000,
+        )
+
+    def _evidence(self, rank, ref, score, documents, edges, reached) -> RetrievedEvidence:
+        document, limit = documents[ref], self.settings.max_text
+        text = document.content.text
+        cut = len(text) > limit
+        passage = Passage(
+            citation=EvidenceCitation.from_citation(document.citation),
+            title=document.content.title,
+            text=text[:limit] if cut else text,
+            span=(0, limit) if cut else None,
+        )
+        paths = tuple(
+            GraphPath(
+                steps=tuple(
+                    PathStep.from_edge(
+                        edges[step[:3]], "forward" if step[0] == nodes[i] else "reverse"
+                    )
+                    for i, step in enumerate(steps)
+                )
+            )
+            for _, nodes, steps in sorted(reached.values(), key=lambda v: (-v[0], v[1]))[
+                : self.settings.paths_per_result
+            ]
+        )
+        return RetrievedEvidence(rank=rank, score=round(score, 6), passages=(passage,), paths=paths)
