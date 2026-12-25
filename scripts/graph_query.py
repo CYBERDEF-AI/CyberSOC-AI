@@ -8,6 +8,7 @@ from pathlib import Path
 from cybersoc.data.corpus import load_corpus
 from cybersoc.retrieval.checks import check_response
 from cybersoc.retrieval.contracts import RetrievalFilters, RetrievalRequest
+from cybersoc.retrieval.graph.access_log import LoggedRetriever, flag_response
 from cybersoc.retrieval.graph.linking import Linker, read_nodes
 from cybersoc.retrieval.graph.load import connect
 from cybersoc.retrieval.graph.retriever import GraphRetriever
@@ -43,7 +44,11 @@ build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
 print("loading corpus (1-2 min)...")
 corpus = load_corpus(root)
 with connect(root) as driver:
-    retriever = GraphRetriever(corpus, manifest, driver, Linker(nodes), build)
+    retriever = LoggedRetriever(
+        GraphRetriever(corpus, manifest, driver, Linker(nodes), build),
+        root / "artifacts/graph/access.jsonl",
+        caller="graph_query",
+    )
     for number, query in enumerate(args.query or DEFAULT, 1):
         request = RetrievalRequest(
             request_id=f"dev-graph-{number}",
@@ -64,4 +69,6 @@ with connect(root) as driver:
                     arrow = "<-" if step.traversal == "reverse" else "->"
                     walk.append(f"{arrow}[{step.predicate}] {short['|'.join(step.exit)]}")
                 print("            via", " ".join(walk))
+        for ref, names in flag_response(response).items():
+            print(f"    flagged {label[ref][:60]}: {', '.join(names)}")
         print(f"    check_response: OK   latency: {response.latency_ms:.0f} ms")

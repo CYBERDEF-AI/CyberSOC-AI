@@ -1,6 +1,6 @@
 """Seed linking from exact names, identifiers and full text. No Neo4j needed."""
 
-from cybersoc.retrieval.graph.linking import Linker, lucene_query
+from cybersoc.retrieval.graph.linking import Linker, index_for, lucene_query
 
 
 def node(ref, kind, title, text="", dataset="internal"):
@@ -70,3 +70,11 @@ def test_full_text_is_normalized_and_never_overrides_a_name():
 
 def test_lucene_query_is_lower_case_and_escaped():
     assert lucene_query('Host: "db-01" AND (x)') == r"host\: \"db\-01\" and \(x\)"
+
+
+def test_full_text_index_follows_the_requested_datasets():
+    assert index_for(None) == "record_text"
+    assert index_for(["internal"]) == "record_text_kb"
+    assert index_for(["external", "internal"]) == "record_text_kb"
+    assert index_for(["ait"]) == "record_text_ait"
+    assert index_for(["ait", "internal"]) == "record_text"

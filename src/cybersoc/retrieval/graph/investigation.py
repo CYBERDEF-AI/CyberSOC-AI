@@ -3,6 +3,10 @@
 The format has one line per field (Alert, Category, Initial severity, Host, Detector, Observation),
 then "Evidence:" and one "- source: observation" line per item. Any other text gives None, and
 retrieval then uses the general seeds only.
+
+Alert text can hold words that an attacker wrote. So the first value of a field wins, and no field
+is read after "Evidence:". This cannot protect a caller that puts line breaks inside the alert
+title: the caller must remove them.
 """
 
 from dataclasses import dataclass
@@ -29,10 +33,10 @@ def parse_investigation(text: str) -> InvestigationQuery | None:
             in_evidence = True
         elif in_evidence and line.startswith("- "):
             evidence.append(line[2:].strip())
-        else:
+        elif not in_evidence:
             name, separator, value = line.partition(": ")
             if separator and name in FIELDS:
-                values[name] = value.strip()
+                values.setdefault(name, value.strip())
     if not values.get("Alert") or not values.get("Category"):
         return None
     return InvestigationQuery(
