@@ -34,7 +34,9 @@ def names(path: Path) -> set[str]:
 
 
 def test_retrievers_cannot_import_the_benchmark():
-    for path in sorted((SRC / "retrieval").rglob("*.py")):
+    found = [sorted((SRC / name).rglob("*.py")) for name in ("retrieval", "vector_rag")]
+    assert all(found)
+    for path in (path for paths in found for path in paths):
         assert not [n for n in names(path) if n.startswith("cybersoc.benchmark")], path
 
 

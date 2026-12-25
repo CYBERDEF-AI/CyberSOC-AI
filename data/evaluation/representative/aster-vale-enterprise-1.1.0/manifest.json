@@ -1,0 +1,36 @@
+{
+  "contract_version": "1.0.0",
+  "corpus_manifest_sha256": "bee84ca73ea3cf8fbd39fcaa9ff904df6b813b815bbae529cc9c6fe6ec8b20b7",
+  "corpus_version": "cybersoc-corpus-2026.12.1",
+  "inputs_sha256": "47a29445975256031d5885998e6d5e8fba9614c6fc2ad1179da2de1ad55e9327",
+  "investigations": 12,
+  "judgments_sha256": "8aebd8d3b063641eeef32e997a143d560916a18c7fee1da7b91e09042d1f1768",
+  "knowledge_cutoff_at": "2026-12-15T22:00:00Z",
+  "nonrelevant": 0,
+  "positives": 51,
+  "preparation_sha256": "fe36ce2adbc7643bcbbe114c3c569b67b9c6e61cbf8c21d78c452ca4d6c3d48a",
+  "protocol": {
+    "category_schema": "enterprise-capability-1.1.0",
+    "coverage": "all listed vs indexed vs request-eligible indexed positives",
+    "cutoffs": [
+      5,
+      10,
+      20
+    ],
+    "duplicates": "first passage occurrence per W0 source identity; report repeat passages",
+    "evidence_budget": "20 W0 evidence items; no text clipping; report context characters",
+    "failure": "quality zero for failed cases with positives; undefined without positives",
+    "judgment_schema": "1.1.0",
+    "judgments": "positive, explicit nonrelevant or unseen; precision and MRR lower bounds",
+    "mrr_cutoff": 20,
+    "query_construction": "W0-build-request-1.0.0",
+    "ranking": "rank then passage order; equal scores use ascending W0 source tuples",
+    "scoring": "representative-source-1.0.0"
+  },
+  "questions": 18,
+  "schema_version": "1.0.0",
+  "selection_sha256": "8019758a05e7f6ad6fd103148fb0c030f29b8ee0961f702b99267416511aa312",
+  "source_content_sha256": "a6f350017f47fc7b4fbd5cae2b71086ce8c71701fd76c345456ff51699f900de",
+  "version": "aster-vale-representative-development-draft-1",
+  "w0_sha256": "ebee5c63fbd2e1751d2af3bd681fe01fa83178d5db45624854482d3fbf49e296"
+}

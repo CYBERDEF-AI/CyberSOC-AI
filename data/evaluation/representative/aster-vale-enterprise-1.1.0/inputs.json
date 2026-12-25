@@ -1,0 +1,444 @@
+{
+  "cases": [
+    {
+      "case_id": "AVX-AI-001",
+      "payload": {
+        "alert": {
+          "category": "authentication_anomaly",
+          "detected_at": "2026-04-28T12:59:31Z",
+          "host": "admin-08.astervale.example",
+          "initial_severity": "critical",
+          "observation": "Check an April 28 burst of sign-in denials on the administrative workstation.",
+          "source": "wazuh agent",
+          "title": "Burst of denied admin desktop sign-ins"
+        },
+        "assessment_at": "2026-04-28T13:00:16Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-04-28T12:52:39Z",
+            "observation": "A short burst generated 34 denials.",
+            "observed_at": "2026-04-28T12:52:00Z",
+            "source": "authentication"
+          },
+          {
+            "available_at": "2026-04-28T12:53:42Z",
+            "observation": "The local display indicated a lock.",
+            "observed_at": "2026-04-28T12:53:00Z",
+            "source": "authentication"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-002",
+      "payload": {
+        "alert": {
+          "category": "authentication_anomaly",
+          "detected_at": "2026-05-30T03:38:43Z",
+          "host": "ws-05.astervale.example",
+          "initial_severity": "high",
+          "observation": "Review early May 30 sign-in denials on this workstation.",
+          "source": "wazuh agent",
+          "title": "Interactive logins denied before business hours"
+        },
+        "assessment_at": "2026-05-30T03:39:28Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-05-30T03:38:33Z",
+            "observation": "The local evidence packet records nine interactive failures.",
+            "observed_at": "2026-05-30T03:38:00Z",
+            "source": "authentication"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-003",
+      "payload": {
+        "alert": {
+          "category": "endpoint_security",
+          "detected_at": "2026-09-07T13:11:55Z",
+          "host": "app-01.astervale.example",
+          "initial_severity": "critical",
+          "observation": "Review the early signals around the application service interruption.",
+          "source": "wazuh agent",
+          "title": "App service stopped near a configuration change"
+        },
+        "assessment_at": "2026-09-07T13:12:40Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-09-07T13:04:24Z",
+            "observation": "The service was no longer running.",
+            "observed_at": "2026-09-07T13:04:00Z",
+            "source": "service state"
+          },
+          {
+            "available_at": "2026-09-07T13:06:27Z",
+            "observation": "The application configuration had a newer timestamp.",
+            "observed_at": "2026-09-07T13:06:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-004",
+      "payload": {
+        "alert": {
+          "category": "endpoint_security",
+          "detected_at": "2026-09-18T15:59:40Z",
+          "host": "app-01.astervale.example",
+          "initial_severity": "medium",
+          "observation": "Determine what host and endpoint evidence is needed to review the file audit signal.",
+          "source": "wazuh agent",
+          "title": "Protected directory permissions changed"
+        },
+        "assessment_at": "2026-09-18T16:00:25Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-09-18T15:56:15Z",
+            "observation": "File audit evidence shows modified access metadata on a protected directory.",
+            "observed_at": "2026-09-18T15:56:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-005",
+      "payload": {
+        "alert": {
+          "category": "network_anomaly",
+          "detected_at": "2026-05-12T15:28:10Z",
+          "host": "dc-01.astervale.example",
+          "initial_severity": "low",
+          "observation": "Check what one packet establishes about access to the monitored host.",
+          "source": "suricata sensor",
+          "title": "Single packet toward the directory server"
+        },
+        "assessment_at": "2026-05-12T15:28:55Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-05-12T15:27:45Z",
+            "observation": "Suricata observed one inbound TCP packet toward port 443.",
+            "observed_at": "2026-05-12T15:24:00Z",
+            "source": "network flow"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-006",
+      "payload": {
+        "alert": {
+          "category": "network_anomaly",
+          "detected_at": "2026-03-18T09:04:10Z",
+          "host": "db-01.astervale.example",
+          "initial_severity": "high",
+          "observation": "Review a single observed packet in the database server segment.",
+          "source": "suricata sensor",
+          "title": "Packet observed toward the database host"
+        },
+        "assessment_at": "2026-03-18T09:04:55Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-03-18T09:03:45Z",
+            "observation": "The packet evidence records a single TCP contact to destination port 8443.",
+            "observed_at": "2026-03-18T09:00:00Z",
+            "source": "network flow"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-007",
+      "payload": {
+        "alert": {
+          "category": "unauthorized_software",
+          "detected_at": "2026-03-22T00:51:40Z",
+          "host": "ws-04.astervale.example",
+          "initial_severity": "low",
+          "observation": "Check whether the observed package entry supports an installation or authorization claim.",
+          "source": "wazuh agent",
+          "title": "Extra entry in workstation package report"
+        },
+        "assessment_at": "2026-03-22T00:52:25Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-03-22T00:48:15Z",
+            "observation": "The package view contains one unexpected entry.",
+            "observed_at": "2026-03-22T00:48:00Z",
+            "source": "software inventory"
+          },
+          {
+            "available_at": "2026-03-22T00:49:15Z",
+            "observation": "The report mixes queued and installed entries without showing which is which.",
+            "observed_at": "2026-03-22T00:49:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-008",
+      "payload": {
+        "alert": {
+          "category": "unauthorized_software",
+          "detected_at": "2026-02-09T11:03:40Z",
+          "host": "dc-01.astervale.example",
+          "initial_severity": "high",
+          "observation": "Check whether a package discrepancy can be tied to an approved rollout.",
+          "source": "wazuh agent",
+          "title": "Directory server package revision discrepancy"
+        },
+        "assessment_at": "2026-02-09T11:04:25Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-02-09T11:00:15Z",
+            "observation": "A scan of the directory server reported a package-version difference.",
+            "observed_at": "2026-02-09T11:00:00Z",
+            "source": "software inventory"
+          },
+          {
+            "available_at": "2026-02-09T11:01:15Z",
+            "observation": "The rollout summary omits the signed revision, targets and execution state.",
+            "observed_at": "2026-02-09T11:01:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-009",
+      "payload": {
+        "alert": {
+          "category": "maintenance_activity",
+          "detected_at": "2026-10-21T09:23:40Z",
+          "host": "dc-01.astervale.example",
+          "initial_severity": "medium",
+          "observation": "Assess whether the receipt can corroborate the change in the service record.",
+          "source": "wazuh agent",
+          "title": "Incomplete directory service change receipt"
+        },
+        "assessment_at": "2026-10-21T09:24:25Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-10-21T09:20:15Z",
+            "observation": "The change summary describes a service transition but omits the revision.",
+            "observed_at": "2026-10-21T09:20:00Z",
+            "source": "service state"
+          },
+          {
+            "available_at": "2026-10-21T09:21:15Z",
+            "observation": "A window is listed but the service identifier and completion time are missing.",
+            "observed_at": "2026-10-21T09:21:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-010",
+      "payload": {
+        "alert": {
+          "category": "evidence_gap",
+          "detected_at": "2026-09-29T07:27:55Z",
+          "host": "soc-01.astervale.example",
+          "initial_severity": "medium",
+          "observation": "Check whether the gap reflects absent underlying telemetry.",
+          "source": "wazuh manager",
+          "title": "Monitoring rollup omitted a time slice"
+        },
+        "assessment_at": "2026-09-29T07:28:40Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-09-29T07:25:15Z",
+            "observation": "The hourly monitoring summary skipped the 07:10 interval.",
+            "observed_at": "2026-09-29T07:25:00Z",
+            "source": "monitoring health"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-011",
+      "payload": {
+        "alert": {
+          "category": "evidence_gap",
+          "detected_at": "2026-04-25T19:39:18Z",
+          "host": "ws-02.astervale.example",
+          "initial_severity": "low",
+          "observation": "Check whether the time alignment problem persisted and how to document the uncertainty.",
+          "source": "wazuh agent",
+          "title": "Agent clock offset increased"
+        },
+        "assessment_at": "2026-04-25T19:40:03Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-04-25T19:34:30Z",
+            "observation": "The agent's reported offset grew to 83 seconds.",
+            "observed_at": "2026-04-25T19:34:00Z",
+            "source": "monitoring health"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-AI-012",
+      "payload": {
+        "alert": {
+          "category": "maintenance_activity",
+          "detected_at": "2026-10-15T08:30:55Z",
+          "host": "ws-04.astervale.example",
+          "initial_severity": "low",
+          "observation": "Separate recorded version state from approval for the observed browser change.",
+          "source": "wazuh agent",
+          "title": "Firefox maintenance journal entry lacks a ticket reference"
+        },
+        "assessment_at": "2026-10-15T08:31:40Z",
+        "initial_evidence": [
+          {
+            "available_at": "2026-10-15T08:26:30Z",
+            "observation": "The workstation reports Firefox ESR 140.8.0.",
+            "observed_at": "2026-10-15T08:26:00Z",
+            "source": "software inventory"
+          },
+          {
+            "available_at": "2026-10-15T08:30:30Z",
+            "observation": "The maintenance entry lacks a work-order number.",
+            "observed_at": "2026-10-15T08:30:00Z",
+            "source": "file metadata"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "AVX-QA-001",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "Which OS should I expect on admin-08.astervale.example, and how critical is that asset?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-002",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "For a Suricata finding at Aster Vale, which segment is visible to the sensor, and where is it installed?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-003",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "Does permission to connect to the Corporate zone give a user access to a server application?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-004",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "Who arranges a case reviewer when neither Aster Vale administrator can review independently?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-005",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "If a workstation shows an extra package, does a listing in our catalog settle whether installation was authorized?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-006",
+      "payload": {
+        "effective_at": "2026-03-21T12:00:00Z",
+        "question": "Which Firefox ESR version was recorded for ws-04.astervale.example on March 21, 2026?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-007",
+      "payload": {
+        "effective_at": "2026-06-30T12:00:00Z",
+        "question": "What Corporate address belonged to ws-05.astervale.example as of June 30, 2026?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-008",
+      "payload": {
+        "effective_at": "2026-03-16T12:00:00Z",
+        "question": "What PostgreSQL release was listed for db-01.astervale.example on March 16, 2026?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-009",
+      "payload": {
+        "effective_at": "2026-10-21T09:25:00Z",
+        "question": "Could the October 21 directory service timeout by itself show that dc-01 was offline? Find the local evidence around 09:21 UTC."
+      }
+    },
+    {
+      "case_id": "AVX-QA-010",
+      "payload": {
+        "effective_at": "2026-07-08T07:30:05Z",
+        "question": "When the July 8 journal showed a batch of renamed folders on ws-10, did the object identifiers change?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-011",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "For denials across a named account, what ATT&CK family describes password trials, and what would Aster Vale check before treating this as unauthorized access?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-012",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "Aster Vale received a CVE-2025-24016 advisory. What Wazuh Manager version does the monitoring host list, and does the KEV entry establish applicability on its own?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-013",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "I'm triaging CVE-2020-24186 for app-01. The web-service inventory is my starting point. What product does the advisory name, and what additional inventory would we need to establish exposure?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-014",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "Why shouldn't I use a Corporate source IP as proof of who signed in? Is there a CWE entry that describes that design risk?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-015",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "If the traffic sensor observed one packet toward a server, what would I need before tying it to a user or their permission?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-016",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "A host has a changed package and there is a maintenance window on the calendar. Which records would help tell whether that change was actually approved?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-017",
+      "payload": {
+        "effective_at": "2026-12-15T22:00:00Z",
+        "question": "An alert summary has an unexplained gap and we have no corroboration yet. What should I record for the next analyst?"
+      }
+    },
+    {
+      "case_id": "AVX-QA-018",
+      "payload": {
+        "effective_at": "2026-07-01T00:21:58Z",
+        "question": "Does the address history identify who made the July 1 change on ws-05?"
+      }
+    }
+  ],
+  "schema_version": "1.0.0",
+  "version": "aster-vale-representative-development-draft-1"
+}
