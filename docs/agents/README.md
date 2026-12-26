@@ -168,7 +168,7 @@ AgentState
   findings: [{source: rag | kg | threat_intel, summary, refs: [NormalizedRef]}]
   verdict: {classification, severity | None, confidence, explanation, limitations}
   proposed_action: {action, target, reason}
-  approval: {case_id, decision: approve | reject}
+  approval: {case_id, action, target, decision: approve | reject, decided_by, comment | None}
   execution_result
 ```
 
@@ -187,9 +187,9 @@ Response agent answer (validated every time; Python never acts on `explanation`)
 | `llm.complete(messages, schema) -> dict` | Soulaimane | all agents |
 | `audit.log_step(case_id, node, input, output, tool_calls, model, prompt_version)` | Soulaimane | every node |
 | `investigation.run(state) -> findings` | Achraf | graph |
-| `executor.execute(case_id, action, decision) -> execution_result` | Anas | graph, after approval |
+| `Executor(sandbox, inventory).execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | Anas | graph, after approval |
 | pause data: `{case_id, verdict, proposed_action, findings}` | Soulaimane | API shows it |
-| resume data: `{"case_id": "...", "decision": "approve" \| "reject"}` | Anas | API sends it |
+| resume data: `{"case_id": "...", "action": "...", "target": "...", "decision": "approve" \| "reject", "decided_by": "..."}`, optional `comment` | Anas | API sends it |
 
 Until the real piece exists, each owner uses a small fake of the others.
 
