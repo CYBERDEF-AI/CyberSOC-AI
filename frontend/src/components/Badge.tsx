@@ -21,5 +21,8 @@ export const Severity = ({ value }: { value: string }) => (
     <Badge kind="severity" value={value} known={SEVERITIES} />
 );
 
+export const NotSearchedLabel = ({ show }: { show: boolean }) =>
+    show ? <span className="badge not-searched">NOT SEARCHED</span> : null;
+
 export const FakeLabel = ({ source }: { source: string }) =>
     source === "fake" ? <span className="badge fake">FAKE DATA</span> : null;

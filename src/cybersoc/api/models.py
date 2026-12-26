@@ -1,53 +1,73 @@
-"""What the API sends and receives. `Finding` and `Verdict` follow section 6 of the agents plan.
-
-Replace those two with the models of `agents/state.py` when that file exists.
-"""
+"""What the API sends and receives."""
 
 from typing import Literal
 
-from cybersoc.agents.executor import ExecutionResult, ProposedAction
+from cybersoc.agents.graph import CaseStatus
+from cybersoc.agents.state import ExecutionResult, Finding, ProposedAction, Triage
 from cybersoc.data.schemas.contracts import Contract, Identifier, Text, Timestamp
 from cybersoc.data.schemas.evaluation import InvestigationInput
-from cybersoc.data.schemas.normalized import NormalizedRef
 from cybersoc.data.schemas.soc import Classification, Confidence, Severity
 
 Source = Literal["fake", "graph"]  # invented data, or a run of the real workflow
-CaseStatus = Literal["waiting", "executed", "rejected"]
-
-
-class Finding(Contract):
-    source: Literal["rag", "kg", "threat_intel"]
-    summary: Text
-    refs: list[NormalizedRef]
 
 
 class Verdict(Contract):
+    """The answer of the model, without its action."""
+
     classification: Classification
     severity: Severity | None
     confidence: Confidence
     explanation: Text
-    limitations: list[Text]
+    limitations: tuple[Text, ...]
+
+
+class AlertSummary(Contract):
+    alert_id: Identifier
+    source: Source
+    title: Text
+    host: Text
+    severity: Severity
+    can_start: bool
+
+
+class StartRequest(Contract):
+    alert_id: str
 
 
 class CaseSummary(Contract):
     case_id: Identifier
     source: Source
-    title: Text
-    host: Text
-    detected_at: Timestamp
-    severity: Severity  # the initial severity of the alert
+    # The next four are missing if even the alert of a damaged case cannot be read.
+    title: Text | None
+    host: Text | None
+    detected_at: Timestamp | None
+    severity: Severity | None  # the initial severity of the alert
     status: CaseStatus
+    not_searched: bool  # the investigation agent is not connected, so the findings are empty words
+
+
+class Decided(Contract):
+    """The human decision, as the sandbox recorded it."""
+
+    decision: Literal["approve", "reject"]
+    decided_by: Text
+    comment: Text | None
 
 
 class CaseDetail(Contract):
     case_id: Identifier
     source: Source
     status: CaseStatus
-    input: InvestigationInput
-    findings: list[Finding]
-    verdict: Verdict
-    proposed_action: ProposedAction
-    execution_result: ExecutionResult | None = None
+    not_searched: bool
+    damaged: bool  # the saved case cannot be read. The reason is in the server log only
+    # A running, failed or damaged case may not have all of these.
+    input: InvestigationInput | None
+    triage: Triage | None
+    findings: tuple[Finding, ...]
+    verdict: Verdict | None
+    proposed_action: ProposedAction | None
+    execution_result: ExecutionResult | None
+    decided: Decided | None
 
 
 class DecisionRequest(Contract):
@@ -56,4 +76,4 @@ class DecisionRequest(Contract):
     action: str
     target: str
     decision: Literal["approve", "reject"]
-    comment: str | None = None
+    comment: Text | None = None

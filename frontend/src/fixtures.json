@@ -1,22 +1,14 @@
 {
     "cases": [
         {
-            "case_id": "DEMO-001",
+            "case_id": "DEMO-004",
             "source": "fake",
-            "title": "Repeated connections from an outside address",
-            "host": "app-01.astervale.example",
+            "title": "Case where the model fails",
+            "host": "ws-01.astervale.example",
             "detected_at": "2026-12-20T09:00:00Z",
             "severity": "high",
-            "status": "waiting"
-        },
-        {
-            "case_id": "DEMO-002",
-            "source": "fake",
-            "title": "Finance account added to an administrator group",
-            "host": "dc-01.astervale.example",
-            "detected_at": "2026-12-20T09:00:00Z",
-            "severity": "high",
-            "status": "waiting"
+            "status": "failed",
+            "not_searched": false
         },
         {
             "case_id": "DEMO-003",
@@ -25,13 +17,70 @@
             "host": "ws-03.astervale.example",
             "detected_at": "2026-12-20T09:00:00Z",
             "severity": "high",
-            "status": "waiting"
+            "status": "waiting",
+            "not_searched": false
+        },
+        {
+            "case_id": "DEMO-002",
+            "source": "fake",
+            "title": "Finance account added to an administrator group",
+            "host": "dc-01.astervale.example",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "severity": "high",
+            "status": "waiting",
+            "not_searched": false
+        },
+        {
+            "case_id": "DEMO-001",
+            "source": "fake",
+            "title": "Repeated connections from an outside address",
+            "host": "app-01.astervale.example",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "severity": "high",
+            "status": "waiting",
+            "not_searched": false
+        }
+    ],
+    "alerts": [
+        {
+            "alert_id": "DEMO-001",
+            "source": "fake",
+            "title": "Repeated connections from an outside address",
+            "host": "app-01.astervale.example",
+            "severity": "high",
+            "can_start": false
+        },
+        {
+            "alert_id": "DEMO-002",
+            "source": "fake",
+            "title": "Finance account added to an administrator group",
+            "host": "dc-01.astervale.example",
+            "severity": "high",
+            "can_start": false
+        },
+        {
+            "alert_id": "DEMO-003",
+            "source": "fake",
+            "title": "Proposal for a host that does not exist",
+            "host": "ws-03.astervale.example",
+            "severity": "high",
+            "can_start": false
+        },
+        {
+            "alert_id": "DEMO-004",
+            "source": "fake",
+            "title": "Case where the model fails",
+            "host": "ws-01.astervale.example",
+            "severity": "high",
+            "can_start": true
         }
     ],
     "waiting": {
         "case_id": "DEMO-001",
         "source": "fake",
         "status": "waiting",
+        "not_searched": false,
+        "damaged": false,
         "input": {
             "alert": {
                 "title": "Repeated connections from an outside address",
@@ -52,11 +101,26 @@
                 }
             ]
         },
+        "triage": {
+            "suspicious": true,
+            "technique": null,
+            "priority": "high",
+            "reasoning": "Fake triage, no model was called."
+        },
         "findings": [
             {
+                "id": "F1",
                 "source": "rag",
+                "status": "found",
                 "summary": "Fake finding, no search was made.",
-                "refs": []
+                "refs": [
+                    {
+                        "dataset": "internal",
+                        "dataset_version": "fake",
+                        "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                ],
+                "flags": []
             }
         ],
         "verdict": {
@@ -71,9 +135,63 @@
         "proposed_action": {
             "action": "block_ip",
             "target": "192.0.2.98",
-            "reason": "Fake proposal."
+            "reason": "Fake verdict, no model was called."
         },
-        "execution_result": null
+        "execution_result": null,
+        "decided": null
+    },
+    "failed": {
+        "case_id": "DEMO-004",
+        "source": "fake",
+        "status": "failed",
+        "not_searched": false,
+        "damaged": false,
+        "input": {
+            "alert": {
+                "title": "Case where the model fails",
+                "category": "endpoint_security",
+                "initial_severity": "high",
+                "host": "ws-01.astervale.example",
+                "source": "Wazuh agent",
+                "detected_at": "2026-12-20T09:00:00Z",
+                "observation": "The fake model gives no answer, so the case fails."
+            },
+            "assessment_at": "2026-12-20T09:30:00Z",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The fake model gives no answer, so the case fails."
+                }
+            ]
+        },
+        "triage": {
+            "suspicious": true,
+            "technique": null,
+            "priority": "high",
+            "reasoning": "Fake triage, no model was called."
+        },
+        "findings": [
+            {
+                "id": "F1",
+                "source": "rag",
+                "status": "found",
+                "summary": "Fake finding, no search was made.",
+                "refs": [
+                    {
+                        "dataset": "internal",
+                        "dataset_version": "fake",
+                        "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                ],
+                "flags": []
+            }
+        ],
+        "verdict": null,
+        "proposed_action": null,
+        "execution_result": null,
+        "decided": null
     },
     "emptySandbox": {
         "blocked_ips": [],
@@ -103,6 +221,8 @@
         "case_id": "DEMO-001",
         "source": "fake",
         "status": "executed",
+        "not_searched": false,
+        "damaged": false,
         "input": {
             "alert": {
                 "title": "Repeated connections from an outside address",
@@ -123,11 +243,26 @@
                 }
             ]
         },
+        "triage": {
+            "suspicious": true,
+            "technique": null,
+            "priority": "high",
+            "reasoning": "Fake triage, no model was called."
+        },
         "findings": [
             {
+                "id": "F1",
                 "source": "rag",
+                "status": "found",
                 "summary": "Fake finding, no search was made.",
-                "refs": []
+                "refs": [
+                    {
+                        "dataset": "internal",
+                        "dataset_version": "fake",
+                        "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                ],
+                "flags": []
             }
         ],
         "verdict": {
@@ -142,19 +277,26 @@
         "proposed_action": {
             "action": "block_ip",
             "target": "192.0.2.98",
-            "reason": "Fake proposal."
+            "reason": "Fake verdict, no model was called."
         },
         "execution_result": {
             "case_id": "DEMO-001",
             "status": "executed",
             "detail": "block_ip 192.0.2.98",
             "executed_at": "2026-12-26T12:00:00Z"
+        },
+        "decided": {
+            "decision": "approve",
+            "decided_by": "anas",
+            "comment": "Seen in the firewall log."
         }
     },
     "afterRefused": {
         "case_id": "DEMO-003",
         "source": "fake",
-        "status": "waiting",
+        "status": "refused",
+        "not_searched": false,
+        "damaged": false,
         "input": {
             "alert": {
                 "title": "Proposal for a host that does not exist",
@@ -175,11 +317,26 @@
                 }
             ]
         },
+        "triage": {
+            "suspicious": true,
+            "technique": null,
+            "priority": "high",
+            "reasoning": "Fake triage, no model was called."
+        },
         "findings": [
             {
+                "id": "F1",
                 "source": "rag",
+                "status": "found",
                 "summary": "Fake finding, no search was made.",
-                "refs": []
+                "refs": [
+                    {
+                        "dataset": "internal",
+                        "dataset_version": "fake",
+                        "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                ],
+                "flags": []
             }
         ],
         "verdict": {
@@ -194,13 +351,18 @@
         "proposed_action": {
             "action": "isolate_host",
             "target": "ws-99.astervale.example",
-            "reason": "Fake proposal."
+            "reason": "Fake verdict, no model was called."
         },
         "execution_result": {
             "case_id": "DEMO-003",
             "status": "refused",
             "detail": "not a valid target for isolate_host",
             "executed_at": null
+        },
+        "decided": {
+            "decision": "approve",
+            "decided_by": "anas",
+            "comment": "Seen in the firewall log."
         }
     },
     "sandbox": {

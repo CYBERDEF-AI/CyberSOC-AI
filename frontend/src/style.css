@@ -167,6 +167,13 @@ dd {
     color: #6b4200;
     letter-spacing: 0.03em;
 }
+.not-searched {
+    border: 2px solid #b4530f;
+    border-radius: 4px;
+    background: #fde8d7;
+    color: #86380a;
+    letter-spacing: 0.03em;
+}
 .status-running {
     background: #e2eefb;
     color: #0b4a8c;
@@ -265,6 +272,30 @@ button.reject {
     border-color: var(--red);
     color: var(--red);
 }
+.start {
+    margin-left: auto;
+    border-color: #0b57a4;
+    background: #0b57a4;
+    color: #fff;
+}
+.alerts {
+    max-height: 55vh;
+    margin: 1rem 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+.alerts li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0.25rem;
+    border-top: 1px solid var(--line);
+}
+.alerts li > :last-child {
+    flex-shrink: 0;
+}
 button:disabled {
     opacity: 0.55;
     cursor: default;
@@ -279,6 +310,9 @@ dialog {
     border: 0;
     border-radius: 10px;
     color: inherit;
+}
+dialog.wide {
+    width: min(44rem, calc(100% - 2rem));
 }
 dialog::backdrop {
     background: rgb(23 32 43 / 60%);

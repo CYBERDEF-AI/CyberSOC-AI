@@ -264,6 +264,36 @@ Anas (API):
   `artifacts/agents/smoke/`): the API must not block a request on it; the dashboard reads
   `case_status`.
 
+### 7.2 The server: API and dashboard
+
+```
+npm --prefix frontend ci && npm --prefix frontend run build   # once, and after a change
+.venv/bin/python -m cybersoc.api add-user NAME                # once
+.venv/bin/python -m cybersoc.api                              # real graph and model
+.venv/bin/python -m cybersoc.api --fake                       # same graph, invented answers
+```
+
+Then open http://127.0.0.1:8000. `--config` changes the model settings (default
+`configs/agents-dev.yaml`). If Ollama is off or the model is missing, the server still starts, and
+its log says what to run.
+
+| Endpoint | Answer |
+|---|---|
+| `GET /alerts` | the alerts that can be started: 12 AVX-AI and `brute-force`, never AVE |
+| `POST /cases` `{"alert_id"}` | 202 at once; the case runs in the background, one at a time; 409 if the alert already has a case that did not fail and was not refused |
+| `GET /cases`, `GET /cases/{id}` | the cases with their status; `not_searched` is true while the investigation agent is not connected |
+| `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, or the action or target changed |
+| `GET /sandbox` | the state of the sandbox |
+
+- Each endpoint needs a login. A `POST` also needs `application/json` and our own `Origin`.
+- `refused` and `failed` are final. A new start of the same alert gets a new id (`AVX-AI-001-2`).
+- The cases are in `artifacts/agents/api/`: delete the whole folder, or nothing. After a restart,
+  a case that was running or in line is `failed`, and a waiting case still waits.
+- Known limit: after Ctrl+C, wait until the server has stopped before you start it again. If it still
+  waits for a request, a second server can open the same folder and mark its cases as `failed`.
+- **Achraf: to connect the investigation, change only `open_investigator` in
+  `src/cybersoc/api/investigation.py`.** It is called at the first case, not when the server starts.
+
 ## 8. Approval, actions and sandbox
 
 - **The AI proposes, the human decides, plain Python acts.**

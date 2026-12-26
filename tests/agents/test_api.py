@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from cybersoc.agents.executor import Executor
-from cybersoc.agents.sandbox import Inventory, Sandbox
+from cybersoc.agents.sandbox import Inventory
 from cybersoc.api import __main__ as command
 from cybersoc.api.app import create_app
 from cybersoc.api.auth import add_user, check_password, hash_password, load_users
-from cybersoc.api.fake import FakeWorkflow
+from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
+from cybersoc.api.graph import open_workflow
 
 SITE = "http://127.0.0.1:8000"
 PASSWORD = "correct-horse-battery"
@@ -29,12 +29,35 @@ INVENTORY = Inventory(
 EMPTY = {"blocked_ips": [], "isolated_hosts": [], "disabled_users": [], "tickets": []}
 BLOCK = {"action": "block_ip", "target": "192.0.2.98", "decision": "approve"}
 DECISION = "/cases/DEMO-001/decision"
-ENDPOINTS = [("GET", "/cases"), ("GET", "/cases/DEMO-001"), ("GET", "/sandbox"), ("POST", DECISION)]
+START = {"alert_id": "DEMO-001"}
+ENDPOINTS = [
+    ("GET", "/alerts"),
+    ("GET", "/cases"),
+    ("GET", "/cases/DEMO-001"),
+    ("GET", "/sandbox"),
+    ("POST", "/cases"),
+    ("POST", DECISION),
+]
+WRITES = [("/cases", START), (DECISION, BLOCK)]
+
+
+def open_fake(folder):
+    return open_workflow(folder, FAKE_ALERTS, FakeModel(0), fake_investigator(), INVENTORY, "fake")
 
 
 @pytest.fixture
-def sandbox(tmp_path):
-    return Sandbox(tmp_path / "sandbox.db")
+def workflow(tmp_path):
+    """DEMO-001 to DEMO-003 are waiting. DEMO-004 is not started."""
+    with open_fake(tmp_path) as workflow:
+        for alert_id in ("DEMO-001", "DEMO-002", "DEMO-003"):
+            workflow.start(alert_id)
+        workflow.queue.join()
+        yield workflow
+
+
+@pytest.fixture
+def sandbox(workflow):
+    return workflow.sandbox
 
 
 def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD)):
@@ -46,12 +69,12 @@ def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD)):
 
 
 @pytest.fixture
-def client(sandbox):
-    return connect(FakeWorkflow(Executor(sandbox, INVENTORY)), sandbox)
+def client(workflow):
+    return connect(workflow, workflow.sandbox)
 
 
 def send(client, method, path):
-    return client.request(method, path, json=BLOCK if method == "POST" else None)
+    return client.request(method, path, json=dict(WRITES).get(path) if method == "POST" else None)
 
 
 def approvals(sandbox):
@@ -61,9 +84,9 @@ def approvals(sandbox):
 
 def test_list_marks_every_case_as_fake(client):
     cases = client.get("/cases").json()
-    assert [case["case_id"] for case in cases] == ["DEMO-001", "DEMO-002", "DEMO-003"]
+    assert [case["case_id"] for case in cases] == ["DEMO-003", "DEMO-002", "DEMO-001"]
     assert {case["source"] for case in cases} == {"fake"}
-    assert cases[0] == {
+    assert cases[2] == {
         "case_id": "DEMO-001",
         "source": "fake",
         "title": "Repeated connections from an outside address",
@@ -71,6 +94,7 @@ def test_list_marks_every_case_as_fake(client):
         "detected_at": "2026-12-20T09:00:00Z",
         "severity": "high",
         "status": "waiting",
+        "not_searched": False,
     }
 
 
@@ -78,7 +102,7 @@ def test_detail_shows_the_case_and_marks_it_as_fake(client):
     case = client.get("/cases/DEMO-001").json()
     assert (case["source"], case["status"], case["execution_result"]) == ("fake", "waiting", None)
     assert case["proposed_action"]["target"] == "192.0.2.98"
-    assert case.keys() >= {"input", "findings", "verdict"}
+    assert case.keys() >= {"input", "triage", "findings", "verdict"}
 
 
 def test_approve_changes_the_sandbox_and_records_the_logged_in_user(client, sandbox):
@@ -98,21 +122,24 @@ def test_reject_changes_nothing(client):
     assert client.get("/cases/DEMO-001").json()["status"] == "rejected"
 
 
-def test_refused_case_keeps_waiting(client):
+def test_refused_case_is_final(client):
     body = {"action": "isolate_host", "target": "ws-99.astervale.example", "decision": "approve"}
     assert client.post("/cases/DEMO-003/decision", json=body).json()["status"] == "refused"
     case = client.get("/cases/DEMO-003").json()
-    assert (case["status"], case["execution_result"]["status"]) == ("waiting", "refused")
+    assert (case["status"], case["execution_result"]["status"]) == ("refused", "refused")
+    assert client.post("/cases/DEMO-003/decision", json=body).status_code == 409
 
 
-def test_decision_about_another_target_is_refused(client):
+def test_decision_about_another_target_is_a_conflict(client, sandbox):
     response = client.post(DECISION, json=BLOCK | {"target": "198.51.100.44"})
-    assert response.json()["status"] == "refused"
-    assert client.get("/sandbox").json() == EMPTY
+    assert response.status_code == 409
+    assert client.get("/cases/DEMO-001").json()["status"] == "waiting"
+    assert approvals(sandbox) == []
 
 
 @pytest.mark.parametrize(
-    "extra", [{"decided_by": "admin"}, {"case_id": "DEMO-002"}, {"decision": "yes"}]
+    "extra",
+    [{"decided_by": "admin"}, {"case_id": "DEMO-002"}, {"decision": "yes"}, {"comment": " "}],
 )
 def test_forged_or_malformed_body_is_an_error(client, sandbox, extra):
     assert client.post(DECISION, json=BLOCK | extra).status_code == 422
@@ -149,8 +176,8 @@ def test_unknown_user_and_wrong_password_look_the_same(client, method, path):
     assert all(answer == answers[0] for answer in answers)
 
 
-def test_there_is_no_default_user(sandbox, tmp_path, monkeypatch):
-    client = connect(FakeWorkflow(Executor(sandbox, INVENTORY)), sandbox, users={})
+def test_there_is_no_default_user(workflow, tmp_path, monkeypatch):
+    client = connect(workflow, workflow.sandbox, users={})
     for auth in [("anas", PASSWORD), ("admin", "admin"), ("", "")]:
         client.auth = auth
         assert client.get("/cases").status_code == 401
@@ -168,12 +195,12 @@ def test_documentation_is_not_public(client):
     "content_type",
     ["text/plain", "application/x-www-form-urlencoded", "application/vnd.x+json", ""],
 )
-def test_decision_accepts_only_json(client, sandbox, content_type):
-    response = client.post(
-        DECISION, content=json.dumps(BLOCK), headers={"Content-Type": content_type}
-    )
-    assert response.status_code == 415
-    assert approvals(sandbox) == []
+def test_start_and_decision_accept_only_json(client, sandbox, content_type):
+    for path, body in WRITES:
+        headers = {"Content-Type": content_type}
+        response = client.post(path, content=json.dumps(body), headers=headers)
+        assert response.status_code == 415
+    assert approvals(sandbox) == [] and len(client.get("/cases").json()) == 3
 
 
 @pytest.mark.parametrize(
@@ -187,11 +214,12 @@ def test_decision_accepts_only_json(client, sandbox, content_type):
         "http://127.0.0.1:8000.evil.example",
     ],
 )
-def test_decision_from_another_site_is_refused(client, sandbox, origin):
+def test_start_and_decision_from_another_site_are_refused(client, sandbox, origin):
     # The Host header is forged too: only the configured address counts.
     headers = {"Origin": origin, "Host": origin.rpartition("/")[2] or "x"}
-    assert client.post(DECISION, json=BLOCK, headers=headers).status_code == 403
-    assert approvals(sandbox) == []
+    for path, body in WRITES:
+        assert client.post(path, json=body, headers=headers).status_code == 403
+    assert approvals(sandbox) == [] and len(client.get("/cases").json()) == 3
 
 
 def test_decision_from_this_site_is_accepted(client):
@@ -216,7 +244,7 @@ class Broken:
     def fail(self, *_):
         raise RuntimeError("secret detail: /srv/checkpoints.db")
 
-    list_cases = get_case = resume = state = fail
+    list_alerts = list_cases = get_case = start = resume = state = fail
 
 
 @pytest.mark.parametrize(("method", "path"), ENDPOINTS)
@@ -227,8 +255,7 @@ def test_failure_is_a_503_without_details(caplog, method, path):
     assert "secret detail" in caplog.text
 
 
-def test_failure_while_resuming_is_a_503(sandbox, monkeypatch):
-    workflow = FakeWorkflow(Executor(sandbox, INVENTORY))
+def test_failure_while_resuming_is_a_503(workflow, sandbox, monkeypatch):
     monkeypatch.setattr(workflow, "resume", Broken().fail)
     response = connect(workflow, sandbox).post(DECISION, json=BLOCK)
     assert response.status_code == 503

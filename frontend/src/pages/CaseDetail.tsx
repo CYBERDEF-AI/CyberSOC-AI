@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { CaseDetail as Case, Choice } from "../api";
 import { decide, decisionError, getCase, getSandbox, loadError } from "../api";
-import { FakeLabel, Severity, Status } from "../components/Badge";
+import { FakeLabel, NotSearchedLabel, Severity, Status } from "../components/Badge";
 import { Decision } from "../components/Decision";
 import { SandboxState } from "../components/SandboxState";
 import { exact, utc, words } from "../text";
@@ -13,10 +13,12 @@ interface Notice {
     text: string;
 }
 
+const AGAIN = "This case is closed. To try again, start the alert again.";
+
 const RESULTS: Record<string, (detail: string) => Notice> = {
     executed: (detail) => ({ kind: "good", text: `Executed: ${detail}` }),
     rejected: () => ({ kind: "neutral", text: "Rejected. Nothing was executed." }),
-    refused: (detail) => ({ kind: "warning", text: `Refused, nothing was changed: ${detail}` }),
+    refused: (detail) => ({ kind: "warning", text: `Refused, nothing was changed: ${detail}. ${AGAIN}` }),
 };
 
 const HELPERS: Record<string, string> = {
@@ -82,49 +84,67 @@ export function CaseDetail({ caseId }: { caseId: string }) {
 }
 
 function Sections({ item }: { item: Case }) {
-    const { alert, initial_evidence: evidence } = item.input;
-    const { verdict, proposed_action: proposed, execution_result: result } = item;
-    const missing = <p className="quiet">Not available yet.</p>;
+    const { verdict, proposed_action: proposed, execution_result: result, decided } = item;
+    const missing = (
+        <p className="quiet">
+            {item.status === "running" ? "Not available yet." : "Not available."}
+        </p>
+    );
     return (
         <>
             <div className="heading">
-                <h1>{alert.title}</h1>
+                <h1>{item.input?.alert.title ?? "This case cannot be read"}</h1>
                 <FakeLabel source={item.source} />
+                <NotSearchedLabel show={item.not_searched} />
                 <Status value={item.status} />
             </div>
             <p className="quiet">{item.case_id}</p>
             {item.status === "running" && (
-                <p className="notice neutral">The analysis is running. This page updates itself.</p>
+                <p className="notice neutral">The analysis is running, or waits for its turn. This page updates itself.</p>
+            )}
+            {item.damaged && (
+                <p className="notice error">
+                    The saved data of this case is damaged, or does not fit this version of the
+                    program. Nothing was deleted. The reason is in the log of the server.
+                </p>
+            )}
+            {item.status === "failed" && !item.damaged && (
+                <p className="notice error">
+                    {result?.status === "executed"
+                        ? "This case failed after its action ran. See the result below. " +
+                          "The alert cannot be started again."
+                        : `This case failed. The reason is in the log of the server. ${AGAIN}`}
+                </p>
+            )}
+            {item.not_searched && (
+                <p className="notice warning">
+                    <strong>Nothing was searched.</strong> The investigation agent is not connected
+                    yet: no document, no knowledge graph and no threat intelligence. The verdict
+                    uses only the alert and its initial evidence.
+                </p>
             )}
 
-            <section aria-labelledby="alert">
-                <h2 id="alert">Alert</h2>
-                <p>{alert.observation}</p>
-                <dl className="facts">
-                    <dt>Host</dt>
-                    <dd>{alert.host}</dd>
-                    <dt>Category</dt>
-                    <dd>{words(alert.category)}</dd>
-                    <dt>Initial severity</dt>
-                    <dd>
-                        <Severity value={alert.initial_severity} />
-                    </dd>
-                    <dt>Detector</dt>
-                    <dd>{alert.source}</dd>
-                    <dt>Detected</dt>
-                    <dd>{utc(alert.detected_at)}</dd>
-                    <dt>Assessed</dt>
-                    <dd>{utc(item.input.assessment_at)}</dd>
-                </dl>
-                <h3>Initial evidence</h3>
-                <ul>
-                    {evidence.map((entry, index) => (
-                        <li key={index}>
-                            <strong>{entry.source}</strong>, {utc(entry.observed_at)}:{" "}
-                            {entry.observation}
-                        </li>
-                    ))}
-                </ul>
+            {item.input && <Alert input={item.input} />}
+
+            <section aria-labelledby="triage">
+                <h2 id="triage">Triage</h2>
+                {item.triage ? (
+                    <>
+                        <dl className="facts">
+                            <dt>Suspicious</dt>
+                            <dd>{item.triage.suspicious ? "Yes" : "No"}</dd>
+                            <dt>Technique</dt>
+                            <dd>{item.triage.technique ?? "None"}</dd>
+                            <dt>Priority</dt>
+                            <dd>
+                                <Severity value={item.triage.priority} />
+                            </dd>
+                        </dl>
+                        <p>{item.triage.reasoning}</p>
+                    </>
+                ) : (
+                    missing
+                )}
             </section>
 
             <section aria-labelledby="findings">
@@ -132,7 +152,21 @@ function Sections({ item }: { item: Case }) {
                 {item.findings.length === 0 && missing}
                 {item.findings.map((finding, index) => (
                     <div className="finding" key={index}>
-                        <h3>{Object.hasOwn(HELPERS, finding.source) ? HELPERS[finding.source] : finding.source}</h3>
+                        <h3>
+                            {finding.id}{" "}
+                            {Object.hasOwn(HELPERS, finding.source)
+                                ? HELPERS[finding.source]
+                                : finding.source}
+                            {!item.not_searched && (
+                                <span className="quiet"> · {words(finding.status)}</span>
+                            )}
+                        </h3>
+                        {finding.flags.length > 0 && (
+                            <p className="notice warning">
+                                Do not trust this text. It may try to give orders to the model:{" "}
+                                {finding.flags.join(", ")}
+                            </p>
+                        )}
                         <p>{finding.summary}</p>
                         {finding.refs.length === 0 ? (
                             <p className="quiet">No reference</p>
@@ -206,7 +240,7 @@ function Sections({ item }: { item: Case }) {
 
             {result && (
                 <section aria-labelledby="result">
-                    <h2 id="result">{item.status === "waiting" ? "Last attempt" : "Result"}</h2>
+                    <h2 id="result">Result</h2>
                     <dl className="facts">
                         <dt>Status</dt>
                         <dd>
@@ -220,9 +254,59 @@ function Sections({ item }: { item: Case }) {
                                 <dd>{utc(result.executed_at)}</dd>
                             </>
                         )}
+                        {decided ? (
+                            <>
+                                <dt>Decision</dt>
+                                <dd>{words(decided.decision)}</dd>
+                                <dt>Decided by</dt>
+                                <dd>{decided.decided_by}</dd>
+                                <dt>Comment</dt>
+                                <dd>{decided.comment ?? "None"}</dd>
+                            </>
+                        ) : (
+                            <>
+                                <dt>Decision</dt>
+                                <dd>The record of the decision cannot be read.</dd>
+                            </>
+                        )}
                     </dl>
                 </section>
             )}
         </>
+    );
+}
+
+function Alert({ input }: { input: NonNullable<Case["input"]> }) {
+    const { alert, initial_evidence: evidence } = input;
+    return (
+        <section aria-labelledby="alert">
+            <h2 id="alert">Alert</h2>
+            <p>{alert.observation}</p>
+            <dl className="facts">
+                <dt>Host</dt>
+                <dd>{alert.host}</dd>
+                <dt>Category</dt>
+                <dd>{words(alert.category)}</dd>
+                <dt>Initial severity</dt>
+                <dd>
+                    <Severity value={alert.initial_severity} />
+                </dd>
+                <dt>Detector</dt>
+                <dd>{alert.source}</dd>
+                <dt>Detected</dt>
+                <dd>{utc(alert.detected_at)}</dd>
+                <dt>Assessed</dt>
+                <dd>{utc(input.assessment_at)}</dd>
+            </dl>
+            <h3>Initial evidence</h3>
+            <ul>
+                {evidence.map((entry, index) => (
+                    <li key={index}>
+                        <strong>{entry.source}</strong>, {utc(entry.observed_at)}:{" "}
+                        {entry.observation}
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
