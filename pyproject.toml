@@ -23,7 +23,13 @@ embedding = [
 database = [
     "qdrant-client==1.21.0",
 ]
+api = [
+    "fastapi==0.168.5",
+    "uvicorn==0.58.0",
+]
 dev = [
+    "fastapi==0.168.5",
+    "httpx2==2.18.2",
     "pytest==9.0.2",
     "ruff==0.15.0",
     "zstandard==0.26.0",
