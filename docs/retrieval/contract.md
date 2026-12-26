@@ -131,8 +131,8 @@ A shortened path step:
 - Benchmark requests, leakage controls, metrics and scoring are in the [W0.2 benchmark](benchmark.md).
   Every result on its 22 cases is a development result, never independent test performance.
 - Selection rules, such as AIT sampling, and every retriever, embedding model and database belong to
-  W1 and W2. [PROJECT_STATE.md](../../PROJECT_STATE.md#w0-shared-retrieval-foundation) shows how they
-  use this contract, with W0's validation and open approvals.
+  each retrieval approach. See [Vector RAG](../vector_rag/architecture.md) for one that uses this
+  contract.
 
 ## Tests
 

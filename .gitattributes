@@ -6,6 +6,7 @@
 # Publishers hash their own source and fixture inputs. Keep those bytes LF on
 # every checkout, including when core.autocrlf=true.
 /scripts/*.py text eol=lf
+/scripts/**/*.py text eol=lf
 /scripts/*.psv text eol=lf
 /scripts/*.txt text eol=lf
 
@@ -17,4 +18,7 @@
 
 # Preserve evaluation artifact checksums across checkout configurations.
 /data/evaluation/internal/** -text
+
+# The SLM benchmark files are nested, so the rules above do not reach them.
+/scripts/slm/** text=auto eol=lf
 /data/evaluation/representative/** -text
