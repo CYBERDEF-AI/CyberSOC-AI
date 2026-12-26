@@ -1,0 +1,214 @@
+{
+    "cases": [
+        {
+            "case_id": "DEMO-001",
+            "source": "fake",
+            "title": "Repeated connections from an outside address",
+            "host": "app-01.astervale.example",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "severity": "high",
+            "status": "waiting"
+        },
+        {
+            "case_id": "DEMO-002",
+            "source": "fake",
+            "title": "Finance account added to an administrator group",
+            "host": "dc-01.astervale.example",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "severity": "high",
+            "status": "waiting"
+        },
+        {
+            "case_id": "DEMO-003",
+            "source": "fake",
+            "title": "Proposal for a host that does not exist",
+            "host": "ws-03.astervale.example",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "severity": "high",
+            "status": "waiting"
+        }
+    ],
+    "waiting": {
+        "case_id": "DEMO-001",
+        "source": "fake",
+        "status": "waiting",
+        "input": {
+            "alert": {
+                "title": "Repeated connections from an outside address",
+                "category": "network_anomaly",
+                "initial_severity": "high",
+                "host": "app-01.astervale.example",
+                "source": "Wazuh agent",
+                "detected_at": "2026-12-20T09:00:00Z",
+                "observation": "One outside address keeps trying a monitored port."
+            },
+            "assessment_at": "2026-12-20T09:30:00Z",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "One outside address keeps trying a monitored port."
+                }
+            ]
+        },
+        "findings": [
+            {
+                "source": "rag",
+                "summary": "Fake finding, no search was made.",
+                "refs": []
+            }
+        ],
+        "verdict": {
+            "classification": "true_positive",
+            "severity": "high",
+            "confidence": "medium",
+            "explanation": "Fake verdict, no model was called.",
+            "limitations": [
+                "Invented case for the API and the dashboard."
+            ]
+        },
+        "proposed_action": {
+            "action": "block_ip",
+            "target": "192.0.2.98",
+            "reason": "Fake proposal."
+        },
+        "execution_result": null
+    },
+    "emptySandbox": {
+        "blocked_ips": [],
+        "isolated_hosts": [],
+        "disabled_users": [],
+        "tickets": []
+    },
+    "executed": {
+        "case_id": "DEMO-001",
+        "status": "executed",
+        "detail": "block_ip 192.0.2.98",
+        "executed_at": "2026-12-26T12:00:00Z"
+    },
+    "rejected": {
+        "case_id": "DEMO-002",
+        "status": "rejected",
+        "detail": "rejected by the human",
+        "executed_at": null
+    },
+    "refused": {
+        "case_id": "DEMO-003",
+        "status": "refused",
+        "detail": "not a valid target for isolate_host",
+        "executed_at": null
+    },
+    "afterExecuted": {
+        "case_id": "DEMO-001",
+        "source": "fake",
+        "status": "executed",
+        "input": {
+            "alert": {
+                "title": "Repeated connections from an outside address",
+                "category": "network_anomaly",
+                "initial_severity": "high",
+                "host": "app-01.astervale.example",
+                "source": "Wazuh agent",
+                "detected_at": "2026-12-20T09:00:00Z",
+                "observation": "One outside address keeps trying a monitored port."
+            },
+            "assessment_at": "2026-12-20T09:30:00Z",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "One outside address keeps trying a monitored port."
+                }
+            ]
+        },
+        "findings": [
+            {
+                "source": "rag",
+                "summary": "Fake finding, no search was made.",
+                "refs": []
+            }
+        ],
+        "verdict": {
+            "classification": "true_positive",
+            "severity": "high",
+            "confidence": "medium",
+            "explanation": "Fake verdict, no model was called.",
+            "limitations": [
+                "Invented case for the API and the dashboard."
+            ]
+        },
+        "proposed_action": {
+            "action": "block_ip",
+            "target": "192.0.2.98",
+            "reason": "Fake proposal."
+        },
+        "execution_result": {
+            "case_id": "DEMO-001",
+            "status": "executed",
+            "detail": "block_ip 192.0.2.98",
+            "executed_at": "2026-12-26T12:00:00Z"
+        }
+    },
+    "afterRefused": {
+        "case_id": "DEMO-003",
+        "source": "fake",
+        "status": "waiting",
+        "input": {
+            "alert": {
+                "title": "Proposal for a host that does not exist",
+                "category": "endpoint_security",
+                "initial_severity": "high",
+                "host": "ws-03.astervale.example",
+                "source": "Wazuh agent",
+                "detected_at": "2026-12-20T09:00:00Z",
+                "observation": "The proposed host is not in the inventory, so the executor refuses it."
+            },
+            "assessment_at": "2026-12-20T09:30:00Z",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The proposed host is not in the inventory, so the executor refuses it."
+                }
+            ]
+        },
+        "findings": [
+            {
+                "source": "rag",
+                "summary": "Fake finding, no search was made.",
+                "refs": []
+            }
+        ],
+        "verdict": {
+            "classification": "true_positive",
+            "severity": "high",
+            "confidence": "medium",
+            "explanation": "Fake verdict, no model was called.",
+            "limitations": [
+                "Invented case for the API and the dashboard."
+            ]
+        },
+        "proposed_action": {
+            "action": "isolate_host",
+            "target": "ws-99.astervale.example",
+            "reason": "Fake proposal."
+        },
+        "execution_result": {
+            "case_id": "DEMO-003",
+            "status": "refused",
+            "detail": "not a valid target for isolate_host",
+            "executed_at": null
+        }
+    },
+    "sandbox": {
+        "blocked_ips": [
+            "192.0.2.98"
+        ],
+        "isolated_hosts": [],
+        "disabled_users": [],
+        "tickets": []
+    }
+}

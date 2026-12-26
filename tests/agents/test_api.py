@@ -5,6 +5,7 @@ import logging
 import sqlite3
 from contextlib import closing
 from ipaddress import ip_network
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -37,7 +38,9 @@ def sandbox(tmp_path):
 
 
 def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD)):
-    client = TestClient(create_app(workflow, sandbox, users, [SITE]), base_url=SITE)
+    client = TestClient(
+        create_app(workflow, sandbox, users, [SITE], Path("no-dashboard")), base_url=SITE
+    )
     client.auth = auth
     return client
 
