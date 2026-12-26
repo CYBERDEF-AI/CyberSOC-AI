@@ -1,13 +1,18 @@
-"""One full investigation over fakes."""
+"""One full investigation over fakes, and the checks made before the real retrievers open."""
+
+from contextlib import nullcontext
+from types import SimpleNamespace
 
 import pytest
 from agent_fakes import PAYLOAD, FakeRetriever, Record, case, facts, step
 
 from cybersoc.agents.fakes import FakeLLM
 from cybersoc.agents.helpers.rag import RagAnswer
-from cybersoc.agents.investigation import RetrievalInvestigator
+from cybersoc.agents.investigation import GRAPH, RetrievalInvestigator, open_investigator
 from cybersoc.agents.llm import LLMError
 from cybersoc.agents.state import Case, update_case
+from cybersoc.data import corpus
+from cybersoc.retrieval.graph import load
 
 HOST = Record("host", "host", "db-01.example")
 USER = Record("user", "user", "Nadia")
@@ -71,3 +76,23 @@ def test_a_broken_retriever_stops_the_case(name):
 def test_a_model_error_stops_the_case():
     with pytest.raises(LLMError, match="cut"):
         investigator(LLMError("cut", "too long")).run(case())
+
+
+@pytest.mark.parametrize("broken", ["verify_connectivity", "check_loaded"])
+def test_a_missing_or_wrong_graph_fails_before_the_slow_loading(broken, tmp_path, monkeypatch):
+    def fail(*_):
+        raise RuntimeError(f"{broken} failed")
+
+    def slow(_):
+        raise AssertionError("the corpus was loaded first")
+
+    checks = {"verify_connectivity": lambda: None, "check_loaded": lambda *_: None, broken: fail}
+    driver = SimpleNamespace(verify_connectivity=checks["verify_connectivity"])
+    monkeypatch.setattr(load, "connect", lambda _: nullcontext(driver))
+    monkeypatch.setattr(load, "check_loaded", checks["check_loaded"])
+    monkeypatch.setattr(corpus, "load_corpus", slow)
+    (tmp_path / GRAPH).mkdir(parents=True)
+    (tmp_path / GRAPH / "build.json").write_text("{}")
+    with pytest.raises(RuntimeError, match=f"{broken} failed"):
+        with open_investigator(tmp_path, FakeLLM({})):
+            pass
