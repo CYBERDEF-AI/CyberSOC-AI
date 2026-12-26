@@ -1,0 +1,69 @@
+{
+  "input": {
+    "alert": {
+      "title": "Repeated failed logins from an outside address",
+      "category": "authentication_anomaly",
+      "initial_severity": "high",
+      "host": "app-01.astervale.example",
+      "source": "wazuh agent",
+      "detected_at": "2026-11-24T09:02:00Z",
+      "observation": "50 failed logins in 2 minutes from 185.12.3.4."
+    },
+    "assessment_at": "2026-11-24T09:20:00Z",
+    "initial_evidence": [
+      {
+        "source": "authentication",
+        "observed_at": "2026-11-24T09:02:00Z",
+        "available_at": "2026-11-24T09:04:00Z",
+        "observation": "50 failed logins for the account youssef.berrada came from 185.12.3.4 between 09:00 and 09:02. The account was then locked."
+      },
+      {
+        "source": "firewall",
+        "observed_at": "2026-11-24T09:02:00Z",
+        "available_at": "2026-11-24T09:06:00Z",
+        "observation": "185.12.3.4 is an outside address. It is not in the list of allowed remote access addresses."
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "source": "rag",
+      "status": "found",
+      "summary": "The password attack playbook says: block an outside address after repeated failed logins, and check the account.",
+      "refs": [
+        {
+          "dataset": "internal",
+          "dataset_version": "invented-test-case",
+          "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "source": "kg",
+      "status": "found",
+      "summary": "app-01.astervale.example is a company server. 185.12.3.4 does not belong to any company network.",
+      "refs": [
+        {
+          "dataset": "internal",
+          "dataset_version": "invented-test-case",
+          "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "source": "threat_intel",
+      "status": "found",
+      "summary": "ATT&CK describes this behaviour as T1110 Brute Force.",
+      "refs": [
+        {
+          "dataset": "internal",
+          "dataset_version": "invented-test-case",
+          "record_id": "revision:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    }
+  ]
+}

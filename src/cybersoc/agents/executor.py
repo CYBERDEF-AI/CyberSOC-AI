@@ -6,14 +6,8 @@ check returns `refused` and is recorded. The caller counts it as a tool-call fai
 
 from ipaddress import IPv6Address, ip_address
 
-from cybersoc.agents.sandbox import (
-    ACTIONS,
-    Approval,
-    ExecutionResult,
-    Inventory,
-    ProposedAction,
-    Sandbox,
-)
+from cybersoc.agents.sandbox import ACTIONS, Inventory, Sandbox
+from cybersoc.agents.state import Approval, ExecutionResult, ProposedAction
 
 __all__ = ["Approval", "ExecutionResult", "Executor", "ProposedAction"]
 
