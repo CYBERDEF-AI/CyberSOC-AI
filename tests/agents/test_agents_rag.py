@@ -39,6 +39,13 @@ def test_search_hides_later_records_and_keeps_the_order():
     assert [passage.title for passage in passages] == ["Logon playbook", "Logon policy"]
 
 
+def test_the_inventory_is_left_to_the_knowledge_graph():
+    names = ("inventory", "monitoring_source", "company_profile")
+    records = [Record(name, "software", name, namespace=name) for name in names]
+    passages, _ = find(*records, POLICY)
+    assert [passage.title for passage in passages] == ["Logon policy"]
+
+
 def test_a_later_conclusion_never_reaches_the_model():
     result, _, llm = summarise(CONCLUSION, POLICY)
     assert "SECRET VERDICT" not in str(llm.calls)

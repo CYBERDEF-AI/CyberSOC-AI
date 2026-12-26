@@ -32,6 +32,9 @@ K = 20  # the vector retriever returns no more; later records are removed from t
 MAX_PASSAGES = 5  # with MAX_CHARS, keeps the prompt inside the 4096-token context
 MAX_CHARS = 1400  # characters of one passage
 
+# The knowledge graph helper already gives these facts. They would hide the policies and playbooks.
+INVENTORY = frozenset({"company_profile", "inventory", "monitoring_source"})
+
 
 class RagAnswer(Frozen):
     summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=800)]
@@ -39,7 +42,7 @@ class RagAnswer(Frozen):
 
 
 def search(case: Case, vector: Retriever, records: Records) -> tuple[Passage, ...]:
-    """The best passages that an analyst could know at the time of the case. No model is used."""
+    """The best documents that an analyst could know at the time of the case. No model is used."""
     response = vector.retrieve(
         RetrievalRequest(
             request_id=f"{case.case_id}-rag",
@@ -53,7 +56,8 @@ def search(case: Case, vector: Retriever, records: Records) -> tuple[Passage, ..
         passage
         for item in response.evidence
         for passage in item.passages
-        if visible(passage.citation.key, case.input.assessment_at, records)
+        if passage.citation.entity.namespace not in INVENTORY
+        and visible(passage.citation.key, case.input.assessment_at, records)
     )[:MAX_PASSAGES]
 
 

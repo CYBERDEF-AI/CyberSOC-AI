@@ -53,9 +53,10 @@ class Record:
         available_at=BEFORE,
         dataset="internal",
         fact=None,
+        namespace="test",
     ):
         public = dataset == "external"
-        scope, namespace = ("public", "mitre_attack") if public else ("test", "test")
+        scope, namespace = ("public", "mitre_attack") if public else ("test", namespace)
         self.kind, self.title, self.text, self.available_at = (kind, title, text, available_at)
         self.fact = fact
         self.ref = NormalizedRef(
