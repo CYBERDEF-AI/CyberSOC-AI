@@ -156,23 +156,45 @@ Helper plan (**PROPOSAL**, Achraf to confirm):
 | KG | graph | investigation | 7-line text | domains=internal, effective_at |
 | Threat intel | graph or vector | question | technique id + name | domains=external, scopes=public |
 
-## 6. Shared contracts (**PROPOSAL**, frozen after agreement)
+## 6. Shared contracts
 
-Pydantic models, `extra="forbid"`, frozen, like Ahmed's models. Reuse his types.
+All in `src/cybersoc/agents/state.py`, the only place for the shared types. Pydantic models
+on Ahmed's `Frozen` (`extra="forbid"`, frozen). They reuse his `InvestigationInput`,
+`Classification`, `Severity`, `Confidence`, `NormalizedRef`, `Identifier` and `Text`.
 
 ```
-AgentState
-  case_id
+Case                      the case file, checked by Case.check_case on every change
+  case_id: Identifier
   input: InvestigationInput
-  triage: {suspicious: bool, technique: str | None, priority: Severity, reasoning}
-  findings: [{source: rag | kg | threat_intel, summary, refs: [NormalizedRef]}]
-  verdict: {classification, severity | None, confidence, explanation, limitations}
-  proposed_action: {action, target, reason}
-  approval: {case_id, decision: approve | reject}
-  execution_result
+  triage: Triage | None           {suspicious, technique: T#### | T####.### | None,
+                                   priority: Severity, reasoning}
+  findings: (Finding, ...)        {id: F1, F2, ... in order, source: rag | kg | threat_intel,
+                                   status: found | nothing_found | not_applicable,
+                                   summary, refs: (NormalizedRef, ...), flags: (name, ...)}
+                                   found needs at least one ref; the other statuses have
+                                   no refs and no flags
+  answer: ResponseAnswer | None   {classification, severity | None, confidence,
+                                   action: block_ip | isolate_host | disable_user | open_ticket,
+                                   target | None, explanation, limitations: (Text, ...)}
+  approval: Approval | None       {case_id, action, target, decision: approve | reject,
+                                   decided_by, comment | None}
+  execution: ExecutionResult | None  {case_id, status: executed | rejected | refused,
+                                   detail, executed_at | None}
+
+ProposedAction  {action, target, reason}   made by proposed_action(case), never stored
 ```
 
-Response agent answer (validated every time; Python never acts on `explanation`):
+Rules of `Case` (a change that breaks one raises `ValidationError`):
+- An approval needs an answer, the same `case_id`, and exactly the proposed action and target.
+- An execution needs an approval and the same `case_id`; `executed` needs `approve`,
+  `rejected` needs `reject`; `refused` is possible with both.
+- `proposed_action(case)`: the answer's action; the target is the answer's target, and for
+  `open_ticket` the case id (the model gives null); the reason is the explanation.
+
+Rules of `ResponseAnswer`: true_positive needs a severity, the others none; undetermined
+needs a limitation and confidence below high; block_ip, isolate_host and disable_user only
+for true_positive; open_ticket takes no target; block_ip needs an IP address, isolate_host a
+hostname, disable_user a username. Python never acts on `explanation`.
 
 ```json
 {"classification": "true_positive", "severity": "high", "confidence": "medium",
@@ -180,45 +202,100 @@ Response agent answer (validated every time; Python never acts on `explanation`)
  "explanation": "free text, only for the human", "limitations": []}
 ```
 
-## 7. Meeting points between owners (**PROPOSAL**)
+The LangGraph state is `GraphState{case: str, seq: int}`: the case as JSON text
+(`write_case`, `read_case`) and the number of the last audit line. `update_case(case, **changes)`
+builds a new case and runs the rules.
+
+## 7. Meeting points between owners
 
 | Function | Owner | Called by |
 |---|---|---|
-| `llm.complete(messages, schema) -> dict` | Soulaimane | all agents |
-| `audit.log_step(case_id, node, input, output, tool_calls, model, prompt_version)` | Soulaimane | every node |
-| `investigation.run(state) -> findings` | Achraf | graph |
-| `executor.execute(case_id, action, decision) -> execution_result` | Anas | graph, after approval |
-| pause data: `{case_id, verdict, proposed_action, findings}` | Soulaimane | API shows it |
-| resume data: `{"case_id": "...", "decision": "approve" \| "reject"}` | Anas | API sends it |
+| `LLM.complete(system, user, schema) -> LLMResult` (`llm.py`) | Soulaimane | triage, response, helpers |
+| `AuditLog.record(case_id, seq, step, latency_ms, ...)` (`audit.py`) | Soulaimane | the graph only |
+| `Investigator.run(case) -> InvestigationOutput(findings, model_steps)` (`interfaces.py`) | Achraf | graph |
+| `Executor.execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | Anas | graph, after approval |
+| `build_graph(llm, investigator, executor, audit, checkpointer)`, `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
+| pause data: `{"case_id", "answer", "proposed_action": {action, target, reason}}` | Soulaimane | API shows it |
+| resume data: an `Approval` of the shown `proposed_action` | Anas | API sends it |
 
-Until the real piece exists, each owner uses a small fake of the others.
+Fakes for development: `FakeLLM`, `FakeInvestigator`, `FakeExecutor` (`fakes.py`).
+
+Rules for callers of `resume_case`:
+- Validate the request with `Approval` before calling `resume_case`; build it from the
+  displayed `proposed_action` (action and target exactly as shown).
+- Only one decision at a time per case. A second decision for a finished case is refused.
+- An approval for another action or target raises `ValidationError` and the case stays paused.
+- A case that failed at approval, or whose execution was refused, needs a new case id.
+
+### 7.1 How to connect your part
+
+Install (Python 3.11, from the repo root; the `agents` extra is also in `dev`):
+
+```
+.venv/bin/python -m pip install --constraint requirements/dev.txt -e '.[dev]'
+```
+
+Achraf (investigation):
+- Write a class with `run(self, case: Case) -> InvestigationOutput` (`interfaces.py`).
+  `InvestigationOutput(findings, model_steps)`: one `ModelStep(prompt_version, prompt, result)`
+  per helper model call; the graph writes one audit line for each.
+- Finding rules (`state.py`): ids `F1`, `F2`, ... in order; `found` needs at least one ref;
+  `nothing_found` (searched, nothing useful) and `not_applicable` (the search does not apply,
+  for example threat intel without a technique) have no refs and no flags; `flags` are the
+  prompt-injection flag names of a found finding; they are never sent to the model.
+- Prompts are files in `src/cybersoc/agents/prompts/<name>-v1.txt`, read with
+  `load_prompt("<name>-v1")`.
+- Let errors rise: no `try`/`except` around the model or the retriever. The graph logs the error
+  once and the case becomes `failed`.
+- Keep search and summarise as two functions, so the single-agent mode can call only search.
+- Test with `FakeLLM({YourSchema: answer})` and a fake retriever, in `tests/agents/`.
+- `scripts/agents/try_case.py` runs the whole flow with the findings of a case file
+  (`scripts/agents/cases/`): write your findings there to see how Response uses them.
+
+Anas (API):
+- `open_checkpointer(path)`, `build_graph(llm, investigator, executor, audit, checkpointer)`,
+  then `start_case(graph, case)`, `load_case(graph, case_id)`, `resume_case(graph, approval)`,
+  `list_cases(graph) -> tuple[str, ...]` and `case_status(graph, case_id)`: running, waiting,
+  executed, rejected, refused or failed (`graph.py`).
+- Only one decision at a time per case.
+- Validate the request with `Approval` first (from the shown `proposed_action`); a wrong
+  action or target raises `ValidationError` before the graph is touched.
+- `start_case` takes about a minute (37 to 61 s on CPU with 2 model calls, smoke runs in
+  `artifacts/agents/smoke/`): the API must not block a request on it; the dashboard reads
+  `case_status`.
 
 ## 8. Approval, actions and sandbox
 
 - **The AI proposes, the human decides, plain Python acts.**
 - Four actions: `block_ip` (target: IP address), `isolate_host` (hostname in the
-  inventory), `disable_user` (username in the inventory), `open_ticket` (the case).
-- The buttons send fixed values. Python compares exact values: approve → execute,
-  reject → do nothing, anything else → error. An optional comment is only logged.
-- Before executing, check: (1) approved for this exact case, (2) action on the
-  allow-list, (3) target valid, (4) log who, when, what, result. Any failure →
-  refuse, log, count as a **tool-call failure**.
-- Sandbox = a fake Aster Vale state: blocked IPs, isolated hosts, disabled users,
-  tickets. Stored in SQLite (**PROPOSAL**). Never real machines.
-- Inventory from `corpus.records` (typed `attributes`): 14 hosts (hostname,
-  criticality), 11 users (username, account_status), 15 IP assignments (address,
-  host_id). Hosts have no IP field; the IP is linked by `host_id`. No listing
-  function exists yet (Anas writes a small reader).
+  inventory), `disable_user` (username in the inventory), `open_ticket` (target: the case id).
+- Flow: triage → investigation → response → approval (pause) → execute → end. Both
+  decisions reach the executor: approve may change the sandbox, reject is recorded and
+  changes nothing. An optional comment is only recorded.
+- The executor (`executor.py`) checks, in order: the approval's case id; the approval's
+  action and target equal the proposed ones; reject → `sandbox.reject`; the action is on the
+  allow-list; the target is valid (hosts and users in the inventory, exact match; an IP that
+  is not loopback, multicast, link-local, unspecified, reserved, scoped or in a company
+  network; open_ticket's target is the case id). A failed check gives status `refused`;
+  the case ends.
+- Sandbox (`sandbox.py`) = a fake Aster Vale state in SQLite: blocked IPs, isolated hosts,
+  disabled users, tickets, and every attempt. At most one final result (`executed` or
+  `rejected`) per case; a second one is `refused`. Never real machines.
+- Inventory: `load_inventory(root)` reads the current hosts, users and networks of the
+  internal release (about 5 s); load it once.
 - Pause and resume: LangGraph `interrupt()` + `SqliteSaver` checkpointer,
-  `thread_id = case_id`. The FastAPI backend resumes the workflow with the decision.
+  `thread_id = case_id`, `durability="sync"`. The FastAPI backend resumes with an `Approval`.
 - Runtime files (checkpoints, sandbox, audit) go to `artifacts/agents/`
   (already git-ignored, `.gitignore:32`).
 
 ## 9. Audit log
 
-One JSONL line per node: case_id, node, input, retrieved context (refs), output,
-tool calls, model, prompt version, time. This is the auditability required by the
-brief and the agent trajectory for LLMOps.
+One JSONL line per step (`AuditRecord` in `audit.py`): run_id, case_id, seq, step, at,
+latency_ms, prompt_version, prompt, output, refs, model, prompt_tokens, completion_tokens,
+error. Each helper model call of the investigation gets its own line before the
+investigation line. A failed step gets a line with `error` {kind, message}. The file is
+append-only, mode 0o600; `read_audit(path)` reads it back. This is the auditability required
+by the brief and the agent trajectory for LLMOps.
 
 ## 10. Model
 
@@ -271,13 +348,15 @@ brief and the agent trajectory for LLMOps.
 docs/agents/README.md              this plan (shared)
 docs/agents/notes-<name>.md        each owner's research
 src/cybersoc/agents/
-  state.py  llm.py  graph.py  audit.py  triage.py  response.py  prompts/   Soulaimane
+  state.py  interfaces.py  llm.py  graph.py  audit.py  triage.py  response.py
+  fakes.py  ollama_status.py  prompts/                                     Soulaimane
   investigation.py  helpers/rag.py  helpers/kg.py  helpers/threat_intel.py  Achraf
   executor.py  sandbox.py                                                  Anas
 src/cybersoc/api/                  Anas
 frontend/                          Anas
+configs/agents.yaml, agents-dev.yaml   model settings
 tests/agents/                      each owner tests their files
-scripts/agents/                    run one case, run the evaluation
+scripts/agents/                    try_case.py (one case by hand), smoke_model.py
 ```
 
 ## 14. Rules for work
@@ -311,6 +390,8 @@ scripts/agents/                    run one case, run the evaluation
 - AIT is not used to evaluate the agents.
 - Model settings follow Oussama's benchmark.
 - Four allowed actions, human approval, sandbox only.
+- A case that failed at approval, or whose execution was refused, needs a new case id.
+- One model at a time: never load or run Qwen and Phi together, and never use both in one task.
 
 ## 17. Open questions
 
