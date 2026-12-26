@@ -1,6 +1,7 @@
 """The alert text and the date check of the evidence helpers. No corpus, model or database."""
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import get_args
 
 import pytest
@@ -10,10 +11,17 @@ from cybersoc.agents.helpers.common import (
     REFERENCE_KINDS,
     RecordFacts,
     case_query,
+    record_facts,
     visible,
 )
 from cybersoc.benchmark.cases import investigation_query
 from cybersoc.data.schemas.contracts import RecordKind
+from cybersoc.data.schemas.environment import (
+    AccessPermission,
+    IPAssignment,
+    SoftwareInstallation,
+    User,
+)
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.retrieval.graph.investigation import parse_investigation
 
@@ -106,3 +114,52 @@ def test_unknown_records_and_kinds_are_errors():
         visible(KEY, NOW, {})
     with pytest.raises(ValueError, match="no date rule"):
         check("new_kind")
+
+
+def stored(value, kind, title, text, visibility="retrievable"):
+    return SimpleNamespace(
+        dataset="internal",
+        dataset_version="test-release",
+        record_id="record-1",
+        kind=kind,
+        visibility=visibility,
+        available_at=LATER,
+        attributes=SimpleNamespace(value=value),
+        model_content=SimpleNamespace(title=title, text=text),
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "sentence"),
+    [
+        (
+            AccessPermission.model_construct(),
+            "User id. Nadia\nResource type. host\nResource id. db-01.example\nAccess level. read",
+            "Nadia has read access to db-01.example",
+        ),
+        (
+            IPAssignment.model_construct(),
+            "Address. 192.0.2.7\nHost id. db-01.example\nNetwork id. Servers",
+            "db-01.example has the address 192.0.2.7 on the Servers network",
+        ),
+        (
+            SoftwareInstallation.model_construct(),
+            "Installed version. 1.2\nHost id. db-01.example\nSoftware id. Tool",
+            "db-01.example runs Tool 1.2",
+        ),
+    ],
+)
+def test_an_inventory_record_becomes_one_sentence(value, text, sentence):
+    corpus = SimpleNamespace(records=[stored(value, "policy", "A generic title", text)])
+    assert record_facts(corpus)[KEY].fact == sentence
+
+
+def test_a_person_has_an_account_name():
+    person = stored(User.model_construct(username="nadia.test"), "user", "Nadia", "Name. Nadia")
+    facts = record_facts(SimpleNamespace(records=[person]))[KEY]
+    assert (facts.title, facts.fact) == ("Nadia (account nadia.test)", None)
+
+
+def test_audit_records_have_no_facts():
+    hidden = stored(None, "conclusion", "Conclusion", "Text.", visibility="audit_only")
+    assert record_facts(SimpleNamespace(records=[hidden])) == {}

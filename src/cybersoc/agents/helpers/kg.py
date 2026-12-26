@@ -3,6 +3,9 @@
 A relation is an exact fact of the corpus, so Python writes it and no model is used.
 """
 
+from collections import Counter
+from dataclasses import dataclass
+
 from cybersoc.agents.helpers.common import (
     HelperResult,
     Records,
@@ -17,7 +20,32 @@ from cybersoc.data.validators.normalized import RefKey, reference_key
 from cybersoc.retrieval.contracts import PathStep, RetrievalFilters, RetrievalRequest, Retriever
 
 K = 20
-MAX_LINES = 5  # one relation per line; the Response prompt has little room
+MAX_LINES = 5  # the Response prompt has little room
+MAX_PER_GROUP = 2  # sentences of one type, so that policies or software cannot fill the summary
+# Relations between two documents, or about their management. They say nothing about the alert.
+UNUSED = frozenset(
+    {
+        "approver_id",
+        "complements",
+        "installation_id",
+        "manager_installation_id",
+        "policy_ids",
+        "requires",
+        "review_policy_id",
+        "roles",
+    }
+)
+SENTENCES = {
+    "applicable_entities": "{source} applies to {target}",
+    "primary_user_id": "{target} is the primary user of {source}",
+}
+
+
+@dataclass(frozen=True)
+class Line:
+    text: str
+    group: str  # sentences of the same type
+    keys: tuple[RefKey, ...]
 
 
 def search(case: Case, graph: Retriever, records: Records) -> HelperResult:
@@ -35,7 +63,7 @@ def search(case: Case, graph: Retriever, records: Records) -> HelperResult:
     def shown(reference: RefKey) -> bool:
         return visible(reference, assessment_at, records)
 
-    lines: dict[str, PathStep] = {}  # one line per relation, in rank order
+    lines: dict[str, Line] = {}  # in rank order, each sentence once
     for item in response.evidence:
         if not all(shown(reference) for reference in item.references()):
             continue
@@ -43,26 +71,40 @@ def search(case: Case, graph: Retriever, records: Records) -> HelperResult:
             if not all(shown(node) for node in path.nodes):
                 continue  # a path through a later case would reveal that case
             for step in path.steps:
-                if len(lines) < MAX_LINES:
-                    lines.setdefault(relation(step, records), step)
-    if not lines:
+                for line in _lines(step, records):
+                    lines.setdefault(line.text, line)
+    chosen = _choose(list(lines.values()), one_line(case.input.alert.host))
+    if not chosen:
         return HelperResult("kg", "nothing_found", "No relation was found for this alert.")
     return HelperResult(
         source="kg",
         status="found",
-        summary="\n".join(lines),
-        refs=references(
-            reference_key(reference)
-            for step in lines.values()
-            for reference in (step.source_reference, step.target_reference)
-        ),
-        flags=injection_flags(lines),
+        summary="\n".join(line.text for line in chosen),
+        refs=references(key for line in chosen for key in line.keys),
+        flags=injection_flags(line.text for line in chosen),
     )
 
 
-def relation(step: PathStep, records: Records) -> str:
-    """One stated relation, in its stated direction: `db-01 -> primary user -> Nadia`."""
-    source = records[reference_key(step.source_reference)].title
-    target = records[reference_key(step.target_reference)].title
-    predicate = step.predicate.removesuffix("_id").removesuffix("_refs").replace("_", " ")
-    return f"{one_line(source)} -> {predicate} -> {one_line(target)}"
+def _lines(step: PathStep, records: Records) -> list[Line]:
+    """The sentences of one relation. A record that has its own sentence replaces the relation."""
+    ends = [reference_key(step.source_reference), reference_key(step.target_reference)]
+    facts = [
+        Line(records[key].fact, records[key].kind, (key,)) for key in ends if records[key].fact
+    ]
+    if facts or step.predicate in UNUSED:
+        return facts
+    source, target = (records[key].title for key in ends)
+    sentence = SENTENCES.get(step.predicate, "{source} -> {predicate} -> {target}")
+    text = sentence.format(source=source, target=target, predicate=step.predicate)
+    return [Line(text, step.predicate, tuple(ends))]
+
+
+def _choose(lines: list[Line], host: str) -> list[Line]:
+    """The sentences about the host of the alert first, then the others, in rank order."""
+    about_host = [line for line in lines if host in line.text]
+    chosen, count = [], Counter()
+    for line in about_host + [line for line in lines if host not in line.text]:
+        if count[line.group] < MAX_PER_GROUP and len(chosen) < MAX_LINES:
+            chosen.append(line)
+            count[line.group] += 1
+    return chosen

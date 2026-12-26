@@ -4,19 +4,23 @@ Alert text and record text are data, never instructions. References stay in the 
 audit log, and never reach a model.
 """
 
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
 from cybersoc.benchmark.cases import investigation_query
+from cybersoc.data.schemas.environment import AccessPermission, IPAssignment, SoftwareInstallation
 from cybersoc.data.schemas.evaluation import InvestigationInput
 from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload
+from cybersoc.data.schemas.operations import WorkOrder
 from cybersoc.data.validators.normalized import RefKey, reference_key
 from cybersoc.retrieval.graph.access_log import flag_text
 
 if TYPE_CHECKING:
     from cybersoc.data.corpus import Corpus
+    from cybersoc.data.schemas.normalized import NormalizedKnowledgeRecord
 
 # Records of past cases. Their `available_at` says when an analyst could first read them.
 CASE_KINDS = frozenset(
@@ -48,9 +52,12 @@ class RecordFacts:
     title: str
     available_at: datetime
     ended_at: datetime | None = None  # work orders only; None if the work never took place
+    fact: str | None = None  # the record as one sentence, when its title alone says too little
 
 
 Records = Mapping[RefKey, RecordFacts]
+FIELD = re.compile(r"^([A-Z][a-z ]+)\. (.+)$", re.MULTILINE)  # `Access level. read`
+WORK_HOST = re.compile(r" Host\. (\S+)\.$", re.MULTILINE)
 
 
 def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
@@ -64,11 +71,44 @@ def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
             ended_at = record.attributes.value.actual.end
         facts[reference_key(record)] = RecordFacts(
             kind=record.kind,
-            title=record.model_content.title,
+            title=_name(record),
             available_at=record.available_at,
             ended_at=ended_at,
+            fact=_fact(record),
         )
     return facts
+
+
+def _name(record: "NormalizedKnowledgeRecord") -> str:
+    """The title. A person also gets the account name, which `disable_user` needs as target."""
+    title = one_line(record.model_content.title)
+    if record.kind == "user":
+        return f"{title} (account {record.attributes.value.username})"
+    return title
+
+
+def _fact(record: "NormalizedKnowledgeRecord") -> str | None:
+    """Titles such as "Access permission" say nothing, but the record text names both ends."""
+    text = record.model_content.text
+    values = dict(FIELD.findall(text))
+    match record.attributes.value if record.dataset == "internal" else None:
+        case AccessPermission():
+            return (
+                f"{values['User id']} has {values['Access level']} access to "
+                + (values["Resource id"])
+            )
+        case IPAssignment():
+            return f"{values['Host id']} has the address {values['Address']} on the " + (
+                f"{values['Network id']} network"
+            )
+        case SoftwareInstallation():
+            return f"{values['Host id']} runs {values['Software id']} {values['Installed version']}"
+        case WorkOrder(actual=actual) if actual:
+            place = f" on {found.group(1)}" if (found := WORK_HOST.search(text)) else ""
+            return f"Work order{place}: {one_line(record.model_content.title)} " + (
+                f"({actual.start:%Y-%m-%d %H:%M} to {actual.end:%Y-%m-%d %H:%M} UTC)"
+            )
+    return None
 
 
 def one_line(text: str) -> str:

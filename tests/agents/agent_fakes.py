@@ -45,11 +45,19 @@ class Record:
     """One invented record: its citation for a response, and its facts for the date check."""
 
     def __init__(
-        self, name, kind, title, text="Some text.", available_at=BEFORE, dataset="internal"
+        self,
+        name,
+        kind,
+        title,
+        text="Some text.",
+        available_at=BEFORE,
+        dataset="internal",
+        fact=None,
     ):
         public = dataset == "external"
         scope, namespace = ("public", "mitre_attack") if public else ("test", "test")
         self.kind, self.title, self.text, self.available_at = (kind, title, text, available_at)
+        self.fact = fact
         self.ref = NormalizedRef(
             dataset=dataset,
             dataset_version="test-release",
@@ -117,7 +125,7 @@ class FakeRetriever:
 
 
 def facts(*records):
-    return {r.key: RecordFacts(r.kind, r.title, r.available_at) for r in records}
+    return {r.key: RecordFacts(r.kind, r.title, r.available_at, fact=r.fact) for r in records}
 
 
 def case(technique=None):
