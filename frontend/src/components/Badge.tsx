@@ -24,5 +24,8 @@ export const Severity = ({ value }: { value: string }) => (
 export const NotSearchedLabel = ({ show }: { show: boolean }) =>
     show ? <span className="badge not-searched">NOT SEARCHED</span> : null;
 
+export const ActionExecutedLabel = ({ show }: { show: boolean }) =>
+    show ? <span className="badge action-executed">ACTION EXECUTED</span> : null;
+
 export const FakeLabel = ({ source }: { source: string }) =>
     source === "fake" ? <span className="badge fake">FAKE DATA</span> : null;

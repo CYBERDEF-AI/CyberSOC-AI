@@ -133,6 +133,7 @@ class GraphWorkflow:
                 source=self.source,
                 status=saved.status,
                 not_searched=saved.not_searched,
+                action_executed=self.sandbox.was_executed(case_id),
                 damaged=case is None,
                 input=saved.alert,
                 triage=case and case.triage,
@@ -301,6 +302,7 @@ class GraphWorkflow:
             severity=alert and alert.initial_severity,
             status=saved.status,
             not_searched=saved.not_searched,
+            action_executed=self.sandbox.was_executed(saved.case_id),
         )
 
     def _fail(self, case_id: str) -> None:

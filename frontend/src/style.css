@@ -167,6 +167,13 @@ dd {
     color: #6b4200;
     letter-spacing: 0.03em;
 }
+.action-executed {
+    border: 2px solid var(--green);
+    border-radius: 4px;
+    background: #dff3e6;
+    color: #0f5a30;
+    letter-spacing: 0.03em;
+}
 .not-searched {
     border: 2px solid #b4530f;
     border-radius: 4px;

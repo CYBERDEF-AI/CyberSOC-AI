@@ -44,6 +44,7 @@ class CaseSummary(Contract):
     severity: Severity | None  # the initial severity of the alert
     status: CaseStatus
     not_searched: bool  # the investigation agent is not connected, so the findings are empty words
+    action_executed: bool  # from the sandbox, so it is right even if the case failed
 
 
 class Decided(Contract):
@@ -59,6 +60,7 @@ class CaseDetail(Contract):
     source: Source
     status: CaseStatus
     not_searched: bool
+    action_executed: bool
     damaged: bool  # the saved case cannot be read. The reason is in the server log only
     # A running, failed or damaged case may not have all of these.
     input: InvestigationInput | None

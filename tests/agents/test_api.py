@@ -95,6 +95,7 @@ def test_list_marks_every_case_as_fake(client):
         "severity": "high",
         "status": "waiting",
         "not_searched": False,
+        "action_executed": False,
     }
 
 

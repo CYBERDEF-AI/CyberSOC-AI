@@ -23,6 +23,7 @@ export interface CaseSummary {
     severity: string | null;
     status: string;
     not_searched: boolean;
+    action_executed: boolean; // from the sandbox, so it is right even if the case failed
 }
 
 export interface AlertSummary {
@@ -39,6 +40,7 @@ export interface CaseDetail {
     source: string;
     status: string;
     not_searched: boolean; // the investigation agent was not connected
+    action_executed: boolean;
     damaged: boolean; // the saved case cannot be read
     // A running, failed or damaged case may not have all of these.
     input: {

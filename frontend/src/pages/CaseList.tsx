@@ -1,5 +1,5 @@
 import { getSandbox, listCases, loadError } from "../api";
-import { FakeLabel, NotSearchedLabel, Severity, Status } from "../components/Badge";
+import { ActionExecutedLabel, FakeLabel, NotSearchedLabel, Severity, Status } from "../components/Badge";
 import { SandboxState } from "../components/SandboxState";
 import { StartCase } from "../components/StartCase";
 import { utc } from "../text";
@@ -53,7 +53,10 @@ export function CaseList() {
                                         {item.severity && <Severity value={item.severity} />}
                                     </td>
                                     <td>
-                                        <Status value={item.status} />
+                                        <Status value={item.status} />{" "}
+                                        <ActionExecutedLabel
+                                            show={item.status === "failed" && item.action_executed}
+                                        />
                                     </td>
                                 </tr>
                             ))}

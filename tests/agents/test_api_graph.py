@@ -497,6 +497,25 @@ def test_an_unreadable_decision_does_not_hide_the_result(tmp_path, caplog, appro
         assert case["decided"] is None and "cannot be read" in caplog.text
 
 
+@pytest.mark.parametrize("approval", [None, "'{}'", "CAST(x'ff' AS TEXT)"])
+def test_a_failed_case_still_says_that_its_action_ran(tmp_path, approval):
+    with server(tmp_path) as (workflow, client):
+        start(client)
+        start(client, "DEMO-004")
+        workflow.queue.join()
+        client.post(DECISION, json=BLOCK)
+        workflow._fail("DEMO-001")
+        if approval:
+            with closing(sqlite3.connect(tmp_path / "sandbox.sqlite")) as db, db:
+                db.execute(f"UPDATE attempts SET approval = {approval}")
+        listed = {c["case_id"]: c["action_executed"] for c in client.get("/cases").json()}
+        assert listed == {"DEMO-001": True, "DEMO-004": False}
+        case = client.get("/cases/DEMO-001").json()
+        assert (case["status"], case["action_executed"]) == ("failed", True)
+        assert (case["execution_result"] is None) == (approval is not None)
+        assert start(client).status_code == 409
+
+
 def test_a_broken_database_is_a_503_and_not_a_failed_case(tmp_path, monkeypatch):
     def locked(*_):
         raise sqlite3.OperationalError("database is locked")

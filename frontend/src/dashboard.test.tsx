@@ -320,6 +320,34 @@ describe("decision", () => {
     });
 });
 
+describe("a failed case whose action ran", () => {
+    test("has a label in the list, and only that case", async () => {
+        const item = (case_id: string, status: string, action_executed: boolean) => ({
+            ...fixtures.cases[0],
+            case_id,
+            status,
+            action_executed,
+        });
+        const cases = [item("A", "failed", true), item("B", "failed", false), item("C", "executed", true)];
+        serve({ "/cases": [{ body: cases }] });
+        open("");
+        const label = await screen.findByText("ACTION EXECUTED"); // exactly one
+        const row = within(label.closest("tr")!);
+        expect(row.getByRole("link", { name: "A" })).toBeTruthy();
+        expect(row.getByText("Failed")).toBeTruthy();
+    });
+
+    test.each([false, true])("says so without its record (damaged: %s)", async (damaged) => {
+        const lost = { action_executed: true, execution_result: null, decided: null, damaged };
+        serve({ [CASE]: [{ body: { ...fixtures.failed, ...lost } }] });
+        open();
+        const text = (await screen.findByText(/^The action of this case was executed/)).textContent;
+        expect(text).toContain("its details cannot be read");
+        expect(text).toContain("cannot be started again");
+        expect(document.body.textContent).not.toContain("start the alert again");
+    });
+});
+
 describe("the decision record and damaged cases", () => {
     test("the result says who decided, what and why, as plain text", async () => {
         const comment = `<img src=x onerror="alert(1)"> false alarm`;

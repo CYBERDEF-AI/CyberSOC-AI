@@ -85,6 +85,7 @@ export function CaseDetail({ caseId }: { caseId: string }) {
 
 function Sections({ item }: { item: Case }) {
     const { verdict, proposed_action: proposed, execution_result: result, decided } = item;
+    const lostResult = item.status === "failed" && item.action_executed && !result;
     const missing = (
         <p className="quiet">
             {item.status === "running" ? "Not available yet." : "Not available."}
@@ -108,7 +109,13 @@ function Sections({ item }: { item: Case }) {
                     program. Nothing was deleted. The reason is in the log of the server.
                 </p>
             )}
-            {item.status === "failed" && !item.damaged && (
+            {lostResult && (
+                <p className="notice error">
+                    The action of this case was executed, but its details cannot be read. The alert
+                    cannot be started again.
+                </p>
+            )}
+            {item.status === "failed" && !item.damaged && !lostResult && (
                 <p className="notice error">
                     {result?.status === "executed"
                         ? "This case failed after its action ran. See the result below. " +
