@@ -1,7 +1,8 @@
 """Run from the repository root:
 
 python -m cybersoc.api add-user NAME    add a user, or change a password
-python -m cybersoc.api                  start the API with fake cases, on this computer only
+python -m cybersoc.api                  start the API and the dashboard with fake cases,
+                                        on this computer only
 """
 
 import argparse
@@ -15,6 +16,7 @@ from cybersoc.agents.sandbox import Sandbox, load_inventory
 from cybersoc.api.auth import add_user, load_users
 
 USERS = Path("artifacts/agents/users.json")
+DASHBOARD = Path("frontend/dist")
 HOST, PORT = "127.0.0.1", 8000
 
 
@@ -48,7 +50,8 @@ def serve(users: dict[str, str]) -> None:
         sandbox = Sandbox(Path(folder) / "sandbox.db")
         workflow = FakeWorkflow(Executor(sandbox, load_inventory(Path("."))))
         origins = [f"http://{HOST}:{PORT}", f"http://localhost:{PORT}"]
-        uvicorn.run(create_app(workflow, sandbox, users, origins), host=HOST, port=PORT)
+        app = create_app(workflow, sandbox, users, origins, DASHBOARD)
+        uvicorn.run(app, host=HOST, port=PORT)
 
 
 if __name__ == "__main__":
