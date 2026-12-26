@@ -4,8 +4,12 @@ import hashlib
 import json
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from neo4j import Driver, GraphDatabase
+from cybersoc.retrieval.graph.queries import run_read
+
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 DATABASE = "neo4j"
 
@@ -27,6 +31,7 @@ LABELS = {
     "software": "Software",
     "user": "User",
 }
+DATASET_LABELS = {"internal": "Internal", "external": "External", "ait": "Ait"}
 
 SCHEMA = (
     "CREATE CONSTRAINT record_ref IF NOT EXISTS FOR (n:Record) REQUIRE n.ref IS UNIQUE",
@@ -35,17 +40,29 @@ SCHEMA = (
     "CREATE INDEX record_local_id IF NOT EXISTS FOR (n:Record) ON (n.local_id)",
     "CREATE INDEX record_ait_host IF NOT EXISTS FOR (n:Record) ON (n.ait_host)",
     "CREATE FULLTEXT INDEX record_text IF NOT EXISTS FOR (n:Record) ON EACH [n.title, n.text]",
+    "CREATE FULLTEXT INDEX record_text_kb IF NOT EXISTS "
+    "FOR (n:Internal|External) ON EACH [n.title, n.text]",
+    "CREATE FULLTEXT INDEX record_text_ait IF NOT EXISTS FOR (n:Ait) ON EACH [n.title, n.text]",
 )
+
+
+# Values that a guess finds at once. Neo4j itself asks for at least 8 characters.
+WEAK_PASSWORDS = {"neo4j", "neo4jneo4j", "password", "password1", "changeme", "12345678"}
 
 
 def read_password(env_file: Path) -> str:
     for line in env_file.read_text(encoding="utf-8").splitlines():
         if line.startswith("NEO4J_PASSWORD="):
-            return line.split("=", 1)[1]
+            password = line.split("=", 1)[1].strip()
+            if len(password) < 8 or password.lower() in WEAK_PASSWORDS:
+                raise ValueError(f"the Neo4j password in {env_file} is empty, short or common")
+            return password
     raise ValueError(f"NEO4J_PASSWORD missing in {env_file}")
 
 
-def connect(root: Path, uri: str = "bolt://localhost:7687") -> Driver:
+def connect(root: Path, uri: str = "bolt://localhost:7687") -> "Driver":
+    from neo4j import GraphDatabase
+
     password = read_password(root / "artifacts/neo4j/.env")
     return GraphDatabase.driver(uri, auth=("neo4j", password))
 
@@ -62,7 +79,7 @@ def rows(path: Path, size: int = 2000) -> Iterator[list[dict]]:
         yield batch
 
 
-def load(driver: Driver, folder: Path) -> dict:
+def load(driver: "Driver", folder: Path) -> dict:
     def q(cypher: str, **params):
         return driver.execute_query(cypher, params, database_=DATABASE).records
 
@@ -74,19 +91,22 @@ def load(driver: Driver, folder: Path) -> dict:
     for batch in rows(folder / "nodes.jsonl"):
         if unknown := {r["kind"] for r in batch} - LABELS.keys():
             raise ValueError(f"no label for kinds: {sorted(unknown)}")
+        if unknown := {r["dataset"] for r in batch} - DATASET_LABELS.keys():
+            raise ValueError(f"no label for datasets: {sorted(unknown)}")
         for kind, label in LABELS.items():
-            part = [r for r in batch if r["kind"] == kind]
-            if part:
-                q(
-                    f"""
-                    UNWIND $rows AS r
-                    MERGE (n:Record {{ref: r.ref}})
-                    SET n += r, n:{label}
-                    MERGE (e:Entity {{key: r.entity}})
-                    MERGE (e)-[:HAS_REVISION]->(n)
-                """,
-                    rows=part,
-                )
+            for dataset, dataset_label in DATASET_LABELS.items():
+                part = [r for r in batch if r["kind"] == kind and r["dataset"] == dataset]
+                if part:
+                    q(
+                        f"""
+                        UNWIND $rows AS r
+                        MERGE (n:Record {{ref: r.ref}})
+                        SET n += r, n:{label}:{dataset_label}
+                        MERGE (e:Entity {{key: r.entity}})
+                        MERGE (e)-[:HAS_REVISION]->(n)
+                        """,
+                        rows=part,
+                    )
 
     for batch in rows(folder / "edges.jsonl"):
         q(
@@ -100,10 +120,46 @@ def load(driver: Driver, folder: Path) -> dict:
         )
 
     q("MATCH (n:Record) SET n.degree = COUNT { (n)-[:EDGE]-() }")
-    return verify(driver, folder)
+    q("CALL db.awaitIndexes(300)")
+    found = verify(driver, folder)
+    # Written last, so an interrupted or failed load leaves no mark and retrieval refuses it.
+    build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+    q("CREATE (b:Build) SET b = $mark", mark=build_mark(build))
+    return found
 
 
-def verify(driver: Driver, folder: Path) -> dict:
+def build_mark(build: dict) -> dict:
+    """What identifies a loaded build: its selection, and the digest of its node and edge files."""
+    digest = hashlib.sha256((build["sha256"]["nodes"] + build["sha256"]["edges"]).encode())
+    return {
+        "index_version": "graph-" + digest.hexdigest()[:12],
+        "selection_fingerprint": build["selection_fingerprint"],
+    }
+
+
+def check_loaded(driver: "Driver", build: dict) -> None:
+    """Refuse to retrieve from another graph, an unfinished load, or added or removed records."""
+    marks = [
+        dict(row["mark"])
+        for row in run_read(driver, "MATCH (b:Build) RETURN properties(b) AS mark", {})
+    ]
+    if marks != [build_mark(build)]:
+        held = ", ".join(str(mark.get("index_version")) for mark in marks) or "no finished load"
+        raise RuntimeError(
+            f"Neo4j holds {held}, not {build_mark(build)['index_version']}. "
+            "Load it again: python scripts/graph_load.py <selection>"
+        )
+    nodes = run_read(driver, "MATCH (n:Record) RETURN count(n) AS n", {})[0]["n"]
+    edges = run_read(driver, "MATCH ()-[e:EDGE]->() RETURN count(e) AS n", {})[0]["n"]
+    if (nodes, edges) != (build["nodes"], build["edges"]):
+        raise RuntimeError(
+            f"Neo4j holds {nodes} records and {edges} edges, but the build has "
+            f"{build['nodes']} and {build['edges']}. "
+            "Load it again: python scripts/graph_load.py <selection>"
+        )
+
+
+def verify(driver: "Driver", folder: Path) -> dict:
     def one(cypher: str):
         return driver.execute_query(cypher, database_=DATABASE).records[0][0]
 

@@ -5,8 +5,12 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from neo4j import Driver
+from cybersoc.retrieval.graph.queries import run_read
+
+if TYPE_CHECKING:
+    from neo4j import Driver
 
 ID_PATTERN = re.compile(r"\b(T\d{4}(?:\.\d{3})?|CWE-\d+|CVE-\d{4}-\d{4,})\b", re.IGNORECASE)
 LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
@@ -14,7 +18,19 @@ POLICY_PREFIX = re.compile(r"^(Policy|Playbook) v[\d.]+:\s*")
 MIN_LENGTH = 4  # shorter names, such as "IT", match too many questions
 MAX_SHARED = 3  # a title shared by more records, such as "Access permission", is not a name
 
-FullText = Callable[[str, int], list[tuple[str, float]]]
+FullText = Callable[..., list[tuple[str, float]]]
+KNOWLEDGE_DATASETS = {"internal", "external"}
+
+
+def index_for(datasets: list[str] | None) -> str:
+    """A separate index keeps AIT text out of the term statistics of company and public text."""
+    if not datasets:
+        return "record_text"
+    if set(datasets) <= KNOWLEDGE_DATASETS:
+        return "record_text_kb"
+    if set(datasets) == {"ait"}:
+        return "record_text_ait"
+    return "record_text"
 
 
 class Linker:
@@ -64,7 +80,11 @@ class Linker:
         }
 
     def seeds(
-        self, query: str, fulltext: FullText | None = None, limit: int = 10
+        self,
+        query: str,
+        fulltext: FullText | None = None,
+        limit: int = 10,
+        datasets: list[str] | None = None,
     ) -> dict[str, float]:
         """Node ref -> seed score: 3 for an exact ID, 2 for an exact name, up to 1 for full text."""
         found: dict[str, float] = {}
@@ -73,7 +93,10 @@ class Linker:
             for ref in refs:
                 found[ref] = max(found.get(ref, 0.0), score)
         if fulltext is not None:
-            hits = fulltext(lucene_query(query), limit)
+            if datasets is None:
+                hits = fulltext(lucene_query(query), limit)
+            else:
+                hits = fulltext(lucene_query(query), limit, datasets=datasets)
             top = max((score for _, score in hits), default=0.0)
             for ref, score in hits:
                 found.setdefault(ref, score / top if top else 0.0)
@@ -90,14 +113,31 @@ def read_nodes(folder: Path) -> list[dict]:
         return [json.loads(line) for line in lines]
 
 
-def neo4j_fulltext(driver: Driver, database: str = "neo4j") -> FullText:
-    def search(query: str, limit: int) -> list[tuple[str, float]]:
-        records = driver.execute_query(
-            "CALL db.index.fulltext.queryNodes('record_text', $q) YIELD node, score "
+def neo4j_fulltext(driver: "Driver", database: str = "neo4j") -> FullText:
+    def search(
+        query: str,
+        limit: int,
+        kinds: list[str] | None = None,
+        datasets: list[str] | None = None,
+        refs: list[str] | None = None,
+    ) -> list[tuple[str, float]]:
+        records = run_read(
+            driver,
+            "CALL db.index.fulltext.queryNodes($index, $q) YIELD node, score "
+            "WHERE ($kinds IS NULL OR node.kind IN $kinds) "
+            "AND ($datasets IS NULL OR node.dataset IN $datasets) "
+            "AND ($refs IS NULL OR node.ref IN $refs) "
             "RETURN node.ref AS ref, score LIMIT $limit",
-            {"q": query, "limit": limit},
-            database_=database,
-        ).records
+            {
+                "index": index_for(datasets),
+                "q": query,
+                "limit": limit,
+                "kinds": kinds,
+                "datasets": datasets,
+                "refs": refs,
+            },
+            database,
+        )
         return [(record["ref"], record["score"]) for record in records]
 
     return search
