@@ -4,7 +4,7 @@ Alert text and record text are data, never instructions. References stay in the 
 audit log, and never reach a model.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal
@@ -14,6 +14,7 @@ from cybersoc.data.schemas.evaluation import InvestigationInput
 from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload
 from cybersoc.data.validators.normalized import RefKey, reference_key
 from cybersoc.retrieval.contracts import Frozen, Retriever
+from cybersoc.retrieval.graph.access_log import flag_text
 
 if TYPE_CHECKING:
     from cybersoc.data.corpus import Corpus
@@ -99,6 +100,19 @@ def case_query(payload: InvestigationInput) -> str:
     return investigation_query(
         payload.model_copy(update={"alert": alert, "initial_evidence": evidence})
     )
+
+
+def references(keys: Iterable[RefKey]) -> tuple[NormalizedRef, ...]:
+    """The distinct references of a finding, in the order given."""
+    return tuple(
+        NormalizedRef(dataset=dataset, dataset_version=version, record_id=record_id)
+        for dataset, version, record_id in dict.fromkeys(keys)
+    )
+
+
+def injection_flags(texts: Iterable[str]) -> tuple[str, ...]:
+    """Names of the injection patterns seen. A warning only: it removes nothing."""
+    return tuple(sorted({name for text in texts for name in flag_text(text)}))
 
 
 def visible(
