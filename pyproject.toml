@@ -28,7 +28,13 @@ agents = [
     "langgraph-checkpoint-sqlite==3.2.0",
     "openai==3.76.1",
 ]
+api = [
+    "fastapi==0.168.5",
+    "uvicorn==0.58.0",
+]
 dev = [
+    "fastapi==0.168.5",
+    "httpx2==2.18.2",
     "langgraph==1.3.6",
     "langgraph-checkpoint-sqlite==3.2.0",
     "openai==3.76.1",
