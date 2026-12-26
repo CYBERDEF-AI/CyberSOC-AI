@@ -45,8 +45,6 @@ def main(arguments: list[str]) -> None:
 
 
 def serve(users: dict[str, str], fake: bool, config: Path) -> None:
-    import uvicorn
-
     from cybersoc.api.app import create_app
 
     # The port comes first: a second server must stop before it touches the cases of this one.
@@ -54,6 +52,9 @@ def serve(users: dict[str, str], fake: bool, config: Path) -> None:
         server = socket.create_server((HOST, PORT))
     except OSError:
         sys.exit(f"Cannot use {HOST}:{PORT}. Is the server already running?")
+
+    import uvicorn
+
     with server, fake_cases() if fake else real_cases(config) as workflow:
         origins = [f"http://{HOST}:{PORT}", f"http://localhost:{PORT}"]
         app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD)
