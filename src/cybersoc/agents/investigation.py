@@ -34,8 +34,14 @@ class RetrievalInvestigator:
             threat_intel.search(case.case_id, case.triage.technique, self.graph),
         )
         findings = tuple(
-            # `status` and `flags` join the finding when the new state.py accepts them.
-            Finding(id=f"F{n}", source=result.source, summary=result.summary, refs=result.refs)
+            Finding(
+                id=f"F{n}",
+                source=result.source,
+                status=result.status,
+                summary=result.summary,
+                refs=result.refs,
+                flags=result.flags,
+            )
             for n, result in enumerate(results, 1)
         )
         return InvestigationOutput(findings=findings, model_steps=model_steps)

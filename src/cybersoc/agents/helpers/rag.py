@@ -79,11 +79,12 @@ def summarise(
         raise LLMError(
             "invalid", f"the summary cites passage {used[-1]}, but there are {len(passages)}"
         )
+    if not used:
+        # Without a reference, a finding holds no flag either. The access log keeps them.
+        summary = "No document found was useful for this alert."
+        return HelperResult("rag", "nothing_found", summary), steps
     flags = injection_flags(
         text for passage in passages for text in (passage.title, passage.text[:MAX_CHARS])
     )
-    if not used:
-        summary = "No document found was useful for this alert."
-        return HelperResult("rag", "nothing_found", summary, flags=flags), steps
     refs = references(passages[number - 1].citation.key for number in used)
     return HelperResult("rag", "found", result.answer.summary, refs, flags), steps
