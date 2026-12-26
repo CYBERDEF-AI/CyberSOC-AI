@@ -13,9 +13,7 @@ from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AwareDatetime, ConfigDict
-
-from cybersoc.data.schemas.contracts import Contract, Identifier, Text
+from cybersoc.agents.state import Approval, ExecutionResult, ProposedAction
 from cybersoc.data.schemas.environment import Host, Network, User
 from cybersoc.data.validators.internal_release import load_internal
 
@@ -51,38 +49,6 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE UNIQUE INDEX IF NOT EXISTS one_final_result
     ON attempts (case_id) WHERE status IN ('executed', 'rejected');
 """
-
-
-class ProposedAction(Contract):
-    """What the Response agent proposes. The executor checks it, so any action name fits here."""
-
-    model_config = ConfigDict(frozen=True)
-
-    action: str
-    target: str
-    reason: str
-
-
-class Approval(Contract):
-    """A human decision about one exact action of one case. The comment is only recorded."""
-
-    model_config = ConfigDict(frozen=True)
-
-    case_id: Identifier
-    action: str
-    target: str
-    decision: Literal["approve", "reject"]
-    decided_by: Text
-    comment: str | None = None
-
-
-class ExecutionResult(Contract):
-    model_config = ConfigDict(frozen=True)
-
-    case_id: str
-    status: Status
-    detail: str
-    executed_at: AwareDatetime | None = None
 
 
 @dataclass(frozen=True)
