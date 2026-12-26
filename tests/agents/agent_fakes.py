@@ -1,10 +1,10 @@
-"""Stand-ins for the retrievers, the model and the shared state. Every record here is invented."""
+"""A stand-in for the retrievers, and a case. Every record here is invented."""
 
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from types import SimpleNamespace
 
-from cybersoc.agents.helpers.common import EvidenceTools, RecordFacts
+from cybersoc.agents.helpers.common import RecordFacts
+from cybersoc.agents.state import Case, Triage
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.normalized import EntityKey, NormalizedRef
 from cybersoc.data.validators.normalized import reference_key
@@ -116,28 +116,10 @@ class FakeRetriever:
         )
 
 
-class FakeModel:
-    """Returns the given answer and keeps the messages."""
-
-    def __init__(self, summary="A short summary.", used=(1,)):
-        self.answer, self.calls = {"summary": summary, "used": list(used)}, []
-
-    def __call__(self, messages, schema):
-        self.calls.append(messages)
-        return self.answer
+def facts(*records):
+    return {r.key: RecordFacts(r.kind, r.title, r.available_at) for r in records}
 
 
-def tools(*records, vector=(), graph=(), model=None):
-    """Tools over fakes. `vector` is a list of records, `graph` a list of (record, paths)."""
-    return EvidenceTools(
-        vector=FakeRetriever("vector", [(record, ()) for record in vector]),
-        graph=FakeRetriever("graph", graph),
-        records={r.key: RecordFacts(r.kind, r.title, r.available_at) for r in records},
-        complete=model or FakeModel(),
-    )
-
-
-def state(technique=None):
-    return SimpleNamespace(
-        case_id="case-1", input=PAYLOAD, triage=SimpleNamespace(technique=technique)
-    )
+def case(technique=None):
+    triage = Triage(suspicious=True, technique=technique, priority="high", reasoning="Test.")
+    return Case(case_id="case-1", input=PAYLOAD, triage=triage)

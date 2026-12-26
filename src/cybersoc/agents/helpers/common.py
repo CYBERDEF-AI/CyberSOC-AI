@@ -4,7 +4,7 @@ Alert text and record text are data, never instructions. References stay in the 
 audit log, and never reach a model.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal
@@ -13,7 +13,6 @@ from cybersoc.benchmark.cases import investigation_query
 from cybersoc.data.schemas.evaluation import InvestigationInput
 from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload
 from cybersoc.data.validators.normalized import RefKey, reference_key
-from cybersoc.retrieval.contracts import Frozen, Retriever
 from cybersoc.retrieval.graph.access_log import flag_text
 
 if TYPE_CHECKING:
@@ -30,8 +29,9 @@ REFERENCE_KINDS = frozenset(
 )
 
 
-class Finding(Frozen):
-    """What one helper found. Temporary: it moves to `state.py` once the team agrees on it."""
+@dataclass(frozen=True)
+class HelperResult:
+    """What one helper found. `investigation.py` turns it into a numbered `Finding`."""
 
     source: Literal["rag", "kg", "threat_intel"]
     status: Literal["found", "nothing_found", "not_applicable"]
@@ -50,14 +50,7 @@ class RecordFacts:
     ended_at: datetime | None = None  # work orders only; None if the work never took place
 
 
-@dataclass(frozen=True)
-class EvidenceTools:
-    """Opened once when the program starts, then passed to every helper."""
-
-    vector: Retriever
-    graph: Retriever
-    records: Mapping[RefKey, RecordFacts]
-    complete: Callable[[list[dict], dict], dict]  # llm.complete(messages, schema)
+Records = Mapping[RefKey, RecordFacts]
 
 
 def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
@@ -115,9 +108,7 @@ def injection_flags(texts: Iterable[str]) -> tuple[str, ...]:
     return tuple(sorted({name for text in texts for name in flag_text(text)}))
 
 
-def visible(
-    reference: RefKey, assessment_at: datetime, records: Mapping[RefKey, RecordFacts]
-) -> bool:
+def visible(reference: RefKey, assessment_at: datetime, records: Records) -> bool:
     """Whether an analyst could know this record at `assessment_at`.
 
     `effective_at` does not hide later cases, so every search result passes through this check.

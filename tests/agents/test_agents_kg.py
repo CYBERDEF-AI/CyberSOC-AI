@@ -1,6 +1,6 @@
 """The knowledge graph helper, with a fake retriever. No model is used."""
 
-from agent_fakes import LATER, NOW, PAYLOAD, Record, step, tools
+from agent_fakes import LATER, NOW, FakeRetriever, Record, case, facts, step
 
 from cybersoc.agents.helpers import kg
 
@@ -17,44 +17,43 @@ THROUGH_LATER_CASE = [
 ]
 
 
-def ask(*graph):
-    opened = tools(*ALL, graph=graph)
-    return kg.search("case-1", PAYLOAD, opened), opened
+def ask(*results):
+    graph = FakeRetriever("graph", results)
+    return kg.search(case(), graph, facts(*ALL)), graph
 
 
 def test_the_request_follows_the_helper_plan():
-    _, opened = ask((USER, [OWNER]))
-    (request,) = opened.graph.requests
+    _, graph = ask((USER, [OWNER]))
+    (request,) = graph.requests
     assert (request.task, request.k) == ("investigation", 20)
     assert request.filters.domains == ("internal",)
     assert request.filters.effective_at == NOW
 
 
-def test_a_relation_is_one_sentence_with_both_references_and_no_model():
-    finding, opened = ask((USER, [OWNER]), (HOST, [OWNER]))
-    assert finding.status == "found"
-    assert finding.summary == "db-01.example -> primary user -> Nadia Test"
-    assert finding.refs == (HOST.ref, USER.ref)
-    assert not opened.complete.calls
+def test_a_relation_is_one_sentence_with_both_references():
+    result, _ = ask((USER, [OWNER]), (HOST, [OWNER]))
+    assert result.status == "found"
+    assert result.summary == "db-01.example -> primary user -> Nadia Test"
+    assert result.refs == (HOST.ref, USER.ref)
 
 
 def test_a_path_through_a_later_case_is_hidden():
-    finding, _ = ask((POLICY, [THROUGH_LATER_CASE]), (LATER_CASE, [THROUGH_LATER_CASE[:1]]))
-    assert (finding.status, finding.refs) == ("nothing_found", ())
-    assert "SECRET" not in finding.summary
+    result, _ = ask((POLICY, [THROUGH_LATER_CASE]), (LATER_CASE, [THROUGH_LATER_CASE[:1]]))
+    assert (result.status, result.refs) == ("nothing_found", ())
+    assert "SECRET" not in result.summary
 
 
 def test_a_clean_path_stays_when_another_one_is_hidden():
     applies = [step(POLICY, "applicable_entities", HOST, "reverse")]
-    finding, _ = ask((POLICY, [THROUGH_LATER_CASE, applies]))
-    assert finding.summary == "Logon policy -> applicable entities -> db-01.example"
+    result, _ = ask((POLICY, [THROUGH_LATER_CASE, applies]))
+    assert result.summary == "Logon policy -> applicable entities -> db-01.example"
 
 
 def test_the_summary_has_a_limit_and_keeps_the_best_results():
-    users = [Record(f"user-{n}", "user", f"Person {n} " + "x" * 80) for n in range(20)]
+    users = [Record(f"user-{n}", "user", f"Person {n}") for n in range(20)]
     results = [(user, [[step(HOST, "primary_user_id", user)]]) for user in users]
-    opened = tools(HOST, *users, graph=results)
-    finding = kg.search("case-1", PAYLOAD, opened)
-    assert len(finding.summary) <= kg.MAX_CHARS
-    assert "Person 0 " in finding.summary
-    assert len(finding.refs) == len(finding.summary.splitlines()) + 1
+    result = kg.search(case(), FakeRetriever("graph", results), facts(HOST, *users))
+    lines = result.summary.splitlines()
+    assert len(lines) == kg.MAX_LINES
+    assert lines[0].endswith("Person 0")
+    assert len(result.refs) == kg.MAX_LINES + 1

@@ -6,37 +6,26 @@ about what happened in Aster Vale.
 
 import re
 
-from cybersoc.agents.helpers.common import (
-    EvidenceTools,
-    Finding,
-    injection_flags,
-    one_line,
-    references,
-)
-from cybersoc.data.schemas.evaluation import InvestigationInput
+from cybersoc.agents.helpers.common import HelperResult, injection_flags, one_line, references
 from cybersoc.data.validators.normalized import reference_key
 from cybersoc.retrieval.contracts import (
     Passage,
     RetrievalFilters,
     RetrievalRequest,
     RetrievedEvidence,
+    Retriever,
 )
 
-TECHNIQUE_ID = re.compile(r"T[0-9]{4}(\.[0-9]{3})?")
 K = 100  # with 20 results, the malware that uses a technique is often missing
 MAX_MALWARE = 5  # names shown; the search does not return all of them for a common technique
+MALWARE_TITLE = re.compile(r"^S[0-9]+ (.+) \(malware\)$")
 
 
-def search(
-    case_id: str, payload: InvestigationInput, technique: str | None, tools: EvidenceTools
-) -> Finding:
+def search(case_id: str, technique: str | None, graph: Retriever) -> HelperResult:
     if technique is None:
-        return _finding("not_applicable", "Triage gave no ATT&CK technique.")
-    technique = technique.strip().upper()
-    if not TECHNIQUE_ID.fullmatch(technique):
-        return _finding("not_applicable", "Triage gave no valid ATT&CK technique ID.")
-
-    response = tools.graph.retrieve(
+        summary = "Triage gave no ATT&CK technique."
+        return HelperResult("threat_intel", "not_applicable", summary)
+    response = graph.retrieve(
         RetrievalRequest(
             request_id=f"{case_id}-threat-intel",
             task="question",
@@ -56,16 +45,17 @@ def search(
         None,
     )
     if known is None:
-        return _finding("nothing_found", f"{technique} is not in our ATT&CK release.")
+        summary = f"{technique} is not in our ATT&CK release."
+        return HelperResult("threat_intel", "nothing_found", summary)
 
     malware = [item.passages[0] for item in response.evidence if _uses(item, known)][:MAX_MALWARE]
     summary = f"{one_line(known.title)} is a known ATT&CK technique."
     if malware:
-        names = ", ".join(one_line(passage.title) for passage in malware)
+        names = ", ".join(_name(passage) for passage in malware)
         summary += f" Examples of malware that uses it: {names}."
     summary += " This does not show that an attack took place."
     shown = [known, *malware]
-    return Finding(
+    return HelperResult(
         source="threat_intel",
         status="found",
         summary=summary,
@@ -86,5 +76,8 @@ def _uses(item: RetrievedEvidence, technique: Passage) -> bool:
     )
 
 
-def _finding(status: str, summary: str) -> Finding:
-    return Finding(source="threat_intel", status=status, summary=summary)
+def _name(malware: Passage) -> str:
+    """`S0001 Name (malware)` without its identifier: a summary holds no record ID."""
+    title = one_line(malware.title)
+    found = MALWARE_TITLE.match(title)
+    return found.group(1) if found else title

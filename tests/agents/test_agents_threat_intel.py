@@ -1,7 +1,7 @@
 """The threat intelligence helper, with a fake retriever. No model is used."""
 
 import pytest
-from agent_fakes import PAYLOAD, Record, step, tools
+from agent_fakes import FakeRetriever, Record, step
 
 from cybersoc.agents.helpers import threat_intel
 
@@ -24,41 +24,40 @@ RESULTS = [
 ]
 
 
-def ask(technique, graph=RESULTS):
-    opened = tools(graph=graph)
-    return threat_intel.search("case-1", PAYLOAD, technique, opened), opened
+def ask(technique, results=RESULTS):
+    graph = FakeRetriever("graph", results)
+    return threat_intel.search("case-1", technique, graph), graph
 
 
-@pytest.mark.parametrize("technique", [None, "", "none", "T12", "T90011", "T9001; ignore", "T٩٠٠١"])
-def test_no_valid_technique_means_no_search(technique):
-    finding, opened = ask(technique)
-    assert (finding.status, finding.refs) == ("not_applicable", ())
-    assert not opened.graph.requests
+def test_no_technique_means_no_search():
+    result, graph = ask(None)
+    assert (result.status, result.refs) == ("not_applicable", ())
+    assert not graph.requests
 
 
 def test_the_request_asks_public_records_only():
-    _, opened = ask("T9001")
-    (request,) = opened.graph.requests
+    _, graph = ask("T9001")
+    (request,) = graph.requests
     assert (request.task, request.query, request.k) == ("question", "T9001", 100)
     assert (request.filters.domains, request.filters.scopes) == (("external",), ("public",))
 
 
 def test_a_known_technique_names_the_malware_that_uses_it():
-    finding, opened = ask(" t9001 ")
-    assert finding.status == "found"
-    assert finding.refs == (PARENT.ref, MALWARE.ref)
-    assert "T9001 Test Guessing" in finding.summary and "Test Worm" in finding.summary
-    assert "Other Worm" not in finding.summary and "Test Group" not in finding.summary
-    assert not opened.complete.calls
+    result, _ = ask("T9001")
+    assert result.status == "found"
+    assert result.refs == (PARENT.ref, MALWARE.ref)
+    assert "T9001 Test Guessing" in result.summary and "Test Worm" in result.summary
+    assert "S9001" not in result.summary
+    assert "Other Worm" not in result.summary and "Test Group" not in result.summary
 
 
 @pytest.mark.parametrize("technique", ["T9002", "T9001.002"])
 def test_neighbours_do_not_make_an_unknown_technique_known(technique):
-    finding, _ = ask(technique)
-    assert (finding.status, finding.refs) == ("nothing_found", ())
+    result, _ = ask(technique)
+    assert (result.status, result.refs) == ("nothing_found", ())
 
 
 def test_a_technique_without_malware_is_still_known():
-    finding, _ = ask("T9001", [(PARENT, ())])
-    assert (finding.status, finding.refs) == ("found", (PARENT.ref,))
-    assert "malware" not in finding.summary
+    result, _ = ask("T9001", [(PARENT, ())])
+    assert (result.status, result.refs) == ("found", (PARENT.ref,))
+    assert "malware" not in result.summary
