@@ -1,4 +1,4 @@
-"""The cases, one case, the decision and the sandbox, and the page that shows them.
+"""The alerts, the cases, the decisions and the sandbox, and the page that shows them.
 
 Each one needs a login. Only the scripts and styles of the page are public: they hold no data.
 """
@@ -14,11 +14,17 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 
-from cybersoc.agents.executor import Approval, ExecutionResult
 from cybersoc.agents.sandbox import Sandbox
+from cybersoc.agents.state import Approval, ExecutionResult
 from cybersoc.api.auth import check_password
-from cybersoc.api.models import CaseDetail, CaseSummary, DecisionRequest
-from cybersoc.api.workflow import Workflow
+from cybersoc.api.models import (
+    AlertSummary,
+    CaseDetail,
+    CaseSummary,
+    DecisionRequest,
+    StartRequest,
+)
+from cybersoc.api.workflow import Conflict, Workflow
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +50,8 @@ def _unavailable() -> Iterator[None]:
     """Turn any failure into a 503. The details go to the server log only."""
     try:
         yield
+    except Conflict as conflict:
+        raise HTTPException(409, str(conflict)) from None
     except Exception:
         logger.exception("the workflow or the sandbox failed")
         raise HTTPException(503, "Not available. Reload the case before trying again.") from None
@@ -56,7 +64,8 @@ def create_app(
     origins: Collection[str],
     dashboard: Path,
 ) -> FastAPI:
-    """`origins` are the addresses of this site. A decision sent by any other site is refused.
+    """`origins` are the addresses of this site. A request to start or decide a
+    case is refused if any other site sent it.
 
     `dashboard` is the folder of the built page. It may be missing.
     """
@@ -88,6 +97,20 @@ def create_app(
     # The documentation pages would answer without a login.
     app = FastAPI(title="CyberSOC-AI", docs_url=None, redoc_url=None, openapi_url=None)
 
+    @app.get("/alerts")
+    def list_alerts(user: User) -> list[AlertSummary]:
+        with _unavailable():
+            return workflow.list_alerts()
+
+    @app.post("/cases", status_code=202, dependencies=[Depends(own_json)])
+    def start(body: StartRequest, user: User) -> CaseSummary:
+        """The case runs in the background: read it again to see its status."""
+        with _unavailable():
+            case = workflow.start(body.alert_id)
+        if case is None:
+            raise HTTPException(404, "Unknown alert")
+        return case
+
     @app.get("/cases")
     def list_cases(user: User) -> list[CaseSummary]:
         with _unavailable():
@@ -99,8 +122,7 @@ def create_app(
 
     @app.post("/cases/{case_id}/decision", dependencies=[Depends(own_json)])
     def decide(case_id: str, body: DecisionRequest, user: User) -> ExecutionResult:
-        if find(case_id).status != "waiting":
-            raise HTTPException(409, "The case already has a final result")
+        find(case_id)
         with _unavailable():
             return workflow.resume(Approval(case_id=case_id, decided_by=user, **body.model_dump()))
 

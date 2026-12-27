@@ -60,15 +60,16 @@ describe("case list", () => {
         open("");
         const link = await screen.findByRole("link", { name: "DEMO-001" });
         expect(link.getAttribute("href")).toBe("#/cases/DEMO-001");
-        expect(screen.getAllByText("FAKE DATA")).toHaveLength(3);
-        expect(screen.getAllByText("High")).toHaveLength(3);
-        expect(screen.getAllByText("2026-12-20 09:00 UTC")).toHaveLength(3);
+        expect(screen.getAllByText("FAKE DATA")).toHaveLength(4);
+        expect(screen.getAllByText("High")).toHaveLength(4);
+        expect(screen.getAllByText("2026-12-20 09:00 UTC")).toHaveLength(4);
+        expect(screen.queryByText("NOT SEARCHED")).toBeNull();
         expect(await screen.findByText("192.0.2.98")).toBeTruthy();
-        expect(buttons()).toHaveLength(0);
+        expect(buttons().map((item) => item.textContent)).toEqual(["Start case"]);
     });
 
     test("does not call real data fake", async () => {
-        serve({ "/cases": [{ body: [{ ...fixtures.cases[0], source: "graph" }] }] });
+        serve({ "/cases": [{ body: [{ ...fixtures.cases[0], case_id: "DEMO-001", source: "graph" }] }] });
         open("");
         await screen.findByRole("link", { name: "DEMO-001" });
         expect(screen.queryByText("FAKE DATA")).toBeNull();
@@ -77,7 +78,7 @@ describe("case list", () => {
     test("says when there is no case", async () => {
         serve({ "/cases": [{ body: [] }] });
         open("");
-        expect(await screen.findByText("There is no case yet.")).toBeTruthy();
+        expect(await screen.findByText(/There is no case yet/)).toBeTruthy();
     });
 
     test("reloads while a case is running", async () => {
@@ -125,10 +126,10 @@ describe("statuses", () => {
     });
 
     test("a case without a verdict or an action is shown", async () => {
-        const empty = { findings: [], verdict: null, proposed_action: null };
+        const empty = { triage: null, findings: [], verdict: null, proposed_action: null };
         serve({ [CASE]: [{ body: { ...WAITING, ...empty, status: "failed" } }] });
         open();
-        expect(await screen.findAllByText("Not available yet.")).toHaveLength(3);
+        expect(await screen.findAllByText("Not available.")).toHaveLength(4);
     });
 });
 
@@ -247,12 +248,11 @@ describe("decision", () => {
         expect([count(fake, CASE), count(fake, "/sandbox")]).toEqual([2, 2]);
     });
 
-    test("refused closes the box and shows the new proposed action", async () => {
-        const corrected = { ...WAITING.proposed_action, target: "198.51.100.44" };
+    test("refused is final", async () => {
         const fake = serve({
             [CASE]: [
                 { body: WAITING },
-                { body: { ...fixtures.afterRefused, case_id: "DEMO-001", proposed_action: corrected } },
+                { body: { ...fixtures.afterRefused, case_id: "DEMO-001" } },
             ],
             [DECISION]: [{ body: fixtures.refused }],
         });
@@ -260,9 +260,23 @@ describe("decision", () => {
         await confirm("Approve");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(screen.getByRole("status").textContent).toBe(
-            "Refused, nothing was changed: not a valid target for isolate_host",
+            "Refused, nothing was changed: not a valid target for isolate_host. " +
+                "This case is closed. To try again, start the alert again.",
         );
-        expect(screen.getByRole("heading", { name: "Last attempt" })).toBeTruthy();
+        expect(buttons()).toHaveLength(0);
+        expect(screen.getByRole("heading", { name: "Result" })).toBeTruthy();
+        expect(count(fake, DECISION)).toBe(1);
+    });
+
+    test("a changed action is shown after a conflict", async () => {
+        const corrected = { ...WAITING.proposed_action, target: "198.51.100.44" };
+        const fake = serve({
+            [CASE]: [{ body: WAITING }, { body: { ...WAITING, proposed_action: corrected } }],
+            [DECISION]: [{ status: 409 }],
+        });
+        open();
+        await confirm("Approve");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         const next = screen.getByRole("status").nextElementSibling; // the message is by the buttons
         expect(next?.contains(button(/Approve/))).toBe(true);
         const box = await choose("Approve");
@@ -275,7 +289,7 @@ describe("decision", () => {
         [401, "You are not logged in"],
         [403, "not open from the allowed address"],
         [404, "does not exist"],
-        [409, "already has a final result"],
+        [409, "already decided, or its action changed"],
         [422, "Nothing was executed"],
         [500, "The result is unknown"],
         [503, "The result is unknown"],
@@ -283,14 +297,14 @@ describe("decision", () => {
     ] as const)("%s has a clear message, closes the box and reloads", async (status, message) => {
         const fake = serve({
             [CASE]: [{ body: WAITING }],
-            [DECISION]: [status === "offline" ? "offline" : { status, body: { detail: "internal" } }],
+            [DECISION]: [status === "offline" ? "offline" : { status, body: { detail: "secret-path" } }],
         });
         open();
         await confirm("Approve");
         expect((await screen.findByRole("status")).textContent).toContain(message);
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(count(fake, CASE)).toBe(2);
-        expect(document.body.textContent).not.toContain("internal");
+        expect(document.body.textContent).not.toContain("secret-path");
         expect(button(/Approve/).disabled).toBe(false);
     });
 
@@ -303,6 +317,218 @@ describe("decision", () => {
         await confirm("Approve");
         await waitFor(() => expect(buttons()).toHaveLength(0));
         expect(screen.getByRole("alert").textContent).toContain("Not available");
+    });
+});
+
+describe("a failed case whose action ran", () => {
+    test("has a label in the list, and only that case", async () => {
+        const item = (case_id: string, status: string, action_executed: boolean) => ({
+            ...fixtures.cases[0],
+            case_id,
+            status,
+            action_executed,
+        });
+        const cases = [item("A", "failed", true), item("B", "failed", false), item("C", "executed", true)];
+        serve({ "/cases": [{ body: cases }] });
+        open("");
+        const label = await screen.findByText("ACTION EXECUTED"); // exactly one
+        const row = within(label.closest("tr")!);
+        expect(row.getByRole("link", { name: "A" })).toBeTruthy();
+        expect(row.getByText("Failed")).toBeTruthy();
+    });
+
+    test.each([false, true])("says so without its record (damaged: %s)", async (damaged) => {
+        const lost = { action_executed: true, execution_result: null, decided: null, damaged };
+        serve({ [CASE]: [{ body: { ...fixtures.failed, ...lost } }] });
+        open();
+        const text = (await screen.findByText(/^The action of this case was executed/)).textContent;
+        expect(text).toContain("its details cannot be read");
+        expect(text).toContain("cannot be started again");
+        expect(document.body.textContent).not.toContain("start the alert again");
+    });
+});
+
+describe("the decision record and damaged cases", () => {
+    test("the result says who decided, what and why, as plain text", async () => {
+        const comment = `<img src=x onerror="alert(1)"> false alarm`;
+        const decided = { decision: "reject", decided_by: "<b>sara</b>", comment };
+        serve({ [CASE]: [{ body: { ...fixtures.afterExecuted, decided } }] });
+        open();
+        const result = (await screen.findByRole("heading", { name: "Result" })).parentElement!;
+        expect(within(result).getByText("Reject")).toBeTruthy();
+        expect(within(result).getByText("<b>sara</b>")).toBeTruthy();
+        expect(within(result).getByText(comment)).toBeTruthy();
+        expect(result.querySelectorAll("img, b")).toHaveLength(0);
+    });
+
+    test("the real record is shown, and a missing one is not hidden", async () => {
+        serve({ [CASE]: [{ body: fixtures.afterExecuted }] });
+        const page = open();
+        expect(await screen.findByText("anas")).toBeTruthy();
+        expect(screen.getByText("Seen in the firewall log.")).toBeTruthy();
+        page.unmount();
+        serve({ [CASE]: [{ body: { ...fixtures.afterExecuted, decided: null } }] });
+        open();
+        expect(await screen.findByText("The record of the decision cannot be read.")).toBeTruthy();
+    });
+
+    test("a waiting case has no result", async () => {
+        serve({ [CASE]: [{ body: WAITING }] });
+        open();
+        await screen.findByRole("heading", { name: "Findings" });
+        expect(screen.queryByRole("heading", { name: "Result" })).toBeNull();
+    });
+
+    const DAMAGED = {
+        ...WAITING,
+        status: "failed",
+        damaged: true,
+        triage: null,
+        findings: [],
+        verdict: null,
+        proposed_action: null,
+    };
+
+    test.each([
+        ["with its alert", WAITING.input, WAITING.input.alert.title],
+        ["without its alert", null, "This case cannot be read"],
+    ])("a damaged case %s has a general message and no buttons", async (_, input, title) => {
+        serve({ [CASE]: [{ body: { ...DAMAGED, input } }] });
+        open();
+        expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(title);
+        expect(screen.getByText(/damaged, or does not fit/)).toBeTruthy();
+        expect(screen.queryByText(/This case failed/)).toBeNull();
+        expect(buttons()).toHaveLength(0);
+    });
+
+    test("a damaged case does not break the list", async () => {
+        const lost = { title: null, host: null, detected_at: null, severity: null };
+        const damaged = { ...fixtures.cases[0], ...lost, case_id: "BAD-1", status: "failed" };
+        serve({ "/cases": [{ body: [damaged, ...fixtures.cases] }] });
+        open("");
+        expect(await screen.findByRole("link", { name: "BAD-1" })).toBeTruthy();
+        expect(screen.getByText("This case cannot be read.")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "DEMO-001" })).toBeTruthy();
+    });
+});
+
+describe("what was searched, and what failed", () => {
+    const EMPTY = ["rag", "kg", "threat_intel"].map((source, index) => ({
+        id: `F${index + 1}`,
+        source,
+        status: "not_applicable",
+        summary: "Not searched: this part is not connected yet.",
+        refs: [],
+        flags: [],
+    }));
+
+    test("a real case without a search says so on both pages", async () => {
+        const real = { source: "graph", not_searched: true };
+        serve({
+            "/cases": [{ body: [{ ...fixtures.cases[0], ...real }] }],
+            [CASE]: [{ body: { ...WAITING, ...real, findings: EMPTY } }],
+        });
+        const list = open("");
+        expect(await screen.findByText("NOT SEARCHED")).toBeTruthy();
+        list.unmount();
+        open();
+        expect(await screen.findByText("NOT SEARCHED")).toBeTruthy();
+        expect(screen.getByText("Nothing was searched.").parentElement!.textContent).toContain(
+            "uses only the alert and its initial evidence",
+        );
+        expect(screen.getAllByText(/^Not searched: this part/)).toHaveLength(3);
+        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        expect(button(/Approve/)).toBeTruthy();
+    });
+
+    test("a searched case does not say it", async () => {
+        serve({ [CASE]: [{ body: { ...WAITING, source: "graph" } }] });
+        open();
+        await screen.findByRole("heading", { name: "Findings" });
+        expect(screen.queryByText("NOT SEARCHED")).toBeNull();
+        expect(screen.queryByText("Nothing was searched.")).toBeNull();
+    });
+
+    test("a finding with signs of a prompt injection has a warning", async () => {
+        const [finding] = WAITING.findings;
+        const findings = [{ ...finding, flags: ["ignore-instructions"] }];
+        serve({ [CASE]: [{ body: { ...WAITING, findings } }] });
+        open();
+        expect((await screen.findByText(/Do not trust this text/)).textContent).toContain(
+            "ignore-instructions",
+        );
+    });
+
+    test.each([
+        [null, "The reason is in the log of the server.*start the alert again"],
+        [fixtures.executed, "This case failed after its action ran.*cannot be started again"],
+    ])("a failed case is explained", async (result, message) => {
+        serve({ [CASE]: [{ body: { ...fixtures.failed, execution_result: result } }] });
+        open();
+        expect(await screen.findByText(new RegExp(message))).toBeTruthy();
+        expect(screen.getByText("Fake triage, no model was called.")).toBeTruthy();
+        expect(buttons()).toHaveLength(0);
+    });
+});
+
+describe("start a case", () => {
+    const ALERTS = fixtures.alerts.map((item) => ({ ...item, can_start: item.alert_id !== "DEMO-002" }));
+    const LIST = { body: [] as unknown[] };
+
+    async function openAlerts() {
+        open("");
+        fireEvent.click(await screen.findByRole("button", { name: "Start case" }));
+        await screen.findByRole("button", { name: "Start DEMO-001" });
+    }
+
+    const starts = (fake: ReturnType<typeof serve>) =>
+        fake.mock.calls.filter(([path, options]) => path === "/cases" && options?.method === "POST");
+
+    test("shows the alerts, and starts one only once", async () => {
+        const started = { ...fixtures.cases[0], case_id: "DEMO-001", status: "running" };
+        let answer!: (value: { body: unknown }) => void;
+        const slow = new Promise<{ body: unknown }>((resolve) => (answer = resolve));
+        const fake = serve({
+            "/alerts": [{ body: ALERTS }],
+            "/cases": [LIST, slow],
+            [CASE]: [{ body: { ...WAITING, status: "running" } }],
+        });
+        await openAlerts();
+        expect(screen.queryByRole("button", { name: "Start DEMO-002" })).toBeNull();
+        expect(screen.getByText("Already started")).toBeTruthy();
+        expect(starts(fake)).toHaveLength(0);
+        fireEvent.click(button("Start DEMO-001"));
+        fireEvent.click(button("Start DEMO-001"));
+        expect(button("Start DEMO-003").disabled).toBe(true);
+        await act(async () => answer({ body: started }));
+        await waitFor(() => expect(window.location.hash).toBe("#/cases/DEMO-001"));
+        expect(await screen.findByText(/The analysis is running/)).toBeTruthy();
+        expect(starts(fake)).toHaveLength(1);
+        const [, options] = starts(fake)[0];
+        expect(JSON.parse(options!.body as string)).toEqual({ alert_id: "DEMO-001" });
+        expect(options!.headers).toEqual({ "Content-Type": "application/json" });
+    });
+
+    test.each([
+        [401, "You are not logged in"],
+        [403, "not open from the allowed address"],
+        [404, "This alert does not exist"],
+        [409, "already has a case"],
+        [422, "Nothing was started"],
+        [503, "It may not have started"],
+        ["offline", "It may not have started"],
+    ] as const)("%s has a clear message and reloads the alerts", async (status, message) => {
+        const fake = serve({
+            "/alerts": [{ body: ALERTS }],
+            "/cases": [LIST, status === "offline" ? "offline" : { status }],
+        });
+        await openAlerts();
+        fireEvent.click(button("Start DEMO-001"));
+        expect((await screen.findByRole("alert")).textContent).toContain(message);
+        await waitFor(() => expect(count(fake, "/alerts")).toBe(2));
+        await waitFor(() => expect(button("Start DEMO-001").disabled).toBe(false));
+        fireEvent.click(button("Close"));
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 });
 
@@ -342,12 +568,14 @@ describe("attacker text", () => {
     test("is shown as text on both pages and in the box", async () => {
         const item = {
             ...fixtures.afterRefused,
-            findings: [{ source: "x", summary: "x", refs: [{ dataset: "x", dataset_version: "x", record_id: "x" }] }],
+            status: "waiting", // so that the buttons show
+            findings: [{ id: "x", source: "x", status: "x", summary: "x", flags: ["x"], refs: [{ dataset: "x", dataset_version: "x", record_id: "x" }] }],
         };
         const bad = poison(item) as object;
         serve({
             "/cases": [{ body: poison(fixtures.cases) }],
             [CASE]: [{ body: bad }],
+            "/alerts": [{ body: poison(fixtures.alerts) }],
             "/sandbox": [{ body: { [EVIL]: [EVIL] } }],
         });
         const clean = () => {
@@ -357,6 +585,9 @@ describe("attacker text", () => {
         };
         const list = open("");
         expect((await screen.findAllByText(EVIL)).length).toBeGreaterThan(5);
+        clean();
+        fireEvent.click(button("Start case"));
+        await screen.findAllByText("Already started");
         clean();
         list.unmount();
         open();

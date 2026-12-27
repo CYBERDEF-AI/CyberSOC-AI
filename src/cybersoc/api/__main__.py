@@ -1,27 +1,32 @@
 """Run from the repository root:
 
 python -m cybersoc.api add-user NAME    add a user, or change a password
-python -m cybersoc.api                  start the API and the dashboard with fake cases,
-                                        on this computer only
+python -m cybersoc.api                  start the API and the dashboard, on this computer only
+python -m cybersoc.api --fake           the same with invented alerts and answers, without a model
 """
 
 import argparse
+import socket
 import sys
+from contextlib import contextmanager
 from getpass import getpass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from cybersoc.agents.executor import Executor
-from cybersoc.agents.sandbox import Sandbox, load_inventory
+from cybersoc.agents.sandbox import load_inventory
 from cybersoc.api.auth import add_user, load_users
 
 USERS = Path("artifacts/agents/users.json")
+CASES = Path("artifacts/agents/api")
+CONFIG = Path("configs/agents-dev.yaml")
 DASHBOARD = Path("frontend/dist")
 HOST, PORT = "127.0.0.1", 8000
 
 
 def main(arguments: list[str]) -> None:
     parser = argparse.ArgumentParser(prog="python -m cybersoc.api")
+    parser.add_argument("--fake", action="store_true", help="invented alerts, without a model")
+    parser.add_argument("--config", type=Path, default=CONFIG, help="the settings of the model")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("add-user").add_argument("name")
     options = parser.parse_args(arguments)
@@ -36,22 +41,70 @@ def main(arguments: list[str]) -> None:
         return
     if not (users := load_users(USERS)):
         sys.exit("No user yet. Run: python -m cybersoc.api add-user NAME")
-    serve(users)
+    serve(users, options.fake, options.config)
 
 
-def serve(users: dict[str, str]) -> None:
+def serve(users: dict[str, str], fake: bool, config: Path) -> None:
+    from cybersoc.api.app import create_app
+
+    # The port comes first: a second server must stop before it touches the cases of this one.
+    try:
+        server = socket.create_server((HOST, PORT))
+    except OSError:
+        sys.exit(f"Cannot use {HOST}:{PORT}. Is the server already running?")
+
     import uvicorn
 
-    from cybersoc.api.app import create_app
-    from cybersoc.api.fake import FakeWorkflow
-
-    # A final result is permanent, so the fake cases get a new sandbox at each start.
-    with TemporaryDirectory() as folder:
-        sandbox = Sandbox(Path(folder) / "sandbox.db")
-        workflow = FakeWorkflow(Executor(sandbox, load_inventory(Path("."))))
+    with server, fake_cases() if fake else real_cases(config) as workflow:
         origins = [f"http://{HOST}:{PORT}", f"http://localhost:{PORT}"]
-        app = create_app(workflow, sandbox, users, origins, DASHBOARD)
-        uvicorn.run(app, host=HOST, port=PORT)
+        app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD)
+        print(f"Open http://{HOST}:{PORT}", "with FAKE DATA" if fake else "", flush=True)
+        try:
+            uvicorn.Server(uvicorn.Config(app)).run(sockets=[server])
+        except KeyboardInterrupt:
+            pass
+
+
+@contextmanager
+def fake_cases():
+    """A new folder at each start, so that the demo can be repeated."""
+    from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
+    from cybersoc.api.graph import open_workflow
+
+    inventory = load_inventory(Path("."))
+    with (
+        TemporaryDirectory(ignore_cleanup_errors=True) as folder,
+        open_workflow(
+            Path(folder), FAKE_ALERTS, FakeModel(2), fake_investigator(), inventory, "fake"
+        ) as workflow,
+    ):
+        yield workflow
+
+
+@contextmanager
+def real_cases(config: Path):
+    from cybersoc.agents.llm import OllamaLLM, load_settings
+    from cybersoc.api.alerts import load_alerts
+    from cybersoc.api.graph import open_workflow
+    from cybersoc.api.investigation import OnFirstCase, open_investigator
+    from cybersoc.api.model import ModelNotReady, check_model
+
+    settings = load_settings(config)
+    try:
+        check_model(settings)
+    except ModelNotReady as problem:
+        print(f"WARNING: cases will fail until this is fixed. {problem}", file=sys.stderr)
+    llm = OllamaLLM.from_settings(settings)
+    with open_workflow(
+        CASES,
+        load_alerts(Path(".")),
+        llm,
+        OnFirstCase(lambda: open_investigator(llm)),
+        load_inventory(Path(".")),
+        "graph",
+        lambda: check_model(settings),
+    ) as workflow:
+        yield workflow
 
 
 if __name__ == "__main__":

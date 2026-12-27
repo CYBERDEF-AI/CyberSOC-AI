@@ -1,4 +1,4 @@
-/** The four requests of our API. The types follow `src/cybersoc/api/models.py`. */
+/** The requests of our API. The types follow `src/cybersoc/api/models.py`. */
 
 export interface ProposedAction {
     action: string;
@@ -16,17 +16,33 @@ export interface ExecutionResult {
 export interface CaseSummary {
     case_id: string;
     source: string;
+    // The next four are missing if even the alert of a damaged case cannot be read.
+    title: string | null;
+    host: string | null;
+    detected_at: string | null;
+    severity: string | null;
+    status: string;
+    not_searched: boolean;
+    action_executed: boolean; // from the sandbox, so it is right even if the case failed
+}
+
+export interface AlertSummary {
+    alert_id: string;
+    source: string;
     title: string;
     host: string;
-    detected_at: string;
     severity: string;
-    status: string; // any text: the real workflow will add statuses
+    can_start: boolean;
 }
 
 export interface CaseDetail {
     case_id: string;
     source: string;
     status: string;
+    not_searched: boolean; // the investigation agent was not connected
+    action_executed: boolean;
+    damaged: boolean; // the saved case cannot be read
+    // A running, failed or damaged case may not have all of these.
     input: {
         alert: {
             title: string;
@@ -44,13 +60,21 @@ export interface CaseDetail {
             available_at: string;
             observation: string;
         }[];
-    };
+    } | null;
+    triage: {
+        suspicious: boolean;
+        technique: string | null;
+        priority: string;
+        reasoning: string;
+    } | null;
     findings: {
+        id: string;
         source: string;
+        status: string;
         summary: string;
+        flags: string[]; // signs of a prompt injection
         refs: { dataset: string; dataset_version: string; record_id: string }[];
     }[];
-    // A case that is still running, or that failed, may not have these two.
     verdict: {
         classification: string;
         severity: string | null;
@@ -60,6 +84,7 @@ export interface CaseDetail {
     } | null;
     proposed_action: ProposedAction | null;
     execution_result: ExecutionResult | null;
+    decided: { decision: string; decided_by: string; comment: string | null } | null;
 }
 
 export type Sandbox = Record<string, string[]>;
@@ -87,19 +112,25 @@ const get = <T>(path: string) => request<T>(path, { signal: AbortSignal.timeout(
 
 export const listCases = () => get<CaseSummary[]>("/cases");
 export const getCase = (id: string) => get<CaseDetail>(`/cases/${encodeURIComponent(id)}`);
+export const listAlerts = () => get<AlertSummary[]>("/alerts");
 export const getSandbox = () => get<Sandbox>("/sandbox");
+
+const post = <T>(path: string, body: unknown) =>
+    request<T>(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+export const startCase = (alertId: string) => post<CaseSummary>("/cases", { alert_id: alertId });
 
 /** Sends the action and target that the user saw. The API takes the user from the login. */
 export const decide = (id: string, proposed: ProposedAction, decision: Choice, comment: string) =>
-    request<ExecutionResult>(`/cases/${encodeURIComponent(id)}/decision`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            action: proposed.action,
-            target: proposed.target,
-            decision,
-            comment: comment.trim() || null,
-        }),
+    post<ExecutionResult>(`/cases/${encodeURIComponent(id)}/decision`, {
+        action: proposed.action,
+        target: proposed.target,
+        decision,
+        comment: comment.trim() || null,
     });
 
 const COMMON: Record<number, string> = {
@@ -113,9 +144,19 @@ export function loadError(error: unknown): string {
     return COMMON[status] ?? "Not available. Try again in a moment.";
 }
 
+export function startError(error: unknown): string {
+    const status = error instanceof ApiError ? error.status : 0;
+    if (status === 404) return "This alert does not exist.";
+    if (status === 409) return "This alert already has a case. It was not started again.";
+    if (status === 422) return "The API did not accept this request. Nothing was started.";
+    return COMMON[status] ?? "It may not have started. Check the list of cases before trying again.";
+}
+
 export function decisionError(error: unknown): string {
     const status = error instanceof ApiError ? error.status : 0;
-    if (status === 409) return "This case already has a final result. Nothing was changed now.";
+    if (status === 409) {
+        return "Nothing was changed now: this case was already decided, or its action changed.";
+    }
     if (status === 422) return "The API did not accept this request. Nothing was executed.";
     return COMMON[status] ?? "The result is unknown. Check the case below before trying again.";
 }

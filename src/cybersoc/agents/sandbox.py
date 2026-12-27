@@ -102,10 +102,32 @@ class Sandbox:
     def refuse(
         self, case_id: str, action: ProposedAction, approval: Approval, detail: str
     ) -> ExecutionResult:
-        """Record a failed check. The case stays open for a new approval."""
+        """Record a failed check. Here the case stays open, but the graph ends it."""
         with self._transaction() as db:
             self._record(db, case_id, action, approval, "refused", detail)
         return ExecutionResult(case_id=case_id, status="refused", detail=detail)
+
+    def record(self, case_id: str) -> tuple[ExecutionResult, Approval] | None:
+        """What happened to a case, and who decided it: its final result, or its last refusal."""
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute(
+                "SELECT status, detail, recorded_at, approval FROM attempts WHERE case_id = ?"
+                " ORDER BY status = 'refused', id DESC LIMIT 1",
+                (case_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        status, detail, recorded_at, approval = row
+        executed_at = datetime.fromisoformat(recorded_at) if status == "executed" else None
+        result = ExecutionResult(
+            case_id=case_id, status=status, detail=detail, executed_at=executed_at
+        )
+        return result, Approval.model_validate_json(approval)
+
+    def was_executed(self, case_id: str) -> bool:
+        with closing(sqlite3.connect(self.path)) as db:
+            sql = "SELECT 1 FROM attempts WHERE case_id = ? AND status = 'executed'"
+            return db.execute(sql, (case_id,)).fetchone() is not None
 
     def state(self) -> dict[str, list[str]]:
         """The sorted targets of each kind, such as `blocked_ips`."""

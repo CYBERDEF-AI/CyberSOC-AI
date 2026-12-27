@@ -1,115 +1,115 @@
-"""Three invented cases, until `agents/graph.py` exists. Only the executor and sandbox are real."""
+"""The fake mode: invented alerts and model answers. The graph, executor and sandbox are real."""
 
+import time
 from datetime import UTC, datetime, timedelta
-from threading import Lock
 
-from cybersoc.agents.executor import Approval, ExecutionResult, Executor, ProposedAction
-from cybersoc.api.models import CaseDetail, CaseSummary, Finding, Verdict
+from cybersoc.agents.fakes import FakeInvestigator
+from cybersoc.agents.interfaces import InvestigationOutput
+from cybersoc.agents.llm import LLMError, LLMResult, T
+from cybersoc.agents.state import Finding, ResponseAnswer, Triage
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
+from cybersoc.data.schemas.normalized import NormalizedRef
 
 DETECTED = datetime(2026, 12, 20, 9, tzinfo=UTC)
 
 
-def _case(case_id, title, category, host, observation, action, target) -> CaseDetail:
-    return CaseDetail(
-        case_id=case_id,
-        source="fake",
-        status="waiting",
-        input=InvestigationInput(
-            alert=AlertInput(
-                title=title,
-                category=category,
-                initial_severity="high",
-                host=host,
-                source="Wazuh agent",
-                detected_at=DETECTED,
+def _alert(title, category, host, observation) -> InvestigationInput:
+    return InvestigationInput(
+        alert=AlertInput(
+            title=title,
+            category=category,
+            initial_severity="high",
+            host=host,
+            source="Wazuh agent",
+            detected_at=DETECTED,
+            observation=observation,
+        ),
+        assessment_at=DETECTED + timedelta(minutes=30),
+        initial_evidence=[
+            InitialEvidence(
+                source="Fake evidence",
+                observed_at=DETECTED,
+                available_at=DETECTED + timedelta(minutes=5),
                 observation=observation,
-            ),
-            assessment_at=DETECTED + timedelta(minutes=30),
-            initial_evidence=[
-                InitialEvidence(
-                    source="Fake evidence",
-                    observed_at=DETECTED,
-                    available_at=DETECTED + timedelta(minutes=5),
-                    observation=observation,
-                )
-            ],
-        ),
-        findings=[Finding(source="rag", summary="Fake finding, no search was made.", refs=[])],
-        verdict=Verdict(
-            classification="true_positive",
-            severity="high",
-            confidence="medium",
-            explanation="Fake verdict, no model was called.",
-            limitations=["Invented case for the API and the dashboard."],
-        ),
-        proposed_action=ProposedAction(action=action, target=target, reason="Fake proposal."),
+            )
+        ],
     )
 
 
-def fake_cases() -> list[CaseDetail]:
-    return [
-        _case(
-            "DEMO-001",
-            "Repeated connections from an outside address",
-            "network_anomaly",
-            "app-01.astervale.example",
-            "One outside address keeps trying a monitored port.",
-            "block_ip",
-            "192.0.2.98",
-        ),
-        _case(
-            "DEMO-002",
-            "Finance account added to an administrator group",
-            "authentication_anomaly",
-            "dc-01.astervale.example",
-            "The account received rights that nobody approved.",
-            "disable_user",
-            "nadia.benali",
-        ),
-        _case(
-            "DEMO-003",
-            "Proposal for a host that does not exist",
-            "endpoint_security",
-            "ws-03.astervale.example",
-            "The proposed host is not in the inventory, so the executor refuses it.",
-            "isolate_host",
-            "ws-99.astervale.example",
-        ),
-    ]
+FAKE_ALERTS = {
+    "DEMO-001": _alert(
+        "Repeated connections from an outside address",
+        "network_anomaly",
+        "app-01.astervale.example",
+        "One outside address keeps trying a monitored port.",
+    ),
+    "DEMO-002": _alert(
+        "Finance account added to an administrator group",
+        "authentication_anomaly",
+        "dc-01.astervale.example",
+        "The account received rights that nobody approved.",
+    ),
+    "DEMO-003": _alert(
+        "Proposal for a host that does not exist",
+        "endpoint_security",
+        "ws-03.astervale.example",
+        "The proposed host is not in the inventory, so the executor refuses it.",
+    ),
+    "DEMO-004": _alert(
+        "Case where the model fails",
+        "endpoint_security",
+        "ws-01.astervale.example",
+        "The fake model gives no answer, so the case fails.",
+    ),
+}
+ACTIONS = {  # no action for DEMO-004: its model call fails
+    "DEMO-001": ("block_ip", "192.0.2.98"),
+    "DEMO-002": ("disable_user", "nadia.benali"),
+    "DEMO-003": ("isolate_host", "ws-99.astervale.example"),
+}
 
 
-class FakeWorkflow:
-    def __init__(self, executor: Executor) -> None:
-        self.executor = executor
-        self.cases = {case.case_id: case for case in fake_cases()}
-        self.lock = Lock()
+class FakeModel:
+    """Answers after `delay` seconds, so that a case is seen running."""
 
-    def list_cases(self) -> list[CaseSummary]:
-        return [
-            CaseSummary(
-                case_id=case.case_id,
-                source=case.source,
-                title=case.input.alert.title,
-                host=case.input.alert.host,
-                detected_at=case.input.alert.detected_at,
-                severity=case.input.alert.initial_severity,
-                status=case.status,
+    def __init__(self, delay: float) -> None:
+        self.delay = delay
+
+    def complete(self, system: str, user: str, schema: type[T]) -> LLMResult[T]:
+        time.sleep(self.delay)
+        [alert_id] = [name for name, item in FAKE_ALERTS.items() if item.alert.title in user]
+        if schema is Triage:
+            answer = Triage(
+                suspicious=True,
+                technique=None,
+                priority="high",
+                reasoning="Fake triage, no model was called.",
             )
-            for case in self.cases.values()
-        ]
+        elif alert_id not in ACTIONS:
+            raise LLMError("api", "the fake model fails on purpose")
+        else:
+            action, target = ACTIONS[alert_id]
+            answer = ResponseAnswer(
+                classification="true_positive",
+                severity="high",
+                confidence="medium",
+                action=action,
+                target=target,
+                explanation="Fake verdict, no model was called.",
+                limitations=("Invented case for the API and the dashboard.",),
+            )
+        return LLMResult(answer, model="fake", prompt_tokens=0, completion_tokens=0, latency_ms=0)
 
-    def get_case(self, case_id: str) -> CaseDetail | None:
-        return self.cases.get(case_id)
 
-    def resume(self, approval: Approval) -> ExecutionResult:
-        """A refused case keeps waiting, as in the real workflow."""
-        with self.lock:
-            case = self.cases[approval.case_id]
-            result = self.executor.execute(case.case_id, case.proposed_action, approval)
-            if case.status == "waiting":
-                status = "waiting" if result.status == "refused" else result.status
-                self.cases[case.case_id] = case.model_copy(
-                    update={"status": status, "execution_result": result}
-                )
-            return result
+def fake_investigator() -> FakeInvestigator:
+    ref = NormalizedRef(
+        dataset="internal", dataset_version="fake", record_id="revision:" + "0" * 64
+    )
+    finding = Finding(
+        id="F1",
+        source="rag",
+        status="found",
+        summary="Fake finding, no search was made.",
+        refs=(ref,),
+    )
+    return FakeInvestigator(InvestigationOutput((finding,), ()))
