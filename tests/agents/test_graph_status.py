@@ -12,7 +12,8 @@ from cybersoc.agents.graph import (
     start_case,
 )
 from cybersoc.agents.llm import LLMError
-from cybersoc.agents.state import ExecutionResult, Triage
+from cybersoc.agents.state import ExecutionResult
+from cybersoc.agents.triage import TriageAnswer
 
 REFUSED = ExecutionResult(case_id="case-1", status="refused", detail="not a valid target")
 
@@ -62,7 +63,7 @@ def test_running_while_a_step_runs(tmp_path):
 
 
 def test_a_model_error_is_failed(tmp_path):
-    run = Run(tmp_path, llm=FakeLLM({Triage: LLMError("cut", "max_tokens")}))
+    run = Run(tmp_path, llm=FakeLLM({TriageAnswer: LLMError("cut", "max_tokens")}))
     with open_checkpointer(run.db_path) as checkpointer:
         graph = run.graph(checkpointer)
         with pytest.raises(LLMError):

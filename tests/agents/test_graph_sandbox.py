@@ -9,13 +9,14 @@ from contextlib import closing
 
 import pytest
 from pydantic import ValidationError
-from test_graph import ANSWER, HOST, INVENTORY, TRIAGE, Run, approval, new_case, real_executor
+from test_graph import ANSWER, HOST, INVENTORY, MODEL_TRIAGE, Run, approval, new_case, real_executor
 
 from cybersoc.agents.executor import Executor
 from cybersoc.agents.fakes import FakeLLM
 from cybersoc.agents.graph import load_case, open_checkpointer, resume_case, start_case
 from cybersoc.agents.sandbox import ACTIONS, Sandbox
-from cybersoc.agents.state import Approval, ProposedAction, ResponseAnswer, Triage
+from cybersoc.agents.state import Approval, ProposedAction, ResponseAnswer
+from cybersoc.agents.triage import TriageAnswer
 
 OUTSIDE_IP = "203.0.113.7"  # a documentation address, outside the invented 10.10.10.0/24
 EMPTY = {kind: [] for kind in ACTIONS.values()}
@@ -31,7 +32,7 @@ class Flow:
 
     def __init__(self, folder, the_answer=ANSWER):
         self.executor = real_executor(folder)
-        llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: the_answer})
+        llm = FakeLLM({TriageAnswer: MODEL_TRIAGE, ResponseAnswer: the_answer})
         self.run = Run(folder, llm=llm, executor=self.executor)
         self.sandbox = self.executor.inner.sandbox
 

@@ -114,12 +114,20 @@ def read_audit(path: Path) -> tuple[AuditRecord, ...]:
     if lines.pop() != "":
         raise ValueError(f"{path}: the last line does not end with a newline")
     records = tuple(AuditRecord.model_validate_json(line) for line in lines)
-    last_seq: dict[str, int] = {}
+    last: dict[str, AuditRecord] = {}
     for number, record in enumerate(records, start=1):
-        expected = last_seq.get(record.case_id, 0) + 1
-        if record.seq != expected:
+        previous = last.get(record.case_id)
+        expected = 1 if previous is None else previous.seq + 1
+        # A process killed after the approval line, before LangGraph saved the step, runs the
+        # approval again on the next decision with the same seq: only that repeat is allowed.
+        repeated_approval = (
+            previous is not None
+            and record.seq == previous.seq
+            and record.step == previous.step == "approval"
+        )
+        if record.seq != expected and not repeated_approval:
             raise ValueError(
                 f"{path}:{number}: case {record.case_id} has seq {record.seq}, expected {expected}"
             )
-        last_seq[record.case_id] = record.seq
+        last[record.case_id] = record
     return records

@@ -100,6 +100,46 @@ def test_seq_must_run_from_1(tmp_path, seqs):
         read_audit(path)
 
 
+FIRST_THREE = [(1, "triage"), (2, "investigation"), (3, "response")]
+
+
+def write_lines(path, lines):
+    log = AuditLog(path, "run-1", clock)
+    for case_id, seq, step in lines:
+        log.record(case_id, seq, step, 1.0)
+
+
+def test_a_repeated_approval_is_accepted(tmp_path):
+    """A process killed after the approval line runs the approval again, with the same seq."""
+    path = tmp_path / "audit.jsonl"
+    steps = [*FIRST_THREE, (4, "approval"), (4, "approval"), (5, "execute")]
+    write_lines(path, [("case-1", seq, step) for seq, step in steps])
+    assert [(r.seq, r.step) for r in read_audit(path)] == steps
+
+
+@pytest.mark.parametrize(
+    "repeat, error",
+    [
+        ([(4, "approval"), (4, "execute")], "has seq 4, expected 5"),
+        ([(4, "approval"), (5, "execute"), (5, "execute")], "has seq 5, expected 6"),
+    ],
+    ids=["after-approval", "execute"],
+)
+def test_a_repeated_seq_on_another_step_fails(tmp_path, repeat, error):
+    path = tmp_path / "audit.jsonl"
+    write_lines(path, [("case-1", seq, step) for seq, step in [*FIRST_THREE, *repeat]])
+    with pytest.raises(ValueError, match=error):
+        read_audit(path)
+
+
+def test_a_repeated_approval_of_another_case_fails(tmp_path):
+    path = tmp_path / "audit.jsonl"
+    lines = [("case-1", seq, step) for seq, step in [*FIRST_THREE, (4, "approval")]]
+    write_lines(path, [*lines, ("case-2", 4, "approval")])
+    with pytest.raises(ValueError, match="case case-2 has seq 4, expected 1"):
+        read_audit(path)
+
+
 def test_seq_counts_per_case(tmp_path):
     path = tmp_path / "audit.jsonl"
     log = AuditLog(path, "run-1", clock)
