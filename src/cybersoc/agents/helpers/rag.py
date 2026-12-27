@@ -14,7 +14,9 @@ from cybersoc.agents.helpers.common import (
     Records,
     case_query,
     injection_flags,
+    one_line,
     references,
+    same_event,
     visible,
 )
 from cybersoc.agents.llm import LLM, LLMError, ModelStep, load_prompt
@@ -58,15 +60,19 @@ def search(case: Case, vector: Retriever, records: Records) -> tuple[Passage, ..
         for passage in item.passages
         if passage.citation.entity.namespace not in INVENTORY
         and visible(passage.citation.key, case.input.assessment_at, records)
+        and not same_event(passage.citation.key, case.input, records)
     )[:MAX_PASSAGES]
 
 
 def rag_prompt(case: Case, passages: tuple[Passage, ...]) -> str:
+    """Only the topic of the alert: with its details, a small model retells them, and wrongly."""
+    alert = case.input.alert
+    topic = {"title": one_line(alert.title), "category": alert.category}
     numbered = [
         {"number": number, "title": passage.title, "text": passage.text[:MAX_CHARS]}
         for number, passage in enumerate(passages, 1)
     ]
-    return json.dumps({"alert": case_query(case.input), "passages": numbered}, ensure_ascii=False)
+    return json.dumps({"alert": topic, "passages": numbered}, ensure_ascii=False)
 
 
 def summarise(

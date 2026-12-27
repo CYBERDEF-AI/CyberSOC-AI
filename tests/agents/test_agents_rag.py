@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from agent_fakes import LATER, NOW, FakeRetriever, Record, case, facts
+from agent_fakes import BEFORE, LATER, NOW, FakeRetriever, Record, case, facts
 from pydantic import ValidationError
 
 from cybersoc.agents.fakes import FakeLLM
@@ -46,6 +46,14 @@ def test_the_inventory_is_left_to_the_knowledge_graph():
     assert [passage.title for passage in passages] == ["Logon policy"]
 
 
+def test_the_alert_itself_is_not_cited_as_a_past_case():
+    # Both were available at the assessment. The first one is the alert under investigation.
+    itself = Record("itself", "alert", "Same alert", available_at=NOW, occurred_at=NOW)
+    past = Record("past", "alert", "Past alert", occurred_at=BEFORE)
+    passages, _ = find(itself, past, POLICY)
+    assert [passage.title for passage in passages] == ["Past alert", "Logon policy"]
+
+
 def test_a_later_conclusion_never_reaches_the_model():
     result, _, llm = summarise(CONCLUSION, POLICY)
     assert "SECRET VERDICT" not in str(llm.calls)
@@ -83,6 +91,15 @@ def test_a_passage_that_does_not_exist_is_an_invalid_answer():
 def test_the_answer_format_is_strict(wrong):
     with pytest.raises(ValidationError):
         rag.RagAnswer.model_validate_json(json.dumps({"summary": "Text.", "used": [1]} | wrong))
+
+
+def test_the_model_gets_the_topic_of_the_alert_but_not_its_details():
+    _, (step,), _ = summarise(POLICY)
+    assert json.loads(step.prompt)["alert"] == {
+        "title": "Many failed logons",
+        "category": "authentication_anomaly",
+    }
+    assert "Forty failures" not in step.prompt and "One source" not in step.prompt
 
 
 def test_the_prompt_stays_short():

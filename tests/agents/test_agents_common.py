@@ -124,6 +124,7 @@ def stored(value, kind, title, text, visibility="retrievable"):
         kind=kind,
         visibility=visibility,
         available_at=LATER,
+        occurred_at=None,
         attributes=SimpleNamespace(value=value),
         model_content=SimpleNamespace(title=title, text=text),
     )

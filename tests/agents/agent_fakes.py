@@ -54,11 +54,12 @@ class Record:
         dataset="internal",
         fact=None,
         namespace="test",
+        occurred_at=None,
     ):
         public = dataset == "external"
         scope, namespace = ("public", "mitre_attack") if public else ("test", namespace)
         self.kind, self.title, self.text, self.available_at = (kind, title, text, available_at)
-        self.fact = fact
+        self.fact, self.occurred_at = fact, occurred_at
         self.ref = NormalizedRef(
             dataset=dataset,
             dataset_version="test-release",
@@ -126,7 +127,10 @@ class FakeRetriever:
 
 
 def facts(*records):
-    return {r.key: RecordFacts(r.kind, r.title, r.available_at, fact=r.fact) for r in records}
+    return {
+        r.key: RecordFacts(r.kind, r.title, r.available_at, occurred_at=r.occurred_at, fact=r.fact)
+        for r in records
+    }
 
 
 def case(technique=None):

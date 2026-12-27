@@ -7,7 +7,7 @@ audit log, and never reach a model.
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
 from cybersoc.benchmark.cases import investigation_query
@@ -52,10 +52,12 @@ class RecordFacts:
     title: str
     available_at: datetime
     ended_at: datetime | None = None  # work orders only; None if the work never took place
+    occurred_at: datetime | None = None  # past cases only: when the event took place
     fact: str | None = None  # the record as one sentence, when its title alone says too little
 
 
 Records = Mapping[RefKey, RecordFacts]
+SAME_EVENT = timedelta(hours=1)  # some signals of an alert start before its first evidence
 FIELD = re.compile(r"^([A-Z][a-z ]+)\. (.+)$", re.MULTILINE)  # `Access level. read`
 WORK_HOST = re.compile(r" Host\. (\S+)\.$", re.MULTILINE)
 
@@ -74,6 +76,7 @@ def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
             title=_name(record),
             available_at=record.available_at,
             ended_at=ended_at,
+            occurred_at=record.occurred_at if record.kind in CASE_KINDS else None,
             fact=_fact(record),
         )
     return facts
@@ -162,3 +165,15 @@ def visible(reference: RefKey, assessment_at: datetime, records: Records) -> boo
     if facts.kind in REFERENCE_KINDS:
         return True
     raise ValueError(f"no date rule for records of kind {facts.kind}")
+
+
+def same_event(reference: RefKey, payload: InvestigationInput, records: Records) -> bool:
+    """Whether a case record comes from the time of the alert, so that it may be the alert itself.
+
+    The corpus holds some evaluated alerts. Citing such a record would count one event twice.
+    """
+    occurred_at = records[reference].occurred_at
+    if occurred_at is None:
+        return False
+    signals = [payload.alert.detected_at, *(e.observed_at for e in payload.initial_evidence)]
+    return occurred_at >= min(signals) - SAME_EVENT
