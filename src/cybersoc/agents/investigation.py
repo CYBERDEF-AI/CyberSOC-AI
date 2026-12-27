@@ -31,7 +31,7 @@ class RetrievalInvestigator:
         results = (
             documents,
             kg.search(case, self.graph, self.records),
-            threat_intel.search(case.case_id, case.triage.technique, self.graph),
+            threat_intel.search(case, self.graph),
         )
         findings = tuple(
             Finding(

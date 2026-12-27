@@ -1,9 +1,10 @@
 """The threat intelligence helper, with a fake retriever. No model is used."""
 
 import pytest
-from agent_fakes import FakeRetriever, Record, step
+from agent_fakes import PAYLOAD, FakeRetriever, Record, case, step
 
 from cybersoc.agents.helpers import threat_intel
+from cybersoc.agents.state import Case
 
 
 def public(name, title):
@@ -24,12 +25,12 @@ RESULTS = [
 ]
 
 
-def ask(technique, results=RESULTS):
+def ask(technique, results=RESULTS, observation=None):
     graph = FakeRetriever("graph", results)
-    return threat_intel.search("case-1", technique, graph), graph
+    return threat_intel.search(case(technique, observation), graph), graph
 
 
-def test_no_technique_means_no_search():
+def test_no_technique_and_no_cve_means_no_search():
     result, graph = ask(None)
     assert (result.status, result.refs) == ("not_applicable", ())
     assert not graph.requests
@@ -61,3 +62,49 @@ def test_a_technique_without_malware_is_still_known():
     result, _ = ask("T9001", [(PARENT, ())])
     assert (result.status, result.refs) == ("found", (PARENT.ref,))
     assert "malware" not in result.summary
+
+
+KEV = Record(
+    "CVE-2099-0001",
+    "external_knowledge",
+    "CVE-2099-0001 Test Flaw (CISA KEV entry)",
+    dataset="external",
+    namespace="cisa_kev",
+)
+
+
+def test_a_cve_of_the_alert_is_found_in_the_kev_catalog_without_a_technique():
+    result, graph = ask(None, [(KEV, ())], "Scan for cve-2099-0001, then CVE-2099-0001 again.")
+    assert [request.query for request in graph.requests] == ["CVE-2099-0001"]
+    assert (result.status, result.refs) == ("found", (KEV.ref,))
+    assert "CVE-2099-0001 Test Flaw is in the CISA catalog" in result.summary
+
+
+@pytest.mark.parametrize("cve", ["CVE-2099-00012", "CVE-2099-0002"])
+def test_another_cve_is_not_taken_for_the_one_of_the_alert(cve):
+    result, _ = ask(None, [(KEV, ())], f"Seen: {cve}.")
+    assert (result.status, result.refs) == ("nothing_found", ())
+    assert f"{cve} is not in our copy" in result.summary
+
+
+def test_a_cve_record_outside_the_kev_catalog_is_not_called_exploited():
+    plain = public("CVE-2099-0003", "CVE-2099-0003 Plain record")
+    result, _ = ask(None, [(plain, ())], "Seen: CVE-2099-0003.")
+    assert result.status == "nothing_found"
+
+
+def test_a_technique_and_a_cve_share_one_finding():
+    result, _ = ask("T9001", [(KEV, ()), *RESULTS], "Seen: CVE-2099-0001.")
+    assert result.refs == (PARENT.ref, MALWARE.ref, KEV.ref)
+    assert result.summary.count("This does not show") == 1
+
+
+def test_many_cves_do_not_start_many_searches():
+    listed = " ".join(f"CVE-2099-{n}" for n in range(1000, 1020))
+    _, graph = ask(None, [], listed)
+    assert len(graph.requests) == threat_intel.MAX_CVES
+
+
+def test_a_case_without_triage_is_an_error():
+    with pytest.raises(ValueError, match="no triage"):
+        threat_intel.search(Case(case_id="case-1", input=PAYLOAD), FakeRetriever("graph"))

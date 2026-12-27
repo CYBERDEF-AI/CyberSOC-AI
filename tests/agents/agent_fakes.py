@@ -53,11 +53,11 @@ class Record:
         available_at=BEFORE,
         dataset="internal",
         fact=None,
-        namespace="test",
+        namespace=None,
         occurred_at=None,
     ):
         public = dataset == "external"
-        scope, namespace = ("public", "mitre_attack") if public else ("test", namespace)
+        scope, usual = ("public", "mitre_attack") if public else ("test", "test")
         self.kind, self.title, self.text, self.available_at = (kind, title, text, available_at)
         self.fact, self.occurred_at = fact, occurred_at
         self.ref = NormalizedRef(
@@ -65,7 +65,9 @@ class Record:
             dataset_version="test-release",
             record_id="revision:" + sha256(name.encode()).hexdigest(),
         )
-        self.entity = EntityKey(dataset=dataset, scope=scope, namespace=namespace, local_id=name)
+        self.entity = EntityKey(
+            dataset=dataset, scope=scope, namespace=namespace or usual, local_id=name
+        )
         self.key = reference_key(self.ref)
 
     @property
@@ -120,7 +122,7 @@ class FakeRetriever:
                     passages=(record.passage,),
                     paths=tuple(GraphPath(steps=tuple(steps)) for steps in paths),
                 )
-                for rank, (record, paths) in enumerate(results, 1)
+                for rank, (record, paths) in enumerate(results[: request.k], 1)
             ),
             latency_ms=0,
         )
@@ -133,6 +135,10 @@ def facts(*records):
     }
 
 
-def case(technique=None):
+def case(technique=None, observation=None):
     triage = Triage(suspicious=True, technique=technique, priority="high", reasoning="Test.")
-    return Case(case_id="case-1", input=PAYLOAD, triage=triage)
+    payload = PAYLOAD
+    if observation:
+        alert = PAYLOAD.alert.model_copy(update={"observation": observation})
+        payload = PAYLOAD.model_copy(update={"alert": alert})
+    return Case(case_id="case-1", input=payload, triage=triage)
