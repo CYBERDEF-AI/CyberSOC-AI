@@ -13,7 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from urllib.error import URLError
 
@@ -31,7 +31,7 @@ from cybersoc.api import graph as api_graph
 from cybersoc.api.alerts import load_alerts
 from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
 from cybersoc.api.graph import open_workflow
-from cybersoc.api.investigation import NOT_SEARCHED, OnFirstCase, open_investigator
+from cybersoc.api.investigation import NOT_SEARCHED, OnFirstCase
 from cybersoc.api.model import ModelNotReady, check_model
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -638,6 +638,8 @@ def test_the_server_starts_without_a_model_and_says_what_to_do(tmp_path, monkeyp
     monkeypatch.setattr(command, "CASES", tmp_path)
     monkeypatch.setattr(command, "load_inventory", lambda root: INVENTORY)
     monkeypatch.setattr("cybersoc.api.model.check_model", not_ready)
+    search = nullcontext(fake_investigator())  # the real search needs Neo4j and the vectors
+    monkeypatch.setattr("cybersoc.agents.investigation.open_investigator", lambda root, llm: search)
     with command.real_cases(command.CONFIG) as workflow:
         client = connect(workflow, workflow.sandbox)
         assert "Run: ollama pull qwen:4b" in capsys.readouterr().err
@@ -666,7 +668,8 @@ def test_a_second_server_stops_before_it_touches_the_cases(monkeypatch):
 
 
 def test_findings_that_were_not_searched_are_marked(tmp_path):
-    with server(tmp_path, investigator=open_investigator(FakeModel(0))) as (workflow, client):
+    not_searched = FakeInvestigator(InvestigationOutput(NOT_SEARCHED, ()))  # an older case
+    with server(tmp_path, investigator=not_searched) as (workflow, client):
         start(client)
         workflow.queue.join()
         case = client.get("/cases/DEMO-001").json()

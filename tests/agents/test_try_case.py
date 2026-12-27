@@ -2,15 +2,20 @@
 
 import importlib.util
 import json
+import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from ipaddress import ip_network
 from pathlib import Path
 
+import pytest
+
 from cybersoc.agents.audit import read_audit
-from cybersoc.agents.fakes import FakeLLM
+from cybersoc.agents.fakes import FakeInvestigator, FakeLLM
+from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLMError
 from cybersoc.agents.sandbox import Inventory
-from cybersoc.agents.state import ResponseAnswer, Triage
+from cybersoc.agents.state import Finding, ResponseAnswer, Triage
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/agents/try_case.py"
@@ -89,6 +94,9 @@ def test_approve(tmp_path, capsys):
     assert "verdict:     true_positive" in out
     assert "action:      block_ip\ntarget:      185.12.3.4" in out
     assert "F3 threat_intel [found]" in out
+    assert "\nevidence:\n  E1 authentication (2026-11-24 09:02 UTC): 50 failed logins" in out
+    assert "\n  E2 firewall (2026-11-24 09:02 UTC): 185.12.3.4 is an outside address." in out
+    assert out.index("evidence:") < out.index("findings:")
     assert f"sandbox before: {EMPTY}" in out
     assert "execution: executed: block_ip 185.12.3.4" in out
     assert "sandbox after: blocked_ips=['185.12.3.4'], isolated_hosts=[]" in out
@@ -144,3 +152,68 @@ def test_flagged_finding_prints_a_warning(tmp_path, capsys):
     code, _ = run(tmp_path / "out", keyboard("reject"), case=case)
     assert code == 0
     assert "WARNING: F1 has prompt-injection flags: override" in capsys.readouterr().out
+
+
+SEARCHED = Finding(id="F1", source="kg", status="nothing_found", summary="Searched for real.")
+
+
+def test_a_given_investigator_replaces_the_findings_of_the_file(tmp_path, capsys):
+    investigator = FakeInvestigator(InvestigationOutput((SEARCHED,), ()))
+    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    code = try_case.try_case(
+        CASE, llm, INVENTORY, keyboard("reject"), "tester", NOW, tmp_path, investigator
+    )
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "the findings of the case file are not used" in out
+    assert "F1 kg [nothing_found]: Searched for real." in out
+    assert "F3 threat_intel" not in out
+    assert [case.input for case in investigator.calls] == [try_case.load_case_file(CASE).input]
+
+
+class FakeSearch:
+    def __init__(self):
+        self.opened, self.closed = [], 0
+        self.investigator = FakeInvestigator(InvestigationOutput((SEARCHED,), ()))
+
+    @contextmanager
+    def open(self, root, llm):
+        self.opened.append(root)
+        try:
+            yield self.investigator
+        finally:
+            self.closed += 1
+
+
+def run_main(tmp_path, monkeypatch, *options):
+    """main() in tmp_path, with a fake model, a fake inventory and a fake search."""
+    search = FakeSearch()
+    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(try_case, "configured_model_status", lambda settings, read: None)
+    monkeypatch.setattr(try_case.OllamaLLM, "from_settings", lambda settings: llm)
+    monkeypatch.setattr(try_case, "load_inventory", lambda root: INVENTORY)
+    monkeypatch.setattr(try_case, "open_investigator", search.open)
+    monkeypatch.setattr("builtins.input", keyboard("reject"))
+    config = str(ROOT / "configs/agents-dev.yaml")
+    monkeypatch.setattr(sys, "argv", ["try_case.py", "--case", str(CASE), "--config", config])
+    sys.argv.extend(options)
+    with pytest.raises(SystemExit) as done:
+        try_case.main()
+    return done.value.code, search
+
+
+def test_real_search_opens_once_and_closes_at_the_end(tmp_path, monkeypatch, capsys):
+    code, search = run_main(tmp_path, monkeypatch, "--real-search")
+    out = capsys.readouterr().out
+    assert code == 0
+    assert (search.opened, search.closed, len(search.investigator.calls)) == ([Path(".")], 1, 1)
+    assert "opening the search..." in out and "the search is open (" in out
+    assert "the findings of the case file are not used" in out
+
+
+def test_without_real_search_the_search_is_never_opened(tmp_path, monkeypatch, capsys):
+    code, search = run_main(tmp_path, monkeypatch)
+    out = capsys.readouterr().out
+    assert (code, search.opened) == (0, [])
+    assert "opening the search" not in out and "F3 threat_intel [found]" in out

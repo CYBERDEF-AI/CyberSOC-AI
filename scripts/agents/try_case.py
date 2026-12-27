@@ -1,8 +1,10 @@
-"""Run one invented case through the agents by hand: real model, fake findings, real sandbox.
+"""Run one invented case through the agents by hand: real model, fake or real search, real sandbox.
 
 Example:
     .venv/bin/python scripts/agents/try_case.py
     .venv/bin/python scripts/agents/try_case.py --case scripts/agents/cases/brute-force.json
+    .venv/bin/python scripts/agents/try_case.py --real-search
+With --real-search, Achraf's search finds the findings: the findings of the case file are not used.
 Output: artifacts/agents/try/<case_id>/ (checkpoints.sqlite, audit.jsonl, sandbox.sqlite).
 The sandbox checks targets against the inventory of the internal release (load_inventory).
 """
@@ -11,7 +13,8 @@ import argparse
 import getpass
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,9 +22,11 @@ from cybersoc.agents.audit import AuditLog, AuditRecord, read_audit
 from cybersoc.agents.executor import Executor
 from cybersoc.agents.fakes import FakeInvestigator
 from cybersoc.agents.graph import build_graph, open_checkpointer, resume_case, start_case
-from cybersoc.agents.interfaces import InvestigationOutput
+from cybersoc.agents.interfaces import InvestigationOutput, Investigator
+from cybersoc.agents.investigation import open_investigator
 from cybersoc.agents.llm import LLM, LLMError, LLMSettings, OllamaLLM, load_settings
 from cybersoc.agents.ollama_status import configured_model_status, read_url
+from cybersoc.agents.response import evidence_ids
 from cybersoc.agents.sandbox import Inventory, Sandbox, load_inventory
 from cybersoc.agents.state import Approval, Case, Finding, ProposedAction, proposed_action
 from cybersoc.data.schemas.evaluation import InvestigationInput
@@ -83,6 +88,9 @@ def print_pause(case: Case, action: ProposedAction) -> None:
     print(f"limitations: {'; '.join(answer.limitations) or '-'}")
     print(f"action:      {action.action}")
     print(f"target:      {action.target}")
+    print("evidence:")
+    for id_, item in zip(evidence_ids(case.input), case.input.initial_evidence, strict=True):
+        print(f"  {id_} {item.source} ({item.observed_at:%Y-%m-%d %H:%M} UTC): {item.observation}")
     print("findings:")
     for finding in case.findings:
         print(f"  {finding.id} {finding.source} [{finding.status}]: {finding.summary}")
@@ -114,15 +122,22 @@ def try_case(
     decided_by: str,
     now: datetime,
     output: Path = OUTPUT,
+    investigator: Investigator | None = None,
 ) -> int:
-    """The whole flow. Returns the exit code: 0 done, 1 model error."""
+    """The whole flow. Returns the exit code: 0 done, 1 model error.
+
+    Without `investigator`, the findings of the case file stand in for the search.
+    """
     case_file = load_case_file(case_path)
+    if investigator is None:
+        investigator = FakeInvestigator(InvestigationOutput(case_file.findings, ()))
+    else:
+        print("real search: the findings of the case file are not used, only its input")
     case_id = f"{case_path.stem}-{now.strftime('%Y%m%dT%H%M%SZ')}"
     folder = output / case_id
     folder.mkdir(parents=True, exist_ok=False)
     audit_path = folder / "audit.jsonl"
     audit = PrintingAuditLog(audit_path, case_id, lambda: datetime.now(UTC))
-    investigator = FakeInvestigator(InvestigationOutput(case_file.findings, ()))
     sandbox = Sandbox(folder / "sandbox.sqlite")
     executor = Executor(sandbox, inventory)
     with open_checkpointer(folder / "checkpoints.sqlite") as checkpointer:
@@ -149,11 +164,24 @@ def try_case(
     return 0
 
 
+@contextmanager
+def real_search(llm: LLM) -> Iterator[Investigator]:
+    """Achraf's search, opened once (minutes), and its connections closed at the end."""
+    print("opening the search...", flush=True)
+    started = time.perf_counter()
+    with open_investigator(ROOT, llm) as investigator:
+        print(f"the search is open ({time.perf_counter() - started:.0f} s)", flush=True)
+        yield investigator
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--case", type=Path, default=CASE)
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--model", help="replaces the model of the config")
+    parser.add_argument(
+        "--real-search", action="store_true", help="search with Achraf's investigator"
+    )
     args = parser.parse_args()
     settings = load_settings(args.config)
     if args.model is not None:
@@ -166,7 +194,16 @@ def main() -> None:
         f"inventory: {len(inventory.hostnames)} hosts, {len(inventory.usernames)} users,"
         f" {len(inventory.networks)} networks ({time.perf_counter() - started:.1f} s)"
     )
-    code = try_case(args.case, llm, inventory, input, getpass.getuser(), datetime.now(UTC))
+    with real_search(llm) if args.real_search else nullcontext() as investigator:
+        code = try_case(
+            args.case,
+            llm,
+            inventory,
+            input,
+            getpass.getuser(),
+            datetime.now(UTC),
+            investigator=investigator,
+        )
     sys.exit(code)
 
 

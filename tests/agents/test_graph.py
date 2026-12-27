@@ -24,7 +24,8 @@ from cybersoc.agents.graph import (
     start_case,
 )
 from cybersoc.agents.interfaces import InvestigationOutput
-from cybersoc.agents.llm import LLMError, LLMResult, ModelStep
+from cybersoc.agents.llm import LLMError, LLMResult, ModelStep, load_prompt
+from cybersoc.agents.response import ResponseAnswerV3
 from cybersoc.agents.sandbox import Inventory, Sandbox
 from cybersoc.agents.state import (
     Approval,
@@ -190,7 +191,26 @@ def test_start_pauses_at_approval(tmp_path):
     triage, investigation, response = run.lines()
     assert (triage.prompt_version, triage.model, triage.latency_ms) == ("triage-v1", "fake", 500.0)
     assert [ref.model_dump() for ref in investigation.refs] == [REF_A, REF_B]  # no repeats
-    assert response.prompt_version == "response-v1"
+    assert response.prompt_version == "response-v2"
+
+
+def test_the_graph_uses_the_given_response_version(tmp_path):
+    v3 = ResponseAnswerV3(**ANSWER.model_dump())
+    run = Run(tmp_path, llm=FakeLLM({Triage: TRIAGE, ResponseAnswerV3: v3}))
+    with open_checkpointer(run.db_path) as checkpointer:
+        audit = AuditLog(run.audit_path, "run-1", lambda: AT)
+        graph = build_graph(
+            run.llm,
+            run.investigator,
+            run.executor,
+            audit,
+            checkpointer,
+            response_version="response-v3",
+        )
+        case = start_case(graph, new_case())
+    assert case.answer == ANSWER
+    assert run.lines()[-1].prompt_version == "response-v3"
+    assert run.llm.calls[-1][0] == load_prompt("response-v3")
 
 
 def test_approve_executes_once(tmp_path):
@@ -437,3 +457,37 @@ def test_a_killed_approval_never_applies_the_old_decision(tmp_path, first, secon
     assert [call[2].decision for call in run.executor.calls] == [second]
     assert [step for step, _ in run.steps()][3] == "approval"
     assert run.lines()[3].output["decision"] == second
+
+
+@pytest.mark.parametrize("first, second", DECISIONS)
+def test_a_kill_after_the_approval_line_repeats_its_seq(tmp_path, first, second):
+    """A kill after the approval line, before LangGraph saves the step: the step runs again."""
+    script = str(Path(__file__).parent / "crash_after_approval.py")
+    child = subprocess.run(
+        [sys.executable, script, str(tmp_path), first],
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert child.returncode == 1, child.stderr
+    run = Run(tmp_path, executor=real_executor(tmp_path))
+    with open_checkpointer(run.db_path) as checkpointer:
+        case = resume_case(run.graph(checkpointer), approval(second))
+    lines = run.lines()
+    assert [(line.step, line.seq) for line in lines] == [
+        ("triage", 1),
+        ("investigation", 2),
+        ("response", 3),
+        ("approval", 4),
+        ("approval", 4),
+        ("execute", 5),
+    ]
+    assert [line.output["decision"] for line in lines[3:5]] == [first, second]
+    assert case.approval.decision == second
+    assert case.execution.status == ("executed" if second == "approve" else "rejected")
+    with closing(sqlite3.connect(tmp_path / "sandbox.db")) as db:
+        attempts = db.execute("SELECT status FROM attempts").fetchall()
+    assert attempts == [(case.execution.status,)]  # the action ran at most once
+    sandbox = run.executor.inner.sandbox.state()
+    assert sandbox["isolated_hosts"] == ([HOST] if second == "approve" else [])

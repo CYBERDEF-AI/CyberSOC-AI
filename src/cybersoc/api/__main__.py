@@ -8,7 +8,7 @@ python -m cybersoc.api --fake           the same with invented alerts and answer
 import argparse
 import socket
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from getpass import getpass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -86,7 +86,7 @@ def real_cases(config: Path):
     from cybersoc.agents.llm import OllamaLLM, load_settings
     from cybersoc.api.alerts import load_alerts
     from cybersoc.api.graph import open_workflow
-    from cybersoc.api.investigation import OnFirstCase, open_investigator
+    from cybersoc.api.investigation import SearchNotReady, open_investigator
     from cybersoc.api.model import ModelNotReady, check_model
 
     settings = load_settings(config)
@@ -95,15 +95,22 @@ def real_cases(config: Path):
     except ModelNotReady as problem:
         print(f"WARNING: cases will fail until this is fixed. {problem}", file=sys.stderr)
     llm = OllamaLLM.from_settings(settings)
-    with open_workflow(
-        CASES,
-        load_alerts(Path(".")),
-        llm,
-        OnFirstCase(lambda: open_investigator(llm)),
-        load_inventory(Path(".")),
-        "graph",
-        lambda: check_model(settings),
-    ) as workflow:
+    with ExitStack() as stack:
+        try:  # before the server accepts requests: it takes minutes
+            investigator = stack.enter_context(open_investigator(llm))
+        except SearchNotReady as problem:
+            sys.exit(str(problem))
+        workflow = stack.enter_context(
+            open_workflow(
+                CASES,
+                load_alerts(Path(".")),
+                llm,
+                investigator,
+                load_inventory(Path(".")),
+                "graph",
+                lambda: check_model(settings),
+            )
+        )
         yield workflow
 
 

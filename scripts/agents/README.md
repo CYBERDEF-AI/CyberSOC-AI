@@ -5,7 +5,7 @@ Hand-run scripts for the SOC agents (`src/cybersoc/agents/`). They call a local 
 
 ## One model at a time
 
-Never load or run Qwen and Phi together. Both scripts first read Ollama's `/api/ps` and stop if a
+Never load or run Qwen and Phi together. The scripts first read Ollama's `/api/ps` and stop if a
 model other than the configured one is loaded; the message gives the `ollama stop <name>` command.
 After a run, unload the model: `ollama stop qwen3.5:4b-q4_K_M`.
 
@@ -17,11 +17,17 @@ After a run, unload the model: `ollama stop qwen3.5:4b-q4_K_M`.
 ```
 
 Options: `--case` (default `scripts/agents/cases/brute-force.json`), `--config` (default
-`configs/agents-dev.yaml`), `--model` (replaces the model of the config).
+`configs/agents-dev.yaml`), `--model` (replaces the model of the config), `--real-search`.
+
+`--real-search` uses Achraf's real search instead of the findings of the case file: only the
+`input` of the file is used, and the script says so. It opens the search once and prints the time
+(about 2 to 3 minutes), and closes it at the end. It needs the same files, Neo4j and packages as
+the real server (`docs/agents/README.md`, section 7.2).
 
 First it loads the inventory of the internal release once (`load_inventory`, about 5 s) and
 prints its size and time. Then it prints one line per step, the proposed answer, the proposed
-action and its target (for `open_ticket` the target is the case id) and the findings, and asks
+action and its target (for `open_ticket` the target is the case id), the evidence with its ids
+(E1, E2, ... as the Response model saw them) and the findings, and asks
 `Type approve or reject:`. Your decision becomes an `Approval` of exactly the shown action and
 target; your OS user name is `decided_by`. Both decisions go to Anas's real executor: it checks
 the target against the inventory and writes to a sandbox database (nothing real is changed).
@@ -42,13 +48,61 @@ approval; nothing is executed. Output: `artifacts/agents/smoke/<run-id>/` (`raw.
 raw model response, `audit.jsonl`, `checkpoints.sqlite`, `summary.json`). It reads only
 `inputs.json` of the representative set, never a verdict file.
 
+## evaluate.py: score the agents on cases with known verdicts
+
+Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
+`src/cybersoc/agents/evaluation.py`; the plan is `docs/agents/README.md`, section 11.
+
+```
+# 0. Oussama's input lines to our cases file (never reads the verdicts).
+.venv/bin/python scripts/agents/evaluate.py convert \
+    --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
+
+# 1. No model: run the RAG and KG searches of every case and stop on a leak. Also prints
+#    the estimated single prompt size of each case and how many are above the limit.
+.venv/bin/python scripts/agents/evaluate.py check --cases CASES.jsonl
+
+# 2. Answer every case (never reads the verdicts).
+.venv/bin/python scripts/agents/evaluate.py run --cases CASES.jsonl --mode multi \
+    --search both --config configs/agents-dev.yaml --run-id multi-both-1 --runs 3
+
+# 3. Score one run against the verdicts: writes scores.json and scores.md.
+.venv/bin/python scripts/agents/evaluate.py score --run-id multi-both-1 \
+    --verdicts VERDICTS.jsonl
+
+# 4. One table, one row per scored run (the runs must use the same cases).
+.venv/bin/python scripts/agents/evaluate.py compare --run-ids single-none-1 multi-both-1
+```
+
+- A cases line: `{"case_id": "...", "input": <InvestigationInput>}`. A verdicts line:
+  `{"case_id": "...", "classification": "..."}`.
+- `convert`: each related alert becomes an evidence item after the original ones (source
+  "related alert", observation "title: observation", times = its detection time), and
+  `assessment_at` = the latest of the alert's detection and every evidence `available_at`.
+  An unknown key or an existing `--out` file is an error. It prints the number of cases, the
+  number with related alerts, and the number where a related alert is later than the alert.
+- `run` options: `--mode single|multi`, `--search none|vector|graph|both`, `--runs N` (all
+  cases once, then all again; case ids `<id>-r<n>`), `--limit N` (the first N cases),
+  `--response-prompt response-v2|response-v3` (multi only; default response-v2).
+- `none` needs no Neo4j and no vector files. The other options and `check` open Achraf's search
+  (Neo4j, `artifacts/graph/all/`, the vector files; about 2 to 3 minutes) and the corpus.
+- `multi` runs the real graph until the approval pause; the executor is never called. `single`
+  makes one model call per case and has no threat intel.
+- A model error (`LLMError`) is a broken answer and the run goes on. Any other error, any
+  leak, and any model call with more than 3,584 prompt tokens (Ollama's count) stops the run.
+  An existing run folder is an error.
+- Run folder: `settings.json` (model name and digest, config, prompt versions, mode, search,
+  cases, git commit, corpus and retriever versions, machine), `answers.jsonl` (one line per case
+  and run, written as soon as the case ends), `audit.jsonl`, and in multi mode `checkpoints.sqlite`. Then
+  `scores.json` and `scores.md` from `score`.
+
 ## Real and fake
 
 | Part | try_case.py | smoke_model.py |
 |---|---|---|
 | Triage and Response models | real (Ollama) | real (Ollama) |
 | Graph, checkpoints, audit log | real | real |
-| Investigator (RAG, KG, threat intel) | fake: the findings of the case file | fake: 2 fixed findings, or none |
+| Investigator (RAG, KG, threat intel) | fake: the findings of the case file; real with `--real-search` | fake: 2 fixed findings, or none |
 | Executor | real (Anas's Executor and Sandbox, a new sandbox file per run) | fake, never reached |
 | Alert | invented case file | AVX-AI input |
 
