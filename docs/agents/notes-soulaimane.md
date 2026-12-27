@@ -71,6 +71,46 @@ I also lead the integration of all parts.
   wins, because no RESUME write was saved). Both run with the fake and with Anas's real
   sandbox.
 
+## Finding: a killed process wrote the same audit number twice (fixed)
+
+- A process killed just after the approval line was written, before LangGraph saved the
+  step, ran the approval again on the next decision with the same `seq`. The file then
+  had two lines with one number, and `read_audit` refused it. VERIFIED by a test first
+  (`test_a_kill_after_the_approval_line_repeats_its_seq` in `test_graph.py`, child script
+  `crash_after_approval.py`, 2 decision pairs).
+- Fix (`audit.py:121-128`): only a repeated approval line of the same case may repeat
+  its `seq`. Any other repeat still fails (`test_audit.py:112-140`).
+
+## Finding: evidence ids made the model cite (2026-12-26 to 27)
+
+- response-v1 gave ids only to the findings (F1, F2). In the AVX smoke runs, 4 of 10
+  Qwen explanations cited an id; with no findings, 0 of 3 could cite anything
+  (`artifacts/agents/smoke/*/audit.jsonl`).
+- response-v2 gives each evidence item an id (E1, E2) as well. All 3 Qwen answers since
+  then cite at least one E id: try_case on 2026-12-27 `[E1] [E2] [F3]`, and both cases
+  of `rehearsal-multi-both`. Single mode (single-v1): 2 of 4 used brackets; the other 2
+  named "evidence E2" without brackets, so `score` counts them as "no citation".
+- Only 3 answers: a sign, not a proof.
+
+## Finding: the technique menu (CORE 10, 2026-12-27)
+
+- triage-v1 let the model write any ATT&CK id. On 4 cases (brute-force, AVX-AI-001 to
+  003), Qwen gave T1078, T1078.001, T1558.002 and T1547.001: 0 of 4 matched what I
+  expected before the run (T1110, T1110, T1110, T1489 or none). That expectation is an
+  opinion, not a ground truth.
+- triage-v2 and v3 give a menu of 22 techniques from our corpus (`techniques.py`) and
+  put it in the JSON schema. Both gave 4 of 4, and no answer was outside the menu
+  (12 calls, `artifacts/agents/triage/menu-1/results.jsonl`). The menu costs about 182
+  prompt tokens (608 to 790 for brute-force).
+- On AVX-AI-003, v3 (reasoning first) said not suspicious, low; v2 said suspicious, high.
+
+## Finding: the vector files are reproducible (2026-12-27)
+
+- The vector build on my laptop (Fedora, 14 GB RAM, no NVIDIA GPU) took 2 h 09 min and
+  gave the same fingerprint as the team's files (`artifacts/vector/embeddings/
+  full-original-e2a5f24af9584b18`). Opening both searches then took 157 s; loading the
+  graph into Neo4j took 27 s (48,826 nodes, 55,317 links).
+
 ## Answered questions
 
 - `reasoning_effort="none"` with `response_format` on Qwen3.5-4B: it works. 20 of 20 calls

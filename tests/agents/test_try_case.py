@@ -15,7 +15,8 @@ from cybersoc.agents.fakes import FakeInvestigator, FakeLLM
 from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLMError
 from cybersoc.agents.sandbox import Inventory
-from cybersoc.agents.state import Finding, ResponseAnswer, Triage
+from cybersoc.agents.state import Finding, ResponseAnswer
+from cybersoc.agents.triage import TriageAnswer
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/agents/try_case.py"
@@ -33,7 +34,9 @@ spec = importlib.util.spec_from_file_location("try_case", SCRIPT)
 try_case = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(try_case)
 
-TRIAGE = Triage(suspicious=True, technique="T1110", priority="high", reasoning="Burst.")
+TRIAGE = TriageAnswer(
+    suspicious=True, technique="T1110 Brute Force", priority="high", reasoning="Burst."
+)
 ANSWER = ResponseAnswer(
     classification="true_positive",
     severity="high",
@@ -57,7 +60,7 @@ def keyboard(*words):
 
 
 def run(tmp_path, read, llm=None, case=CASE):
-    llm = llm or FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    llm = llm or FakeLLM({TriageAnswer: TRIAGE, ResponseAnswer: ANSWER})
     code = try_case.try_case(case, llm, INVENTORY, read, "tester", NOW, output=tmp_path)
     folder = tmp_path / "brute-force-20261124T092005Z"
     return code, folder
@@ -116,7 +119,7 @@ def test_reject_changes_nothing(tmp_path, capsys):
 
 def test_open_ticket_shows_the_case_id_as_target(tmp_path, capsys):
     ticket = ANSWER.model_copy(update={"action": "open_ticket", "target": None})
-    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ticket})
+    llm = FakeLLM({TriageAnswer: TRIAGE, ResponseAnswer: ticket})
     code, _ = run(tmp_path, keyboard("approve"), llm=llm)
     out = capsys.readouterr().out
     assert code == 0
@@ -136,7 +139,7 @@ def test_a_wrong_word_asks_again(tmp_path, capsys):
 
 
 def test_model_error_exits_with_1(tmp_path, capsys):
-    llm = FakeLLM({Triage: LLMError("cut", "the answer reached max_tokens=512")})
+    llm = FakeLLM({TriageAnswer: LLMError("cut", "the answer reached max_tokens=512")})
     read = keyboard()
     code, folder = run(tmp_path, read, llm=llm)
     assert (code, read.prompts) == (1, [])
@@ -159,7 +162,7 @@ SEARCHED = Finding(id="F1", source="kg", status="nothing_found", summary="Search
 
 def test_a_given_investigator_replaces_the_findings_of_the_file(tmp_path, capsys):
     investigator = FakeInvestigator(InvestigationOutput((SEARCHED,), ()))
-    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    llm = FakeLLM({TriageAnswer: TRIAGE, ResponseAnswer: ANSWER})
     code = try_case.try_case(
         CASE, llm, INVENTORY, keyboard("reject"), "tester", NOW, tmp_path, investigator
     )
@@ -188,7 +191,7 @@ class FakeSearch:
 def run_main(tmp_path, monkeypatch, *options):
     """main() in tmp_path, with a fake model, a fake inventory and a fake search."""
     search = FakeSearch()
-    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    llm = FakeLLM({TriageAnswer: TRIAGE, ResponseAnswer: ANSWER})
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(try_case, "configured_model_status", lambda settings, read: None)
     monkeypatch.setattr(try_case.OllamaLLM, "from_settings", lambda settings: llm)

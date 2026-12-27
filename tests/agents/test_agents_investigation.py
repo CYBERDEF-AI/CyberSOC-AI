@@ -12,7 +12,8 @@ from cybersoc.agents.graph import build_graph, case_status, open_checkpointer, s
 from cybersoc.agents.helpers.rag import RagAnswer
 from cybersoc.agents.investigation import GRAPH, RetrievalInvestigator, open_investigator
 from cybersoc.agents.llm import LLMError
-from cybersoc.agents.state import Case, ResponseAnswer, Triage, update_case
+from cybersoc.agents.state import Case, ResponseAnswer, update_case
+from cybersoc.agents.triage import TriageAnswer
 from cybersoc.data import corpus
 from cybersoc.retrieval.graph import load
 
@@ -59,7 +60,7 @@ def test_an_injection_flag_reaches_the_finding():
 
 
 def test_the_real_graph_runs_a_case_until_the_approval(tmp_path):
-    triage = Triage(suspicious=True, technique=None, priority="high", reasoning="Test.")
+    triage = TriageAnswer(suspicious=True, technique="none", priority="high", reasoning="Test.")
     answer = ResponseAnswer(
         classification="undetermined",
         severity=None,
@@ -69,7 +70,7 @@ def test_the_real_graph_runs_a_case_until_the_approval(tmp_path):
         explanation="Seen in [F1].",
         limitations=("Test.",),
     )
-    llm = FakeLLM({Triage: triage, RagAnswer: ANSWER, ResponseAnswer: answer})
+    llm = FakeLLM({TriageAnswer: triage, RagAnswer: ANSWER, ResponseAnswer: answer})
     audit = AuditLog(tmp_path / "audit.jsonl", "run-1", lambda: NOW)
     built = investigator()
     built.llm = llm
@@ -79,7 +80,7 @@ def test_the_real_graph_runs_a_case_until_the_approval(tmp_path):
         assert case_status(graph, "case-1") == "waiting"
     assert [f.id for f in paused.findings] == ["F1", "F2", "F3"]
     assert [(line.step, line.prompt_version) for line in read_audit(audit.path)] == [
-        ("triage", "triage-v1"),
+        ("triage", "triage-v2"),
         ("investigation", "rag-v1"),
         ("investigation", None),
         ("response", "response-v2"),

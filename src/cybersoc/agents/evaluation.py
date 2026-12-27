@@ -576,6 +576,7 @@ def run_evaluation(
                 checkpointer,
                 timer=timer,
                 response_version=plan.prompts["response"],
+                triage_version=plan.prompts["triage"],
             )
         for run in range(1, plan.runs + 1):
             for line in cases:

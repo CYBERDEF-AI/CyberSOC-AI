@@ -48,6 +48,18 @@ approval; nothing is executed. Output: `artifacts/agents/smoke/<run-id>/` (`raw.
 raw model response, `audit.jsonl`, `checkpoints.sqlite`, `summary.json`). It reads only
 `inputs.json` of the representative set, never a verdict file.
 
+## compare_triage.py: Triage alone, with each prompt version
+
+```
+.venv/bin/python scripts/agents/compare_triage.py --config configs/agents-dev.yaml \
+    --run-id menu-1 --cases brute-force AVX-AI-001 --versions triage-v1 triage-v2 triage-v3
+```
+
+One real model call per case and version: no search, no Response, no graph. Cases are the
+alerts of `load_alerts` (`src/cybersoc/api/alerts.py`: the 12 AVX-AI inputs and `brute-force`),
+never a verdict file. Output: `artifacts/agents/triage/<run-id>/results.jsonl` (the model's own
+answer, seconds and tokens, or the error) and a table on screen.
+
 ## evaluate.py: score the agents on cases with known verdicts
 
 Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in

@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 from cybersoc.agents.fakes import FakeInvestigator
 from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLMError, LLMResult, T
-from cybersoc.agents.state import Finding, ResponseAnswer, Triage
+from cybersoc.agents.state import Finding, ResponseAnswer
+from cybersoc.agents.triage import TriageAnswer
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.normalized import NormalizedRef
 
@@ -78,10 +79,10 @@ class FakeModel:
     def complete(self, system: str, user: str, schema: type[T]) -> LLMResult[T]:
         time.sleep(self.delay)
         [alert_id] = [name for name, item in FAKE_ALERTS.items() if item.alert.title in user]
-        if schema is Triage:
-            answer = Triage(
+        if schema is TriageAnswer:
+            answer = TriageAnswer(
                 suspicious=True,
-                technique=None,
+                technique="none",
                 priority="high",
                 reasoning="Fake triage, no model was called.",
             )

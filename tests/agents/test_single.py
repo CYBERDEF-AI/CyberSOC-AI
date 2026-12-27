@@ -80,9 +80,9 @@ def test_a_prompt_that_may_not_fit_raises_before_the_call():
 
 
 def test_the_limit_uses_the_estimate():
-    assert (single.CHARS_PER_TOKEN, single.PROMPT_LIMIT) == (2.8, 3584)
+    assert (single.CHARS_PER_TOKEN, single.PROMPT_LIMIT) == (3.5, 3584)
     system, user = "a" * 27, "b" * 28
-    assert single.estimated_tokens(system, user) == 20  # 55 / 2.8 = 19.6, cut, plus one
+    assert single.estimated_tokens(system, user) == 16  # 55 / 3.5 = 15.7, cut, plus one
 
 
 def test_single_tokens_is_the_estimate_of_the_prompt_run_single_sends():

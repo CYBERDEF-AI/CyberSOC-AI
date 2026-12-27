@@ -22,9 +22,10 @@ PROMPT_VERSION = "single-v1"
 CONTEXT_TOKENS = 4096  # the Ollama context of the model
 ANSWER_TOKENS = 512  # max_tokens in configs/agents.yaml
 PROMPT_LIMIT = CONTEXT_TOKENS - ANSWER_TOKENS  # 3584 prompt tokens at most
-# The lowest ratio of 26 Qwen calls in artifacts/agents/smoke/qwen-* and artifacts/agents/try/
-# (system + user characters / prompt_tokens: 2.86 to 3.97), rounded down to one decimal.
-CHARS_PER_TOKEN = 2.8
+# The lowest ratio of the 8 rag-v1, response-v2 and single-v1 Qwen calls of the rehearsal-*
+# runs in artifacts/agents/eval/ (system + user characters / prompt_tokens: 3.57 to 3.75),
+# rounded down to one decimal. Triage prompts have a lower ratio (2.91 and 2.93).
+CHARS_PER_TOKEN = 3.5
 
 
 @dataclass(frozen=True)

@@ -37,7 +37,8 @@ from cybersoc.agents.helpers import kg
 from cybersoc.agents.helpers.rag import RagAnswer
 from cybersoc.agents.llm import LLMError, LLMResult
 from cybersoc.agents.response import ResponseAnswerV3
-from cybersoc.agents.state import Case, ResponseAnswer, Triage
+from cybersoc.agents.state import Case, ResponseAnswer
+from cybersoc.agents.triage import TriageAnswer
 from cybersoc.data.validators.normalized import reference_key
 from cybersoc.retrieval.contracts import RetrieverRun
 
@@ -52,7 +53,9 @@ TECHNIQUE = Record("t1110", "external_knowledge", "T1110 Brute Force", dataset="
 OWN = Record("own-case", "investigation", "The case itself", available_at=BEFORE)
 RECORDS = facts(DOC, HOST, USER, TECHNIQUE, OWN)
 OWNER = [step(HOST, "primary_user_id", USER)]
-TRIAGE = Triage(suspicious=True, technique="T1110", priority="high", reasoning="Test.")
+TRIAGE = TriageAnswer(
+    suspicious=True, technique="T1110 Brute Force", priority="high", reasoning="Test."
+)
 
 
 def answer(classification, explanation, action="open_ticket", target=None):
@@ -113,7 +116,7 @@ class ScriptedLLM:
 
     def complete(self, system, user, schema):
         self.calls.append((system, user, schema))
-        if schema is Triage:
+        if schema is TriageAnswer:
             result = TRIAGE
         elif schema is RagAnswer:
             result = RagAnswer(summary="A policy covers it.", used=(1,))
@@ -215,7 +218,7 @@ def test_each_mode_and_search_option(tmp_path, mode, option):
     if option in ("graph", "both"):
         # Threat intel asks for the technique of triage: in multi mode only.
         assert graph_queries[1:] == (["T1110"] if mode == "multi" else [])
-    expected = ["Triage", *(["RagAnswer"] if option in ("vector", "both") else [])]
+    expected = ["TriageAnswer", *(["RagAnswer"] if option in ("vector", "both") else [])]
     assert schemas(llm) == (
         [*expected, "ResponseAnswer"] if mode == "multi" else ["ResponseAnswer"]
     )
@@ -226,7 +229,7 @@ def test_each_mode_and_search_option(tmp_path, mode, option):
         assert not (folder / "checkpoints.sqlite").exists()
     else:
         rag = {"rag": "rag-v1"} if option in ("vector", "both") else {}
-        assert settings["prompts"] == {"triage": "triage-v1", **rag, "response": "response-v2"}
+        assert settings["prompts"] == {"triage": "triage-v2", **rag, "response": "response-v2"}
 
 
 def test_response_v3_is_sent_with_its_schema_and_stored_as_a_plain_answer(tmp_path):
@@ -338,7 +341,7 @@ def test_a_leak_is_checked_before_the_rag_model_call(tmp_path):
     llm = ScriptedLLM()
     with pytest.raises(LeakError):
         run(tmp_path, llm=llm, found=search(vector_results=((OWN, []),)))
-    assert schemas(llm) == ["Triage"]
+    assert schemas(llm) == ["TriageAnswer"]
 
 
 # --- Broken answers and other errors ------------------------------------------------------------

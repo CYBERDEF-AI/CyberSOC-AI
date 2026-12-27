@@ -60,8 +60,8 @@ class Outcome:
     refs: tuple[NormalizedRef, ...] = ()
 
 
-def _triage(llm: LLM, case: Case) -> Outcome:
-    step = run_triage(case, llm)
+def _triage(llm: LLM, version: str, case: Case) -> Outcome:
+    step = run_triage(case, llm, version)
     triage = step.result.answer
     return Outcome(update_case(case, triage=triage), triage.model_dump(mode="json"), step)
 
@@ -162,10 +162,11 @@ def build_graph(
     checkpointer: SqliteSaver,
     timer: Timer = time.perf_counter,
     response_version: str = "response-v2",
+    triage_version: str = "triage-v2",
 ) -> CompiledStateGraph:
     builder = StateGraph(GraphState)
     steps: dict[Step, Callable[[Case], Outcome]] = {
-        "triage": lambda case: _triage(llm, case),
+        "triage": lambda case: _triage(llm, triage_version, case),
         "investigation": lambda case: _investigation(investigator, case),
         "response": lambda case: _response(llm, response_version, case),
         "approval": _approval,

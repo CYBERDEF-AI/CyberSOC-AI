@@ -35,6 +35,7 @@ from cybersoc.agents.state import (
     ResponseAnswer,
     Triage,
 )
+from cybersoc.agents.triage import TriageAnswer
 from cybersoc.data.schemas.evaluation import InvestigationInput
 
 AT = datetime(2026, 11, 20, 8, 40, tzinfo=UTC)
@@ -67,6 +68,9 @@ REF_A = {
 }
 REF_B = {**REF_A, "record_id": "revision:" + "b" * 64}
 TRIAGE = Triage(suspicious=True, technique="T1110", priority="high", reasoning="Burst.")
+MODEL_TRIAGE = TriageAnswer(
+    suspicious=True, technique="T1110 Brute Force", priority="high", reasoning="Burst."
+)
 ANSWER = ResponseAnswer(
     classification="true_positive",
     severity="high",
@@ -156,7 +160,7 @@ class Run:
         self.audit_class = audit
         self.audit_path = folder / "audit.jsonl"
         self.db_path = folder / "checkpoints.sqlite"
-        self.llm = llm or FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+        self.llm = llm or FakeLLM({TriageAnswer: MODEL_TRIAGE, ResponseAnswer: ANSWER})
         self.investigator = investigator or FakeInvestigator(InvestigationOutput(FINDINGS, ()))
         self.executor = executor or Recorded(FakeExecutor())
 
@@ -189,14 +193,14 @@ def test_start_pauses_at_approval(tmp_path):
         "proposed_action": {"action": "isolate_host", "target": HOST, "reason": ANSWER.explanation},
     }
     triage, investigation, response = run.lines()
-    assert (triage.prompt_version, triage.model, triage.latency_ms) == ("triage-v1", "fake", 500.0)
+    assert (triage.prompt_version, triage.model, triage.latency_ms) == ("triage-v2", "fake", 500.0)
     assert [ref.model_dump() for ref in investigation.refs] == [REF_A, REF_B]  # no repeats
     assert response.prompt_version == "response-v2"
 
 
 def test_the_graph_uses_the_given_response_version(tmp_path):
     v3 = ResponseAnswerV3(**ANSWER.model_dump())
-    run = Run(tmp_path, llm=FakeLLM({Triage: TRIAGE, ResponseAnswerV3: v3}))
+    run = Run(tmp_path, llm=FakeLLM({TriageAnswer: MODEL_TRIAGE, ResponseAnswerV3: v3}))
     with open_checkpointer(run.db_path) as checkpointer:
         audit = AuditLog(run.audit_path, "run-1", lambda: AT)
         graph = build_graph(
@@ -276,7 +280,7 @@ def test_reload_from_a_new_connection(tmp_path):
 
 
 def test_llm_error_at_triage(tmp_path):
-    llm = FakeLLM({Triage: LLMError("cut", "the answer reached max_tokens=512")})
+    llm = FakeLLM({TriageAnswer: LLMError("cut", "the answer reached max_tokens=512")})
     run = Run(tmp_path, llm=llm)
     with open_checkpointer(run.db_path) as checkpointer:
         with pytest.raises(LLMError) as caught:

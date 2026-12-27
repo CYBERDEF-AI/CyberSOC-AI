@@ -10,7 +10,7 @@ from cybersoc.agents.fakes import FakeLLM
 from cybersoc.agents.llm import PROMPTS, LLMError, load_prompt
 from cybersoc.agents.response import ResponseAnswerV3, evidence_ids, response_prompt, run_response
 from cybersoc.agents.state import Case, Finding, ResponseAnswer, Triage
-from cybersoc.agents.triage import run_triage, triage_prompt
+from cybersoc.agents.triage import TriageAnswer, run_triage, triage_prompt
 from cybersoc.data.schemas.evaluation import InvestigationInput
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,7 +88,7 @@ def triaged_case() -> Case:
 def test_run_triage():
     llm = FakeLLM({Triage: TRIAGE})
     case = new_case()
-    step = run_triage(case, llm)
+    step = run_triage(case, llm, "triage-v1")
     assert (step.prompt_version, step.prompt, step.result.answer) == (
         "triage-v1",
         triage_prompt(case),
@@ -251,7 +251,7 @@ def test_response_prompt_needs_triage():
 def test_llm_error_passes_through():
     error = LLMError("cut", "too long")
     with pytest.raises(LLMError) as caught:
-        run_triage(new_case(), FakeLLM({Triage: error}))
+        run_triage(new_case(), FakeLLM({TriageAnswer: error}))
     assert caught.value.kind == "cut"
     with pytest.raises(LLMError) as caught:
         run_response(triaged_case(), FakeLLM({ResponseAnswer: error}))

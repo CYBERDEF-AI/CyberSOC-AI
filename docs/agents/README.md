@@ -1,6 +1,6 @@
 # CyberSOC-AI agents
 
-Status: plan, 2026-12-26. Deadline of the project: 2027-01-01.
+Status: plan, 2026-12-27. Deadline of the project: 2027-01-01.
 Team for this part: Soulaimane, Achraf, Anas.
 Lines marked **PROPOSAL** need team agreement. Everything else is a fact found in
 the repo (main) or a decision already taken.
@@ -31,7 +31,7 @@ Alert (InvestigationInput)
 
 | Agent | Question | Receives | Uses | Gives back |
 |---|---|---|---|---|
-| Triage | Is it suspicious? How urgent? | the alert | SLM | suspicious yes/no, technique id or none, priority |
+| Triage | Is it suspicious? How urgent? | the alert | SLM | suspicious yes/no, technique id from a menu of 22 or none, priority |
 | Investigation | What do we know? | alert + triage | the 3 helpers | findings with their references |
 | RAG helper | What do documents say? | the alert | vector retriever | short summary + refs |
 | KG helper | What is connected? | the alert | graph retriever (Neo4j) | short summary + refs |
@@ -121,7 +121,7 @@ Vocabulary (reuse, do not redefine), `src/cybersoc/data/schemas/soc.py`:
 - `VectorRetriever.open(root, corpus)` (main) reads the local vector files
   (`database=False`, no Qdrant needed). Loading takes a few minutes and about 2.3 GB.
 - `GraphRetriever` needs Neo4j (`bolt://localhost:7687`) and `artifacts/graph/`.
-  graph-0.7.0 is on `feature/w2-graph-level2` (not merged yet).
+  graph-0.7.0 is on main (`src/cybersoc/retrieval/graph/retriever.py:44`).
 - Open each retriever ONCE when the program starts, never per alert.
 - `task="investigation"` needs this exact text, built by Python from the input
   (same as `src/cybersoc/benchmark/cases.py:31-44`). The vector retriever raises
@@ -141,20 +141,21 @@ Vocabulary (reuse, do not redefine), `src/cybersoc/data/schemas/soc.py`:
 - Give the model only title, text, context and path descriptions, never references
   (`docs/retrieval/contract.md:26-28`). Keep the references in the findings for the
   audit log and the hallucination check.
-- Wrap retrievers with `LoggedRetriever` (`retrieval/graph/access_log.py` on the
-  graph branch): it logs each request and flags prompt-injection patterns.
+- Retrievers are wrapped with `LoggedRetriever` (`retrieval/graph/access_log.py`, used in
+  `src/cybersoc/agents/investigation.py`): it logs each request and flags prompt-injection
+  patterns.
 - Aster Vale (internal) and public knowledge (external) are not linked in the graph,
   and playbooks carry no ATT&CK ids (on purpose). The bridge is done by the agents:
   Triage gives a technique id, the Threat intel helper searches the external domain
   with it.
 
-Helper plan (**PROPOSAL**, Achraf to confirm):
+Helpers as built (`src/cybersoc/agents/helpers/`):
 
 | Helper | Retriever | task | query | filters |
 |---|---|---|---|---|
-| RAG | vector | investigation | 7-line text | effective_at |
-| KG | graph | investigation | 7-line text | domains=internal, effective_at |
-| Threat intel | graph or vector | question | technique id + name | domains=external, scopes=public |
+| RAG | vector | investigation | 7-line text | effective_at (`rag.py:51-54`) |
+| KG | graph | investigation | 7-line text | domains=internal, effective_at (`kg.py:56-59`) |
+| Threat intel | graph | question | the technique id, or a CVE id of the alert | domains=external, scopes=public (`threat_intel.py:63-70`) |
 
 ## 6. Shared contracts
 
@@ -214,7 +215,7 @@ builds a new case and runs the rules.
 | `AuditLog.record(case_id, seq, step, latency_ms, ...)` (`audit.py`) | Soulaimane | the graph only |
 | `Investigator.run(case) -> InvestigationOutput(findings, model_steps)` (`interfaces.py`) | Achraf | graph |
 | `Executor.execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | Anas | graph, after approval |
-| `build_graph(llm, investigator, executor, audit, checkpointer)`, `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
+| `build_graph(llm, investigator, executor, audit, checkpointer)` (optional `response_version="response-v2"`, `triage_version="triage-v2"`), `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
 | pause data: `{"case_id", "answer", "proposed_action": {action, target, reason}}` | Soulaimane | API shows it |
 | resume data: an `Approval` of the shown `proposed_action` | Anas | API sends it |
 
@@ -260,9 +261,9 @@ Anas (API):
 - Only one decision at a time per case.
 - Validate the request with `Approval` first (from the shown `proposed_action`); a wrong
   action or target raises `ValidationError` before the graph is touched.
-- `start_case` takes about a minute (37 to 61 s on CPU with 2 model calls, smoke runs in
-  `artifacts/agents/smoke/`): the API must not block a request on it; the dashboard reads
-  `case_status`.
+- `start_case` takes about two minutes on CPU with the real search and 3 model calls
+  (about 106 s with `try_case.py`, 102 s per case in the rehearsal run, 2026-12-27): the API
+  must not block a request on it; the dashboard reads `case_status`.
 
 ### 7.2 The server: API and dashboard
 
@@ -359,11 +360,20 @@ by the brief and the agent trajectory for LLMOps.
   Ollama's `/api/ps` first (`src/cybersoc/agents/ollama_status.py`).
 - Structured output: every call sends the answer's JSON schema (`strict`) and checks the
   answer with Pydantic (`src/cybersoc/agents/llm.py`). No retry, no repair.
-- Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `rag-v1` (Achraf),
+- Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `triage-v2` (the
+  default of `run_triage` and of evaluation runs: the technique comes from a menu, see
+  below), `triage-v3` (as v2, but reasoning is the first key), `rag-v1` (Achraf),
   `response-v2` (the default: the explanation cites evidence `[E1]` and findings `[F2]`),
   `response-v3` (as v2, but the explanation is the first key), `single-v1`.
   `response-v1` stays for old logs. All Response and single prompts hold Oussama's `p3`
   block word for word.
+- Technique menu (`src/cybersoc/agents/techniques.py`): 22 entries "ID Name", each name
+  taken from the ATT&CK records of the external release (a test checks every entry
+  against `technique.jsonl`). In triage-v2 and v3 the model must answer one entry or
+  `none`; the JSON schema holds the list, so any other text is an `invalid` answer.
+  Python keeps only the id (`T1110`) or None, so `state.Triage` and the helpers do not
+  change. `build_graph` uses `triage-v2` by default; the fake model of `--fake`
+  (`src/cybersoc/api/fake.py`) answers its schema with `none`.
 - Development uses a fake LLM. The final runs happen on a GPU machine.
 
 ## 11. Evaluation
@@ -379,7 +389,9 @@ What exists: `scripts/agents/evaluate.py` (command line) and
     the raw search results (S1, S2, ...): the RAG passages with the same cut as the RAG
     helper, then the KG lines. No triage, no RAG summary, no threat intel.
 - Search options: `none` (no Neo4j, no vector files), `vector` (RAG), `graph` (KG, and
-  threat intel in multi mode), `both`.
+  threat intel in multi mode), `both`. The four options of the brief are the multi runs:
+  No-RAG = `none`, Vector = `vector`, Graph = `graph`, Hybrid = `both` (the agents combine
+  the two searches; it is not one hybrid search engine).
 - Leak check, before every Response or single call: no RAG passage and no KG or threat
   intel reference may be the case's own investigation, its conclusion or its human
   review. A leak stops the run. `check` runs the same check with no model; a case that
@@ -389,8 +401,8 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   computed, the corpus is freed, and only then Achraf's search opens (it loads its own).
 - Prompt size: every model call of a run is stopped with an error if Ollama counts more
   than 3,584 prompt tokens (4,096 context − 512 answer). Single mode also refuses before
-  the call a prompt above 3,584 estimated tokens (2.8 characters per token: the lowest
-  ratio of 26 real Qwen calls was 2.86).
+  the call a prompt above 3,584 estimated tokens (3.5 characters per token: the lowest
+  ratio of the 8 rag-v1, response-v2 and single-v1 calls of the rehearsal runs was 3.57).
 - `run` never reads the verdicts. `score` writes `scores.json` and `scores.md`:
   correct n/N, accuracy, macro F1, precision and recall per class, confusion matrix,
   broken answers per kind, explanations with no citation, citations of ids that do not
@@ -448,7 +460,8 @@ docs/agents/README.md              this plan (shared)
 docs/agents/notes-<name>.md        each owner's research
 src/cybersoc/agents/
   state.py  interfaces.py  llm.py  graph.py  audit.py  triage.py  response.py
-  single.py  evaluation.py  fakes.py  ollama_status.py  prompts/           Soulaimane
+  techniques.py  single.py  evaluation.py  fakes.py  ollama_status.py  prompts/
+                                                                           Soulaimane
   investigation.py  helpers/rag.py  helpers/kg.py  helpers/threat_intel.py  Achraf
   executor.py  sandbox.py                                                  Anas
 src/cybersoc/api/                  Anas
@@ -456,6 +469,7 @@ frontend/                          Anas
 configs/agents.yaml, agents-dev.yaml   model settings
 tests/agents/                      each owner tests their files
 scripts/agents/                    try_case.py (one case by hand), smoke_model.py,
+                                   compare_triage.py (Triage alone, per prompt version),
                                    evaluate.py (check, run, score, compare)
 ```
 
@@ -496,14 +510,12 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 - Ahmed: AVX reuses past alerts whose investigations are retrievable, with no
   holdout. Known? Approval for the new dependencies? Can he share the vector files
   (about 200 MB)?
-- Achraf: when is `feature/w2-graph-level2` merged with main's vector code? Neo4j
-  setup files (shared privately)? Does any retriever apply `PRIVATE_MARKERS`?
-  Confirm the helper plan.
+- Achraf: Neo4j setup files (shared privately)? Does any retriever apply
+  `PRIVATE_MARKERS`?
 - Oussama: can final runs use his GPU laptop? His practice cases come from past
   investigations in the corpus (`docs/slm/results.md:89-90`), so the leak check of
   section 11 applies. Share `artifacts/slm/`.
-- Team: hybrid RAG (vector + graph) does not exist on any branch yet. Who? Dashboard
-  scope (minimum: case list, case detail, approve/reject).
+- Team: dashboard scope (minimum: case list, case detail, approve/reject).
 
 ## 18. Links
 

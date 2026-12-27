@@ -6,13 +6,15 @@ import pytest
 from test_api import INVENTORY, connect
 from test_api_graph import ROOT, start, statuses
 
+from cybersoc.agents.audit import read_audit
 from cybersoc.agents.fakes import FakeInvestigator, FakeLLM
 from cybersoc.agents.interfaces import InvestigationOutput
-from cybersoc.agents.state import Finding, ResponseAnswer, Triage
+from cybersoc.agents.state import Finding, ResponseAnswer
+from cybersoc.agents.triage import TriageAnswer
 from cybersoc.api import __main__ as command
 from cybersoc.api.investigation import SearchNotReady, open_investigator
 
-TRIAGE = Triage(suspicious=True, technique=None, priority="medium", reasoning="Fake.")
+TRIAGE = TriageAnswer(suspicious=True, technique="none", priority="medium", reasoning="Fake.")
 ANSWER = ResponseAnswer(
     classification="undetermined",
     severity=None,
@@ -50,7 +52,7 @@ def real_server(tmp_path, monkeypatch):
     monkeypatch.setattr(command, "CASES", tmp_path)
     monkeypatch.setattr(command, "load_inventory", lambda root: INVENTORY)
     monkeypatch.setattr("cybersoc.api.model.check_model", lambda settings: None)
-    llm = FakeLLM({Triage: TRIAGE, ResponseAnswer: ANSWER})
+    llm = FakeLLM({TriageAnswer: TRIAGE, ResponseAnswer: ANSWER})
     monkeypatch.setattr("cybersoc.agents.llm.OllamaLLM.from_settings", lambda settings: llm)
 
     def using(search):
@@ -75,6 +77,18 @@ def test_the_search_opens_once_for_two_cases_and_closes_at_the_end(real_server, 
     assert [case.case_id for case in search.investigator.calls] == ["brute-force", "AVX-AI-001"]
     out = capsys.readouterr().out
     assert "opening the search..." in out and "the search is open (" in out
+
+
+def test_the_real_server_uses_the_triage_menu(real_server, tmp_path):
+    """The fake model knows only the TriageAnswer schema: a triage-v1 call would fail the case."""
+    with real_server(FakeSearch()) as workflow:
+        client = connect(workflow, workflow.sandbox)
+        start(client, "brute-force")
+        workflow.queue.join()
+        assert statuses(client) == {"brute-force": "waiting"}
+    triage = read_audit(tmp_path / "audit.jsonl")[0]
+    assert (triage.step, triage.prompt_version) == ("triage", "triage-v2")
+    assert triage.output["technique"] is None  # "none" from the menu
 
 
 def test_a_missing_artifact_stops_the_start_and_names_it(real_server, tmp_path):
