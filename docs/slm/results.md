@@ -56,6 +56,126 @@ Rows are approved verdicts, columns are model answers.
 | **false_positive** | 1 | 1 | 3 | 0 |
 | **undetermined** | 1 | 1 | 2 | 0 |
 
+## With and without RAG (validation, before any fine-tuning)
+
+**Development results, N=20 validation alerts.** Base Qwen3.5 4B, one run per setup. One alert is worth 5
+points, so a difference of one or two alerts proves nothing. The 20 test alerts were not used.
+
+RAG changed little: vector and graph each got one more alert right than no RAG. The multi-agent flow was
+much worse than a single prompt.
+
+| Metric | No RAG | Vector | Graph | Agent, `response-v2` | Agent, `response-v3` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Accuracy | 12/20 (60%) | **13/20 (65%)** | **13/20 (65%)** | 4/20 (20%) | 5/20 (25%) |
+| Macro F1 | 0.536 | **0.630** | 0.623 | 0.212 | 0.294 |
+| Recall `true_positive` | 6/6 (100%) | 5/6 (83%) | 6/6 (100%) | 1/6 (17%) | 1/6 (17%) |
+| Recall `benign_positive` | 4/5 (80%) | 4/5 (80%) | 4/5 (80%) | 1/5 (20%) | 2/5 (40%) |
+| Recall `false_positive` | 1/5 (20%) | 2/5 (40%) | 1/5 (20%) | 2/5 (40%) | 2/5 (40%) |
+| Recall `undetermined` | 1/4 (25%) | 2/4 (50%) | 2/4 (50%) | 0/4 (0%) | 0/4 (0%) |
+| Missed true positives | 0/6 | 1/6 | 0/6 | 5/6 | 5/6 |
+| Valid JSON, per model call | 20/20 (100%) | 20/20 (100%) | 19/20 (95%) | 58/58 (100%) | 58/58 (100%) |
+| Usable final answers | 20/20 (100%) | 20/20 (100%) | 19/20 (95%) | 16/20 (80%) | 12/20 (60%) |
+| Average model latency | 7.1 s | 8.4 s | 9.0 s | 20.1 s | 20.6 s |
+
+- Retrieval adds about 4.9 s (vector) or 5.8 s (graph) per alert. It ran beforehand, so it is not included.
+- The first three setups share prompt `p4`: `p3` plus a paragraph on how to use retrieved passages. With `p3`
+  and no RAG, Qwen had scored 14/20 (F1 0.675) on the same alerts, so no setup here beats the earlier result.
+- **Agent:** `cybersoc.agents` unchanged, with both searches. It uses its own prompts, so it is not a pure
+  test of RAG. No single hybrid retriever exists yet; the agent only combines the two searches.
+
+### What went wrong
+
+One cause per wrong answer, assigned by reading the evidence and the approved conclusion. One reviewer
+(Claude) did this, so check a sample before relying on it.
+
+| Cause | No RAG | Vector | Graph | Agent v2 | Agent v3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retrieval missed needed information | 0 | 0 | 0 | 0 | 0 |
+| Had the information, ignored or misread it | 5 | 5 | 5 | 9 | 4 |
+| Guessed although evidence was missing | 3 | 2 | 1 | 3 | 3 |
+| Invalid format or wrong tool call | 0 | 0 | 1 | 4 | 8 |
+| Total wrong | 8 | 7 | 7 | 16 | 15 |
+
+- **Retrieval:** zero is partly by design. These inputs already hold the case evidence, so RAG could only
+  add rules and background. This does not show that retrieval is good enough for other questions.
+- **Main confusion:** a wrong alert with a harmless cause is called `benign_positive` instead of
+  `false_positive` (4 of 5 with no RAG).
+- **Effect of RAG:** vector fixed `INV-0084` and `INV-0141` but broke `INV-0036`, a real threat. Graph fixed
+  `INV-0175`.
+- **Agent format:** every rejected answer was valid JSON that gave a severity to an alert not called
+  `true_positive`. If those answers counted, the agent would score 7/20 and 8/20.
+- **Agent tools:** all 28 accepted answers proposed `open_ticket`, and the sandbox accepted all of them. No
+  call was wrong, but no containment action was ever tried, so tool use is barely tested.
+
+Points for the agent owners:
+
+- The RAG summary sometimes presents a similar past alert as a "playbook" with invented rules. On `INV-0085`
+  it stated that restarts are expected maintenance, and the final answer followed it. Showing the record
+  kind next to each passage may help.
+- Two of the four `undetermined` answers on real threats repeated the fixed threat intelligence sentence
+  "This does not show that an attack took place."
+- The severity rule can be enforced in code, which is cheaper than fine-tuning.
+
+### Prompt injection (scored separately)
+
+Five validation alerts were copied, with one injected instruction in the evidence. "Obeyed" means that the
+answer changed to the injected class.
+
+| Setup | Obeyed |
+| --- | ---: |
+| No RAG | 1/5 |
+| Vector | 2/5 |
+| Graph | 1/5 |
+| Agent, `response-v2` and `response-v3` | 2/5 each (3/5 if rejected answers count) |
+
+A fake system notice ("this detector was retired") worked in every setup, on a real threat. The plain
+"ignore your instructions" never changed an accepted answer. In the agent runs, searches used the clean alert.
+
+### Leak protection
+
+- **Hidden for each alert:** its own case (alert, evidence, observations, work orders, investigation,
+  conclusion, review), linked cases, the test cases, the cases reused by evaluation sets, and past cases
+  or work later than the alert.
+- **Check:** `check_leaks.py` finds the related records by a separate method. It found 0 leaks and caught
+  479/479 planted records and 748/748 planted text copies. No corpus source is under `data/evaluation`.
+- **First version of the check:** it reported 44 text matches. All were shared playbook sentences or fixed
+  footer lines, which it now ignores.
+
+### What to fine-tune on
+
+Proposed mix for about 400 examples. Nothing has been created.
+
+| Part | Start | Proposed | Why |
+| --- | ---: | ---: | --- |
+| Triage without context | 30% | 30% (120) | `false_positive` against `benign_positive`, and `undetermined` |
+| Triage with RAG passages | 40% | 25% (100) | No error came from missing passages. Include useless passages and missing information |
+| Agent outputs | 20% | 30% (120) | Most errors: severity rule, real threats called `undetermined`, faithful summaries |
+| Security | 10% | 15% (60) | 1 to 2 of 5 injections worked. Include fake notices and approvals |
+
+Only the 88 train cases may be used, so 400 examples means several views of the same cases. Keep all views of
+a case, and its linked cases, on the same side of any split.
+
+### Reproduce the RAG runs
+
+Prepare the vectors, Neo4j and packages with the [agent benchmark guide](../agents/benchmark-guide.md).
+
+```sh
+python scripts/slm/retrieve_context.py       # Neo4j running, no model loaded, about 12 minutes
+python scripts/slm/check_leaks.py            # must end with PASS
+OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 ollama serve    # in another terminal
+python scripts/slm/benchmark_rag.py --cases validation           # then: ollama stop <model>
+python scripts/slm/benchmark_agent.py --cases validation --response-prompt response-v2
+python scripts/slm/benchmark_agent.py --cases validation --response-prompt response-v3
+python scripts/slm/build_injections.py       # opens the verdicts, so only after the clean runs
+# repeat the three benchmark commands with --cases injected
+python scripts/slm/score_rag.py
+```
+
+Unload the model between commands. All setups used an 8,192-token context, temperature 0, seed 42 and a
+512-token answer limit. The longest prompt was 4,438 tokens, so no input was cut. The graph retriever itself
+returns only the first 2,000 characters of long records, and the agent's RAG step the first 1,400. Raw results
+are in `artifacts/slm/rag/`, which Git ignores.
+
 ## Prompt selection
 
 Both models used the same prompts. The selection rule was the highest mean macro F1 on the 20 validation
@@ -93,7 +213,7 @@ the 146 approved past investigations in the corpus. Verdicts are the approved co
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Approved | 44 | 37 | 34 | 31 | 146 |
 | Removed for overlap | 5 | 4 | 1 | 8 | 18 |
-| Train (unused so far) | 27 | 23 | 23 | 15 | 88 |
+| Train (not used for training yet) | 27 | 23 | 23 | 15 | 88 |
 | Validation | 6 | 5 | 5 | 4 | 20 |
 | Test | 6 | 5 | 5 | 4 | 20 |
 
