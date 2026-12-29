@@ -5,11 +5,13 @@ may use a folder.
 """
 
 import logging
+import re
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from ipaddress import IPv6Address, ip_address, ip_interface
 from pathlib import Path
 from queue import Queue
 from threading import Lock, Thread
@@ -29,7 +31,7 @@ from cybersoc.agents.graph import (
 from cybersoc.agents.interfaces import Investigator
 from cybersoc.agents.llm import LLM
 from cybersoc.agents.sandbox import Inventory, Sandbox
-from cybersoc.agents.state import Approval, Case, ExecutionResult, proposed_action
+from cybersoc.agents.state import CONTAINMENT, Approval, Case, ExecutionResult, proposed_action
 from cybersoc.api.alerts import Alerts
 from cybersoc.api.investigation import NOT_SEARCHED
 from cybersoc.api.model import ModelNotReady
@@ -46,6 +48,10 @@ from cybersoc.api.workflow import Conflict
 from cybersoc.data.schemas.evaluation import InvestigationInput
 
 logger = logging.getLogger(__name__)
+
+NOT_IN_ALERT = (
+    "Approve is blocked: the alert and its evidence do not name this target. You can still reject."
+)
 
 # `failed` holds what the graph cannot know: a case that never started, or whose server stopped.
 SCHEMA = """
@@ -181,6 +187,13 @@ class GraphWorkflow:
             proposed = proposed_action(saved.case)
             if (approval.action, approval.target) != (proposed.action, proposed.target):
                 raise Conflict("The proposed action is another one")
+            if (
+                approval.decision == "approve"
+                and proposed.action in CONTAINMENT
+                and not names_target(saved.alert, proposed.target)
+            ):
+                logger.warning("case %s: approve blocked, the target is not in the alert", case_id)
+                raise Conflict(NOT_IN_ALERT)
             try:
                 return resume_case(self.graph, approval).execution
             except Exception:
@@ -313,6 +326,51 @@ class GraphWorkflow:
             # Broken characters must not stop the whole list: `_read` finds them, case by case.
             db.text_factory = lambda raw: raw.decode(errors="surrogateescape")
             return db.execute(statement, values).fetchall()
+
+
+def names_target(alert: InvestigationInput, target: str) -> bool:
+    """Whether the alert or its initial evidence names this exact target.
+
+    Triage, findings and explanation do not count: a model wrote them, or a document it read. An
+    attacker who can write in the alert can still name a target there, so a human must decide.
+    """
+    fields = [alert.alert.title, alert.alert.host, alert.alert.source, alert.alert.observation]
+    for item in alert.initial_evidence:
+        fields += [item.source, item.observation]
+    # An invisible character inside a name must not cut it into two names.
+    text = "".join(char for char in " ".join(fields) if not _is_invisible(char))
+    names = set()
+    for word, suffix in re.findall(r"([\w.:-]+)(?=(/[\w.]+)?)", text):
+        # One colon is `address:port` or `user:name`. More than one is an IPv6 address.
+        for part in word.split(":") if word.count(":") == 1 else [word]:
+            part = part.strip(".-")
+            if not _is_network(part + suffix.rstrip(".")):
+                names.add(_normal(part))
+    return _normal(target) in names
+
+
+def _is_invisible(char: str) -> bool:
+    """Such as a zero-width space, a control character or a variation selector."""
+    if char == "\u034f" or "\ufe00" <= char <= "\ufe0f":
+        return True
+    return not char.isprintable() and not char.isspace()
+
+
+def _is_network(text: str) -> bool:
+    """`192.0.2.0/24` is many addresses. `192.0.2.1/32` is one, and `/443` can only be a port."""
+    try:
+        return ip_interface(text).network.num_addresses > 1
+    except ValueError:
+        return False
+
+
+def _normal(name: str) -> str:
+    """One spelling for each name. The executor blocks `::ffff:192.0.2.1` as `192.0.2.1`."""
+    try:
+        ip = ip_address(name)
+    except ValueError:
+        return name.casefold()
+    return str(ip.ipv4_mapped or ip) if isinstance(ip, IPv6Address) else str(ip)
 
 
 def _is_bad_text(error: sqlite3.Error) -> bool:

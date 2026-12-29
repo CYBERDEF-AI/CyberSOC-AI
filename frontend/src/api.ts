@@ -92,7 +92,10 @@ export type Choice = "approve" | "reject";
 
 /** An answer that is not a success. Status 0 means that no answer arrived. */
 export class ApiError extends Error {
-    constructor(readonly status: number) {
+    constructor(
+        readonly status: number,
+        readonly detail?: string,
+    ) {
         super(`HTTP ${status}`);
     }
 }
@@ -105,7 +108,12 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
     } catch {
         throw new ApiError(0);
     }
-    throw new ApiError(response.status);
+    // The API writes each 409 for the user. Any other text may be internal, so it is never shown.
+    const body = response.status === 409 ? await response.json().catch(() => null) : null;
+    throw new ApiError(
+        response.status,
+        typeof body?.detail === "string" ? body.detail : undefined,
+    );
 }
 
 const get = <T>(path: string) => request<T>(path, { signal: AbortSignal.timeout(15_000) });
@@ -155,6 +163,7 @@ export function startError(error: unknown): string {
 export function decisionError(error: unknown): string {
     const status = error instanceof ApiError ? error.status : 0;
     if (status === 409) {
+        if (error instanceof ApiError && error.detail) return `Nothing was changed. ${error.detail}`;
         return "Nothing was changed now: this case was already decided, or its action changed.";
     }
     if (status === 422) return "The API did not accept this request. Nothing was executed.";

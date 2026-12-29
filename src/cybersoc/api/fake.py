@@ -42,19 +42,19 @@ FAKE_ALERTS = {
         "Repeated connections from an outside address",
         "network_anomaly",
         "app-01.astervale.example",
-        "One outside address keeps trying a monitored port.",
+        "The outside address 192.0.2.98 keeps trying a monitored port.",
     ),
     "DEMO-002": _alert(
         "Finance account added to an administrator group",
         "authentication_anomaly",
         "dc-01.astervale.example",
-        "The account received rights that nobody approved.",
+        "The account nadia.benali received rights that nobody approved.",
     ),
     "DEMO-003": _alert(
         "Proposal for a host that does not exist",
         "endpoint_security",
         "ws-03.astervale.example",
-        "The proposed host is not in the inventory, so the executor refuses it.",
+        "The host ws-99.astervale.example is not in the inventory, so the executor refuses it.",
     ),
     "DEMO-004": _alert(
         "Case where the model fails",
