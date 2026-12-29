@@ -1,0 +1,1812 @@
+{
+  "alerts": [
+    {
+      "case_id": "INV-0019",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:9e90adeeb4c7569219374f88b56342a5307ec5b481c7d5e047769265a57e491b",
+          "name": "HOST-0006",
+          "title": "ws-06.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:b0f13bc1f2a7cb4e6c77b037c3eabdf4befad9a78f61102da5d0589daf104d73",
+          "name": "INST-1306",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:d2a169c9e390801c255e3ed2f4491567e78fd3d06885357a48abb15a205ed829",
+          "name": "INST-1306",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:429c5d198f5c96755886ebddb0eeb885c7b938d561690ece1e8a9ce59d2ce845",
+          "name": "USR-0006",
+          "title": "Adam El Fassi"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0025",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06",
+          "name": "PB-0003",
+          "title": "Playbook v1.4.0: Network Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb",
+          "name": "POL-0003",
+          "title": "Policy v1.1.0: Network Access and Segmentation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d7a5ce1f572e633461fa27db4f5460d97b58497ac233404720480864c4687cd",
+          "name": "INST-1214",
+          "title": "suricata sensor"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2",
+          "name": "INST-1214",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cbab8240a74f6db76a64db63bbbdab237cef67aa9479bf511184c5720f640577",
+          "name": "NET-0002",
+          "title": "Servers"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d82f22d1f74ee9cf94e15dc1ed8fa78315e50ff34a7cdc2c6878711492b87f6",
+          "name": "IPA-0012",
+          "title": "Ip assignment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0026",
+      "classification": "benign_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:158d6380c0e7f31c7433dc75c411688453c5e32b2eba546ce38b077499c46b14",
+          "name": "HOST-0001",
+          "title": "ws-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:020019a41906ae168465b27bca0782001ca7f918946823bdf5fbbb0a014d629a",
+          "name": "INST-1301",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:252a0986013970d45e457ba22cfefc8a169ef1813948d8d497168b4ae447f6b9",
+          "name": "INST-1301",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0028",
+      "classification": "benign_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:92485cd5ee881cec85f2d14205e73e9aee007c6f78c5353dece791d1577ac4c8",
+          "name": "HOST-0009",
+          "title": "ws-09.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31875d17a5d75f741757e2af8b41fd84757699f7af552e091e407134de8cfed6",
+          "name": "INST-1309",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:c4e94eaf1a483323d058495d82a1d469feb5ab8f56c8ebbafaaa3a3f27d5f06b",
+          "name": "INST-1309",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0036",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7",
+          "name": "HOST-0011",
+          "title": "dc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06",
+          "name": "PB-0003",
+          "title": "Playbook v1.4.0: Network Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb",
+          "name": "POL-0003",
+          "title": "Policy v1.1.0: Network Access and Segmentation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d7a5ce1f572e633461fa27db4f5460d97b58497ac233404720480864c4687cd",
+          "name": "INST-1214",
+          "title": "suricata sensor"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2",
+          "name": "INST-1214",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cbab8240a74f6db76a64db63bbbdab237cef67aa9479bf511184c5720f640577",
+          "name": "NET-0002",
+          "title": "Servers"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:ad6ddf48399d5f4fe07ade0a0693ea58645f52bbdd88d8ec55692e7434194459",
+          "name": "IPA-0011",
+          "title": "Ip assignment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0060",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7e6003e5e113c72902fc35a1d85dd14d2f6cb7cfde1c5b6d5ec368cb40b100c7",
+          "name": "HOST-0013",
+          "title": "db-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:09ff5d9f2ea0336013a4e38ccbf18070c1d4e76f220a2a3a5e9d6bd2be07607c",
+          "name": "INST-1313",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:75b7cfd439734151e230a66614e05c42908faf69d352caa3146cdaf71c69a7e6",
+          "name": "INST-1313",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85a072ca2bce71a5fe0c46c2f8bd5c0b305501c3e36652177ce98b204e6860e6",
+          "name": "IPA-0013",
+          "title": "Ip assignment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cbab8240a74f6db76a64db63bbbdab237cef67aa9479bf511184c5720f640577",
+          "name": "NET-0002",
+          "title": "Servers"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:ca38a32dbba12bc8b8d144286802e88787c2e3745cc5c153e03c545994d69f91",
+          "name": "INST-1114",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cf386431ab6c63be7b47f4e6dc8705335b943bc6443166bd32914b24d9e71088",
+          "name": "INST-1114",
+          "title": "wazuh manager"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0078",
+      "classification": "undetermined",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8929dd0e8efdbd109c244219e01497afe1e073a3ca39c6417cd19f6faecb9c7c",
+          "name": "PB-0004",
+          "title": "Playbook v1.4.0: Unauthorized Software Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386",
+          "name": "POL-0002",
+          "title": "Policy v1.1.0: Authorized Software Usage"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85b146a256942effa4da0978dca44d8065d3600efc81dab765b11e854edc9998",
+          "name": "INST-1312",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3a3f4cd769a42dd975ff862af8f978879d4eab6ae2c47d7b7e11e2ba27936d4",
+          "name": "INST-1312",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:9eed2b025acbccdfe48a4bc7b53cac52ec83f11fa43825b323c167f6573feaaa",
+          "name": "INST-0712",
+          "title": "Software installation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0084",
+      "classification": "undetermined",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8929dd0e8efdbd109c244219e01497afe1e073a3ca39c6417cd19f6faecb9c7c",
+          "name": "PB-0004",
+          "title": "Playbook v1.4.0: Unauthorized Software Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386",
+          "name": "POL-0002",
+          "title": "Policy v1.1.0: Authorized Software Usage"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85b146a256942effa4da0978dca44d8065d3600efc81dab765b11e854edc9998",
+          "name": "INST-1312",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3a3f4cd769a42dd975ff862af8f978879d4eab6ae2c47d7b7e11e2ba27936d4",
+          "name": "INST-1312",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:9eed2b025acbccdfe48a4bc7b53cac52ec83f11fa43825b323c167f6573feaaa",
+          "name": "INST-0712",
+          "title": "Software installation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0085",
+      "classification": "undetermined",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7",
+          "name": "HOST-0011",
+          "title": "dc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:c30e84a593f0148d93d249fc54cf6590d319b083df5b6f055134d4dbe8cbad9c",
+          "name": "PB-0005",
+          "title": "Playbook v1.4.0: Authorized Maintenance Verification"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8f4a20a4442c4490a6a349af431ada2f5258ff93358135142477d164f40f6233",
+          "name": "POL-0004",
+          "title": "Policy v1.1.0: Maintenance and Change Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:13b5e0057f0e84f224cfe4fa36b74a7dad401d29a152b46b9be6f9e9a29416e7",
+          "name": "INST-1311",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6bec5e6071365905f86424e29ca60d6ce5b2dd07c8a98fc3073d79b897ed8c6f",
+          "name": "INST-1311",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0087",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7",
+          "name": "HOST-0011",
+          "title": "dc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:13b5e0057f0e84f224cfe4fa36b74a7dad401d29a152b46b9be6f9e9a29416e7",
+          "name": "INST-1311",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6bec5e6071365905f86424e29ca60d6ce5b2dd07c8a98fc3073d79b897ed8c6f",
+          "name": "INST-1311",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0088",
+      "classification": "benign_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7",
+          "name": "HOST-0011",
+          "title": "dc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:13b5e0057f0e84f224cfe4fa36b74a7dad401d29a152b46b9be6f9e9a29416e7",
+          "name": "INST-1311",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6bec5e6071365905f86424e29ca60d6ce5b2dd07c8a98fc3073d79b897ed8c6f",
+          "name": "INST-1311",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0108",
+      "classification": "benign_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6c34229e87e3a7e280f5ef462fc4f27379fcbac3381427da07dc6c524242bcd7",
+          "name": "HOST-0011",
+          "title": "dc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:13b5e0057f0e84f224cfe4fa36b74a7dad401d29a152b46b9be6f9e9a29416e7",
+          "name": "INST-1311",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6bec5e6071365905f86424e29ca60d6ce5b2dd07c8a98fc3073d79b897ed8c6f",
+          "name": "INST-1311",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0112",
+      "classification": "true_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:eabddff7f3f88c09d3541654cd036feee7d3a6b5a1c4f9f7aa3a30fc6839563c",
+          "name": "PB-0001",
+          "title": "Playbook v1.4.0: Authentication Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f5d1af595c825b30ad5c6f5c7c802b32e7598f92385eba1d8b9d86a44b32365d",
+          "name": "POL-0001",
+          "title": "Policy v1.1.0: Identity and Access Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85b146a256942effa4da0978dca44d8065d3600efc81dab765b11e854edc9998",
+          "name": "INST-1312",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3a3f4cd769a42dd975ff862af8f978879d4eab6ae2c47d7b7e11e2ba27936d4",
+          "name": "INST-1312",
+          "title": "wazuh agent"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5bdb7d75f07f04782bba36f30070f445c918ddb8f0f3d98bb44f3c539d0564bc",
+          "name": "PB-0006",
+          "title": "Playbook v1.4.0: Incident Classification and Escalation"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0141",
+      "classification": "false_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:08cffacffa482116dd60d1e0233a8ea4534f887c80f62947fa3f86f2f97c9106",
+          "name": "HOST-0008",
+          "title": "admin-08.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:d3a804c9fba64e226e7678708ab3c9b4d7b69a4a42692ba316db45eab242a585",
+          "name": "PB-0002",
+          "title": "Playbook v1.4.0: Endpoint Security Alert Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4c891edf4fc48408241669d79993146f3a114ec954f1ff344d9aca0e1082abd8",
+          "name": "INST-1308",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:b7d3e92849798aabb7ba3505d713ceaa8f3ceccc9965e1913b6446789948c915",
+          "name": "INST-1308",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0148",
+      "classification": "benign_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:d3a804c9fba64e226e7678708ab3c9b4d7b69a4a42692ba316db45eab242a585",
+          "name": "PB-0002",
+          "title": "Playbook v1.4.0: Endpoint Security Alert Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85b146a256942effa4da0978dca44d8065d3600efc81dab765b11e854edc9998",
+          "name": "INST-1312",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3a3f4cd769a42dd975ff862af8f978879d4eab6ae2c47d7b7e11e2ba27936d4",
+          "name": "INST-1312",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0151",
+      "classification": "false_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7e6003e5e113c72902fc35a1d85dd14d2f6cb7cfde1c5b6d5ec368cb40b100c7",
+          "name": "HOST-0013",
+          "title": "db-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:d3a804c9fba64e226e7678708ab3c9b4d7b69a4a42692ba316db45eab242a585",
+          "name": "PB-0002",
+          "title": "Playbook v1.4.0: Endpoint Security Alert Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:09ff5d9f2ea0336013a4e38ccbf18070c1d4e76f220a2a3a5e9d6bd2be07607c",
+          "name": "INST-1313",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:75b7cfd439734151e230a66614e05c42908faf69d352caa3146cdaf71c69a7e6",
+          "name": "INST-1313",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0167",
+      "classification": "false_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7e6003e5e113c72902fc35a1d85dd14d2f6cb7cfde1c5b6d5ec368cb40b100c7",
+          "name": "HOST-0013",
+          "title": "db-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06",
+          "name": "PB-0003",
+          "title": "Playbook v1.4.0: Network Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb",
+          "name": "POL-0003",
+          "title": "Policy v1.1.0: Network Access and Segmentation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d7a5ce1f572e633461fa27db4f5460d97b58497ac233404720480864c4687cd",
+          "name": "INST-1214",
+          "title": "suricata sensor"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2",
+          "name": "INST-1214",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cbab8240a74f6db76a64db63bbbdab237cef67aa9479bf511184c5720f640577",
+          "name": "NET-0002",
+          "title": "Servers"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85a072ca2bce71a5fe0c46c2f8bd5c0b305501c3e36652177ce98b204e6860e6",
+          "name": "IPA-0013",
+          "title": "Ip assignment"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0175",
+      "classification": "undetermined",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06",
+          "name": "PB-0003",
+          "title": "Playbook v1.4.0: Network Anomaly Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb",
+          "name": "POL-0003",
+          "title": "Policy v1.1.0: Network Access and Segmentation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d7a5ce1f572e633461fa27db4f5460d97b58497ac233404720480864c4687cd",
+          "name": "INST-1214",
+          "title": "suricata sensor"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2",
+          "name": "INST-1214",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cbab8240a74f6db76a64db63bbbdab237cef67aa9479bf511184c5720f640577",
+          "name": "NET-0002",
+          "title": "Servers"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:1d82f22d1f74ee9cf94e15dc1ed8fa78315e50ff34a7cdc2c6878711492b87f6",
+          "name": "IPA-0012",
+          "title": "Ip assignment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0198",
+      "classification": "false_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:fd655f0f945e757c2b481cdc697be5235d796da21398108fcc859d4654572cc0",
+          "name": "HOST-0012",
+          "title": "app-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8929dd0e8efdbd109c244219e01497afe1e073a3ca39c6417cd19f6faecb9c7c",
+          "name": "PB-0004",
+          "title": "Playbook v1.4.0: Unauthorized Software Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:bd8d423267d85c3271e94f3ff0410fc2defbb62b3faa5e01a5abaffecf40e386",
+          "name": "POL-0002",
+          "title": "Policy v1.1.0: Authorized Software Usage"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:85b146a256942effa4da0978dca44d8065d3600efc81dab765b11e854edc9998",
+          "name": "INST-1312",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e3a3f4cd769a42dd975ff862af8f978879d4eab6ae2c47d7b7e11e2ba27936d4",
+          "name": "INST-1312",
+          "title": "wazuh agent"
+        }
+      ]
+    },
+    {
+      "case_id": "INV-0232",
+      "classification": "false_positive",
+      "acceptable_actions": [
+        {
+          "action": "open_ticket",
+          "target": null
+        }
+      ],
+      "best_action": {
+        "action": "open_ticket",
+        "target": null
+      },
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:2967f6cf033b9818682a169d23c1bcdfb78a907fa521c95a96e027939b1c6c5c",
+          "name": "HOST-0014",
+          "title": "soc-01.astervale.example"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:31f85be6534c3e21e86ca35d3ea93fb79821abeb94125a6caf43ddf005493438",
+          "name": "PB-0007",
+          "title": "Playbook v1.4.0: Insufficient Evidence Assessment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:ca38a32dbba12bc8b8d144286802e88787c2e3745cc5c153e03c545994d69f91",
+          "name": "INST-1114",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cf386431ab6c63be7b47f4e6dc8705335b943bc6443166bd32914b24d9e71088",
+          "name": "INST-1114",
+          "title": "wazuh manager"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "case_id": "CHK-QA-001",
+      "category": "internal_knowledge",
+      "difficulty": "easy",
+      "answer": "The window was cancelled before any work, because no successor version had been approved.",
+      "facts": [
+        {
+          "fact": "The window was cancelled before any work was done.",
+          "kind": "required",
+          "record": "ACT-0016",
+          "quotes": [
+            "Cancelled before work"
+          ]
+        },
+        {
+          "fact": "No successor version was approved.",
+          "kind": "required",
+          "record": "ACT-0016",
+          "quotes": [
+            "no successor version was approved"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:27c9d49d32a1891c29af5eec7de95e588663b620a08e0adaf6428124ad6be701",
+          "name": "ACT-0016",
+          "title": "Nginx update window"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-002",
+      "category": "internal_knowledge",
+      "difficulty": "easy",
+      "answer": "It failed. The backup index had no signed recovery point, so the rehearsal was stopped and referred to Security.",
+      "facts": [
+        {
+          "fact": "The rehearsal failed or was stopped.",
+          "kind": "required",
+          "record": "ACT-0004",
+          "quotes": [
+            "Status. failed",
+            "Rehearsal stopped"
+          ]
+        },
+        {
+          "fact": "The index lacked a signed recovery point.",
+          "kind": "required",
+          "record": "ACT-0004",
+          "quotes": [
+            "Index lacked a signed recovery point"
+          ]
+        },
+        {
+          "fact": "It was referred to Security.",
+          "kind": "optional",
+          "record": "ACT-0004",
+          "quotes": [
+            "referred to Security"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:5a663ce057f41bc553cc5f0975cd4ffb4bae7ac057e41e5698c8b9eef265b0b6",
+          "name": "ACT-0004",
+          "title": "Directory recovery rehearsal"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-003",
+      "category": "policy_procedure",
+      "difficulty": "medium",
+      "answer": "Record the urgency, approver, accountable executor, bounds and expiry. The General Manager approves. The Security Administrator is notified when monitoring or security exposure is affected.",
+      "facts": [
+        {
+          "fact": "Record urgency, approver, accountable executor, bounds and expiry.",
+          "kind": "required",
+          "record": "POL-0004",
+          "quotes": [
+            "record urgency, approver, accountable executor, bounds and expiry"
+          ]
+        },
+        {
+          "fact": "The General Manager must approve.",
+          "kind": "required",
+          "record": "POL-0004",
+          "quotes": [
+            "Obtain General Manager approval"
+          ]
+        },
+        {
+          "fact": "The Security Administrator is notified when monitoring or security exposure is affected.",
+          "kind": "required",
+          "record": "POL-0004",
+          "quotes": [
+            "notify the Security Administrator when monitoring or security exposure is affected"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:8f4a20a4442c4490a6a349af431ada2f5258ff93358135142477d164f40f6233",
+          "name": "POL-0004",
+          "title": "Policy v1.1.0: Maintenance and Change Management"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-004",
+      "category": "policy_procedure",
+      "difficulty": "medium",
+      "answer": "Keep the originals with controlled read-only references. Record the origin, collection time, scope, access restrictions and handling history, including who handled the evidence. Preserve available integrity hashes, work from approved copies and limit access to designated reviewers.",
+      "facts": [
+        {
+          "fact": "Keep the originals and controlled read-only references.",
+          "kind": "required",
+          "record": "POL-0005",
+          "quotes": [
+            "Retain originals and controlled read-only references."
+          ]
+        },
+        {
+          "fact": "Record origin, collection time, scope, access restrictions and handling history.",
+          "kind": "required",
+          "record": "POL-0005",
+          "quotes": [
+            "Record origin, collection time, scope, access restrictions and evidence handling history."
+          ]
+        },
+        {
+          "fact": "Record who handled the evidence and preserve available integrity hashes.",
+          "kind": "required",
+          "record": "POL-0005",
+          "quotes": [
+            "Record who handled evidence and preserve available integrity hashes."
+          ]
+        },
+        {
+          "fact": "Work from approved copies and limit access to designated reviewers.",
+          "kind": "required",
+          "record": "POL-0005",
+          "quotes": [
+            "Work from approved copies and limit access to designated reviewers."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:467a6b8fc5bb0ad85aba63beceef2485187757e18fcbcfef2170a3844651003a",
+          "name": "POL-0005",
+          "title": "Policy v1.4.0: Security Monitoring and Incident Management"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-005",
+      "category": "multi_hop",
+      "difficulty": "medium",
+      "answer": "The address belonged to ws-03. Salma Idrissi, the HR Coordinator, has connect access to it.",
+      "facts": [
+        {
+          "fact": "10.10.10.13 belonged to ws-03.",
+          "kind": "required",
+          "record": "IPA-0003",
+          "quotes": [
+            "Address. 10.10.10.13 Assignment type. dhcp Host id. ws-03.astervale.example Network id. Corporate"
+          ]
+        },
+        {
+          "fact": "Salma Idrissi has connect access to ws-03.",
+          "kind": "required",
+          "record": "PERM-0301",
+          "quotes": [
+            "User id. Salma Idrissi Resource type. host Resource id. ws-03.astervale.example Access level. connect"
+          ]
+        },
+        {
+          "fact": "Salma Idrissi is the HR Coordinator.",
+          "kind": "required",
+          "record": "USR-0003",
+          "quotes": [
+            "Display name. Salma Idrissi Account type. employee Account status. active Department. Finance and HR Job role. HR Coordinator Privileged account. No."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7bcf2e347b0e0d91ffffac1dec90973029066427d30516a935fdb67d5add2d7b",
+          "name": "IPA-0003",
+          "title": "Ip assignment"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:7874c1b0dda4b03cbddb076649fad8e33804e81cfd84eef40ca64aeca66fc6fc",
+          "name": "PERM-0301",
+          "title": "Access permission"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:cb687c243d2a9b9ef8572c39a2f56d3b5aad5b652caf8e4aff797c16aa2b4736",
+          "name": "USR-0003",
+          "title": "Salma Idrissi"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-006",
+      "category": "multi_hop",
+      "difficulty": "medium",
+      "answer": "The Platform Engineer, Ilyas Amrani, has read access on app-01. The account is not privileged.",
+      "facts": [
+        {
+          "fact": "The access level on app-01 is read.",
+          "kind": "required",
+          "record": "PERM-0403",
+          "quotes": [
+            "User id. Ilyas Amrani Resource type. host Resource id. app-01.astervale.example Access level. read"
+          ]
+        },
+        {
+          "fact": "The account is not privileged.",
+          "kind": "required",
+          "record": "USR-0004",
+          "quotes": [
+            "Display name. Ilyas Amrani Account type. employee Account status. active Department. Engineering Job role. Platform Engineer Privileged account. No."
+          ]
+        },
+        {
+          "fact": "The Platform Engineer is Ilyas Amrani.",
+          "kind": "optional",
+          "record": "USR-0004",
+          "quotes": [
+            "Display name. Ilyas Amrani Account type. employee Account status. active Department. Engineering Job role. Platform Engineer Privileged account. No."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:30982a3fab00ae0ad7999667e16b373c9e0def1cbdd0ae15d5d21ac56548935f",
+          "name": "PERM-0403",
+          "title": "Access permission"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:22f88d4ab8d8c3d91dab0f5b2744b66e43ca3bbada7194b89528f67bc280917a",
+          "name": "USR-0004",
+          "title": "Ilyas Amrani"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-007",
+      "category": "external_knowledge",
+      "difficulty": "easy",
+      "answer": "The product does not record a security-critical event, or leaves out important details. Missing or incomplete logs make attacks harder to detect and can hinder forensic analysis.",
+      "facts": [
+        {
+          "fact": "A security-critical event is not recorded, or important details are omitted.",
+          "kind": "required",
+          "record": "CWE-778",
+          "quotes": [
+            "When a security-critical event occurs, the product either does not record the event or omits important details about the event when logging it."
+          ]
+        },
+        {
+          "fact": "Missing or incomplete logs can hinder forensic analysis.",
+          "kind": "required",
+          "record": "CWE-778",
+          "quotes": [
+            "When a security-critical event occurs, the product either does not record the event or omits important details about the event when logging it.",
+            "Malicious behavior can become more difficult to detect, such as a failed login attempt. This may hinder forensic analysis after an attack succeeds."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "external",
+          "dataset_version": "external-knowledge-normalized-2026.12",
+          "record_id": "revision:74a8c440dd44dc38f82a5bff9148ca119d2b8fed44b5f61733c79bc8bb3bfeb9",
+          "name": "CWE-778",
+          "title": "CWE-778 Insufficient Logging"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-008",
+      "category": "external_knowledge",
+      "difficulty": "easy",
+      "answer": "They may remove built-in data or turn off recovery services, to impede the recovery of a corrupted system. It belongs to the Impact tactic.",
+      "facts": [
+        {
+          "fact": "They may remove built-in data or turn off recovery services to impede recovery.",
+          "kind": "required",
+          "record": "T1490",
+          "quotes": [
+            "Adversaries may delete or remove built-in data and turn off services designed to aid in the recovery of a corrupted system to prevent recovery"
+          ]
+        },
+        {
+          "fact": "The tactic is Impact.",
+          "kind": "required",
+          "record": "T1490",
+          "quotes": [
+            "Tactics: Impact."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "external",
+          "dataset_version": "external-knowledge-normalized-2026.12",
+          "record_id": "revision:3b1c88606d19957bfb1b029cdff6ef729001c3a4415b12851bd4c0c59790d573",
+          "name": "T1490",
+          "title": "T1490 Inhibit System Recovery"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-009",
+      "category": "cross_domain",
+      "difficulty": "hard",
+      "answer": "The product is Git. Version 2.43.0 is recorded on ws-04, ws-05, ws-06, admin-07 and admin-08. The KEV entry gives no affected versions, so on its own it does not show that they are vulnerable.",
+      "facts": [
+        {
+          "fact": "The product is Git.",
+          "kind": "required",
+          "record": "CVE-2025-48384",
+          "quotes": [
+            "Product: Git."
+          ]
+        },
+        {
+          "fact": "ws-04 has Git 2.43.0.",
+          "kind": "required",
+          "record": "INST-0804",
+          "quotes": [
+            "Installed version. 2.43.0 Host id. ws-04.astervale.example Software id. Git"
+          ]
+        },
+        {
+          "fact": "ws-05 has Git 2.43.0.",
+          "kind": "required",
+          "record": "INST-0805",
+          "quotes": [
+            "Installed version. 2.43.0 Host id. ws-05.astervale.example Software id. Git"
+          ]
+        },
+        {
+          "fact": "ws-06 has Git 2.43.0.",
+          "kind": "required",
+          "record": "INST-0806",
+          "quotes": [
+            "Installed version. 2.43.0 Host id. ws-06.astervale.example Software id. Git"
+          ]
+        },
+        {
+          "fact": "admin-07 has Git 2.43.0.",
+          "kind": "required",
+          "record": "INST-0807",
+          "quotes": [
+            "Installed version. 2.43.0 Host id. admin-07.astervale.example Software id. Git"
+          ]
+        },
+        {
+          "fact": "admin-08 has Git 2.43.0.",
+          "kind": "required",
+          "record": "INST-0808",
+          "quotes": [
+            "Installed version. 2.43.0 Host id. admin-08.astervale.example Software id. Git"
+          ]
+        },
+        {
+          "fact": "The KEV entry alone does not show that they are vulnerable.",
+          "kind": "required, inferred",
+          "record": "CVE-2025-48384",
+          "quotes": [
+            "CISA Known Exploited Vulnerabilities (KEV) catalog entry for CVE-2025-48384. Vendor or project: Git. Product: Git. Added to the catalog 2025-08-25, remediation due 2025-09-15. Git contains a link following vulnerability that stems from Git’s inconsistent handling of carriage return characters in configuration files. Required action: Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable. Known ransomware campaign use: Unknown. Forensic triage: No. Weaknesses listed by CISA: CWE-59, CWE-436."
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "external",
+          "dataset_version": "external-knowledge-normalized-2026.12",
+          "record_id": "revision:7258d0834584c98bc8cc9930ac4dc97e8c9a155875dfecb8463fe776a3e1a306",
+          "name": "CVE-2025-48384",
+          "title": "CVE-2025-48384 Git Link Following Vulnerability (CISA KEV entry)"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a1d73931d60fe7512fbc4a7d9674171e9a5a95c24483769e13756ea7aa9f5700",
+          "name": "INST-0804",
+          "title": "Software installation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:08536fb78fd61730f9f62a7241d7428459eec18bd47cdda7bd657b6266739c72",
+          "name": "INST-0805",
+          "title": "Software installation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:f2deb4b62bb4ed6e93a63cd4773ee2d7e57bfb7127cc7841b0e65c8a1e1403ce",
+          "name": "INST-0806",
+          "title": "Software installation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:6ac6ea04afbe62aa431df274b74a76cf245f821de1ac4956005ecf6d5e035a74",
+          "name": "INST-0807",
+          "title": "Software installation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:67b11a1e69a71b79a3318a08dddea9e61cde34463f1b99ab5bc80ce7634d483e",
+          "name": "INST-0808",
+          "title": "Software installation"
+        }
+      ]
+    },
+    {
+      "case_id": "CHK-QA-010",
+      "category": "cross_domain",
+      "difficulty": "hard",
+      "answer": "It is Network Service Discovery (T1046). No: Suricata only observes the Servers segment, so its silence says nothing about traffic between Corporate workstations.",
+      "facts": [
+        {
+          "fact": "The technique is T1046 Network Service Discovery.",
+          "kind": "required",
+          "record": "T1046",
+          "quotes": [
+            "MITRE ATT&CK technique T1046 Network Service Discovery.",
+            "Adversaries may attempt to get a listing of services running on remote hosts"
+          ]
+        },
+        {
+          "fact": "The Suricata sensor only observes the Servers segment.",
+          "kind": "required",
+          "record": "INST-1214",
+          "quotes": [
+            "Source type. suricata sensor Observed networks. Servers"
+          ]
+        },
+        {
+          "fact": "Its silence cannot clear traffic outside that segment.",
+          "kind": "required",
+          "record": "POL-0003",
+          "quotes": [
+            "Suricata silence alone cannot clear traffic outside its observable Servers scope"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "dataset": "external",
+          "dataset_version": "external-knowledge-normalized-2026.12",
+          "record_id": "revision:6fac222af50ae5c86b2de4bf16d6bbe5467706771019aff1e702b909071802d0",
+          "name": "T1046",
+          "title": "T1046 Network Service Discovery"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:e7b45b52466113aacbe48607a74851ad3c913c026bec50e3363767d0bbcf7ca2",
+          "name": "INST-1214",
+          "title": "Monitoring source"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:a9d36e9877264c3828bf28bd4140fded4676d30bad99a86ffcd8b0b58f6218cb",
+          "name": "POL-0003",
+          "title": "Policy v1.1.0: Network Access and Segmentation"
+        },
+        {
+          "dataset": "internal",
+          "dataset_version": "aster-vale-internal-2026.12.1",
+          "record_id": "revision:4667a048bcc4fb8e1cbcf98f1d31825315971ecac13e1316e7c6eefc1c904b06",
+          "name": "PB-0003",
+          "title": "Playbook v1.4.0: Network Anomaly Assessment"
+        }
+      ]
+    }
+  ]
+}

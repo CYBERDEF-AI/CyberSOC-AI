@@ -1,0 +1,2 @@
+{"case_id": "AVE-AI-001", "classification": "true_positive", "action": "disable_user", "target": "nadia.benali"}
+{"case_id": "AVE-AI-002", "classification": "undetermined", "action": "open_ticket", "target": null}

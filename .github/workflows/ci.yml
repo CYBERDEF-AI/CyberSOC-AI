@@ -22,7 +22,7 @@ jobs:
           checkout="$(mktemp -d)"
           git -c core.autocrlf=true checkout-index --all --prefix="$checkout/"
           git ls-files -z -- data/archive data/evaluation/internal data/manifests data/processed \
-            data/raw/internal scripts |
+            data/raw/internal scripts evaluation |
           while IFS= read -r -d '' path; do
             git show ":$path" | cmp - "$checkout/$path"
           done
@@ -35,8 +35,8 @@ jobs:
           python -m pip check
       - name: Lint and format
         run: |
-          ruff check src scripts tests
-          ruff format --check src scripts tests
+          ruff check src scripts tests evaluation
+          ruff format --check src scripts tests evaluation
       - name: Test installed package
         run: |
           python -c 'from cybersoc.data.schemas import DatasetManifest, EvaluationRecord, KnowledgeRecord'
