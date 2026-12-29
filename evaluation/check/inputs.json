@@ -1,0 +1,1073 @@
+[
+  {
+    "case_id": "INV-0019",
+    "input": {
+      "alert": {
+        "title": "Account lock during report hours",
+        "category": "authentication_anomaly",
+        "initial_severity": "high",
+        "host": "ws-06.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-03-12T14:43:02+00:00",
+        "observation": "ws-06.astervale.example — The desktop identity service returned a timeout."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication, service state",
+          "observed_at": "2026-03-12T14:47:33+00:00",
+          "available_at": "2026-03-12T14:48:33+00:00",
+          "observation": "Session log for ws-06.astervale.example, 03-12 14:35 UTC. The desktop identity service returned a timeout. Twelve consecutive sign-in denials. Account lock flag set. Session request returned a lock notice. No successful sign-in in the retained interval."
+        },
+        {
+          "source": "inventory",
+          "observed_at": "2026-12-14T00:19:00+00:00",
+          "available_at": "2026-12-14T00:20:00+00:00",
+          "observation": "Register as of 2026-03-12. The directory lists Adam El Fassi as active."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0025",
+    "input": {
+      "alert": {
+        "title": "Network anomaly",
+        "category": "network_anomaly",
+        "initial_severity": "high",
+        "host": "app-01.astervale.example",
+        "source": "Suricata sensor",
+        "detected_at": "2026-03-27T16:47:50+00:00",
+        "observation": "Thirty-six application exchanges crossed the monitored bidirectional link."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-03-27T16:49:48+00:00",
+          "available_at": "2026-03-27T16:50:48+00:00",
+          "observation": "03-27 16:42 UTC. Thirty-six application exchanges crossed the monitored bidirectional link. 03-27 16:44 UTC. Thirty-one established exchanges lack the required return heartbeat through the full deadline on that link."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-03-27T16:52:15+00:00",
+          "available_at": "2026-03-27T16:53:15+00:00",
+          "observation": "03-27 16:47 UTC. The final close time is unavailable."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0026",
+    "input": {
+      "alert": {
+        "title": "Authentication anomaly",
+        "category": "authentication_anomaly",
+        "initial_severity": "medium",
+        "host": "ws-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-03-29T19:19:57+00:00",
+        "observation": "A weekend console sign-in used the registered shift credential."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-03-29T19:24:21+00:00",
+          "available_at": "2026-03-29T19:25:21+00:00",
+          "observation": "03-29 19:16 UTC. A weekend console sign-in used the registered shift credential. 03-29 19:19 UTC. The console ledger shows an active relief shift and its assigned workstation for this sign-in."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0028",
+    "input": {
+      "alert": {
+        "title": "Morning validation delay",
+        "category": "authentication_anomaly",
+        "initial_severity": "low",
+        "host": "ws-09.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-04-06T08:08:55+00:00",
+        "observation": "ws-09.astervale.example — First request has no response code."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-04-06T08:07:30+00:00",
+          "available_at": "2026-04-06T08:08:30+00:00",
+          "observation": "Session log for ws-09.astervale.example, 04-06 08:02 UTC. First request has no response code."
+        },
+        {
+          "source": "telemetry: authentication, network flow",
+          "observed_at": "2026-04-06T08:13:30+00:00",
+          "available_at": "2026-04-06T08:14:30+00:00",
+          "observation": "Session log for ws-09.astervale.example, 04-06 08:04 UTC. Validation timed out. Next validation completed. The local flow log shows no replies during the timeout."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0036",
+    "input": {
+      "alert": {
+        "title": "Network anomaly",
+        "category": "network_anomaly",
+        "initial_severity": "high",
+        "host": "dc-01.astervale.example",
+        "source": "Suricata sensor",
+        "detected_at": "2026-05-08T12:28:22+00:00",
+        "observation": "Fifty-four directory flows crossed the restricted replication boundary."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-05-08T12:32:36+00:00",
+          "available_at": "2026-05-08T12:33:36+00:00",
+          "observation": "05-08 12:24 UTC. Fifty-four directory flows crossed the restricted replication boundary. 05-08 12:25 UTC. Sixteen destination labels fall outside the circuit's permitted replica set. 05-08 12:27 UTC. Three external-to-set destinations returned bytes to the directory host."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0060",
+    "input": {
+      "alert": {
+        "title": "Database host spool delay",
+        "category": "evidence_gap",
+        "initial_severity": "high",
+        "host": "db-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-08-22T11:52:55+00:00",
+        "observation": "db-01.astervale.example — Oldest queued sample 42 minutes old."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: monitoring health",
+          "observed_at": "2026-08-22T11:56:27+00:00",
+          "available_at": "2026-08-22T11:57:27+00:00",
+          "observation": "Monitoring journal for db-01.astervale.example, 08-22 11:48 UTC. Oldest queued sample 42 minutes old. Queue length rose from 110 to 186. No delivery confirmation in the retained slice."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-08-22T11:57:30+00:00",
+          "available_at": "2026-08-22T11:58:30+00:00",
+          "observation": "Host journal for db-01.astervale.example, 08-22 11:52 UTC. The host reports a timed out delivery connection."
+        },
+        {
+          "source": "inventory",
+          "observed_at": "2026-12-14T01:00:00+00:00",
+          "available_at": "2026-12-14T01:01:00+00:00",
+          "observation": "Register as of 2026-08-22. db-01.astervale.example held 10.10.20.13 on Servers."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0078",
+    "input": {
+      "alert": {
+        "title": "Interpreter inventory count changed",
+        "category": "unauthorized_software",
+        "initial_severity": "medium",
+        "host": "app-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-11-21T16:18:21+00:00",
+        "observation": "app-01.astervale.example — Python display count rose from one to two."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-21T16:20:30+00:00",
+          "available_at": "2026-11-21T16:21:30+00:00",
+          "observation": "Local package report for app-01.astervale.example, 11-21 16:14 UTC. Python display count rose from one to two. Package database lists one Python 3.12.12 entry."
+        },
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-21T16:22:33+00:00",
+          "available_at": "2026-11-21T16:23:33+00:00",
+          "observation": "Local package report for app-01.astervale.example, 11-21 16:17 UTC. Second path not recorded."
+        },
+        {
+          "source": "inventory",
+          "observed_at": "2026-12-14T01:18:00+00:00",
+          "available_at": "2026-12-14T01:19:00+00:00",
+          "observation": "Register as of 2026-11-21. the cited installation on app-01.astervale.example lists version 3.12.12."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0084",
+    "input": {
+      "alert": {
+        "title": "Python package origin missing",
+        "category": "unauthorized_software",
+        "initial_severity": "low",
+        "host": "app-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-11-19T14:43:55+00:00",
+        "observation": "app-01.astervale.example — The application package list contains Python 3.12.12."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-19T14:46:30+00:00",
+          "available_at": "2026-11-19T14:47:30+00:00",
+          "observation": "Local package report for app-01.astervale.example, 11-19 14:41 UTC. The application package list contains Python 3.12.12."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-11-19T14:48:30+00:00",
+          "available_at": "2026-11-19T14:49:30+00:00",
+          "observation": "Host journal for app-01.astervale.example, 11-19 14:43 UTC. The cached package report lacks an origin field."
+        },
+        {
+          "source": "inventory",
+          "observed_at": "2026-12-14T01:24:00+00:00",
+          "available_at": "2026-12-14T01:25:00+00:00",
+          "observation": "Register as of 2026-11-19. the cited installation on app-01.astervale.example lists version 3.12.12."
+        },
+        {
+          "source": "work order",
+          "observed_at": "2026-12-15T16:00:00+00:00",
+          "available_at": "2026-12-15T16:00:00+00:00",
+          "observation": "Python update feasibility on app-01.astervale.example, 2026-11-19 14:33–15:15 UTC. Compatibility notes filed. No Python deployment requested."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0085",
+    "input": {
+      "alert": {
+        "title": "Directory service restart entry",
+        "category": "maintenance_activity",
+        "initial_severity": "medium",
+        "host": "dc-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-05-28T17:18:55+00:00",
+        "observation": "dc-01.astervale.example — Directory status changed from stopping to running."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-28T17:21:30+00:00",
+          "available_at": "2026-05-28T17:22:30+00:00",
+          "observation": "Host journal for dc-01.astervale.example, 05-28 17:16 UTC. Directory status changed from stopping to running."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-05-28T17:23:30+00:00",
+          "available_at": "2026-05-28T17:24:30+00:00",
+          "observation": "Host journal for dc-01.astervale.example, 05-28 17:18 UTC. The local maintenance note has a blank approval field."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0087",
+    "input": {
+      "alert": {
+        "title": "Console session activity",
+        "category": "authentication_anomaly",
+        "initial_severity": "medium",
+        "host": "dc-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-01-27T14:28:40+00:00",
+        "observation": "dc-01.astervale.example, sample at 01-27 14:24 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-01-27T14:29:15+00:00",
+          "available_at": "2026-01-27T14:30:15+00:00",
+          "observation": "01-27 14:24 UTC: dc-01.astervale.example, sample at 01-27 14:24 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-01-27T14:30:15+00:00",
+          "available_at": "2026-01-27T14:31:15+00:00",
+          "observation": "01-27 14:25 UTC: dc-01.astervale.example, sample at 01-27 14:24 UTC. The directory audit identified the account's enforced origin restriction and recorded denial before session creation."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health, service state",
+          "observed_at": "2026-01-27T14:33:15+00:00",
+          "available_at": "2026-01-27T14:34:15+00:00",
+          "observation": "01-27 14:26 UTC: dc-01.astervale.example, sample at 01-27 14:24 UTC. The host journal retained the collection interval and local record identifiers. 01-27 14:27 UTC: dc-01.astervale.example, sample at 01-27 14:24 UTC. A receipt marks the end of the retained sample interval. 01-27 14:28 UTC: dc-01.astervale.example, sample at 01-27 14:24 UTC. The host time source is recorded in the local status entry."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0088",
+    "input": {
+      "alert": {
+        "title": "Console session activity",
+        "category": "authentication_anomaly",
+        "initial_severity": "low",
+        "host": "dc-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-06-04T10:37:40+00:00",
+        "observation": "dc-01.astervale.example, sample at 06-04 10:33 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-06-04T10:38:15+00:00",
+          "available_at": "2026-06-04T10:39:15+00:00",
+          "observation": "06-04 10:33 UTC: dc-01.astervale.example, sample at 06-04 10:33 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-06-04T10:39:15+00:00",
+          "available_at": "2026-06-04T10:40:15+00:00",
+          "observation": "06-04 10:34 UTC: dc-01.astervale.example, sample at 06-04 10:33 UTC. The session journal shows the same local console identifier across denials and the subsequent unlock with the registered factor."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health, service state",
+          "observed_at": "2026-06-04T10:42:15+00:00",
+          "available_at": "2026-06-04T10:43:15+00:00",
+          "observation": "06-04 10:35 UTC: dc-01.astervale.example, sample at 06-04 10:33 UTC. The host journal retained the collection interval and local record identifiers. 06-04 10:36 UTC: dc-01.astervale.example, sample at 06-04 10:33 UTC. A receipt marks the end of the retained sample interval. 06-04 10:37 UTC: dc-01.astervale.example, sample at 06-04 10:33 UTC. The host time source is recorded in the local status entry."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0108",
+    "input": {
+      "alert": {
+        "title": "Console session activity",
+        "category": "authentication_anomaly",
+        "initial_severity": "high",
+        "host": "dc-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-05-13T17:03:40+00:00",
+        "observation": "dc-01.astervale.example, sample at 05-13 17:00 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+      },
+      "related_alerts": [
+        {
+          "title": "Console session activity",
+          "category": "authentication_anomaly",
+          "initial_severity": "high",
+          "host": "dc-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-13T17:15:40+00:00",
+          "observation": "dc-01.astervale.example, sample at 05-13 17:12 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "title": "Console session activity",
+          "category": "authentication_anomaly",
+          "initial_severity": "high",
+          "host": "dc-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-13T17:27:40+00:00",
+          "observation": "dc-01.astervale.example, sample at 05-13 17:24 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "title": "Console session activity",
+          "category": "authentication_anomaly",
+          "initial_severity": "high",
+          "host": "dc-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-13T17:39:40+00:00",
+          "observation": "dc-01.astervale.example, sample at 05-13 17:36 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-05-13T17:05:15+00:00",
+          "available_at": "2026-05-13T17:06:15+00:00",
+          "observation": "05-13 17:00 UTC: dc-01.astervale.example, sample at 05-13 17:00 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-13T17:06:15+00:00",
+          "available_at": "2026-05-13T17:07:15+00:00",
+          "observation": "05-13 17:01 UTC: dc-01.astervale.example, sample at 05-13 17:00 UTC. The session journal shows the same local console identifier across denials and the subsequent unlock with the registered factor."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-13T17:08:15+00:00",
+          "available_at": "2026-05-13T17:09:15+00:00",
+          "observation": "05-13 17:02 UTC: dc-01.astervale.example, sample at 05-13 17:00 UTC. The host journal retained the collection interval and local record identifiers. 05-13 17:03 UTC: dc-01.astervale.example, sample at 05-13 17:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-05-13T17:17:15+00:00",
+          "available_at": "2026-05-13T17:18:15+00:00",
+          "observation": "05-13 17:12 UTC: dc-01.astervale.example, sample at 05-13 17:12 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-13T17:18:15+00:00",
+          "available_at": "2026-05-13T17:19:15+00:00",
+          "observation": "05-13 17:13 UTC: dc-01.astervale.example, sample at 05-13 17:12 UTC. The session journal shows the same local console identifier across denials and the subsequent unlock with the registered factor."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-13T17:20:15+00:00",
+          "available_at": "2026-05-13T17:21:15+00:00",
+          "observation": "05-13 17:14 UTC: dc-01.astervale.example, sample at 05-13 17:12 UTC. The host journal retained the collection interval and local record identifiers. 05-13 17:15 UTC: dc-01.astervale.example, sample at 05-13 17:12 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-05-13T17:29:15+00:00",
+          "available_at": "2026-05-13T17:30:15+00:00",
+          "observation": "05-13 17:24 UTC: dc-01.astervale.example, sample at 05-13 17:24 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-13T17:30:15+00:00",
+          "available_at": "2026-05-13T17:31:15+00:00",
+          "observation": "05-13 17:25 UTC: dc-01.astervale.example, sample at 05-13 17:24 UTC. The session journal shows the same local console identifier across denials and the subsequent unlock with the registered factor."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-13T17:32:15+00:00",
+          "available_at": "2026-05-13T17:33:15+00:00",
+          "observation": "05-13 17:26 UTC: dc-01.astervale.example, sample at 05-13 17:24 UTC. The host journal retained the collection interval and local record identifiers. 05-13 17:27 UTC: dc-01.astervale.example, sample at 05-13 17:24 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-05-13T17:41:15+00:00",
+          "available_at": "2026-05-13T17:42:15+00:00",
+          "observation": "05-13 17:36 UTC: dc-01.astervale.example, sample at 05-13 17:36 UTC. The session broker logged multiple lock-screen authentication failures on the assigned host."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-13T17:42:15+00:00",
+          "available_at": "2026-05-13T17:43:15+00:00",
+          "observation": "05-13 17:37 UTC: dc-01.astervale.example, sample at 05-13 17:36 UTC. The session journal shows the same local console identifier across denials and the subsequent unlock with the registered factor."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-13T17:44:15+00:00",
+          "available_at": "2026-05-13T17:45:15+00:00",
+          "observation": "05-13 17:38 UTC: dc-01.astervale.example, sample at 05-13 17:36 UTC. The host journal retained the collection interval and local record identifiers. 05-13 17:39 UTC: dc-01.astervale.example, sample at 05-13 17:36 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0112",
+    "input": {
+      "alert": {
+        "title": "Console session activity",
+        "category": "authentication_anomaly",
+        "initial_severity": "low",
+        "host": "app-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-01-14T18:03:40+00:00",
+        "observation": "app-01.astervale.example, sample at 01-14 18:00 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+      },
+      "related_alerts": [
+        {
+          "title": "Console session activity",
+          "category": "authentication_anomaly",
+          "initial_severity": "low",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-01-14T18:15:40+00:00",
+          "observation": "app-01.astervale.example, sample at 01-14 18:12 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        },
+        {
+          "title": "Console session activity",
+          "category": "authentication_anomaly",
+          "initial_severity": "low",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-01-14T18:27:40+00:00",
+          "observation": "app-01.astervale.example, sample at 01-14 18:24 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-01-14T18:05:15+00:00",
+          "available_at": "2026-01-14T18:06:15+00:00",
+          "observation": "01-14 18:00 UTC: app-01.astervale.example, sample at 01-14 18:00 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-01-14T18:06:15+00:00",
+          "available_at": "2026-01-14T18:07:15+00:00",
+          "observation": "01-14 18:01 UTC: app-01.astervale.example, sample at 01-14 18:00 UTC. The directory audit identified the account's enforced origin restriction and recorded denial before session creation."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-01-14T18:08:15+00:00",
+          "available_at": "2026-01-14T18:09:15+00:00",
+          "observation": "01-14 18:02 UTC: app-01.astervale.example, sample at 01-14 18:00 UTC. The host journal retained the collection interval and local record identifiers. 01-14 18:03 UTC: app-01.astervale.example, sample at 01-14 18:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-01-14T18:17:15+00:00",
+          "available_at": "2026-01-14T18:18:15+00:00",
+          "observation": "01-14 18:12 UTC: app-01.astervale.example, sample at 01-14 18:12 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-01-14T18:18:15+00:00",
+          "available_at": "2026-01-14T18:19:15+00:00",
+          "observation": "01-14 18:13 UTC: app-01.astervale.example, sample at 01-14 18:12 UTC. The directory audit identified the account's enforced origin restriction and recorded denial before session creation."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-01-14T18:20:15+00:00",
+          "available_at": "2026-01-14T18:21:15+00:00",
+          "observation": "01-14 18:14 UTC: app-01.astervale.example, sample at 01-14 18:12 UTC. The host journal retained the collection interval and local record identifiers. 01-14 18:15 UTC: app-01.astervale.example, sample at 01-14 18:12 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: authentication",
+          "observed_at": "2026-01-14T18:29:15+00:00",
+          "available_at": "2026-01-14T18:30:15+00:00",
+          "observation": "01-14 18:24 UTC: app-01.astervale.example, sample at 01-14 18:24 UTC. The sign-in ledger recorded repeated denied requests from a source outside the account's allowed origin set."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-01-14T18:30:15+00:00",
+          "available_at": "2026-01-14T18:31:15+00:00",
+          "observation": "01-14 18:25 UTC: app-01.astervale.example, sample at 01-14 18:24 UTC. The directory audit identified the account's enforced origin restriction and recorded denial before session creation."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-01-14T18:32:15+00:00",
+          "available_at": "2026-01-14T18:33:15+00:00",
+          "observation": "01-14 18:26 UTC: app-01.astervale.example, sample at 01-14 18:24 UTC. The host journal retained the collection interval and local record identifiers. 01-14 18:27 UTC: app-01.astervale.example, sample at 01-14 18:24 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0141",
+    "input": {
+      "alert": {
+        "title": "Protected filesystem activity",
+        "category": "endpoint_security",
+        "initial_severity": "medium",
+        "host": "admin-08.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-05-24T16:03:40+00:00",
+        "observation": "admin-08.astervale.example, sample at 05-24 16:00 UTC. A watched entry was missing from the first listing page."
+      },
+      "related_alerts": [
+        {
+          "title": "Protected filesystem activity",
+          "category": "endpoint_security",
+          "initial_severity": "medium",
+          "host": "admin-08.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-24T16:15:40+00:00",
+          "observation": "admin-08.astervale.example, sample at 05-24 16:12 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "title": "Protected filesystem activity",
+          "category": "endpoint_security",
+          "initial_severity": "medium",
+          "host": "admin-08.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-24T16:27:40+00:00",
+          "observation": "admin-08.astervale.example, sample at 05-24 16:24 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "title": "Protected filesystem activity",
+          "category": "endpoint_security",
+          "initial_severity": "medium",
+          "host": "admin-08.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-05-24T16:39:40+00:00",
+          "observation": "admin-08.astervale.example, sample at 05-24 16:36 UTC. A watched entry was missing from the first listing page."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-05-24T16:05:15+00:00",
+          "available_at": "2026-05-24T16:06:15+00:00",
+          "observation": "05-24 16:00 UTC: admin-08.astervale.example, sample at 05-24 16:00 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-24T16:06:15+00:00",
+          "available_at": "2026-05-24T16:07:15+00:00",
+          "observation": "05-24 16:01 UTC: admin-08.astervale.example, sample at 05-24 16:00 UTC. The continuation page carries the watched entry with an unchanged creation time and a new sort position."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-24T16:08:15+00:00",
+          "available_at": "2026-05-24T16:09:15+00:00",
+          "observation": "05-24 16:02 UTC: admin-08.astervale.example, sample at 05-24 16:00 UTC. The host journal retained the collection interval and local record identifiers. 05-24 16:03 UTC: admin-08.astervale.example, sample at 05-24 16:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-05-24T16:17:15+00:00",
+          "available_at": "2026-05-24T16:18:15+00:00",
+          "observation": "05-24 16:12 UTC: admin-08.astervale.example, sample at 05-24 16:12 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-24T16:18:15+00:00",
+          "available_at": "2026-05-24T16:19:15+00:00",
+          "observation": "05-24 16:13 UTC: admin-08.astervale.example, sample at 05-24 16:12 UTC. The continuation page carries the watched entry with an unchanged creation time and a new sort position."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-24T16:20:15+00:00",
+          "available_at": "2026-05-24T16:21:15+00:00",
+          "observation": "05-24 16:14 UTC: admin-08.astervale.example, sample at 05-24 16:12 UTC. The host journal retained the collection interval and local record identifiers. 05-24 16:15 UTC: admin-08.astervale.example, sample at 05-24 16:12 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-05-24T16:29:15+00:00",
+          "available_at": "2026-05-24T16:30:15+00:00",
+          "observation": "05-24 16:24 UTC: admin-08.astervale.example, sample at 05-24 16:24 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-24T16:30:15+00:00",
+          "available_at": "2026-05-24T16:31:15+00:00",
+          "observation": "05-24 16:25 UTC: admin-08.astervale.example, sample at 05-24 16:24 UTC. The continuation page carries the watched entry with an unchanged creation time and a new sort position."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-24T16:32:15+00:00",
+          "available_at": "2026-05-24T16:33:15+00:00",
+          "observation": "05-24 16:26 UTC: admin-08.astervale.example, sample at 05-24 16:24 UTC. The host journal retained the collection interval and local record identifiers. 05-24 16:27 UTC: admin-08.astervale.example, sample at 05-24 16:24 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-05-24T16:41:15+00:00",
+          "available_at": "2026-05-24T16:42:15+00:00",
+          "observation": "05-24 16:36 UTC: admin-08.astervale.example, sample at 05-24 16:36 UTC. A watched entry was missing from the first listing page."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-05-24T16:42:15+00:00",
+          "available_at": "2026-05-24T16:43:15+00:00",
+          "observation": "05-24 16:37 UTC: admin-08.astervale.example, sample at 05-24 16:36 UTC. The continuation page carries the watched entry with an unchanged creation time and a new sort position."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-05-24T16:44:15+00:00",
+          "available_at": "2026-05-24T16:45:15+00:00",
+          "observation": "05-24 16:38 UTC: admin-08.astervale.example, sample at 05-24 16:36 UTC. The host journal retained the collection interval and local record identifiers. 05-24 16:39 UTC: admin-08.astervale.example, sample at 05-24 16:36 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0148",
+    "input": {
+      "alert": {
+        "title": "Protected filesystem activity",
+        "category": "endpoint_security",
+        "initial_severity": "low",
+        "host": "app-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-11-05T08:03:40+00:00",
+        "observation": "app-01.astervale.example, sample at 11-05 08:00 UTC. The application journal recorded a change in active archive folder permissions."
+      },
+      "related_alerts": [
+        {
+          "title": "Protected filesystem activity",
+          "category": "endpoint_security",
+          "initial_severity": "low",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-11-05T08:15:40+00:00",
+          "observation": "app-01.astervale.example, sample at 11-05 08:12 UTC. The application journal recorded a change in active archive folder permissions."
+        },
+        {
+          "title": "Protected filesystem activity",
+          "category": "endpoint_security",
+          "initial_severity": "low",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-11-05T08:27:40+00:00",
+          "observation": "app-01.astervale.example, sample at 11-05 08:24 UTC. The application journal recorded a change in active archive folder permissions."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-11-05T08:05:15+00:00",
+          "available_at": "2026-11-05T08:06:15+00:00",
+          "observation": "11-05 08:00 UTC: app-01.astervale.example, sample at 11-05 08:00 UTC. The application journal recorded a change in active archive folder permissions."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-11-05T08:06:15+00:00",
+          "available_at": "2026-11-05T08:07:15+00:00",
+          "observation": "11-05 08:01 UTC: app-01.astervale.example, sample at 11-05 08:00 UTC. The archive lifecycle report records scheduled transition to read-only retention on the active archive and completion of that transition."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-05T08:08:15+00:00",
+          "available_at": "2026-11-05T08:09:15+00:00",
+          "observation": "11-05 08:02 UTC: app-01.astervale.example, sample at 11-05 08:00 UTC. The host journal retained the collection interval and local record identifiers. 11-05 08:03 UTC: app-01.astervale.example, sample at 11-05 08:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-11-05T08:17:15+00:00",
+          "available_at": "2026-11-05T08:18:15+00:00",
+          "observation": "11-05 08:12 UTC: app-01.astervale.example, sample at 11-05 08:12 UTC. The application journal recorded a change in active archive folder permissions."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-11-05T08:18:15+00:00",
+          "available_at": "2026-11-05T08:19:15+00:00",
+          "observation": "11-05 08:13 UTC: app-01.astervale.example, sample at 11-05 08:12 UTC. The archive lifecycle report records scheduled transition to read-only retention on the active archive and completion of that transition."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-05T08:20:15+00:00",
+          "available_at": "2026-11-05T08:21:15+00:00",
+          "observation": "11-05 08:14 UTC: app-01.astervale.example, sample at 11-05 08:12 UTC. The host journal retained the collection interval and local record identifiers. 11-05 08:15 UTC: app-01.astervale.example, sample at 11-05 08:12 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-11-05T08:29:15+00:00",
+          "available_at": "2026-11-05T08:30:15+00:00",
+          "observation": "11-05 08:24 UTC: app-01.astervale.example, sample at 11-05 08:24 UTC. The application journal recorded a change in active archive folder permissions."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-11-05T08:30:15+00:00",
+          "available_at": "2026-11-05T08:31:15+00:00",
+          "observation": "11-05 08:25 UTC: app-01.astervale.example, sample at 11-05 08:24 UTC. The archive lifecycle report records scheduled transition to read-only retention on the active archive and completion of that transition."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-05T08:32:15+00:00",
+          "available_at": "2026-11-05T08:33:15+00:00",
+          "observation": "11-05 08:26 UTC: app-01.astervale.example, sample at 11-05 08:24 UTC. The host journal retained the collection interval and local record identifiers. 11-05 08:27 UTC: app-01.astervale.example, sample at 11-05 08:24 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0151",
+    "input": {
+      "alert": {
+        "title": "Protected filesystem activity",
+        "category": "endpoint_security",
+        "initial_severity": "critical",
+        "host": "db-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-07-06T09:03:40+00:00",
+        "observation": "db-01.astervale.example, sample at 07-06 09:00 UTC. The reporting host's cached folder view omitted a watched file."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: file metadata",
+          "observed_at": "2026-07-06T09:05:15+00:00",
+          "available_at": "2026-07-06T09:06:15+00:00",
+          "observation": "07-06 09:00 UTC: db-01.astervale.example, sample at 07-06 09:00 UTC. The reporting host's cached folder view omitted a watched file."
+        },
+        {
+          "source": "telemetry: service state",
+          "observed_at": "2026-07-06T09:06:15+00:00",
+          "available_at": "2026-07-06T09:07:15+00:00",
+          "observation": "07-06 09:01 UTC: db-01.astervale.example, sample at 07-06 09:00 UTC. The mount journal shows a stale cache generation and a current listing containing the file on the live volume."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-07-06T09:08:15+00:00",
+          "available_at": "2026-07-06T09:09:15+00:00",
+          "observation": "07-06 09:02 UTC: db-01.astervale.example, sample at 07-06 09:00 UTC. The host journal retained the collection interval and local record identifiers. 07-06 09:03 UTC: db-01.astervale.example, sample at 07-06 09:00 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0167",
+    "input": {
+      "alert": {
+        "title": "Possible application listener contact",
+        "category": "network_anomaly",
+        "initial_severity": "medium",
+        "host": "db-01.astervale.example",
+        "source": "Suricata sensor",
+        "detected_at": "2026-08-14T17:04:10+00:00",
+        "observation": "db-01.astervale.example, sample at 08-14 17:00 UTC. One TCP packet was observed toward a monitored port. 192.0.2.134:50485 to 10.10.20.13:8443 TCP."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: monitoring health, network flow, service state",
+          "observed_at": "2026-08-14T17:08:15+00:00",
+          "available_at": "2026-08-14T17:09:15+00:00",
+          "observation": "08-14 17:01 UTC: db-01.astervale.example, sample at 08-14 17:00 UTC. The translation ledger shows the destination port forwarded to a metrics sink while the application binding is local only. Filter used for that check: 192.0.2.134:50485 to 10.10.20.13:8443 TCP. 08-14 17:02 UTC: db-01.astervale.example, sample at 08-14 17:00 UTC. The host interface journal independently records 192.0.2.134:50485 to 10.10.20.13:8443 TCP. 08-14 17:03 UTC: db-01.astervale.example, sample at 08-14 17:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-08-14T17:08:45+00:00",
+          "available_at": "2026-08-14T17:09:45+00:00",
+          "observation": "08-14 17:00 UTC: db-01.astervale.example, sample at 08-14 17:00 UTC. One TCP packet was observed toward a monitored port. 192.0.2.134:50485 to 10.10.20.13:8443 TCP."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0175",
+    "input": {
+      "alert": {
+        "title": "Possible application listener contact",
+        "category": "network_anomaly",
+        "initial_severity": "medium",
+        "host": "app-01.astervale.example",
+        "source": "Suricata sensor",
+        "detected_at": "2026-07-17T08:04:10+00:00",
+        "observation": "app-01.astervale.example, sample at 07-17 08:00 UTC. One TCP packet was observed toward a monitored port. 192.0.2.166:50517 to 10.10.20.12:443 TCP."
+      },
+      "related_alerts": [
+        {
+          "title": "Possible application listener contact",
+          "category": "network_anomaly",
+          "initial_severity": "medium",
+          "host": "app-01.astervale.example",
+          "source": "Suricata sensor",
+          "detected_at": "2026-07-17T08:16:10+00:00",
+          "observation": "app-01.astervale.example, sample at 07-17 08:12 UTC. One TCP packet was observed toward a monitored port. 192.0.2.170:50521 to 10.10.20.12:8443 TCP."
+        },
+        {
+          "title": "Possible application listener contact",
+          "category": "network_anomaly",
+          "initial_severity": "medium",
+          "host": "app-01.astervale.example",
+          "source": "Suricata sensor",
+          "detected_at": "2026-07-17T08:28:10+00:00",
+          "observation": "app-01.astervale.example, sample at 07-17 08:24 UTC. One TCP packet was observed toward a monitored port. 192.0.2.174:50525 to 10.10.20.12:9443 TCP."
+        },
+        {
+          "title": "Possible application listener contact",
+          "category": "network_anomaly",
+          "initial_severity": "medium",
+          "host": "app-01.astervale.example",
+          "source": "Suricata sensor",
+          "detected_at": "2026-07-17T08:40:10+00:00",
+          "observation": "app-01.astervale.example, sample at 07-17 08:36 UTC. One TCP packet was observed toward a monitored port. 192.0.2.178:50529 to 10.10.20.12:443 TCP."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: monitoring health, network flow",
+          "observed_at": "2026-07-17T08:08:15+00:00",
+          "available_at": "2026-07-17T08:09:15+00:00",
+          "observation": "07-17 08:01 UTC: app-01.astervale.example, sample at 07-17 08:00 UTC. The host service log has no retained entry for the flow interval and the transfer counters lack a service identifier. Filter used for that check: 192.0.2.166:50517 to 10.10.20.12:443 TCP. 07-17 08:02 UTC: app-01.astervale.example, sample at 07-17 08:00 UTC. The host interface journal independently records 192.0.2.166:50517 to 10.10.20.12:443 TCP. 07-17 08:03 UTC: app-01.astervale.example, sample at 07-17 08:00 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-07-17T08:08:45+00:00",
+          "available_at": "2026-07-17T08:09:45+00:00",
+          "observation": "07-17 08:00 UTC: app-01.astervale.example, sample at 07-17 08:00 UTC. One TCP packet was observed toward a monitored port. 192.0.2.166:50517 to 10.10.20.12:443 TCP."
+        },
+        {
+          "source": "telemetry: monitoring health, network flow",
+          "observed_at": "2026-07-17T08:20:15+00:00",
+          "available_at": "2026-07-17T08:21:15+00:00",
+          "observation": "07-17 08:13 UTC: app-01.astervale.example, sample at 07-17 08:12 UTC. The host service log has no retained entry for the flow interval and the transfer counters lack a service identifier. Filter used for that check: 192.0.2.170:50521 to 10.10.20.12:8443 TCP. 07-17 08:14 UTC: app-01.astervale.example, sample at 07-17 08:12 UTC. The host interface journal independently records 192.0.2.170:50521 to 10.10.20.12:8443 TCP. 07-17 08:15 UTC: app-01.astervale.example, sample at 07-17 08:12 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-07-17T08:20:45+00:00",
+          "available_at": "2026-07-17T08:21:45+00:00",
+          "observation": "07-17 08:12 UTC: app-01.astervale.example, sample at 07-17 08:12 UTC. One TCP packet was observed toward a monitored port. 192.0.2.170:50521 to 10.10.20.12:8443 TCP."
+        },
+        {
+          "source": "telemetry: monitoring health, network flow",
+          "observed_at": "2026-07-17T08:32:15+00:00",
+          "available_at": "2026-07-17T08:33:15+00:00",
+          "observation": "07-17 08:25 UTC: app-01.astervale.example, sample at 07-17 08:24 UTC. The host service log has no retained entry for the flow interval and the transfer counters lack a service identifier. Filter used for that check: 192.0.2.174:50525 to 10.10.20.12:9443 TCP. 07-17 08:26 UTC: app-01.astervale.example, sample at 07-17 08:24 UTC. The host interface journal independently records 192.0.2.174:50525 to 10.10.20.12:9443 TCP. 07-17 08:27 UTC: app-01.astervale.example, sample at 07-17 08:24 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-07-17T08:32:45+00:00",
+          "available_at": "2026-07-17T08:33:45+00:00",
+          "observation": "07-17 08:24 UTC: app-01.astervale.example, sample at 07-17 08:24 UTC. One TCP packet was observed toward a monitored port. 192.0.2.174:50525 to 10.10.20.12:9443 TCP."
+        },
+        {
+          "source": "telemetry: monitoring health, network flow",
+          "observed_at": "2026-07-17T08:44:15+00:00",
+          "available_at": "2026-07-17T08:45:15+00:00",
+          "observation": "07-17 08:37 UTC: app-01.astervale.example, sample at 07-17 08:36 UTC. The host service log has no retained entry for the flow interval and the transfer counters lack a service identifier. Filter used for that check: 192.0.2.178:50529 to 10.10.20.12:443 TCP. 07-17 08:38 UTC: app-01.astervale.example, sample at 07-17 08:36 UTC. The host interface journal independently records 192.0.2.178:50529 to 10.10.20.12:443 TCP. 07-17 08:39 UTC: app-01.astervale.example, sample at 07-17 08:36 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: network flow",
+          "observed_at": "2026-07-17T08:44:45+00:00",
+          "available_at": "2026-07-17T08:45:45+00:00",
+          "observation": "07-17 08:36 UTC: app-01.astervale.example, sample at 07-17 08:36 UTC. One TCP packet was observed toward a monitored port. 192.0.2.178:50529 to 10.10.20.12:443 TCP."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0198",
+    "input": {
+      "alert": {
+        "title": "Managed package scan",
+        "category": "unauthorized_software",
+        "initial_severity": "high",
+        "host": "app-01.astervale.example",
+        "source": "Wazuh agent",
+        "detected_at": "2026-11-19T14:37:40+00:00",
+        "observation": "app-01.astervale.example, sample at 11-19 14:34 UTC. The application quick scan omitted a managed bundle."
+      },
+      "related_alerts": [
+        {
+          "title": "Managed package scan",
+          "category": "unauthorized_software",
+          "initial_severity": "high",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-11-19T14:49:40+00:00",
+          "observation": "app-01.astervale.example, sample at 11-19 14:46 UTC. The application quick scan omitted a managed bundle."
+        },
+        {
+          "title": "Managed package scan",
+          "category": "unauthorized_software",
+          "initial_severity": "high",
+          "host": "app-01.astervale.example",
+          "source": "Wazuh agent",
+          "detected_at": "2026-11-19T15:01:40+00:00",
+          "observation": "app-01.astervale.example, sample at 11-19 14:58 UTC. The application quick scan omitted a managed bundle."
+        }
+      ],
+      "initial_evidence": [
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-19T14:39:15+00:00",
+          "available_at": "2026-11-19T14:40:15+00:00",
+          "observation": "11-19 14:34 UTC: app-01.astervale.example, sample at 11-19 14:34 UTC. The application quick scan omitted a managed bundle."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-19T14:42:15+00:00",
+          "available_at": "2026-11-19T14:43:15+00:00",
+          "observation": "11-19 14:35 UTC: app-01.astervale.example, sample at 11-19 14:34 UTC. The detailed package register lists the bundle as installed under its component view with the parent display disabled. 11-19 14:36 UTC: app-01.astervale.example, sample at 11-19 14:34 UTC. The host journal retained the collection interval and local record identifiers. 11-19 14:37 UTC: app-01.astervale.example, sample at 11-19 14:34 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-19T14:51:15+00:00",
+          "available_at": "2026-11-19T14:52:15+00:00",
+          "observation": "11-19 14:46 UTC: app-01.astervale.example, sample at 11-19 14:46 UTC. The application quick scan omitted a managed bundle."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-19T14:54:15+00:00",
+          "available_at": "2026-11-19T14:55:15+00:00",
+          "observation": "11-19 14:47 UTC: app-01.astervale.example, sample at 11-19 14:46 UTC. The detailed package register lists the bundle as installed under its component view with the parent display disabled. 11-19 14:48 UTC: app-01.astervale.example, sample at 11-19 14:46 UTC. The host journal retained the collection interval and local record identifiers. 11-19 14:49 UTC: app-01.astervale.example, sample at 11-19 14:46 UTC. A receipt marks the end of the retained sample interval."
+        },
+        {
+          "source": "telemetry: software inventory",
+          "observed_at": "2026-11-19T15:03:15+00:00",
+          "available_at": "2026-11-19T15:04:15+00:00",
+          "observation": "11-19 14:58 UTC: app-01.astervale.example, sample at 11-19 14:58 UTC. The application quick scan omitted a managed bundle."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-11-19T15:06:15+00:00",
+          "available_at": "2026-11-19T15:07:15+00:00",
+          "observation": "11-19 14:59 UTC: app-01.astervale.example, sample at 11-19 14:58 UTC. The detailed package register lists the bundle as installed under its component view with the parent display disabled. 11-19 15:00 UTC: app-01.astervale.example, sample at 11-19 14:58 UTC. The host journal retained the collection interval and local record identifiers. 11-19 15:01 UTC: app-01.astervale.example, sample at 11-19 14:58 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "INV-0232",
+    "input": {
+      "alert": {
+        "title": "Monitoring continuity signal",
+        "category": "evidence_gap",
+        "initial_severity": "medium",
+        "host": "soc-01.astervale.example",
+        "source": "Monitoring source",
+        "detected_at": "2026-02-24T12:38:40+00:00",
+        "observation": "soc-01.astervale.example, sample at 02-24 12:35 UTC. The monitoring dashboard omitted a range of receipt positions."
+      },
+      "initial_evidence": [
+        {
+          "source": "telemetry: monitoring health",
+          "observed_at": "2026-02-24T12:40:15+00:00",
+          "available_at": "2026-02-24T12:41:15+00:00",
+          "observation": "02-24 12:35 UTC: soc-01.astervale.example, sample at 02-24 12:35 UTC. The monitoring dashboard omitted a range of receipt positions."
+        },
+        {
+          "source": "telemetry: file metadata, monitoring health",
+          "observed_at": "2026-02-24T12:43:15+00:00",
+          "available_at": "2026-02-24T12:44:15+00:00",
+          "observation": "02-24 12:36 UTC: soc-01.astervale.example, sample at 02-24 12:35 UTC. The durable journal retains the range in a second partition excluded by the dashboard query. 02-24 12:37 UTC: soc-01.astervale.example, sample at 02-24 12:35 UTC. The host journal retained the collection interval and local record identifiers. 02-24 12:38 UTC: soc-01.astervale.example, sample at 02-24 12:35 UTC. A receipt marks the end of the retained sample interval."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "CHK-QA-001",
+    "input": {
+      "question": "Why was the Nginx update planned for app-01 in August 2026 never carried out?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-002",
+    "input": {
+      "question": "How did the directory recovery rehearsal on dc-01 in February 2026 end, and what was missing?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-003",
+    "input": {
+      "question": "A production change is too urgent for normal planning. What has to be written down, who has to approve it, and when must the Security Administrator be notified?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-004",
+    "input": {
+      "question": "How must original evidence be kept and handled while a security case is under review?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-005",
+    "input": {
+      "question": "The address 10.10.10.13 appears in a log from November 2026. Which workstation held it, which employee has connect access to that workstation, and what is that person's job?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-006",
+    "input": {
+      "question": "What level of access does Aster Vale's Platform Engineer have on app-01, and is that a privileged account?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-007",
+    "input": {
+      "question": "What does the weakness CWE-778 describe, and how does it hurt an investigation after an attack?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-008",
+    "input": {
+      "question": "In MITRE ATT&CK, what do adversaries do in Inhibit System Recovery (T1490), and to which tactic does it belong?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-009",
+    "input": {
+      "question": "CVE-2025-48384 is in the CISA KEV catalog. Which Aster Vale machines have the product it names, in which version, and does the KEV entry alone show that they are vulnerable?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  },
+  {
+    "case_id": "CHK-QA-010",
+    "input": {
+      "question": "Someone scans the open services of one Corporate workstation from another. Which ATT&CK technique is this, and if our Suricata sensor stays silent, does that rule the scan out?",
+      "effective_at": "2026-11-30T12:00:00Z"
+    }
+  }
+]

@@ -25,3 +25,6 @@
 
 # Nested agent scripts, same rule as the SLM files.
 /scripts/agents/** text=auto eol=lf
+
+# The frozen evaluation sets have checksums.
+/evaluation/** -text

@@ -54,7 +54,7 @@ namespaces = false
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["tests"]
+testpaths = ["tests", "evaluation/tests"]
 addopts = "--strict-config --strict-markers"
 
 [tool.ruff]

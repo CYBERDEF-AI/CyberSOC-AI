@@ -113,3 +113,6 @@ htmlcov/
 !/data/evaluation/internal/aster-vale-evaluation-2026.12.1/manifest.json
 !/data/evaluation/internal/aster-vale-evaluation-2026.12.1/inputs/*.jsonl
 !/data/evaluation/internal/aster-vale-evaluation-2026.12.1/ground-truth/*.jsonl
+# The final evaluation set stays with one person until the end.
+/evaluation/final/*
+!/evaluation/final/README.md
