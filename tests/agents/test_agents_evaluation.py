@@ -40,7 +40,7 @@ from cybersoc.agents.response import ResponseAnswerV3
 from cybersoc.agents.state import Case, ResponseAnswer
 from cybersoc.agents.triage import TriageAnswer
 from cybersoc.data.validators.normalized import reference_key
-from cybersoc.retrieval.contracts import RetrieverRun
+from cybersoc.retrieval.contracts import RetrievalRequest, RetrieverRun
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/agents/evaluate.py"
@@ -135,12 +135,13 @@ class ScriptedLLM:
         )
 
 
-def search(option="both", vector_results=((DOC, []),), own=None):
+def search(option="both", vector_results=((DOC, []),), own=None, hides=evaluation.hides_nothing):
     vector = FakeRetriever("vector", vector_results) if option in ("vector", "both") else None
     graph_results = ((USER, [OWNER]), (TECHNIQUE, []))
     graph = FakeRetriever("graph", graph_results) if option in ("graph", "both") else None
     own = {"INV-0001": frozenset({OWN.key})} if own is None else own
-    return Search(vector, graph, RECORDS, own, {"corpus": "fake", "vector": None, "graph": None})
+    versions = {"corpus": "fake", "vector": None, "graph": None}
+    return Search(vector, graph, RECORDS, own, hides, versions)
 
 
 ENVIRONMENT = {
@@ -344,6 +345,42 @@ def test_a_leak_is_checked_before_the_rag_model_call(tmp_path):
     assert schemas(llm) == ["TriageAnswer"]
 
 
+def test_the_filter_drops_hidden_results_and_paths_of_the_case_only():
+    seen = []
+
+    def hides(case_id, record):
+        seen.append(case_id)
+        return record == HOST.key
+
+    results = ((HOST, []), (USER, [OWNER]), (DOC, []))
+    request = RetrievalRequest(request_id="r", task="question", query="q", k=5)
+    found = evaluation.LeakFreeRetriever(FakeRetriever("graph", results), "INV-0001", hides)
+    evidence = found.retrieve(request).evidence
+    assert [(e.rank, e.references(), e.paths) for e in evidence] == [
+        (1, (USER.key,), ()),  # its only path goes through the hidden host
+        (2, (DOC.key,), ()),
+    ]
+    assert set(seen) == {"INV-0001"}
+
+
+@pytest.mark.parametrize("mode", ["multi", "single"])
+def test_no_model_sees_a_hidden_record(tmp_path, mode):
+    """The own case is filtered out, so the run goes on. The filter gets the id without -r1."""
+    secret = "The case itself"
+    asked = set()
+
+    def hides(case_id, record):
+        asked.add(case_id)
+        return record == OWN.key
+
+    llm = ScriptedLLM()
+    results = ((OWN, []), (DOC, []))
+    run(tmp_path, mode=mode, llm=llm, found=search(vector_results=results, hides=hides))
+    assert asked == set(CASES)
+    assert not any(secret in user for _, user, _ in llm.calls)
+    assert any(DOC.text in user for _, user, _ in llm.calls)
+
+
 # --- Broken answers and other errors ------------------------------------------------------------
 
 
@@ -521,8 +558,8 @@ def test_the_run_command_never_opens_the_verdicts(tmp_path, monkeypatch):
     monkeypatch.setattr(script, "machine", lambda: {"system": "test"})
     monkeypatch.setattr(script.OllamaLLM, "from_settings", lambda settings: llm)
 
-    def opened_search(root, option, model, case_ids):
-        assert case_ids == list(CASES)
+    def opened_search(root, option, model, case_ids, hides):
+        assert case_ids == list(CASES) and hides.__func__ is script.LeakFilter.hides
         order.append(f"search {option}")
         return nullcontext(search(option))
 
@@ -580,7 +617,10 @@ def test_the_limit_keeps_the_first_cases(tmp_path, monkeypatch):
 
 
 def test_search_none_opens_nothing():
-    with evaluation.open_search(Path("/nowhere"), "none", evaluation.NoModel(), []) as found:
+    nothing = evaluation.hides_nothing
+    with evaluation.open_search(
+        Path("/nowhere"), "none", evaluation.NoModel(), [], nothing
+    ) as found:
         assert (found.vector, found.graph, found.own) == (None, None, {})
 
 
@@ -588,7 +628,7 @@ def test_check_score_and_compare_commands(tmp_path, monkeypatch, capsys):
     script = load_script()
     monkeypatch.setattr(script, "OUTPUT", tmp_path / "eval")
     monkeypatch.setattr(
-        script, "open_search", lambda root, option, model, ids: nullcontext(search())
+        script, "open_search", lambda root, option, model, ids, hides: nullcontext(search())
     )
     script.main(["check", "--cases", str(write_cases(tmp_path / "cases.jsonl"))])
     assert capsys.readouterr().out.splitlines()[-1] == (
@@ -668,12 +708,36 @@ def test_the_corpus_is_freed_before_the_search_opens(monkeypatch):
 
     monkeypatch.setattr("cybersoc.data.corpus.load_corpus", load_corpus)
     monkeypatch.setattr("cybersoc.agents.investigation.open_investigator", open_investigator)
-    with evaluation.open_search(Path("."), "vector", evaluation.NoModel(), ["INV-0001"]) as found:
+    nothing = evaluation.hides_nothing
+    with evaluation.open_search(
+        Path("."), "vector", evaluation.NoModel(), ["INV-0001"], nothing
+    ) as found:
         events.append("search")
     assert events == ["load corpus", "open search, corpus freed: True", "search", "close search"]
     assert found.own == {"INV-0001": frozenset({("internal", "v1", "revision:i1")})}
     assert (found.vector is not None, found.graph) == (True, None)
     assert found.versions["corpus"] == "corpus-1"
+
+
+# --- Ahmed's evaluation sets --------------------------------------------------------------------
+
+
+def test_the_dev_set_is_read_as_cases_and_verdicts(tmp_path):
+    """The committed dev inputs and answers, as export.py and `verdicts` write them."""
+    script = load_script()
+    from export import cases
+
+    rows = cases("dev", "agents")
+    path = tmp_path / "dev.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    out = tmp_path / "dev.verdicts.jsonl"
+    argv = ["verdicts", "--answers", str(ROOT / "evaluation/dev/answers.json"), "--out", str(out)]
+    script.main(argv)
+    ids = [case.case_id for case in evaluation.read_cases(path)]
+    assert len(ids) == 30
+    assert set(evaluation.read_verdicts(out)) == set(ids)
+    with pytest.raises(FileExistsError):
+        script.main(argv)
 
 
 # --- Convert Oussama's lines ------------------------------------------------------------------

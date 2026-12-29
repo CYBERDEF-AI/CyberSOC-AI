@@ -20,7 +20,7 @@ from pathlib import Path
 from statistics import mean
 from typing import TYPE_CHECKING, Annotated, Literal, Self, get_args
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from cybersoc.agents import single, triage
 from cybersoc.agents.audit import AuditLog, StepError
@@ -45,7 +45,13 @@ from cybersoc.data.schemas.contracts import Identifier, Text
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.soc import Classification
 from cybersoc.data.validators.normalized import RefKey, reference_key
-from cybersoc.retrieval.contracts import Frozen, Passage, Retriever
+from cybersoc.retrieval.contracts import (
+    Frozen,
+    Passage,
+    RetrievalRequest,
+    RetrievalResponse,
+    Retriever,
+)
 
 if TYPE_CHECKING:
     from cybersoc.data.schemas.normalized import NormalizedKnowledgeRecord
@@ -59,6 +65,7 @@ RUN_SUFFIX = re.compile(r"^(?P<source>.+)-r(?P<run>[1-9][0-9]*)$")
 CITATION = re.compile(r"\[([^\]]+)\]")
 CITED_ID = re.compile(r"^[EFS][0-9]+$")
 Count = Annotated[int, Field(ge=0)]
+Hides = Callable[[str, RefKey], bool]  # case id, record: whether the case must not see it
 # Short names for the confusion rows of scores.md.
 SHORT = {
     "true_positive": "TP",
@@ -168,6 +175,30 @@ def convert_cases(source: Path, out: Path) -> ConvertReport:
     )
 
 
+class AlertAnswer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    case_id: Identifier
+    classification: Classification
+
+
+class Answers(BaseModel):
+    """Ahmed's answers.json, only the part that is read: other keys are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    alerts: tuple[AlertAnswer, ...]
+
+
+def write_verdicts(answers: Path, out: Path) -> int:
+    """The verdicts of a set in evaluation/ as a verdicts file. An existing out is an error."""
+    alerts = Answers.model_validate_json(answers.read_text(encoding="utf-8")).alerts
+    _unique_ids([alert.case_id for alert in alerts], answers)
+    with out.open("x", encoding="utf-8") as file:
+        file.writelines(alert.model_dump_json() + "\n" for alert in alerts)
+    return len(alerts)
+
+
 def cases_digest(cases: tuple[CaseLine, ...]) -> str:
     data = [case.model_dump(mode="json") for case in cases]
     return sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -231,10 +262,42 @@ class Search:
     graph: Retriever | None
     records: Records
     own: Mapping[str, frozenset[RefKey]]  # see own_records
+    hides: Hides  # LeakFilter.hides of evaluation/tools/leak_filter.py
     versions: Mapping[str, JsonValue] = field(default_factory=dict)
 
 
-NO_SEARCH = Search(None, None, {}, {}, {"corpus": None, "vector": None, "graph": None})
+def hides_nothing(case_id: str, record: RefKey) -> bool:
+    """Only for a search that opens no retriever, and for tests."""
+    return False
+
+
+NO_SEARCH = Search(
+    None, None, {}, {}, hides_nothing, {"corpus": None, "vector": None, "graph": None}
+)
+
+
+class LeakFreeRetriever:
+    """A retriever for one case, without the results that would reveal its answer.
+
+    A result that cites a hidden record is dropped. A path through one is dropped alone, because
+    its result may be shown.
+    """
+
+    def __init__(self, retriever: Retriever, source: str, hides: Hides) -> None:
+        self.retriever, self.source, self.hides = retriever, source, hides
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
+        response = self.retriever.retrieve(request)
+        kept = []
+        for item in response.evidence:
+            if self._any_hidden(item.references()):
+                continue
+            paths = tuple(path for path in item.paths if not self._any_hidden(path.nodes))
+            kept.append(item.model_copy(update={"rank": len(kept) + 1, "paths": paths}))
+        return response.model_copy(update={"evidence": tuple(kept)})
+
+    def _any_hidden(self, records: Iterable[RefKey]) -> bool:
+        return any(self.hides(self.source, record) for record in records)
 
 
 class NoModel:
@@ -246,7 +309,7 @@ class NoModel:
 
 @contextmanager
 def open_search(
-    root: Path, option: SearchOption, llm: LLM, case_ids: Iterable[str]
+    root: Path, option: SearchOption, llm: LLM, case_ids: Iterable[str], hides: Hides
 ) -> Iterator[Search]:
     """The own records of the given cases, then Achraf's opener (Neo4j, graph, vector files).
 
@@ -274,6 +337,7 @@ def open_search(
             graph,
             investigator.records,
             own,
+            hides,
             {
                 "corpus": corpus_version,
                 "vector": None if vector is None else vector.retriever.run.model_dump(mode="json"),
@@ -296,20 +360,23 @@ def check_leak(search: Search, source: str, helper: str, keys: Iterable[RefKey])
 
 
 def documents(case: Case, search: Search, source: str) -> tuple[Passage, ...]:
-    """The passages that the RAG helper gives to its model, after the leak check."""
-    passages = rag.search(case, search.vector, search.records)
+    """The passages that the RAG helper gives to its model, after the leak filter and check."""
+    vector = LeakFreeRetriever(search.vector, source, search.hides)
+    passages = rag.search(case, vector, search.records)
     check_leak(search, source, "rag", (passage.citation.key for passage in passages))
     return passages
 
 
 def graph_lines(case: Case, search: Search, source: str) -> HelperResult:
-    result = kg.search(case, search.graph, search.records)
+    graph = LeakFreeRetriever(search.graph, source, search.hides)
+    result = kg.search(case, graph, search.records)
     check_leak(search, source, "kg", (reference_key(ref) for ref in result.refs))
     return result
 
 
 def threat(case: Case, search: Search, source: str) -> HelperResult:
-    result = threat_intel.search(case, search.graph)
+    graph = LeakFreeRetriever(search.graph, source, search.hides)
+    result = threat_intel.search(case, graph)
     check_leak(search, source, "threat_intel", (reference_key(ref) for ref in result.refs))
     return result
 

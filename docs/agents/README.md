@@ -527,3 +527,4 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 - Graph RAG: `src/cybersoc/retrieval/graph/README.md`
 - SLM benchmark: `docs/slm/results.md`
 - Benchmark guide for the agents (for Oussama): [benchmark-guide.md](benchmark-guide.md)
+- Results of the agents, every test: [results.md](results.md)

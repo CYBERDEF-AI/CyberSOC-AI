@@ -62,11 +62,16 @@ answer, seconds and tokens, or the error) and a table on screen.
 
 ## evaluate.py: score the agents on cases with known verdicts
 
-Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
+Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 `src/cybersoc/agents/evaluation.py`; the plan is `docs/agents/README.md`, section 11.
 
 ```
-# 0. Oussama's input lines to our cases file (never reads the verdicts).
+# 0a. Ahmed's set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
+.venv/bin/python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
+.venv/bin/python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json \
+    --out artifacts/agents/cases/dev.verdicts.jsonl
+
+# 0b. Oussama's input lines to our cases file (never reads the verdicts).
 .venv/bin/python scripts/agents/evaluate.py convert \
     --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
 
@@ -88,6 +93,9 @@ Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 
 - A cases line: `{"case_id": "...", "input": <InvestigationInput>}`. A verdicts line:
   `{"case_id": "...", "classification": "..."}`.
+- `check` and `run` pass every search result through Ahmed's leak filter
+  (`evaluation/tools/leak_filter.py`) before a helper or a model sees it. A case id that the
+  filter does not know is an error, so use the cases of `evaluation/`.
 - `convert`: each related alert becomes an evidence item after the original ones (source
   "related alert", observation "title: observation", times = its detection time), and
   `assessment_at` = the latest of the alert's detection and every evidence `available_at`.
