@@ -297,7 +297,7 @@ describe("decision", () => {
     ] as const)("%s has a clear message, closes the box and reloads", async (status, message) => {
         const fake = serve({
             [CASE]: [{ body: WAITING }],
-            [DECISION]: [status === "offline" ? "offline" : { status, body: { detail: "secret-path" } }],
+            [DECISION]: [status === "offline" ? "offline" : { status, body: { detail: status === 409 ? null : "secret-path" } }],
         });
         open();
         await confirm("Approve");
@@ -306,6 +306,16 @@ describe("decision", () => {
         expect(count(fake, CASE)).toBe(2);
         expect(document.body.textContent).not.toContain("secret-path");
         expect(button(/Approve/).disabled).toBe(false);
+    });
+
+    test("a blocked approve shows the reason of the API, and reject stays possible", async () => {
+        const detail = "Approve is blocked: <b>reason</b>";
+        serve({ [CASE]: [{ body: WAITING }], [DECISION]: [{ status: 409, body: { detail } }] });
+        open();
+        await confirm("Approve");
+        const message = (await screen.findByRole("status")).textContent;
+        expect(message).toBe(`Nothing was changed. ${detail}`); // plain text, never HTML
+        await waitFor(() => expect(button(/Reject/).disabled).toBe(false));
     });
 
     test("an old case cannot be decided when the reload fails", async () => {

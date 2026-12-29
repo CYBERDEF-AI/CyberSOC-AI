@@ -302,7 +302,7 @@ If Ollama is off or the model is missing, the server still starts, and its log s
 | `GET /alerts` | the alerts that can be started: 12 AVX-AI and `brute-force`, never AVE |
 | `POST /cases` `{"alert_id"}` | 202 at once; the case runs in the background, one at a time; 409 if the alert already has a case that did not fail and was not refused |
 | `GET /cases`, `GET /cases/{id}` | the cases with their status; `not_searched` is true only for cases made before the search was connected |
-| `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, or the action or target changed |
+| `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, the action or target changed, or an approved target is not named in the alert or its evidence (a reject always works) |
 | `GET /sandbox` | the state of the sandbox |
 
 - Each endpoint needs a login. A `POST` also needs `application/json` and our own `Origin`.
