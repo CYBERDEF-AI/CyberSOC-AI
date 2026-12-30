@@ -6,7 +6,7 @@ Owner: Achraf. Plan: [README](README.md).
 - `investigation.py`: opens the retrievers once, calls the 3 helpers, returns the findings.
 - `helpers/rag.py` combines vector search with the shared internal graph results.
 - `helpers/kg.py`: what is connected to the host and users of the alert (graph retriever).
-- `helpers/threat_intel.py`: is the technique known, which malware uses it, and is a CVE named in the alert in the KEV catalog.
+- `helpers/threat_intel.py` checks selected ATT&CK techniques and named CVEs in public records.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
 - `prompts/rag-v2.txt` guides the investigation agent. Other callers can still use `rag-v1`.
 - My tests in `tests/agents/`, with fakes only.
@@ -115,6 +115,45 @@ without the graph response or guidance mode. Its `--search both` mode evaluates 
 helpers separately. Before reporting end-to-end hybrid scores, verify the shared graph
 lookup, the rule filter and the `rag-v2` audit entry in the evaluation path.
 
+## Threat intelligence in the investigation agent
+
+The helper uses the local public graph without a model. It makes two independent checks.
+
+| Source | When to query | What qualifies as a match |
+| --- | --- | --- |
+| MITRE ATT&CK | Triage marks the alert suspicious and supplies a technique | Exact technique ID at the start of the title and a MITRE attack pattern |
+| CISA KEV | The alert title, observation or initial evidence names a CVE, regardless of triage | Exact CVE in both the title prefix and the KEV entity key |
+
+The helper checks the first three distinct CVEs in input order, ignoring case. It keeps
+one finding (`F3`) with status `not_applicable` if neither check applies, `nothing_found`
+if no query matches, or `found` if at least one matches. A short summary reports technique
+membership and the number of KEV matches when applicable. Only matching techniques and
+KEV entries can supply references. The helper excludes malware names and references
+and keeps identifiers out of the summary. A catalog match cannot establish that an
+attack occurred on the host.
+
+### Functional checks with local Neo4j
+
+We ran four simulated triage states on each of the 30 `dev/agents` alerts, crossing
+suspicious or non-suspicious with a proposed technique or none. We rotated the 22 menu
+techniques across alerts to test lookup coverage. None of the 30 alerts named a CVE.
+
+- All 120 scenarios passed. With a proposed technique, the helper queried ATT&CK for
+  30 of 30 suspicious scenarios and 0 of 30 non-suspicious ones. The previous rule
+  would have made 30 additional queries in this simulation.
+- All 22 techniques were found. The 30 filtered graph lookups averaged 2,350.36 ms each.
+  The longest summary was 92 characters. No unexpected query, masked reference,
+  malware name or malware reference appeared in the results.
+- A separate run with six synthetic alerts passed all six checks. It found three distinct
+  KEV entries and covered an absent CVE, duplicate mentions, the three-CVE limit and a
+  combined ATT&CK and KEV lookup. The ten graph queries averaged 690.27 ms each.
+
+The two runs used different queries and timing procedures. Neither ran Qwen. The GPU
+evaluation still needs to measure lookup frequency under real triage and the effect on
+final decisions. Local regression tests passed for 662 agent tests and 138 vector and
+graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
+
+
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
 - Does `effective_at` hide later alerts and conclusions?
@@ -122,7 +161,7 @@ lookup, the rule filter and the `rag-v2` audit entry in the evaluation path.
 - Are outcome words blocked in searches?
 - Do both retrievers read the alert text the same way?
 - Speed and memory of both retrievers on 8 GB. What if Neo4j is down?
-- Where do KEV and malware come from? Do the summaries fit in 4096 tokens?
+- When should the agent consult ATT&CK and KEV? Do the summaries fit in 4096 tokens?
 
 ## Findings
 VERIFIED = read in the code, or run on the real corpus. ASSUMED = not proven yet. "Simulation" = the
@@ -148,8 +187,7 @@ Retrievers
 - VERIFIED: the vector cache has no limit (`src/cybersoc/vector_rag/search/links.py:135`). `eligibility_cache=False` turns it off.
 - VERIFIED: vector returns at most 20 results (`src/cybersoc/vector_rag/search/fusion.py:60`) and no paths. Graph returns the relations.
 - ASSUMED (simulation): with `domains=internal`, AIT alerts take 26 of 120 "similar alert" places and are then dropped. `case_same_domain=True` avoids it.
-- VERIFIED: no graph edge joins ATT&CK to KEV. A KEV entry links only to CWE. None of the 24 alerts names a CVE.
-- ASSUMED (simulation): a technique search finds 0 to 7 malware names with k = 20, and all of them for rare techniques with k = 100.
+- The graph has no direct ATT&CK to KEV edge. The helper checks each source independently.
 - VERIFIED: T1562 is not retrievable in our ATT&CK release, so a common ID can be unknown here.
 - VERIFIED: without Neo4j, `connect()` still succeeds (`src/cybersoc/retrieval/graph/load.py:67`). In a test workspace, the first query failed after 62 s of retries, and `verify_connectivity()` failed at once.
 
@@ -176,7 +214,7 @@ Agreed with Soulaimane and done
 Helper plan, README section 5 (Soulaimane to update)
 - RAG row: confirmed. RAG then skips inventory records, because KG gives them.
 - KG row: confirmed. I also set `case_same_domain=True` in my own code.
-- Threat intel row: change. Retriever = graph only, k = 100, query = technique ID only. One more search for each CVE named in the alert. Filters: confirmed.
+- Threat intel uses the public graph for a technique on suspicious alerts (`k = 100`) and for up to three named CVEs on any alert (`k = 5` each).
 
 Section 5 text (Soulaimane to update)
 - `effective_at` selects the right policy and inventory version. It does not hide later cases. My helpers remove them in Python after the search:
@@ -212,7 +250,7 @@ flowchart TD
     end
 
     subgraph CASE["For each alert"]
-        TR["Triage (Soulaimane)"] --> S["case: alert + technique"]
+        TR["Triage (Soulaimane)"] --> S["Alert, suspicion flag and optional technique"]
         S --> RUN["run(case)"]
         RUN --> A["1. RAG helper"]
         RUN --> B["2. KG helper"]
@@ -255,12 +293,13 @@ flowchart TD
 
 
     subgraph TI["threat_intel.py: no model"]
-        C1{"A technique or a CVE?"}
-        C1 -- "No" --> C2["not_applicable"]
-        C1 -- "Yes" --> C3["Graph search by ID, external, public"]
-        C3 --> C4{"Same ID in the title?"}
+        C1["Take the technique only if suspicious"] --> C0{"Any IDs to check?"}
+        C8["Take up to three named CVEs regardless of triage"] --> C0
+        C0 -- "No" --> C2["not_applicable"]
+        C0 -- "Yes" --> C3["Query the public graph for each ID"]
+        C3 --> C4{"Any exact ATT&CK technique or KEV match?"}
         C4 -- "No" --> C5["nothing_found"]
-        C4 -- "Yes" --> C6["Python: malware linked by uses, or KEV entry"]
+        C4 -- "Yes" --> C6["Summarize matches and cite only matching records"]
         C6 --> C7["found"]
     end
 ```
@@ -268,7 +307,7 @@ flowchart TD
 How to read it:
 - RAG answers "what do the documents say?". The model sees the topic of the alert and numbered passages, never the refs or the details. Python turns the numbers back into refs, so a source cannot be invented.
 - KG answers "what is connected?": user, access, IP, network, policy. Python writes the sentences, because a relation is an exact fact.
-- Threat intel answers "is the technique known?". A missing or unknown ID is a normal result, and the case continues. "Known" does not prove that an attack happened.
+- Threat intel checks the technique and named vulnerabilities independently. Response receives a short summary and status even when the helper skips all searches.
 - A retriever error or an invalid model answer stops the case.
 
 ### Diagram 3: the date check `visible`
