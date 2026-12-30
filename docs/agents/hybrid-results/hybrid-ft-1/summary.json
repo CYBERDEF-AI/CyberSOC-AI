@@ -1,0 +1,19 @@
+{
+  "run": "hybrid-ft-1",
+  "commit": "0235c5b6f8514e0f9a83f97a375818e059b85ba6",
+  "model": "qwen-soc-security:4b-q4_K_M",
+  "model_digest": "97c40196271dab6ade087011e1f4da6746878cd47c6babc7394a9c1e5a340cb0",
+  "first_call_gpu_percent": 68.8,
+  "context": 4096,
+  "cases": 30,
+  "broken": {
+    "cut": 1
+  },
+  "prompt_peaks": {
+    "triage-v2": 2870,
+    "rag-v2": 1227,
+    "response-v4": 3088
+  },
+  "mean_seconds_per_alert": 21.4,
+  "hidden_audit_references": 0
+}
