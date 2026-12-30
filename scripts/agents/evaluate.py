@@ -1,6 +1,9 @@
 """Evaluate the agents on cases with known verdicts. The logic is in cybersoc.agents.evaluation.
 
 Examples:
+    python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
+    .venv/bin/python scripts/agents/evaluate.py verdicts \\
+        --answers evaluation/dev/answers.json --out artifacts/agents/cases/dev.verdicts.jsonl
     .venv/bin/python scripts/agents/evaluate.py convert \\
         --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
     .venv/bin/python scripts/agents/evaluate.py check --cases CASES.jsonl
@@ -12,11 +15,14 @@ Examples:
 
 A cases line is {"case_id": ..., "input": InvestigationInput}; a verdicts line is
 {"case_id": ..., "classification": ...}. `convert` and `run` never read the verdicts.
+Every search result passes through Ahmed's leak filter (evaluation/tools/leak_filter.py), so the
+cases must come from evaluation/.
 Output: artifacts/agents/eval/<run-id>/ (settings.json, answers.jsonl, audit.jsonl, and for multi
 mode checkpoints.sqlite; then scores.json and scores.md).
 """
 
 import argparse
+import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,11 +46,15 @@ from cybersoc.agents.evaluation import (
     read_cases,
     run_evaluation,
     score,
+    write_verdicts,
 )
 from cybersoc.agents.llm import OllamaLLM, load_settings
 from cybersoc.agents.ollama_status import configured_model_status, read_url
 from cybersoc.agents.response import SCHEMAS
 from cybersoc.data.schemas.contracts import Identifier
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evaluation/tools"))
+from leak_filter import LeakFilter  # noqa: E402
 
 ROOT = Path(".")  # the repo root
 OUTPUT = Path("artifacts/agents/eval")
@@ -56,6 +66,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     convert = commands.add_parser("convert", help="Oussama's input lines to a cases file")
     convert.add_argument("--cases", type=Path, required=True)
     convert.add_argument("--out", type=Path, required=True)
+    verdicts = commands.add_parser("verdicts", help="Ahmed's answers.json to a verdicts file")
+    verdicts.add_argument("--answers", type=Path, required=True)
+    verdicts.add_argument("--out", type=Path, required=True)
     check = commands.add_parser("check", help="no model: look for leaks in the searches")
     check.add_argument("--cases", type=Path, required=True)
     run = commands.add_parser("run", help="answer every case; never reads the verdicts")
@@ -90,7 +103,8 @@ def convert(args: argparse.Namespace) -> None:
 
 def check(args: argparse.Namespace) -> None:
     cases = read_cases(args.cases)
-    with open_search(ROOT, "both", NoModel(), [case.case_id for case in cases]) as search:
+    ids = [case.case_id for case in cases]
+    with open_search(ROOT, "both", NoModel(), ids, LeakFilter().hides) as search:
         rows = check_cases(cases, search)
     print("\n".join(check_report(rows)))
 
@@ -114,7 +128,8 @@ def run(args: argparse.Namespace) -> None:
         "machine": machine(),
     }
     llm = OllamaLLM.from_settings(settings)
-    with open_search(ROOT, args.search, llm, [case.case_id for case in cases]) as search:
+    ids = [case.case_id for case in cases]
+    with open_search(ROOT, args.search, llm, ids, LeakFilter().hides) as search:
         run_evaluation(
             plan,
             cases,
@@ -133,6 +148,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     if args.command == "convert":
         convert(args)
+    elif args.command == "verdicts":
+        print(f"{write_verdicts(args.answers, args.out)} verdicts written to {args.out}")
     elif args.command == "check":
         check(args)
     elif args.command == "run":

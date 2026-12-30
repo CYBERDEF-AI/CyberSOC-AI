@@ -53,6 +53,8 @@ raw model response, `audit.jsonl`, `checkpoints.sqlite`, `summary.json`). It rea
 ```
 .venv/bin/python scripts/agents/compare_triage.py --config configs/agents-dev.yaml \
     --run-id menu-1 --cases brute-force AVX-AI-001 --versions triage-v1 triage-v2 triage-v3
+.venv/bin/python scripts/agents/compare_triage.py --config configs/agents-dev.yaml \
+    --run-id dev-v2 --cases-file artifacts/agents/cases/dev.jsonl --versions triage-v2
 ```
 
 One real model call per case and version: no search, no Response, no graph. Cases are the
@@ -62,11 +64,16 @@ answer, seconds and tokens, or the error) and a table on screen.
 
 ## evaluate.py: score the agents on cases with known verdicts
 
-Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
+Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 `src/cybersoc/agents/evaluation.py`; the plan is `docs/agents/README.md`, section 11.
 
 ```
-# 0. Oussama's input lines to our cases file (never reads the verdicts).
+# 0a. Ahmed's set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
+.venv/bin/python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
+.venv/bin/python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json \
+    --out artifacts/agents/cases/dev.verdicts.jsonl
+
+# 0b. Oussama's input lines to our cases file (never reads the verdicts).
 .venv/bin/python scripts/agents/evaluate.py convert \
     --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
 
@@ -88,6 +95,9 @@ Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 
 - A cases line: `{"case_id": "...", "input": <InvestigationInput>}`. A verdicts line:
   `{"case_id": "...", "classification": "..."}`.
+- `check` and `run` pass every search result through Ahmed's leak filter
+  (`evaluation/tools/leak_filter.py`) before a helper or a model sees it. A case id that the
+  filter does not know is an error, so use the cases of `evaluation/`.
 - `convert`: each related alert becomes an evidence item after the original ones (source
   "related alert", observation "title: observation", times = its detection time), and
   `assessment_at` = the latest of the alert's detection and every evidence `available_at`.
@@ -95,18 +105,23 @@ Five commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
   number with related alerts, and the number where a related alert is later than the alert.
 - `run` options: `--mode single|multi`, `--search none|vector|graph|both`, `--runs N` (all
   cases once, then all again; case ids `<id>-r<n>`), `--limit N` (the first N cases),
-  `--response-prompt response-v2|response-v3` (multi only; default response-v2).
+  `--response-prompt response-v2|response-v3|response-v4` (multi only; default response-v4).
 - `none` needs no Neo4j and no vector files. The other options and `check` open Achraf's search
   (Neo4j, `artifacts/graph/all/`, the vector files; about 2 to 3 minutes) and the corpus.
 - `multi` runs the real graph until the approval pause; the executor is never called. `single`
   makes one model call per case and has no threat intel.
-- A model error (`LLMError`) is a broken answer and the run goes on. Any other error, any
-  leak, and any model call with more than 3,584 prompt tokens (Ollama's count) stops the run.
-  An existing run folder is an error.
+- A model error (`LLMError`) is a broken answer and the run goes on. So is a model call with
+  more than 3,584 prompt tokens (Ollama's count): kind `cut`, counted as wrong. Any other
+  error and any leak stops the run. An existing run folder is an error.
 - Run folder: `settings.json` (model name and digest, config, prompt versions, mode, search,
   cases, git commit, corpus and retriever versions, machine), `answers.jsonl` (one line per case
   and run, written as soon as the case ends), `audit.jsonl`, and in multi mode `checkpoints.sqlite`. Then
   `scores.json` and `scores.md` from `score`.
+
+## gpu_run.py: the three comparison runs on the GPU machine
+
+`python scripts/agents/gpu_run.py` runs `evaluate.py` three times on the 30 dev alerts and copies the outputs to
+`docs/agents/gpu-run/`, which Git tracks. Instructions: [docs/agents/gpu-run/README.md](../../docs/agents/gpu-run/README.md).
 
 ## Real and fake
 

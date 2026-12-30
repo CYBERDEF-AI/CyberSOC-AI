@@ -11,9 +11,15 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
 from cybersoc.benchmark.cases import investigation_query
-from cybersoc.data.schemas.environment import AccessPermission, IPAssignment, SoftwareInstallation
+from cybersoc.data.schemas.environment import (
+    AccessPermission,
+    Host,
+    IPAssignment,
+    SoftwareInstallation,
+    User,
+)
 from cybersoc.data.schemas.evaluation import InvestigationInput
-from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload
+from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload, PolicyPayload
 from cybersoc.data.schemas.operations import WorkOrder
 from cybersoc.data.validators.normalized import RefKey, reference_key
 from cybersoc.retrieval.graph.access_log import flag_text
@@ -54,30 +60,85 @@ class RecordFacts:
     ended_at: datetime | None = None  # work orders only; None if the work never took place
     occurred_at: datetime | None = None  # past cases only: when the event took place
     fact: str | None = None  # the record as one sentence, when its title alone says too little
+    policy_text: str | None = None  # normalized text for this exact policy or playbook revision
+    started_at: datetime | None = None  # actual work start, separate from past case events
+    user_names: tuple[str, ...] = ()  # display name and account, without presentation markup
+    fact_host: str | None = None  # host named by an inventory fact or a work order
 
 
 Records = Mapping[RefKey, RecordFacts]
 SAME_EVENT = timedelta(hours=1)  # some signals of an alert start before its first evidence
 FIELD = re.compile(r"^([A-Z][a-z ]+)\. (.+)$", re.MULTILINE)  # `Access level. read`
-WORK_HOST = re.compile(r" Host\. (\S+)\.$", re.MULTILINE)
+
+
+def _inventory_names(corpus: "Corpus") -> dict[str, tuple[str, ...]]:
+    """Only use names that agree across all retrievable revisions of an inventory entity."""
+    names: dict[str, tuple[str, ...]] = {}
+    for record in corpus.records:
+        if record.dataset != "internal" or record.visibility != "retrievable":
+            continue
+        if record.kind not in {"host", "user"}:
+            continue
+        match record.attributes.value:
+            case Host(entity_id=key, hostname=host):
+                labels = (host,)
+            case User(entity_id=key, display_name=name, username=account):
+                labels = (one_line(name), account)
+            case _:
+                continue
+        if names.setdefault(key, labels) != labels:
+            names[key] = ()
+    return names
+
+
+def _subjects(
+    value: object, names: Mapping[str, tuple[str, ...]]
+) -> tuple[str | None, tuple[str, ...]]:
+    """Resolve native subjects independently of the path used to retrieve the record."""
+    match value:
+        case AccessPermission(user_id=user, resource_type=kind, resource_id=resource):
+            aliases = names.get(user)
+            if aliases:
+                if kind != "host":
+                    return None, aliases
+                if hosts := names.get(resource):
+                    return hosts[0], aliases
+        case IPAssignment(host_id=key) | SoftwareInstallation(host_id=key) | WorkOrder(host_id=key):
+            if hosts := names.get(key):
+                return hosts[0], ()
+    return None, ()
 
 
 def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
     """The facts of every record that a retriever may return."""
     facts = {}
+    names = _inventory_names(corpus)
     for record in corpus.records:
         if record.visibility != "retrievable":
             continue
-        ended_at = None
-        if isinstance(record.attributes, OperationPayload) and record.attributes.value.actual:
-            ended_at = record.attributes.value.actual.end
+        actual = None
+        if isinstance(record.attributes, OperationPayload):
+            actual = record.attributes.value.actual
+        host, users = _subjects(
+            record.attributes.value if record.dataset == "internal" else None, names
+        )
         facts[reference_key(record)] = RecordFacts(
             kind=record.kind,
             title=_name(record),
+            user_names=(
+                (one_line(record.model_content.title), record.attributes.value.username)
+                if record.kind == "user"
+                else users
+            ),
             available_at=record.available_at,
-            ended_at=ended_at,
+            started_at=actual.start if actual else None,
+            ended_at=actual.end if actual else None,
             occurred_at=record.occurred_at if record.kind in CASE_KINDS else None,
-            fact=_fact(record),
+            fact_host=host,
+            fact=_fact(record, host, users),
+            policy_text=(
+                record.model_content.text if isinstance(record.attributes, PolicyPayload) else None
+            ),
         )
     return facts
 
@@ -90,24 +151,26 @@ def _name(record: "NormalizedKnowledgeRecord") -> str:
     return title
 
 
-def _fact(record: "NormalizedKnowledgeRecord") -> str | None:
+def _fact(
+    record: "NormalizedKnowledgeRecord", host: str | None, users: tuple[str, ...]
+) -> str | None:
     """Titles such as "Access permission" say nothing, but the record text names both ends."""
     text = record.model_content.text
     values = dict(FIELD.findall(text))
     match record.attributes.value if record.dataset == "internal" else None:
         case AccessPermission():
-            return (
-                f"{values['User id']} has {values['Access level']} access to "
-                + (values["Resource id"])
-            )
+            user = users[0] if users else values["User id"]
+            resource = host or values["Resource id"]
+            return f"{user} has {values['Access level']} access to {resource}"
         case IPAssignment():
-            return f"{values['Host id']} has the address {values['Address']} on the " + (
-                f"{values['Network id']} network"
-            )
+            machine = host or values["Host id"]
+            address, network = values["Address"], values["Network id"]
+            return f"{machine} has the address {address} on the {network} network"
         case SoftwareInstallation():
-            return f"{values['Host id']} runs {values['Software id']} {values['Installed version']}"
+            machine = host or values["Host id"]
+            return f"{machine} runs {values['Software id']} {values['Installed version']}"
         case WorkOrder(actual=actual) if actual:
-            place = f" on {found.group(1)}" if (found := WORK_HOST.search(text)) else ""
+            place = f" on {host}" if host else ""
             return f"Work order{place}: {one_line(record.model_content.title)} " + (
                 f"({actual.start:%Y-%m-%d %H:%M} to {actual.end:%Y-%m-%d %H:%M} UTC)"
             )

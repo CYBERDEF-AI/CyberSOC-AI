@@ -151,11 +151,13 @@ V=artifacts/agents/cases/validation.jsonl
 Answers: is it better when the model writes its reasoning first (v3) or its verdict first (v2)?
 Look at: correct n/N, macro F1, broken answers, explanations with no citation.
 **Then STOP and tell Soulaimane. The team freezes the prompt.** `P` below = the frozen prompt.
+Update of 2026-12-29: `response-v4` is now the default, after the tests on `dev` ([results.md](results.md)).
+Writing the explanation first lost 5 alerts there.
 
 ### C. Final exam: test 20, Qwen, --runs 3, the main experiment (multi none and --runs 3: to verify)
 
 ```
-T=artifacts/agents/cases/test.jsonl; P=response-v2   # or response-v3, as frozen in B
+T=artifacts/agents/cases/test.jsonl; P=response-v4   # the default, chosen on dev: docs/agents/results.md
 E="--cases $T --config configs/agents.yaml --runs 3"
 .venv/bin/python scripts/agents/evaluate.py run $E --mode single --search none --run-id test-single-none
 .venv/bin/python scripts/agents/evaluate.py run $E --mode single --search both --run-id test-single-both
@@ -312,7 +314,7 @@ KV cache: validation 20, format ____
 | `NEO4J_PASSWORD missing` or `empty, short or common` (`load.py:53-60`) | the `.env` file | section 2, step 6 |
 | a Neo4j `ServiceUnavailable` error (to verify) | Neo4j does not run (checked first, `investigation.py:68`) | section 2, step 7 |
 | `LeakError: case X: the rag search returned ... own investigation, conclusion or human review` (`evaluation.py:290-294`) | a search found the case's own answer | stop; send it to Soulaimane and Achraf |
-| `PromptTooLong: ... prompt tokens, above the limit of 3584` (`evaluation.py:425-428`) | Ollama counted more than 4,096 − 512 tokens | stop; send it to Soulaimane; do not change a setting |
+| a broken answer `cut: ... prompt tokens, above the limit of 3584` (`PromptTooLong` in `evaluation.py`) | Ollama counted more than 4,096 − 512 tokens | the case counts as wrong and the run goes on; tell Soulaimane; do not change a setting |
 | `the single-v1 prompt is about N tokens ... above the limit` (`single.py:96-100`) | the single prompt may not fit | `check` shows these cases before any run; tell Soulaimane |
 | `answers.jsonl has N lines; the run needs M` (`evaluation.py:669`) | the run stopped before the end | run again with a new run id |
 | `has no verdict for` (`evaluation.py:743`) / `the runs differ in cases` (`evaluation.py:871`) | wrong verdicts file / runs with other cases | use the verdicts of the same set |

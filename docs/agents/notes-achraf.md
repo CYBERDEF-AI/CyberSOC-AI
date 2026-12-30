@@ -4,12 +4,287 @@ Owner: Achraf. Plan: [README](README.md).
 
 ## My scope
 - `investigation.py`: opens the retrievers once, calls the 3 helpers, returns the findings.
-- `helpers/rag.py`: what the documents say about the alert (vector retriever).
-- `helpers/kg.py`: what is connected to the host and users of the alert (graph retriever).
-- `helpers/threat_intel.py`: is the technique known, which malware uses it, and is a CVE named in the alert in the KEV catalog.
+- `helpers/rag.py` combines vector search with the shared internal graph results.
+- `helpers/kg.py` selects graph facts about the hosts and people in the alert evidence.
+- `helpers/threat_intel.py` checks selected ATT&CK techniques and named CVEs in public records.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
-- `prompts/rag-v1.txt`: the only prompt of my part.
+- `prompts/rag-v2.txt` guides the agent and hybrid multi evaluation.
+- `single.py` budgets the single prompt. `evaluation.py` supports isolated retrieval.
 - My tests in `tests/agents/`, with fakes only.
+
+## Hybrid RAG in the investigation agent
+
+`RetrievalInvestigator.run` calls `hybrid_evidence`, which shares one internal Neo4j
+response between `rag.search` and `kg.summarise`. Threat intelligence can make separate
+external queries.
+RAG also requests 20 vector results. It checks both sources at `assessment_at`, excludes
+inventory from the prompt and drops an item if any node on a returned path fails the time
+or same-event checks. These checks cover returned evidence only. Earlier ranking stages
+can still be influenced by records that are removed later.
+
+Each eligible reference gets one vote per source. Weighted reciprocal rank fusion (RRF)
+adds `0.65 / (60 + vector_rank)` and `0.35 / (60 + graph_rank)`, with ranks starting at 1
+and zero contribution from an absent source. Shared references use the vector text.
+RAG considers the top five, limits each passage body to 1,400 characters and checks the
+estimated prompt budget of 3,584 tokens. The agent then moves the first budgeted vector
+passage to the front only if it survived the hybrid selection. All other passages keep
+their relative order. The model cites positions and Python maps them to the final references.
+
+### Decision rules from policies and playbooks
+
+The investigation agent enables `guidance_only=True` for both search and generation.
+Before fusion, it keeps only internal documents whose kind and namespace are both
+`policy`. Access permissions also have kind `policy`, but belong to the inventory namespace.
+
+The helper selects authorized activities, restrictions and exceptions together for a policy.
+For a playbook, it keeps each assessment outcome with its condition. If Neo4j returns a
+partial passage, the helper verifies its span against the same normalized revision before
+extracting the rules. It skips unrecognized or incomplete blocks and blocks over 1,400
+characters. When no passage remains, the RAG helper returns `nothing_found` without calling
+the model. The other helpers can still contribute findings.
+
+The agent uses `rag-v2` for budgeting and generation. It asks for conditional rules with
+thresholds and exceptions, and an empty `used` list when no rule applies. Python maps
+the cited positions to references. The response schema and the three findings are unchanged.
+
+### Development results with decision rules
+
+We replayed the same filtered vector and graph responses for 24 investigation alerts
+from `dev/retrieval`. Recall and MRR score the document references in each prompt.
+Character counts include the system prompt and the rendered user message.
+
+| Configuration | Recall@5 | MRR@5 | Passages per alert | Characters per prompt |
+| --- | ---: | ---: | ---: | ---: |
+| Reordered hybrid at `fce845d` | 45.41% | 0.7146 | 5.00 | 7,710 |
+| Restrict sources | 48.39% | 0.8118 | 4.79 | 8,170 |
+| Extract rules with `rag-v1` | 48.39% | 0.8118 | 4.79 | 5,165 |
+| Extract rules with `rag-v2` | 48.39% | 0.8118 | 4.79 | 5,454 |
+
+The source filter accounts for the 2.98 percentage point recall gain. Extraction reduced
+prompt length, and the final configuration used 29.3% fewer characters than the baseline.
+All 24 alerts retained passages. The final prompts contained 58 policy excerpts and
+57 playbook excerpts. Of these 115 excerpts, 58 extended past character 1,400 in the
+source. No masked references reached the outputs and no prompt failed the budget check.
+Mean filtered lookup time was 3.92 s for vector search and 3.85 s for the shared graph.
+
+Local tests passed for 656 agent tests and 138 search tests. The search run excluded
+`tests/retrieval/graph/test_graph_neo4j.py`. The GPU comparison is pending. On `dev`,
+compare both prompts with identical excerpts, check citation recall and abstentions,
+and assess whether summaries preserve conditions and exceptions. The retrieval scores
+alone cannot establish summary accuracy or the quality of the final agent decision.
+
+### Earlier hybrid baseline at `fce845d`
+
+The following measurements predate the document filter, rule extraction and `rag-v2`.
+
+We used the alert subsets of [evaluation v1.1.0](../../evaluation/README.md) and the official
+leak filter. The table scores references in the agent's prompt at assessment time.
+The full search benchmark also includes questions and uses detection time for alerts.
+We applied the official scorer to each alert subset and rescaled its macro means by
+the total retrieval count divided by the alert count, because omitted questions score zero.
+
+| Set | Method | Recall@5 | MRR@5 | Recall of references cited by Qwen |
+| --- | --- | ---: | ---: | ---: |
+| dev (24) | Vector | 45.19% | 0.7111 | 34.61% |
+| dev (24) | RRF 65/35 | 45.41% | 0.6660 | 31.84% |
+| dev (24) | RRF 65/35 with reordering | 45.41% | 0.7146 | 34.24% |
+| check (20) | Vector | 5.07% | 0.2250 | Unmeasured |
+| check (20) | RRF 65/35 | 13.87% | 0.3892 | Unmeasured |
+| check (20) | RRF 65/35 with reordering | 13.87% | 0.3642 | Unmeasured |
+
+We selected the ordering rule on `dev` and kept it fixed for `check`. On `check`, fusion
+improved recall by 8.80 percentage points over vector search. Reordering preserved recall
+and reduced MRR by 0.0250 relative to plain RRF. The ordering improvement on `dev` did
+not repeat. Absolute recall remains low. All 20 alerts were scored, with zero hidden
+references in the output and zero failures to fit a passage. No settings were tuned on
+`check`. The final evaluation is pending.
+
+Mean filtered lookup time on `check` was 5.08 s for vector search and 4.97 s for Neo4j.
+Their sequential sum was 10.06 s per alert using unrounded measurements. KG already
+needs that graph lookup. The comparison reused the same responses across all three
+methods. These timings exclude startup, generation and the rest of the pipeline.
+
+On `dev`, Qwen 3.5 4B cited references on all 24 alerts for each method. The longest
+successful prompt used 1,877 tokens. Identical prompts within an alert shared a call.
+Timeouts required resuming the run, so timing comparisons across model calls are tentative.
+With a simulated model, the integrated agent reproduced the tested order on all 24 alerts
+using 24 vector lookups, 24 shared internal graph lookups and 24 fusions.
+The local test runs passed 643 agent tests and 138 search tests, excluding
+`tests/retrieval/graph/test_graph_neo4j.py`.
+
+The evaluator at `bab5813` still ran RAG and KG separately with `--search both`.
+The current evaluator uses the agent's hybrid selection as described below.
+
+## Threat intelligence in the investigation agent
+
+The helper uses the local public graph without a model. It makes two independent checks.
+
+| Source | When to query | What qualifies as a match |
+| --- | --- | --- |
+| MITRE ATT&CK | Triage marks the alert suspicious and supplies a technique | Exact technique ID at the start of the title and a MITRE attack pattern |
+| CISA KEV | The alert title, observation or initial evidence names a CVE, regardless of triage | Exact CVE in both the title prefix and the KEV entity key |
+
+The helper checks the first three distinct CVEs in input order, ignoring case. It keeps
+one finding (`F3`) with status `not_applicable` if neither check applies, `nothing_found`
+if no query matches, or `found` if at least one matches. A short summary reports technique
+membership and the number of KEV matches when applicable. Only matching techniques and
+KEV entries can supply references. The helper excludes malware names and references
+and keeps identifiers out of the summary. A catalog match cannot establish that an
+attack occurred on the host.
+
+### Functional checks with local Neo4j
+
+We ran four simulated triage states on each of the 30 `dev/agents` alerts, crossing
+suspicious or non-suspicious with a proposed technique or none. We rotated the 22 menu
+techniques across alerts to test lookup coverage. None of the 30 alerts named a CVE.
+
+- All 120 scenarios passed. With a proposed technique, the helper queried ATT&CK for
+  30 of 30 suspicious scenarios and 0 of 30 non-suspicious ones. The previous rule
+  would have made 30 additional queries in this simulation.
+- All 22 techniques were found. The 30 filtered graph lookups averaged 2,350.36 ms each.
+  The longest summary was 92 characters. No unexpected query, masked reference,
+  malware name or malware reference appeared in the results.
+- A separate run with six synthetic alerts passed all six checks. It found three distinct
+  KEV entries and covered an absent CVE, duplicate mentions, the three-CVE limit and a
+  combined ATT&CK and KEV lookup. The ten graph queries averaged 690.27 ms each.
+
+The two runs used different queries and timing procedures. Neither ran Qwen. The GPU
+evaluation still needs to measure lookup frequency under real triage and the effect on
+final decisions. Local regression tests passed for 662 agent tests and 138 vector and
+graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
+
+## Knowledge graph evidence in the investigation agent
+
+The KG helper builds finding `F2` from the internal Neo4j response shared with RAG.
+It filters each relation separately after the time and same-event checks. These
+additional KG rules leave the shared response and the RAG ranking unchanged.
+
+- The alert host is in scope. Other hosts must appear by full name in the alert
+  observation or in initial evidence observed and available by `assessment_at`.
+  Matching ignores case and rejects partial hostnames and account names.
+- A host's registered primary user provides context. Ownership alone cannot establish
+  who performed an action or bring other machines owned by that person into scope.
+- A policy must apply directly to a matching host or person. For a permission, the
+  observations must name the user by display name or account. If the resource is a host,
+  that host must also match.
+- Address assignments, software installations and work orders must match their own host.
+  The helper resolves the subjects of these facts and permissions from inventory keys.
+  Missing or conflicting names across retrievable revisions exclude the affected facts.
+- A work order must have an actual execution period with
+  `actual.start <= detected_at <= actual.end <= assessment_at`. The KG checks the host
+  and period even when the order is an intermediate node on a path.
+
+The helper removes duplicate sentences, puts the alert host first and keeps at most
+five facts, with at most two per group. It returns `nothing_found` with no references
+when no qualifying fact remains.
+
+### Before and after on 30 development alerts
+
+We compared a local reconstruction of the KG at `f8e18a2` with the updated helper on
+`dev/agents` from evaluation v1.1.0. Both versions used the same filtered Neo4j response
+for each alert. The official leak filter covered the returned records and path nodes.
+All 30 alerts were processed. No masked reference appeared in either output.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Alerts with at least one KG fact | 28/30 | 27/30 |
+| Selected facts | 110 | 84 |
+| References across alerts | 138 | 104 |
+| Mean summary length in characters | 276.5 | 208.4 |
+| Longest summary in characters | 434 | 385 |
+| Selected facts outside the new rules | 35 | 0 |
+| Work orders cited | 10 | 0 |
+| Mean time to build a summary in ms | 0.19 | 0.33 |
+
+Mean summary length fell by 24.6%, counting empty-result messages. The shared graph
+lookup averaged 3,536.75 ms including filtering. Summaries or references changed on
+19 alerts. Matching by fact group and ordered references, the KG retained 75 facts,
+removed 35 and selected 9 new ones. The one alert that lost all facts had no previous
+fact meeting the new individual rules.
+
+The diagnostic reproduced these totals. Sixteen alerts returned work orders across
+30 distinct alert and order-revision pairs. Two pairs lacked an actual period, 27 ended
+before detection and one started after detection. All ten previously cited orders
+ended before detection. On the seven alerts with an earlier order on an in-scope host,
+no available initial observation fell within that order's actual period.
+
+No order in this sample qualified. Unit tests cover qualifying periods and both time
+boundaries. The comparison measures adherence to the filter and summary length.
+It cannot establish whether the new facts improve final decisions. That evaluation
+with Qwen on GPU is pending. Local runs passed 698 agent tests and 138 vector and
+graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
+
+## Hybrid evaluation, prompt budget and memory
+
+With `--search both`, the preflight check, single evaluation and multi investigation
+use the agent's `hybrid_evidence` function. Each alert gets one vector lookup, one
+shared internal graph lookup and one 65/35 fusion. The evaluator checks both rankings
+and their path nodes for the case's own records before fusion. Multi uses `rag-v2`
+when passages qualify. Single sends the selected passages and KG facts directly
+to `single-v1`. Vector-only and graph-only runs remain separate baselines.
+
+### Single prompt budget
+
+The 4,096-token context reserves 512 tokens for the answer. `prepare_single` first
+estimates the original prompt. Above 3,584 tokens it compacts the JSON, then removes
+whole documents from the end of the ranking only as needed. It preserves the alert,
+initial evidence and KG facts. The prompt, allowed citation IDs and audit references
+all use the retained results. If the estimate still exceeds the limit, single stops
+before the model call. The evaluator also checks the token count returned by the model.
+
+With the previous selection, 9 of 30 development prompts exceeded the estimated limit.
+With hybrid selection, 28 prompts fit unchanged, one needed only compact JSON and
+one needed compaction and removal of one document. All 30 then fit the estimate.
+
+### Optional isolation through Python
+
+The shared launcher `scripts/agents/evaluate.py` still opens search in the main process.
+Choosing `both` enables fusion. To also isolate retrieval, pass
+`IsolatedSearch(root, before_search=release_model, opener=filtered_opener)` as the
+`search` argument of `run_evaluation` from a Python entry point guarded by
+`if __name__ == "__main__":`. The caller supplies a callback that ensures the model
+is unloaded or raises, and a spawn-compatible opener that applies the evaluation
+filter. The evaluator does not unload Ollama automatically.
+
+1. Multi saves each successful triage in the graph checkpoint. Failed model calls
+   at triage stay in the results as failures. Single skips triage.
+2. The callback runs before a child process opens the engines once for the batch.
+   The child prepares evidence without a model and transfers it through a pipe.
+   A detected leak aborts the batch.
+3. After the child exits, the parent checks the run IDs and the input and triage
+   digest for each case. Multi resumes at investigation and pauses for approval.
+   Single builds the budgeted prompt. Neither mode executes actions.
+
+### Development validation on WSL
+
+Two independent runs used the same 30 `dev/agents` alerts from evaluation v1.1.0,
+the official leak filter, live vector and Neo4j searches, and simulated model calls.
+The simulated triage triggered no public searches. Both modes selected identical
+passages and KG facts. All 60 audits matched, with no masked references in the outputs.
+
+| Measure | Multi, both | Single, both |
+| --- | ---: | ---: |
+| Peak search process RSS (MiB) | 2,284 | 2,308 |
+| WSL memory available before process exit (MiB) | 3,392 | 3,444 |
+| WSL memory available after process exit (MiB) | 5,542 | 5,635 |
+| Increase in available WSL memory (MiB) | 2,150 | 2,191 |
+| Kernel OOM kills during the run | 0 | 0 |
+| Mean evidence preparation per alert (ms) | 8,248.01 | 8,247.88 |
+| Largest estimated prompt (tokens) | 3,048 | 3,462 |
+
+Multi ran 30 simulated triages, 25 RAG calls and 30 responses. Five alerts had no
+eligible passage. The estimated maxima were 2,206 tokens for triage, 1,828 for RAG
+and 3,048 for response. WSL memory includes other applications. The preparation
+averages exclude engine startup, shutdown and generation. Each case time includes
+its own retrieval work. `search_batch_seconds` measures the whole search batch,
+including worker startup and shutdown.
+
+Local regression runs passed 732 agent tests and 138 vector and graph tests.
+The latter excluded `tests/retrieval/graph/test_graph_neo4j.py`. The GPU run still
+needs to confirm actual prompt counts, memory use with Qwen, end-to-end latency
+and decision quality against the reported baseline of 15/30. Confirm that the
+baseline used the same alerts and model settings before comparing scores. The
+simulation checked phase ordering without loading or unloading a real model.
 
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
@@ -18,7 +293,7 @@ Owner: Achraf. Plan: [README](README.md).
 - Are outcome words blocked in searches?
 - Do both retrievers read the alert text the same way?
 - Speed and memory of both retrievers on 8 GB. What if Neo4j is down?
-- Where do KEV and malware come from? Do the summaries fit in 4096 tokens?
+- When should the agent consult ATT&CK and KEV? Do the summaries fit in 4096 tokens?
 
 ## Findings
 VERIFIED = read in the code, or run on the real corpus. ASSUMED = not proven yet. "Simulation" = the
@@ -44,8 +319,7 @@ Retrievers
 - VERIFIED: the vector cache has no limit (`src/cybersoc/vector_rag/search/links.py:135`). `eligibility_cache=False` turns it off.
 - VERIFIED: vector returns at most 20 results (`src/cybersoc/vector_rag/search/fusion.py:60`) and no paths. Graph returns the relations.
 - ASSUMED (simulation): with `domains=internal`, AIT alerts take 26 of 120 "similar alert" places and are then dropped. `case_same_domain=True` avoids it.
-- VERIFIED: no graph edge joins ATT&CK to KEV. A KEV entry links only to CWE. None of the 24 alerts names a CVE.
-- ASSUMED (simulation): a technique search finds 0 to 7 malware names with k = 20, and all of them for rare techniques with k = 100.
+- The graph has no direct ATT&CK to KEV edge. The helper checks each source independently.
 - VERIFIED: T1562 is not retrievable in our ATT&CK release, so a common ID can be unknown here.
 - VERIFIED: without Neo4j, `connect()` still succeeds (`src/cybersoc/retrieval/graph/load.py:67`). In a test workspace, the first query failed after 62 s of retries, and `verify_connectivity()` failed at once.
 
@@ -71,22 +345,23 @@ Agreed with Soulaimane and done
 
 Helper plan, README section 5 (Soulaimane to update)
 - RAG row: confirmed. RAG then skips inventory records, because KG gives them.
-- KG row: confirmed. I also set `case_same_domain=True` in my own code.
-- Threat intel row: change. Retriever = graph only, k = 100, query = technique ID only. One more search for each CVE named in the alert. Filters: confirmed.
+- KG uses `case_same_domain=True` and filters the shared graph response by subject and time.
+- Threat intel uses the public graph for a technique on suspicious alerts (`k = 100`) and for up to three named CVEs on any alert (`k = 5` each).
 
 Section 5 text (Soulaimane to update)
 - `effective_at` selects the right policy and inventory version. It does not hide later cases. My helpers remove them in Python after the search:
   - alert, observation, evidence, investigation, conclusion, review: keep only if `available_at <= assessment_at`;
-  - work order: keep only if it ended before `assessment_at`;
+  - KG keeps work orders on matching hosts when execution covered detection and ended by assessment.
   - other records: `effective_at` is enough.
 - graph-0.7.0 is merged.
 
 ## Open questions
 - Ahmed: may agents import `investigation_query` from `benchmark/cases.py`? My code does it now.
 - Ahmed: do you agree that AVX needs the time check before any result is reported?
-- Team: may the agent see work orders that ended before the alert, although the corpus dates them 2026-12-15? My code shows them now.
+- Should KG also consider earlier observations explicitly linked to the same host? The current rule uses detection time.
 - Soulaimane and Anas: who writes the program that opens `open_investigator` and gives it to the graph and the API?
-- Oussama: can the final runs use your GPU laptop?
+- Oussama: record whether the GPU run uses isolation. If it does, verify that Qwen
+  is unloaded before the search engines open.
 
 ---
 
@@ -108,7 +383,7 @@ flowchart TD
     end
 
     subgraph CASE["For each alert"]
-        TR["Triage (Soulaimane)"] --> S["case: alert + technique"]
+        TR["Triage (Soulaimane)"] --> S["Alert, suspicion flag and optional technique"]
         S --> RUN["run(case)"]
         RUN --> A["1. RAG helper"]
         RUN --> B["2. KG helper"]
@@ -132,35 +407,42 @@ How to read it:
 flowchart TD
     subgraph RAG["rag.py: uses the model"]
         A1["case_query: 7-line text"] --> A2["Vector search, k = 20"]
-        A2 --> A3["Remove inventory, later records and the alert itself"]
-        A3 --> A4["About 5 numbered passages"]
-        A4 --> A5["The model writes the summary"]
+        A2 --> A3["Check time and event, keep internal policies and playbooks"]
+        A3 --> RULES["Extract complete rule blocks up to 1,400 characters"]
+        RULES --> RRF["Weighted RRF, 65% vector and 35% graph"]
+        RRF --> A4["Keep up to five passages within budget, reorder and number"]
+        A4 --> A5["Summarize rules with rag-v2 if any passages remain"]
         A5 --> A6["Python: numbers to refs"]
         A6 --> A7["Finding: rag"]
     end
 
     subgraph KG["kg.py: no model"]
-        B1["case_query: same text"] --> B2["Graph search, k = 20, internal"]
-        B2 --> B3["visible: remove later records and their paths"]
-        B3 --> B4["Python: one sentence per relation"]
-        B4 --> B5["Finding: kg"]
+        B1["case_query: same text"] --> B2["One shared internal graph search, k = 20"]
+        B2 --> B3["Check dates and exclude the same event on returned paths"]
+        B3 --> B6["Match subjects to the alert host and available observations"]
+        B6 --> B7["Check work order host and actual execution period"]
+        B7 --> B4["Keep up to five distinct facts, at most two per group"]
+        B4 --> B5["KG finding with references or nothing_found"]
     end
+    B2 --> A3
+
 
     subgraph TI["threat_intel.py: no model"]
-        C1{"A technique or a CVE?"}
-        C1 -- "No" --> C2["not_applicable"]
-        C1 -- "Yes" --> C3["Graph search by ID, external, public"]
-        C3 --> C4{"Same ID in the title?"}
+        C1["Take the technique only if suspicious"] --> C0{"Any IDs to check?"}
+        C8["Take up to three named CVEs regardless of triage"] --> C0
+        C0 -- "No" --> C2["not_applicable"]
+        C0 -- "Yes" --> C3["Query the public graph for each ID"]
+        C3 --> C4{"Any exact ATT&CK technique or KEV match?"}
         C4 -- "No" --> C5["nothing_found"]
-        C4 -- "Yes" --> C6["Python: malware linked by uses, or KEV entry"]
+        C4 -- "Yes" --> C6["Summarize matches and cite only matching records"]
         C6 --> C7["found"]
     end
 ```
 
 How to read it:
 - RAG answers "what do the documents say?". The model sees the topic of the alert and numbered passages, never the refs or the details. Python turns the numbers back into refs, so a source cannot be invented.
-- KG answers "what is connected?": user, access, IP, network, policy. Python writes the sentences, because a relation is an exact fact.
-- Threat intel answers "is the technique known?". A missing or unknown ID is a normal result, and the case continues. "Known" does not prove that an attack happened.
+- KG selects facts for each matching host or user. A shared path alone cannot make an unrelated fact eligible.
+- Threat intel checks the technique and named vulnerabilities independently. Response receives a short summary and status even when the helper skips all searches.
 - A retriever error or an invalid model answer stops the case.
 
 ### Diagram 3: the date check `visible`
@@ -168,7 +450,7 @@ How to read it:
 flowchart TD
     D["Record found"] --> Q1{"Which type?"}
     Q1 -- "Alert, observation, evidence, investigation, conclusion, review" --> Q2{"available_at not after assessment_at?"}
-    Q1 -- "Work order" --> Q3{"Ended before assessment_at?"}
+    Q1 -- "Work order" --> Q3{"Actual period ended by assessment_at?"}
     Q1 -- "Inventory, policy, public" --> K["Keep"]
     Q2 -- "Yes" --> K
     Q2 -- "No" --> X["Remove"]
@@ -180,5 +462,5 @@ How to read it:
 - The check runs after each search, because `effective_at` does not hide later cases.
 - Example: the alert is from April 2026 and a conclusion was written on 2026-12-15. It is removed, because an analyst could not know it in April and it can hold the answer.
 - Inventory, policy and public records are always kept. `effective_at` already picked the right version, and their `available_at` is only a snapshot date.
-- The work order rule still needs the team's agreement.
-- RAG has one more check, `same_event`: a past case from the time of the alert can be the alert itself, so it is not cited.
+- After `visible`, KG also checks that the work order concerns an in-scope host and covers detection time.
+- RAG and KG both use `same_event` to exclude records from the event under investigation.

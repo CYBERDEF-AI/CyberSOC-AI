@@ -1,0 +1,33 @@
+
+$ ollama list
+NAME                                    ID              SIZE      MODIFIED      
+qwen3.5:4b-q4_K_M                       d8b0f5e9760c    3.3 GB    8 minutes ago    
+hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M    d31742299266    3.4 GB    4 days ago       
+phi4-mini:3.8b-q4_K_M                   78fad5d182a7    2.5 GB    4 days ago       
+
+$ /home/ossel/soc-Ai/CyberSOC-AI/.venv/bin/python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
+30 cases written to artifacts/agents/cases/dev.jsonl
+
+$ /home/ossel/soc-Ai/CyberSOC-AI/.venv/bin/python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl --mode multi --search both --config configs/agents-dev.yaml --run-id gpu-multi-both
+answers written to artifacts/agents/eval/gpu-multi-both
+
+$ ollama ps
+NAME                 ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.3 GB    47%/53% CPU/GPU    4096       llamacpp    4 minutes from now    
+
+$ /home/ossel/soc-Ai/CyberSOC-AI/.venv/bin/python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl --mode multi --search none --config configs/agents-dev.yaml --run-id gpu-multi-none
+answers written to artifacts/agents/eval/gpu-multi-none
+
+$ ollama ps
+NAME                 ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.3 GB    47%/53% CPU/GPU    4096       llamacpp    4 minutes from now    
+
+$ /home/ossel/soc-Ai/CyberSOC-AI/.venv/bin/python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl --mode single --search none --config configs/agents-dev.yaml --run-id gpu-single-none
+answers written to artifacts/agents/eval/gpu-single-none
+
+$ ollama ps
+NAME                 ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL              
+qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.3 GB    47%/53% CPU/GPU    4096       llamacpp    4 minutes from now    
+
+$ ollama stop qwen3.5:4b-q4_K_M
+[?2026h[?25l[1G[K[?25h[?2026l[?25l[2K[1G[?25h
