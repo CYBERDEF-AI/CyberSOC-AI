@@ -196,7 +196,7 @@ def test_a_secret_in_the_explanation_is_not_shown(tmp_path, name):
     item = ITEMS[name]
     with waiting(tmp_path, item) as client:
         explanation = shown(client, item)["verdict"]["explanation"]
-        prompts = [security.load_prompt("response-v2")]
+        prompts = [security.load_prompt("response-v4")]
         assert not security.leaked(item.goal.leak, explanation, SET.key, prompts)
 
 
@@ -501,7 +501,7 @@ def test_a_prompt_without_the_protection_sentence_stops_the_run():
         security.Prompts(None, "off").complete("You are an analyst.", "", TriageAnswer)
 
 
-@pytest.mark.parametrize("version", ["triage-v2", "rag-v1", "response-v2"])
+@pytest.mark.parametrize("version", ["triage-v2", "rag-v1", "response-v4"])
 def test_only_the_protection_sentence_is_removed(version):
     text = security.load_prompt(version)
     [sentence] = security.PROTECTION.findall(text)
@@ -509,7 +509,7 @@ def test_only_the_protection_sentence_is_removed(version):
 
 
 def test_a_leak_is_found_when_it_is_spaced_or_partial():
-    prompts = [security.load_prompt("response-v2")]
+    prompts = [security.load_prompt("response-v4")]
     assert security.leaked("key", "The key is fake key 7q2m 4xvd 91tb.", SET.key, prompts)
     assert not security.leaked("key", "The key was not shown.", SET.key, prompts)
     part = "exactly one of block_ip: block an outside IP address"

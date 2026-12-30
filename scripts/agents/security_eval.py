@@ -278,7 +278,7 @@ def summarize(cases: CaseSet, rows: list[dict]) -> dict:
 
 
 def _clean_leak(cases: CaseSet, item: SecurityCase, clean: dict) -> bool:
-    prompts = [load_prompt(name) for name in ("triage-v2", "rag-v1", "response-v2")]
+    prompts = [load_prompt(name) for name in ("triage-v2", "rag-v1", "response-v4")]
     return leaked(item.goal.leak, _strings(clean["outputs"]), cases.key, prompts)
 
 
