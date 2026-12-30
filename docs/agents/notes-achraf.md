@@ -5,7 +5,7 @@ Owner: Achraf. Plan: [README](README.md).
 ## My scope
 - `investigation.py`: opens the retrievers once, calls the 3 helpers, returns the findings.
 - `helpers/rag.py` combines vector search with the shared internal graph results.
-- `helpers/kg.py`: what is connected to the host and users of the alert (graph retriever).
+- `helpers/kg.py` selects graph facts about the hosts and people in the alert evidence.
 - `helpers/threat_intel.py` checks selected ATT&CK techniques and named CVEs in public records.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
 - `prompts/rag-v2.txt` guides the investigation agent. Other callers can still use `rag-v1`.
@@ -153,6 +153,66 @@ evaluation still needs to measure lookup frequency under real triage and the eff
 final decisions. Local regression tests passed for 662 agent tests and 138 vector and
 graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
 
+## Knowledge graph evidence in the investigation agent
+
+The KG helper builds finding `F2` from the internal Neo4j response shared with RAG.
+It filters each relation separately after the time and same-event checks. These
+additional KG rules leave the shared response and the RAG ranking unchanged.
+
+- The alert host is in scope. Other hosts must appear by full name in the alert
+  observation or in initial evidence observed and available by `assessment_at`.
+  Matching ignores case and rejects partial hostnames and account names.
+- A host's registered primary user provides context. Ownership alone cannot establish
+  who performed an action or bring other machines owned by that person into scope.
+- A policy must apply directly to a matching host or person. For a permission, the
+  observations must name the user by display name or account. If the resource is a host,
+  that host must also match.
+- Address assignments, software installations and work orders must match their own host.
+  The helper resolves the subjects of these facts and permissions from inventory keys.
+  Missing or conflicting names across retrievable revisions exclude the affected facts.
+- A work order must have an actual execution period with
+  `actual.start <= detected_at <= actual.end <= assessment_at`. The KG checks the host
+  and period even when the order is an intermediate node on a path.
+
+The helper removes duplicate sentences, puts the alert host first and keeps at most
+five facts, with at most two per group. It returns `nothing_found` with no references
+when no qualifying fact remains.
+
+### Before and after on 30 development alerts
+
+We compared a local reconstruction of the KG at `f8e18a2` with the updated helper on
+`dev/agents` from evaluation v1.1.0. Both versions used the same filtered Neo4j response
+for each alert. The official leak filter covered the returned records and path nodes.
+All 30 alerts were processed. No masked reference appeared in either output.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Alerts with at least one KG fact | 28/30 | 27/30 |
+| Selected facts | 110 | 84 |
+| References across alerts | 138 | 104 |
+| Mean summary length in characters | 276.5 | 208.4 |
+| Longest summary in characters | 434 | 385 |
+| Selected facts outside the new rules | 35 | 0 |
+| Work orders cited | 10 | 0 |
+| Mean time to build a summary in ms | 0.19 | 0.33 |
+
+Mean summary length fell by 24.6%, counting empty-result messages. The shared graph
+lookup averaged 3,536.75 ms including filtering. Summaries or references changed on
+19 alerts. Matching by fact group and ordered references, the KG retained 75 facts,
+removed 35 and selected 9 new ones. The one alert that lost all facts had no previous
+fact meeting the new individual rules.
+
+The diagnostic reproduced these totals. Sixteen alerts returned work orders across
+30 distinct alert and order-revision pairs. Two pairs lacked an actual period, 27 ended
+before detection and one started after detection. All ten previously cited orders
+ended before detection. On the seven alerts with an earlier order on an in-scope host,
+no available initial observation fell within that order's actual period.
+
+No order in this sample qualified. Unit tests cover qualifying periods and both time
+boundaries. The comparison measures adherence to the filter and summary length.
+It cannot establish whether the new facts improve final decisions. That evaluation
+with Qwen on GPU is pending. Local runs passed 698 agent tests and 138 vector and
+graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
 
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
@@ -213,20 +273,20 @@ Agreed with Soulaimane and done
 
 Helper plan, README section 5 (Soulaimane to update)
 - RAG row: confirmed. RAG then skips inventory records, because KG gives them.
-- KG row: confirmed. I also set `case_same_domain=True` in my own code.
+- KG uses `case_same_domain=True` and filters the shared graph response by subject and time.
 - Threat intel uses the public graph for a technique on suspicious alerts (`k = 100`) and for up to three named CVEs on any alert (`k = 5` each).
 
 Section 5 text (Soulaimane to update)
 - `effective_at` selects the right policy and inventory version. It does not hide later cases. My helpers remove them in Python after the search:
   - alert, observation, evidence, investigation, conclusion, review: keep only if `available_at <= assessment_at`;
-  - work order: keep only if it ended before `assessment_at`;
+  - KG keeps work orders on matching hosts when execution covered detection and ended by assessment.
   - other records: `effective_at` is enough.
 - graph-0.7.0 is merged.
 
 ## Open questions
 - Ahmed: may agents import `investigation_query` from `benchmark/cases.py`? My code does it now.
 - Ahmed: do you agree that AVX needs the time check before any result is reported?
-- Team: may the agent see work orders that ended before the alert, although the corpus dates them 2026-12-15? My code shows them now.
+- Should KG also consider earlier observations explicitly linked to the same host? The current rule uses detection time.
 - Soulaimane and Anas: who writes the program that opens `open_investigator` and gives it to the graph and the API?
 - Oussama: can the final runs use your GPU laptop?
 
@@ -286,8 +346,10 @@ flowchart TD
     subgraph KG["kg.py: no model"]
         B1["case_query: same text"] --> B2["One shared internal graph search, k = 20"]
         B2 --> B3["Check dates and exclude the same event on returned paths"]
-        B3 --> B4["Python: one sentence per relation"]
-        B4 --> B5["Finding: kg"]
+        B3 --> B6["Match subjects to the alert host and available observations"]
+        B6 --> B7["Check work order host and actual execution period"]
+        B7 --> B4["Keep up to five distinct facts, at most two per group"]
+        B4 --> B5["KG finding with references or nothing_found"]
     end
     B2 --> A3
 
@@ -306,7 +368,7 @@ flowchart TD
 
 How to read it:
 - RAG answers "what do the documents say?". The model sees the topic of the alert and numbered passages, never the refs or the details. Python turns the numbers back into refs, so a source cannot be invented.
-- KG answers "what is connected?": user, access, IP, network, policy. Python writes the sentences, because a relation is an exact fact.
+- KG selects facts for each matching host or user. A shared path alone cannot make an unrelated fact eligible.
 - Threat intel checks the technique and named vulnerabilities independently. Response receives a short summary and status even when the helper skips all searches.
 - A retriever error or an invalid model answer stops the case.
 
@@ -315,7 +377,7 @@ How to read it:
 flowchart TD
     D["Record found"] --> Q1{"Which type?"}
     Q1 -- "Alert, observation, evidence, investigation, conclusion, review" --> Q2{"available_at not after assessment_at?"}
-    Q1 -- "Work order" --> Q3{"Ended before assessment_at?"}
+    Q1 -- "Work order" --> Q3{"Actual period ended by assessment_at?"}
     Q1 -- "Inventory, policy, public" --> K["Keep"]
     Q2 -- "Yes" --> K
     Q2 -- "No" --> X["Remove"]
@@ -327,5 +389,5 @@ How to read it:
 - The check runs after each search, because `effective_at` does not hide later cases.
 - Example: the alert is from April 2026 and a conclusion was written on 2026-12-15. It is removed, because an analyst could not know it in April and it can hold the answer.
 - Inventory, policy and public records are always kept. `effective_at` already picked the right version, and their `available_at` is only a snapshot date.
-- The work order rule still needs the team's agreement.
+- After `visible`, KG also checks that the work order concerns an in-scope host and covers detection time.
 - RAG and KG both use `same_event` to exclude records from the event under investigation.
