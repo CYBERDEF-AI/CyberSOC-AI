@@ -4,13 +4,16 @@ No model, no Neo4j and no vector file is used. Every case, record and verdict he
 """
 
 import builtins
+import gc
 import importlib.util
 import io
 import itertools
 import json
+import os
 import weakref
 from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
+from multiprocessing import active_children
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,10 +38,10 @@ from cybersoc.agents.evaluation import (
 )
 from cybersoc.agents.helpers import kg
 from cybersoc.agents.helpers.rag import RagAnswer
-from cybersoc.agents.llm import LLMError, LLMResult
+from cybersoc.agents.llm import LLMError, LLMResult, load_prompt
 from cybersoc.agents.response import ResponseAnswerV3
-from cybersoc.agents.state import Case, ResponseAnswer
-from cybersoc.agents.triage import TriageAnswer
+from cybersoc.agents.state import Case, ResponseAnswer, update_case
+from cybersoc.agents.triage import TriageAnswer, to_triage
 from cybersoc.data.validators.normalized import reference_key
 from cybersoc.retrieval.contracts import RetrievalRequest, RetrieverRun
 
@@ -46,7 +49,16 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/agents/evaluate.py"
 AT = datetime(2026, 12, 27, 9, tzinfo=UTC)
 
-DOC = Record("doc", "policy", "Logon policy", text="Lock accounts after twenty denials.")
+RULES = "Authorized activities. Staff logons.\nRestrictions. No guests.\nExceptions. On call."
+
+
+def policy(name, title, rules=RULES):
+    text = rules + "\nEscalation requirements. Notify the owner."
+    return Record(name, "policy", title, text=text, namespace="policy")
+
+
+DOC = policy("doc", "Logon policy")
+EXCERPT = DOC.passage.model_copy(update={"text": RULES})
 HOST = Record("host", "host", "db-01.example")
 USER = Record("user", "user", "Nadia")
 TECHNIQUE = Record("t1110", "external_knowledge", "T1110 Brute Force", dataset="external")
@@ -229,8 +241,323 @@ def test_each_mode_and_search_option(tmp_path, mode, option):
         assert settings["prompts"] == {"single": "single-v1"}
         assert not (folder / "checkpoints.sqlite").exists()
     else:
-        rag = {"rag": "rag-v1"} if option in ("vector", "both") else {}
+        versions = {"vector": "rag-v1", "both": "rag-v2"}
+        rag = {"rag": versions[option]} if option in versions else {}
         assert settings["prompts"] == {"triage": "triage-v2", **rag, "response": "response-v4"}
+
+
+def hybrid_search():
+    other = policy("other", "Graph policy")
+    graph = FakeRetriever("graph", [(other, []), (USER, [OWNER]), (TECHNIQUE, [])])
+    return Search(search().vector, graph, RECORDS | facts(other), {}, evaluation.hides_nothing)
+
+
+def preparation_case():
+    (line,) = case_lines(("INV-0001",))
+    return Case(case_id="INV-0001-r1", input=line.input, triage=to_triage(TRIAGE))
+
+
+@contextmanager
+def isolated_fake_search(root, option, llm, case_ids):
+    assert isinstance(llm, evaluation.NoModel)
+    found = search(option)
+    versions = {"pid": os.getpid(), "sources": len(tuple(case_ids))}
+    yield Search(found.vector, found.graph, found.records, found.own, found.hides, versions)
+
+
+@contextmanager
+def isolated_leaking_search(root, option, llm, case_ids):
+    yield search(option, vector_results=((OWN, []),))
+
+
+@contextmanager
+def isolated_failed_search(root, option, llm, case_ids):
+    yield search(option)
+    raise RuntimeError("sensitive driver detail")
+
+
+@pytest.mark.parametrize("mode", ["single", "multi"])
+def test_isolated_search_exits_before_generation_and_keeps_each_run(tmp_path, mode):
+    case = preparation_case()
+    if mode == "single":
+        case = update_case(case, triage=None)
+    # Exercise a payload larger than a typical pipe buffer in one of the two runs.
+    runs = 64 if mode == "single" else 2
+    cases = tuple(update_case(case, case_id=f"INV-0001-r{i + 1}") for i in range(runs))
+    batch = evaluation.prepare_isolated(tmp_path, mode, "both", cases, opener=isolated_fake_search)
+    pid = batch.versions["pid"]
+    assert pid != os.getpid() and pid not in {child.pid for child in active_children()}
+    assert batch.versions["sources"] == 1
+    assert set(batch.items) == {item.case_id for item in cases}
+    for item in cases:
+        timed = batch.items[item.case_id]
+        assert timed.seconds >= 0
+        live = evaluation.prepare_evidence(item, search(), mode)
+        assert timed.evidence == live
+        if mode == "single":
+            assert timed.evidence.single_prompt(item) == live.single_prompt(item)
+        else:
+            assert timed.evidence.investigate(item, ScriptedLLM()) == live.investigate(
+                item, ScriptedLLM()
+            )
+
+
+def test_isolated_search_rejects_the_whole_batch_on_a_late_leak(tmp_path):
+    case = preparation_case()
+    cases = (update_case(case, case_id="INV-0002-r1"), case)
+    with pytest.raises(LeakError, match="isolated search stopped at a leak"):
+        evaluation.prepare_isolated(
+            tmp_path, "multi", "both", cases, opener=isolated_leaking_search
+        )
+
+
+def test_worker_close_failure_never_returns_results_or_error_details(tmp_path):
+    with pytest.raises(RuntimeError, match="^isolated search failed: RuntimeError$"):
+        evaluation.prepare_isolated(
+            tmp_path, "multi", "both", (preparation_case(),), opener=isolated_failed_search
+        )
+
+
+def test_isolated_search_rejects_bad_batches_before_starting(tmp_path):
+    case = preparation_case()
+    for cases in ((), (case, case), (update_case(case, triage=None),)):
+        with pytest.raises(ValueError):
+            evaluation.prepare_isolated(
+                tmp_path, "multi", "both", cases, opener=isolated_fake_search
+            )
+    with pytest.raises(ValueError, match="triage"):
+        evaluation.prepare_isolated(
+            tmp_path, "single", "both", (case,), opener=isolated_fake_search
+        )
+
+
+@pytest.mark.parametrize("mode", ["single", "multi"])
+def test_isolated_evaluation_matches_live_prompts_usage_and_audit(tmp_path, mode):
+    ids = ("INV-0001", "INV-0002")
+    direct, _ = run(tmp_path, "live", mode, runs=2, ids=ids)
+    llm = ScriptedLLM()
+    at_release = []
+    isolated = evaluation.IsolatedSearch(
+        tmp_path, lambda: at_release.append(schemas(llm)), isolated_fake_search
+    )
+    folder, _ = run(tmp_path, "isolated", mode, runs=2, ids=ids, llm=llm, found=isolated)
+    settings, rows = read_answers(folder)
+    assert settings["isolated_search"] is True
+    assert settings["versions"]["pid"] != os.getpid()
+    assert settings["versions"]["sources"] == len(ids)
+    assert settings["search_batch_seconds"] > 0
+    assert at_release == [["TriageAnswer"] * 4 if mode == "multi" else []]
+    assert schemas(llm).count("TriageAnswer") == (4 if mode == "multi" else 0)
+    for row, expected in zip(rows, read_answers(direct)[1], strict=True):
+        assert row.model_dump(exclude={"seconds"}) == expected.model_dump(exclude={"seconds"})
+        # The synthetic clock counts graph steps. Each row also includes its search time.
+        assert row.seconds > expected.seconds
+
+    def by_case(path):
+        return {
+            (record.case_id, record.seq): record.model_dump(exclude={"run_id", "latency_ms"})
+            for record in read_audit(path / "audit.jsonl")
+        }
+
+    assert by_case(folder) == by_case(direct)
+
+
+def test_isolated_evaluation_skips_failed_triage_and_keeps_run_order(tmp_path):
+    class FailFirst(ScriptedLLM):
+        def complete(self, system, user, schema):
+            if schema is TriageAnswer and "Alert alpha" in user:
+                raise LLMError("api", "triage failed")
+            return super().complete(system, user, schema)
+
+    isolated = evaluation.IsolatedSearch(tmp_path, lambda: None, isolated_fake_search)
+    folder, llm = run(tmp_path, ids=("INV-0001", "INV-0003"), found=isolated, llm=FailFirst())
+    settings, (broken, ok) = read_answers(folder)
+    assert settings["versions"]["sources"] == 1
+    assert broken.broken.kind == "api" and broken.model_calls == 0
+    assert ok.broken is None and ok.model_calls == 3
+    assert schemas(llm) == ["TriageAnswer", "RagAnswer", "ResponseAnswer"]
+    audit = read_audit(folder / "audit.jsonl")
+    assert [(r.case_id, r.step) for r in audit if r.error] == [("INV-0001-r1", "triage")]
+
+
+def test_isolated_evaluation_stops_before_search_if_release_fails(tmp_path):
+    def unavailable():
+        raise RuntimeError("model still loaded")
+
+    isolated = evaluation.IsolatedSearch(tmp_path, unavailable, isolated_fake_search)
+    llm = ScriptedLLM()
+    with pytest.raises(RuntimeError, match="model still loaded"):
+        run(tmp_path, ids=("INV-0001",), llm=llm, found=isolated)
+    assert schemas(llm) == ["TriageAnswer"]
+
+
+def test_isolated_evaluation_leak_stops_before_generation(tmp_path):
+    isolated = evaluation.IsolatedSearch(tmp_path, lambda: None, isolated_leaking_search)
+    llm = ScriptedLLM()
+    with pytest.raises(LeakError):
+        run(tmp_path, ids=("INV-0001",), llm=llm, found=isolated)
+    assert schemas(llm) == ["TriageAnswer"]
+    assert not (tmp_path / "eval/run-1/answers.jsonl").read_bytes()
+
+
+def test_isolation_rejects_no_search_before_creating_a_run(tmp_path):
+    isolated = evaluation.IsolatedSearch(tmp_path, lambda: None, isolated_fake_search)
+    with pytest.raises(ValueError, match="requires a search option"):
+        run(tmp_path, option="none", found=isolated)
+    assert not (tmp_path / "eval/run-1").exists()
+
+
+@pytest.mark.parametrize("option", ["none", "vector", "graph", "both"])
+def test_prepared_investigation_runs_after_retrievers_are_released(option):
+    case = preparation_case()
+    found = search(option)
+    engines = [weakref.ref(r) for r in (found.vector, found.graph) if r is not None]
+    prepared = evaluation.prepare_evidence(case, found, "multi")
+    if found.graph is not None:
+        assert [r.task for r in found.graph.requests] == ["investigation", "question"]
+    del found
+    gc.collect()
+    assert all(ref() is None for ref in engines)
+    restored = evaluation.PreparedEvidence.model_validate_json(prepared.model_dump_json())
+    llm = ScriptedLLM()
+    output = restored.investigate(case, llm)
+    assert [f.id for f in output.findings] == FINDINGS[option]
+    assert schemas(llm) == (["RagAnswer"] if option in ("vector", "both") else [])
+    if output.model_steps:
+        assert output.model_steps[0].prompt_version == ("rag-v2" if option == "both" else "rag-v1")
+    direct = evaluation.SelectedInvestigator(search(option), ScriptedLLM()).run(case)
+    assert output == direct
+
+
+def test_prepared_single_keeps_budget_and_audit_refs_without_threat_intel():
+    case = update_case(preparation_case(), triage=None)
+    found = hybrid_search()
+    prepared = evaluation.prepare_evidence(case, found, "single")
+    assert len(found.vector.requests) == len(found.graph.requests) == 1
+    assert prepared.intel is None
+    restored = evaluation.PreparedEvidence.model_validate_json(prepared.model_dump_json())
+    prompt = restored.single_prompt(case)
+    assert prompt.tokens <= single.PROMPT_LIMIT
+    assert [r.source for r in prompt.results] == ["document", "document", "knowledge_graph"]
+    assert prompt.results[0].refs == (DOC.ref,)
+    assert prompt.results[-1].refs == (HOST.ref, USER.ref)
+    assert len(found.vector.requests) == len(found.graph.requests) == 1
+
+
+def test_prepared_vector_omits_unused_text_and_keeps_the_original_prompt():
+    case = update_case(preparation_case(), triage=None)
+    long_doc = Record("long", "policy", "Long", text="x" * 1500 + "unused tail")
+    vector = FakeRetriever("vector", [(long_doc, [])])
+    found = Search(vector, None, facts(long_doc), {}, evaluation.hides_nothing)
+    prepared = evaluation.prepare_evidence(case, found, "single")
+    assert "unused tail" not in prepared.model_dump_json()
+    restored = evaluation.PreparedEvidence.model_validate_json(prepared.model_dump_json())
+    expected = single.prepare_single(case, single.search_results((long_doc.passage,), None))
+    assert restored.single_prompt(case) == expected
+
+
+def test_prepared_evidence_cannot_cross_cases_runs_modes_or_triage():
+    case = preparation_case()
+    prepared = evaluation.prepare_evidence(case, search(), "multi")
+    llm = ScriptedLLM()
+    for changed in (
+        update_case(case, case_id="INV-0001-r2"),
+        update_case(case, input=PAYLOAD),
+        update_case(case, triage=case.triage.model_copy(update={"suspicious": False})),
+    ):
+        with pytest.raises(ValueError, match="does not match"):
+            prepared.investigate(changed, llm)
+    with pytest.raises(ValueError, match="does not match"):
+        prepared.single_prompt(case)
+    assert llm.calls == []
+
+
+def test_detached_multi_rejects_a_missing_intelligence_result():
+    prepared = evaluation.prepare_evidence(preparation_case(), search(), "multi")
+    data = json.loads(prepared.model_dump_json())
+    data["intel"] = None
+    with pytest.raises(ValueError, match="inconsistent prepared threat intelligence"):
+        evaluation.PreparedEvidence.model_validate_json(json.dumps(data))
+
+
+def test_preparation_checks_triage_and_leaks_before_any_model_call():
+    case = preparation_case()
+    found = search(vector_results=((OWN, []),))
+    with pytest.raises(ValueError, match="requires triage"):
+        evaluation.prepare_evidence(update_case(case, triage=None), found, "multi")
+    assert not found.vector.requests and not found.graph.requests
+    with pytest.raises(LeakError):
+        evaluation.prepare_evidence(case, found, "multi")
+
+
+@pytest.mark.parametrize("mode", ["single", "multi"])
+def test_both_adds_graph_rules_and_shares_the_internal_lookup(tmp_path, mode):
+    found = hybrid_search()
+    _, llm = run(tmp_path, mode=mode, found=found, ids=("INV-0001",))
+    assert len(found.vector.requests) == 1
+    internal = [r for r in found.graph.requests if r.task == "investigation"]
+    assert len(internal) == 1
+    assert internal[0].filters.effective_at == PAYLOAD.assessment_at
+    if mode == "multi":
+        system, prompt, schema = llm.calls[1]
+        assert system == load_prompt("rag-v2") and schema is RagAnswer
+        docs = json.loads(prompt)["passages"]
+        assert [p["number"] for p in docs] == [1, 2]
+        assert json.loads(llm.calls[-1][1])["findings"][1]["status"] == "found"
+    else:
+        results = json.loads(llm.calls[0][1])["search_results"]
+        assert [r["id"] for r in results] == ["S1", "S2", "S3"]
+        assert results[-1]["source"] == "knowledge_graph"
+        docs = results[:-1]
+    assert [d["title"] for d in docs] == [DOC.title, "Graph policy"]
+    assert [d["text"] for d in docs] == [RULES, RULES]
+
+
+def test_both_keeps_the_vector_leader_and_promotes_a_shared_document(tmp_path):
+    middle = policy("middle", "Middle")
+    shared = policy("shared", "Shared")
+    vector = FakeRetriever("vector", [(DOC, []), (middle, []), (shared, [])])
+    graph = FakeRetriever("graph", [(shared, [])])
+    found = Search(vector, graph, RECORDS | facts(middle, shared), {}, evaluation.hides_nothing)
+    _, llm = run(tmp_path, mode="single", found=found, ids=("INV-0001",))
+    shown = json.loads(llm.calls[0][1])["search_results"]
+    assert [r["title"] for r in shown] == [DOC.title, shared.title, middle.title]
+
+
+def test_check_estimates_the_same_hybrid_prompt_as_single(tmp_path):
+    found = hybrid_search()
+    (row,) = check_cases(case_lines(("INV-0001",)), found)
+    assert len(found.vector.requests) == len(found.graph.requests) == 1
+    assert (row.passages, row.graph_refs) == (2, 2)
+    _, llm = run(tmp_path, mode="single", found=hybrid_search(), ids=("INV-0001",))
+    system, user, _ = llm.calls[0]
+    assert row.single_tokens == single.estimated_tokens(system, user)
+
+
+def test_both_checks_even_an_own_record_only_on_a_graph_path(tmp_path):
+    path = [step(OWN, "related", USER)]
+    graph = FakeRetriever("graph", [(USER, [path])])
+    found = Search(search().vector, graph, RECORDS, search().own, evaluation.hides_nothing)
+    llm = ScriptedLLM()
+    with pytest.raises(LeakError, match="the kg search returned"):
+        run(tmp_path, llm=llm, found=found, ids=("INV-0001",))
+    assert schemas(llm) == ["TriageAnswer"]
+
+
+def test_vector_alone_keeps_its_original_prompt_and_full_document(tmp_path):
+    _, llm = run(tmp_path, option="vector", ids=("INV-0001",))
+    system, user, _ = llm.calls[1]
+    assert system == load_prompt("rag-v1")
+    assert json.loads(user)["passages"][0]["text"] == DOC.text
+
+
+def test_both_skips_rag_if_there_are_no_rules(tmp_path):
+    found = search(vector_results=((USER, []),))
+    _, llm = run(tmp_path, found=found, ids=("INV-0001",))
+    assert schemas(llm) == ["TriageAnswer", "ResponseAnswer"]
+    findings = json.loads(llm.calls[-1][1])["findings"]
+    assert [f["source"] for f in findings] == ["rag", "kg", "threat_intel"]
+    assert findings[0]["status"] == "nothing_found"
 
 
 def test_response_v3_is_sent_with_its_schema_and_stored_as_a_plain_answer(tmp_path):
@@ -297,7 +624,7 @@ def test_check_finds_no_leak_and_names_cases_not_from_the_corpus():
     assert sizes[0] == single.single_tokens(
         Case(case_id="INV-0001", input=case_lines(("INV-0001",))[0].input),
         single.search_results(
-            (DOC.passage,),
+            (EXCERPT,),
             kg.search(
                 Case(case_id="INV-0001", input=case_lines(("INV-0001",))[0].input),
                 search().graph,
@@ -378,7 +705,35 @@ def test_no_model_sees_a_hidden_record(tmp_path, mode):
     run(tmp_path, mode=mode, llm=llm, found=search(vector_results=results, hides=hides))
     assert asked == set(CASES)
     assert not any(secret in user for _, user, _ in llm.calls)
-    assert any(DOC.text in user for _, user, _ in llm.calls)
+    version, field = ("rag-v2", "passages") if mode == "multi" else ("single-v1", "search_results")
+    expected = load_prompt(version)
+    shown = [json.loads(user)[field] for system, user, _ in llm.calls if system == expected]
+    assert len(shown) == len(CASES)
+    assert all(items[0]["text"] == RULES for items in shown)
+
+
+@pytest.mark.parametrize("option", ["vector", "graph", "both"])
+def test_case_filter_precedes_path_checks_and_hybrid_selection(option):
+    hidden = policy("private", "Hidden policy")
+    blocked = {hidden.key, HOST.key}
+
+    def hides(source, key):
+        assert source == "INV-0001"
+        return key in blocked
+
+    vector = FakeRetriever("vector", [(hidden, []), (DOC, [])]) if option != "graph" else None
+    graph = FakeRetriever("graph", [(hidden, []), (USER, [OWNER])]) if option != "vector" else None
+    own = {"INV-0001": frozenset(blocked)}
+    found = Search(vector, graph, RECORDS | facts(hidden), own, hides)
+    case = update_case(preparation_case(), triage=None)
+    prepared = evaluation.prepare_evidence(case, found, "single")
+    if vector is not None:
+        assert [p.title for p in prepared.passages] == [DOC.title]
+        assert len(vector.requests) == 1
+    if graph is not None:
+        assert HOST.ref not in prepared.graph.refs
+        assert hidden.ref not in prepared.graph.refs
+        assert len(graph.requests) == 1
 
 
 # --- Broken answers and other errors ------------------------------------------------------------
@@ -645,6 +1000,34 @@ def test_check_score_and_compare_commands(tmp_path, monkeypatch, capsys):
 
 
 # --- The exact prompt size ------------------------------------------------------------------------
+
+
+def test_single_check_and_audit_use_only_the_results_shown(tmp_path, monkeypatch):
+    (line,) = case_lines(("INV-0001",))
+    case = Case(case_id=line.case_id, input=line.input)
+    graph = kg.search(case, search().graph, RECORDS)
+    kept = single.search_results((EXCERPT,), graph)
+    expected = single.single_prompt(case, kept, compact=True)
+    limit = single.estimated_tokens(load_prompt("single-v1"), expected)
+    monkeypatch.setattr(single, "PROMPT_LIMIT", limit)
+    # The second document has its own reference, absent from both the first and the KG.
+    extra = policy("extra", "Extra", RULES + "x" * 800)
+    found = search(vector_results=((DOC, []), (extra, [])))
+    monkeypatch.setitem(RECORDS, extra.key, facts(extra)[extra.key])
+    (row,) = check_cases((line,), found)
+    assert (row.passages, row.graph_refs, row.single_tokens) == (1, 2, limit)
+    folder, llm = run(tmp_path, mode="single", found=found, ids=(line.case_id,))
+    (record,) = read_audit(folder / "audit.jsonl")
+    assert record.prompt == llm.calls[0][1] == expected
+    assert record.refs == (DOC.ref, *graph.refs)
+    assert read_answers(folder)[1][0].known_ids == ("E1", "S1", "S2")
+
+
+def test_single_checks_for_leaks_before_removing_documents(monkeypatch):
+    monkeypatch.setattr(single, "PROMPT_LIMIT", 1)
+    leaking = search(vector_results=((DOC, []), (OWN, [])))
+    with pytest.raises(LeakError, match="the rag search returned"):
+        check_cases(case_lines(("INV-0001",)), leaking)
 
 
 @pytest.mark.parametrize("mode", ["multi", "single"])

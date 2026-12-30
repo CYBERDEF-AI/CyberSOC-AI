@@ -6,14 +6,30 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from cybersoc.agents.helpers import kg, rag, threat_intel
-from cybersoc.agents.helpers.common import Records, record_facts
+from cybersoc.agents.helpers.common import HelperResult, Records, record_facts
 from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLM
 from cybersoc.agents.state import Case, Finding
-from cybersoc.retrieval.contracts import Retriever
+from cybersoc.retrieval.contracts import Passage, Retriever
 
 GRAPH = Path("artifacts/graph/all")
 ACCESS_LOG = Path("artifacts/agents/access.jsonl")
+
+
+def hybrid_evidence(
+    case: Case, vector: Retriever, graph: Retriever, records: Records
+) -> tuple[tuple[Passage, ...], HelperResult]:
+    """Share one internal graph response between policy retrieval and KG facts."""
+    response = kg.retrieve(case, graph)
+    passages = rag.search(
+        case,
+        vector,
+        records,
+        graph_response=response,
+        prefer_vector_first=True,
+        guidance_only=True,
+    )
+    return passages, kg.summarise(case, response, records)
 
 
 class RetrievalInvestigator:
@@ -26,11 +42,11 @@ class RetrievalInvestigator:
         """Three findings, always in the same order. Any helper error stops the case."""
         if case.triage is None:
             raise ValueError("the investigation needs the triage of the case")
-        passages = rag.search(case, self.vector, self.records)
-        documents, model_steps = rag.summarise(case, passages, self.llm)
+        passages, graph = hybrid_evidence(case, self.vector, self.graph, self.records)
+        documents, model_steps = rag.summarise(case, passages, self.llm, guidance_only=True)
         results = (
             documents,
-            kg.search(case, self.graph, self.records),
+            graph,
             threat_intel.search(case, self.graph),
         )
         findings = tuple(

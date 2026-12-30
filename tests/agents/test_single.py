@@ -71,9 +71,64 @@ def test_no_search_result_still_works():
     assert json.loads(step.prompt)["search_results"] == []
 
 
-def test_a_prompt_that_may_not_fit_raises_before_the_call():
+def test_compact_json_at_the_limit_keeps_every_result_and_the_case(monkeypatch):
+    results = search_results((DOC.passage,), FOUND)
+    raw = single_prompt(CASE, results)
+    compact = json.dumps(json.loads(raw), ensure_ascii=False, separators=(",", ":"))
+    system = load_prompt("single-v1")
+    limit = single.estimated_tokens(system, compact)
+    assert limit < single.estimated_tokens(system, raw)
+    monkeypatch.setattr(single, "PROMPT_LIMIT", limit)
     llm = FakeLLM({ResponseAnswer: ANSWER})
-    results = search_results((DOC.passage,) * 8, FOUND)
+    step = run_single(CASE, results, llm)
+    assert step.prompt == compact
+    assert single.single_tokens(CASE, results) == limit
+    assert llm.calls == [(system, compact, ResponseAnswer)]
+
+
+@pytest.mark.parametrize("graph", [None, FOUND])
+def test_only_whole_trailing_documents_are_removed(monkeypatch, graph):
+    first = Record("first", "policy", "First", text="Keep this rule in full.")
+    kept = search_results((first.passage,), graph)
+    results = search_results((first.passage, DOC.passage, DOC.passage), graph)
+    expected = single_prompt(CASE, kept, compact=True)
+    limit = single.estimated_tokens(load_prompt("single-v1"), expected)
+    monkeypatch.setattr(single, "PROMPT_LIMIT", limit)
+    prepared = single.prepare_single(CASE, results)
+    assert prepared.results == kept
+    assert prepared.user == expected
+    assert json.loads(expected)["case"] == json.loads(single_prompt(CASE, results))["case"]
+    assert single.single_tokens(CASE, results) == limit
+    assert run_single(CASE, results, FakeLLM({ResponseAnswer: ANSWER})).prompt == expected
+
+
+def test_the_last_document_can_go_but_the_graph_must_stay(monkeypatch):
+    graph = search_results((), FOUND)
+    limit = single.estimated_tokens(load_prompt("single-v1"), single_prompt(CASE, graph))
+    monkeypatch.setattr(single, "PROMPT_LIMIT", limit)
+    prepared = single.prepare_single(CASE, search_results((DOC.passage,), FOUND))
+    assert prepared.results == graph
+    assert json.loads(prepared.user)["search_results"] == [
+        {"id": "S1", "source": "knowledge_graph", "text": FOUND.summary}
+    ]
+
+
+def test_an_oversized_case_alone_is_reported_and_never_sent(monkeypatch):
+    compact = single_prompt(CASE, (), compact=True)
+    size = single.estimated_tokens(load_prompt("single-v1"), compact)
+    monkeypatch.setattr(single, "PROMPT_LIMIT", size - 1)
+    llm = FakeLLM({ResponseAnswer: ANSWER})
+    assert single.single_tokens(CASE, ()) == size
+    with pytest.raises(ValueError, match="above the limit"):
+        run_single(CASE, (), llm)
+    assert llm.calls == []
+
+
+def test_a_prompt_that_cannot_fit_even_without_documents_raises_before_the_call():
+    llm = FakeLLM({ResponseAnswer: ANSWER})
+    oversized = HelperResult("kg", "found", "x" * 14_000, (USER.ref,))
+    results = search_results((DOC.passage,), oversized)
+    assert single.single_tokens(CASE, results) > single.PROMPT_LIMIT
     with pytest.raises(ValueError, match=r"above the limit of 3584 \(4096 context - 512"):
         run_single(CASE, results, llm)
     assert llm.calls == []

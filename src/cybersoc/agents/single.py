@@ -58,7 +58,7 @@ def result_ids(results: tuple[SearchResult, ...]) -> tuple[str, ...]:
     return tuple(f"S{n}" for n in range(1, len(results) + 1))
 
 
-def single_prompt(case: Case, results: tuple[SearchResult, ...]) -> str:
+def single_prompt(case: Case, results: tuple[SearchResult, ...], *, compact: bool = False) -> str:
     numbered = [
         {"id": id_, "source": result.source}
         | ({} if result.title is None else {"title": result.title})
@@ -67,7 +67,8 @@ def single_prompt(case: Case, results: tuple[SearchResult, ...]) -> str:
     ]
     return json.dumps(
         {"case": case_with_evidence_ids(case.input), "search_results": numbered},
-        indent=2,
+        indent=None if compact else 2,
+        separators=(",", ":") if compact else None,
         ensure_ascii=False,
     )
 
@@ -76,11 +77,55 @@ def estimated_tokens(system: str, user: str) -> int:
     return int((len(system) + len(user)) / CHARS_PER_TOKEN) + 1
 
 
+@dataclass(frozen=True)
+class SinglePrompt:
+    """The exact prompt and the results that its S identifiers refer to."""
+
+    case_id: str
+    version: str
+    system: str
+    user: str
+    results: tuple[SearchResult, ...]
+
+    @property
+    def tokens(self) -> int:
+        return estimated_tokens(self.system, self.user)
+
+    def run(self, llm: LLM) -> ModelStep[ResponseAnswer]:
+        if self.tokens > PROMPT_LIMIT:
+            raise ValueError(
+                f"case {self.case_id}: the {self.version} prompt is about {self.tokens} tokens "
+                f"({len(self.system) + len(self.user)} characters / {CHARS_PER_TOKEN}), "
+                f"above the limit of {PROMPT_LIMIT} ({CONTEXT_TOKENS} context - "
+                f"{ANSWER_TOKENS} answer tokens); it has {len(self.results)} search results"
+            )
+        result = llm.complete(self.system, self.user, ResponseAnswer)
+        return ModelStep(self.version, self.user, result)
+
+
+def prepare_single(
+    case: Case, results: tuple[SearchResult, ...], version: str = PROMPT_VERSION
+) -> SinglePrompt:
+    """Keep the original if it fits. Always preserve the case and KG for the budget check."""
+    system = load_prompt(version)
+    user = single_prompt(case, results)
+    if estimated_tokens(system, user) > PROMPT_LIMIT:
+        user = single_prompt(case, results, compact=True)
+        # Remove whole documents from the end of the ranking, renumbering the KG each time.
+        for i in reversed(range(len(results))):
+            if estimated_tokens(system, user) <= PROMPT_LIMIT:
+                break
+            if results[i].source == "document":
+                results = results[:i] + results[i + 1 :]
+                user = single_prompt(case, results, compact=True)
+    return SinglePrompt(case.case_id, version, system, user, results)
+
+
 def single_tokens(
     case: Case, results: tuple[SearchResult, ...], version: str = PROMPT_VERSION
 ) -> int:
     """The estimated prompt size of run_single for this case and these results."""
-    return estimated_tokens(load_prompt(version), single_prompt(case, results))
+    return prepare_single(case, results, version).tokens
 
 
 def run_single(
@@ -89,15 +134,5 @@ def run_single(
     llm: LLM,
     version: str = PROMPT_VERSION,
 ) -> ModelStep[ResponseAnswer]:
-    """One model call. A prompt that may not fit next to the answer raises before the call."""
-    system = load_prompt(version)
-    user = single_prompt(case, passages)
-    if (tokens := estimated_tokens(system, user)) > PROMPT_LIMIT:
-        raise ValueError(
-            f"case {case.case_id}: the {version} prompt is about {tokens} tokens "
-            f"({len(system) + len(user)} characters / {CHARS_PER_TOKEN}), above the limit of "
-            f"{PROMPT_LIMIT} ({CONTEXT_TOKENS} context - {ANSWER_TOKENS} answer tokens); "
-            f"it has {len(passages)} search results"
-        )
-    result = llm.complete(system, user, ResponseAnswer)
-    return ModelStep(version, user, result)
+    """Make one call if the prepared prompt fits the estimated budget."""
+    return prepare_single(case, passages, version).run(llm)
