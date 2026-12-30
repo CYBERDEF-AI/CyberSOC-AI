@@ -304,8 +304,13 @@ If Ollama is off or the model is missing, the server still starts, and its log s
 | `GET /cases`, `GET /cases/{id}` | the cases with their status; `not_searched` is true only for cases made before the search was connected |
 | `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, the action or target changed, or an approved target is not named in the alert or its evidence (a reject always works) |
 | `GET /sandbox` | the state of the sandbox |
+| `GET /graph?name=ws-01` | what is connected to one host or user, one level away, at most 50 rows; the names only, if several match. 503 if Neo4j is off, 429 if 4 searches run already |
 
 - Each endpoint needs a login. A `POST` also needs `application/json` and our own `Origin`.
+- The graph page (`src/cybersoc/api/neighbours.py`) shows only hosts, users, networks, software,
+  policies and environment records of Aster Vale. Past cases and work orders are never sent: they
+  hold the answers of the evaluation. It has its own Neo4j connection, opened by the first search,
+  so it works while a case runs.
 - `refused` and `failed` are final. A new start of the same alert gets a new id (`AVX-AI-001-2`).
 - The cases are in `artifacts/agents/api/`: delete the whole folder, or nothing. After a restart,
   a case that was running or in line is `failed`, and a waiting case still waits.

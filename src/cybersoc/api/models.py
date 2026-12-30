@@ -79,3 +79,27 @@ class DecisionRequest(Contract):
     target: str
     decision: Literal["approve", "reject"]
     comment: Text | None = None
+
+
+class GraphMatch(Contract):
+    """A host or a user that the search names."""
+
+    name: Text
+    kind: Literal["host", "user"]
+
+
+class GraphRow(Contract):
+    """One connection. It never holds the text of a record or its reference."""
+
+    relation: Text
+    kind: Text
+    name: Text
+    detail: Text | None
+    valid_until: Timestamp | None  # only for an old version
+
+
+class GraphAnswer(Contract):
+    source: Source
+    matches: tuple[GraphMatch, ...]
+    rows: tuple[GraphRow, ...]  # empty unless there is exactly one match
+    more: bool  # some rows were left out

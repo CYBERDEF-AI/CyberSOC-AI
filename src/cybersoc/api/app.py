@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
@@ -22,8 +22,10 @@ from cybersoc.api.models import (
     CaseDetail,
     CaseSummary,
     DecisionRequest,
+    GraphAnswer,
     StartRequest,
 )
+from cybersoc.api.neighbours import GraphBusy, GraphOff, Lookup
 from cybersoc.api.workflow import Conflict, Workflow
 
 logger = logging.getLogger(__name__)
@@ -63,6 +65,7 @@ def create_app(
     users: Mapping[str, str],
     origins: Collection[str],
     dashboard: Path,
+    graph: Lookup,
 ) -> FastAPI:
     """`origins` are the addresses of this site. A request to start or decide a
     case is refused if any other site sent it.
@@ -130,6 +133,22 @@ def create_app(
     def sandbox_state(user: User) -> dict[str, list[str]]:
         with _unavailable():
             return sandbox.state()
+
+    @app.get("/graph")
+    def search_graph(
+        user: User, name: Annotated[str, Query(min_length=1, max_length=100)]
+    ) -> GraphAnswer:
+        """Not `async`: a slow search must take a thread, never the whole server."""
+        try:
+            return graph.search(name)
+        except GraphBusy:
+            raise HTTPException(429, "Too many searches at once") from None
+        except GraphOff:
+            logger.exception("Neo4j does not answer")
+            raise HTTPException(503, "The knowledge graph is not available") from None
+        except Exception:
+            logger.exception("the graph search failed")
+            raise HTTPException(500, "The search failed") from None
 
     built = (dashboard / "index.html").is_file()
 

@@ -35,6 +35,11 @@ main {
     font-size: 1.15rem;
     text-decoration: none;
 }
+.top .page {
+    margin-left: auto;
+    font-size: 1rem;
+    text-decoration: underline;
+}
 a {
     color: #0b57a4;
 }
@@ -244,6 +249,19 @@ dd {
 .decision {
     border: 2px solid var(--ink);
 }
+.search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+}
+.search label {
+    flex: 1 1 16rem;
+}
+.search .start {
+    margin-left: 0;
+}
+input,
 textarea {
     display: block;
     width: 100%;

@@ -94,6 +94,94 @@ describe("case list", () => {
     });
 });
 
+describe("knowledge graph", () => {
+    const address = (name: string) => `/graph?name=${encodeURIComponent(name)}`;
+    const search = (name: string) => {
+        fireEvent.change(screen.getByLabelText("Host or user"), { target: { value: name } });
+        fireEvent.click(button("Search"));
+    };
+
+    test("opens from the header and shows the connections", async () => {
+        serve({ "/cases": [{ body: [] }], [address("ws-01")]: [{ body: fixtures.graph }] });
+        open("");
+        const link = screen.getByRole("link", { name: "Knowledge graph" });
+        expect(link.getAttribute("href")).toBe("#/graph");
+        await act(async () => {
+            window.location.hash = "#/graph";
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+        });
+        search(" ws-01 ");
+        expect(await screen.findByRole("heading", { name: /ws-01\.astervale\.example/ })).toBeTruthy();
+        expect(screen.getAllByRole("row")).toHaveLength(fixtures.graph.rows.length + 1);
+        expect(screen.getByText("nadia.benali")).toBeTruthy();
+        expect(screen.getByText("2026-07-01 00:00 UTC")).toBeTruthy();
+        expect(screen.getByText("FAKE DATA")).toBeTruthy();
+        expect(screen.queryByText(/More results exist/)).toBeNull();
+    });
+
+    test("lets the user choose between several names", async () => {
+        serve({
+            [address("both")]: [{ body: fixtures.graphSeveral }],
+            [address("ws-01.astervale.example")]: [{ body: { ...fixtures.graph, source: "graph", more: true } }],
+        });
+        open("#/graph");
+        search("both");
+        fireEvent.click(await screen.findByRole("button", { name: "ws-01.astervale.example" }));
+        expect(await screen.findByText(/More results exist/)).toBeTruthy();
+        expect(screen.queryByText(/Several names/)).toBeNull();
+        expect(screen.queryByText("FAKE DATA")).toBeNull();
+    });
+
+    test("says when nothing is found, and sends no empty search", async () => {
+        const fake = serve({ [address("ws-99")]: [{ body: fixtures.graphNothing }] });
+        open("#/graph");
+        search("  ");
+        expect(fake).not.toHaveBeenCalled();
+        search("ws-99");
+        expect(await screen.findByText("No host or user has this name.")).toBeTruthy();
+    });
+
+    test.each([
+        [503, /Start Neo4j, then search again/],
+        [429, /Too many searches/],
+        [500, /The search failed/],
+        [401, /not logged in/],
+    ])("explains an error %i without the text of the server", async (status, message) => {
+        const failed = { status, body: { detail: "bolt://secret" } };
+        serve({ [address("ws-01")]: [failed, { body: fixtures.graph }] });
+        open("#/graph");
+        search("ws-01");
+        expect((await screen.findByRole("alert")).textContent).toMatch(message);
+        expect(screen.queryByText(/secret/)).toBeNull();
+        search("ws-01"); // the next search works
+        expect(await screen.findByText("nadia.benali")).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    test("a slow old answer does not replace a newer one", async () => {
+        let finish = (_: { body: unknown }) => {};
+        const slow = new Promise<{ body: unknown }>((resolve) => (finish = resolve));
+        serve({ [address("old")]: [slow], [address("new")]: [{ body: fixtures.graph }] });
+        open("#/graph");
+        search("old");
+        search("new");
+        await screen.findByText("nadia.benali");
+        await act(async () => finish({ body: fixtures.graphNothing }));
+        expect(screen.getByText("nadia.benali")).toBeTruthy();
+    });
+
+    test("shows the text of a record as text", async () => {
+        const evil = "<img src=x onerror=alert(1)>";
+        const row = { relation: evil, kind: evil, name: evil, detail: evil, valid_until: evil };
+        const body = { source: "graph", matches: [{ name: evil, kind: "host" }], rows: [row], more: false };
+        serve({ [address("x")]: [{ body }] });
+        open("#/graph");
+        search("x");
+        expect((await screen.findAllByText(evil)).length).toBe(5);
+        expect(document.querySelectorAll("img")).toHaveLength(0);
+    });
+});
+
 describe("statuses", () => {
     const labels = [
         ["running", "Running"],

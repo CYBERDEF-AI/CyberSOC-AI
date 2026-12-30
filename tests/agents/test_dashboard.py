@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from test_api import PASSWORD, SITE, USERS, open_fake
 
 from cybersoc.api.app import create_app
+from cybersoc.api.fake import fake_lookup
 
 FIXTURES = Path(__file__).resolve().parents[2] / "frontend/src/fixtures.json"
 
@@ -27,7 +28,7 @@ def connect(folder: Path, dashboard: Path):
         for number in range(1, 5):
             workflow.start(f"DEMO-00{number}")
         workflow.queue.join()
-        app = create_app(workflow, workflow.sandbox, USERS, [SITE], dashboard)
+        app = create_app(workflow, workflow.sandbox, USERS, [SITE], dashboard, fake_lookup())
         client = TestClient(app, base_url=SITE)
         client.auth = ("anas", PASSWORD)
         yield client
@@ -54,6 +55,9 @@ def real_answers(client: TestClient) -> dict:
         "afterExecuted": client.get("/cases/DEMO-001").json(),
         "afterRefused": client.get("/cases/DEMO-003").json(),
         "sandbox": client.get("/sandbox").json(),
+        "graph": client.get("/graph?name=ws-01").json(),
+        "graphSeveral": client.get("/graph?name=ws-01 and nadia").json(),
+        "graphNothing": client.get("/graph?name=ws-99").json(),
     }
 
 

@@ -8,6 +8,7 @@ from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLMError, LLMResult, T
 from cybersoc.agents.state import Finding, ResponseAnswer
 from cybersoc.agents.triage import TriageAnswer
+from cybersoc.api.neighbours import Lookup
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.normalized import NormalizedRef
 
@@ -114,3 +115,76 @@ def fake_investigator() -> FakeInvestigator:
         refs=(ref,),
     )
     return FakeInvestigator(InvestigationOutput((finding,), ()))
+
+
+def _node(ref: str, kind: str, title: str, text: str = "Invented.") -> dict:
+    return {"ref": ref, "kind": kind, "title": title, "text": text, "dataset": "internal"}
+
+
+FAKE_NODES = [
+    _node("app-01", "host", "app-01.astervale.example"),
+    _node("dc-01", "host", "dc-01.astervale.example"),
+    _node("ws-01", "host", "ws-01.astervale.example"),
+    _node("ws-03", "host", "ws-03.astervale.example"),
+    _node("nadia", "user", "Nadia Benali", "Username. nadia.benali"),
+    _node("omar", "user", "Omar Tazi", "Username. omar.tazi"),
+    _node(
+        "address-old",
+        "network",
+        "Ip assignment",
+        "Address. 10.10.10.11\nNetwork id. Corporate\n"
+        "Effective from 2026-01-01T00:00:00+00:00. "
+        "Effective until 2026-07-01T00:00:00+00:00 (exclusive).",
+    ),
+    _node("address-new", "network", "Ip assignment", "Address. 10.10.10.21\nNetwork id. Corporate"),
+    _node(
+        "database",
+        "software",
+        "Software installation",
+        "Installed version. 17.8\nSoftware id. PostgreSQL",
+    ),
+    _node(
+        "access",
+        "policy",
+        "Access permission",
+        "User id. Omar Tazi\nResource id. app-01.astervale.example\nAccess level. admin",
+    ),
+    _node("policy", "policy", "Policy v1.0.0: Invented access rules"),
+]
+FAKE_EDGES = [
+    ("ws-01", "primary_user_id", "nadia"),
+    ("ws-03", "primary_user_id", "omar"),
+    ("address-old", "host_id", "ws-01"),
+    ("address-new", "host_id", "ws-01"),
+    ("database", "host_id", "app-01"),
+    ("access", "user_id", "omar"),
+    ("access", "resource_id", "app-01"),
+    ("policy", "applicable_entities", "app-01"),
+    ("policy", "applicable_entities", "dc-01"),
+    ("policy", "applicable_entities", "ws-01"),
+]
+
+
+class FakeGraph:
+    """Answers like Neo4j, from a list of nodes and a list of edges."""
+
+    def __init__(self, nodes: list[dict], edges: list[tuple[str, str, str]]) -> None:
+        self.nodes, self.edges = nodes, edges
+
+    def open(self) -> list[dict]:
+        return self.nodes
+
+    def neighbours(self, ref: str) -> list[dict]:
+        return [
+            {
+                "seed": ref,
+                "nodes": [ref, target if ref == source else source],
+                "steps": [[source, predicate, target, "source_statement"]],
+            }
+            for source, predicate, target in self.edges
+            if ref in (source, target)
+        ]
+
+
+def fake_lookup() -> Lookup:
+    return Lookup("fake", FakeGraph(FAKE_NODES, FAKE_EDGES))

@@ -87,6 +87,20 @@ export interface CaseDetail {
     decided: { decision: string; decided_by: string; comment: string | null } | null;
 }
 
+export interface GraphAnswer {
+    source: string;
+    matches: { name: string; kind: string }[];
+    // Empty unless there is exactly one match.
+    rows: {
+        relation: string;
+        kind: string;
+        name: string;
+        detail: string | null;
+        valid_until: string | null;
+    }[];
+    more: boolean; // some rows were left out
+}
+
 export type Sandbox = Record<string, string[]>;
 export type Choice = "approve" | "reject";
 
@@ -116,12 +130,16 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
     );
 }
 
-const get = <T>(path: string) => request<T>(path, { signal: AbortSignal.timeout(15_000) });
+const get = <T>(path: string, wait = 15_000) =>
+    request<T>(path, { signal: AbortSignal.timeout(wait) });
 
 export const listCases = () => get<CaseSummary[]>("/cases");
 export const getCase = (id: string) => get<CaseDetail>(`/cases/${encodeURIComponent(id)}`);
 export const listAlerts = () => get<AlertSummary[]>("/alerts");
 export const getSandbox = () => get<Sandbox>("/sandbox");
+/** The first search also checks the whole graph, so it may take longer. */
+export const searchGraph = (name: string) =>
+    get<GraphAnswer>(`/graph?name=${encodeURIComponent(name)}`, 60_000);
 
 const post = <T>(path: string, body: unknown) =>
     request<T>(path, {
@@ -149,6 +167,16 @@ const COMMON: Record<number, string> = {
 
 export function loadError(error: unknown): string {
     const status = error instanceof ApiError ? error.status : 0;
+    return COMMON[status] ?? "Not available. Try again in a moment.";
+}
+
+export function graphError(error: unknown): string {
+    const status = error instanceof ApiError ? error.status : 0;
+    if (status === 503)
+        return "The knowledge graph is not available. Start Neo4j, then search again.";
+    if (status === 429) return "Too many searches at once. Try again in a moment.";
+    if (status === 422) return "Use 1 to 100 characters.";
+    if (status === 500) return "The search failed. The server log says why.";
     return COMMON[status] ?? "Not available. Try again in a moment.";
 }
 
