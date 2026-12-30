@@ -8,7 +8,7 @@ Owner: Achraf. Plan: [README](README.md).
 - `helpers/kg.py`: what is connected to the host and users of the alert (graph retriever).
 - `helpers/threat_intel.py`: is the technique known, which malware uses it, and is a CVE named in the alert in the KEV catalog.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
-- `prompts/rag-v1.txt`: the only prompt of my part.
+- `prompts/rag-v2.txt` guides the investigation agent. Other callers can still use `rag-v1`.
 - My tests in `tests/agents/`, with fakes only.
 
 ## Hybrid RAG in the investigation agent
@@ -28,7 +28,52 @@ estimated prompt budget of 3,584 tokens. The agent then moves the first budgeted
 passage to the front only if it survived the hybrid selection. All other passages keep
 their relative order. The model cites positions and Python maps them to the final references.
 
-### Results on alert prompts
+### Decision rules from policies and playbooks
+
+The investigation agent enables `guidance_only=True` for both search and generation.
+Before fusion, it keeps only internal documents whose kind and namespace are both
+`policy`. Access permissions also have kind `policy`, but belong to the inventory namespace.
+
+The helper selects authorized activities, restrictions and exceptions together for a policy.
+For a playbook, it keeps each assessment outcome with its condition. If Neo4j returns a
+partial passage, the helper verifies its span against the same normalized revision before
+extracting the rules. It skips unrecognized or incomplete blocks and blocks over 1,400
+characters. When no passage remains, the RAG helper returns `nothing_found` without calling
+the model. The other helpers can still contribute findings.
+
+The agent uses `rag-v2` for budgeting and generation. It asks for conditional rules with
+thresholds and exceptions, and an empty `used` list when no rule applies. Python maps
+the cited positions to references. The response schema and the three findings are unchanged.
+
+### Development results with decision rules
+
+We replayed the same filtered vector and graph responses for 24 investigation alerts
+from `dev/retrieval`. Recall and MRR score the document references in each prompt.
+Character counts include the system prompt and the rendered user message.
+
+| Configuration | Recall@5 | MRR@5 | Passages per alert | Characters per prompt |
+| --- | ---: | ---: | ---: | ---: |
+| Reordered hybrid at `fce845d` | 45.41% | 0.7146 | 5.00 | 7,710 |
+| Restrict sources | 48.39% | 0.8118 | 4.79 | 8,170 |
+| Extract rules with `rag-v1` | 48.39% | 0.8118 | 4.79 | 5,165 |
+| Extract rules with `rag-v2` | 48.39% | 0.8118 | 4.79 | 5,454 |
+
+The source filter accounts for the 2.98 percentage point recall gain. Extraction reduced
+prompt length, and the final configuration used 29.3% fewer characters than the baseline.
+All 24 alerts retained passages. The final prompts contained 58 policy excerpts and
+57 playbook excerpts. Of these 115 excerpts, 58 extended past character 1,400 in the
+source. No masked references reached the outputs and no prompt failed the budget check.
+Mean filtered lookup time was 3.92 s for vector search and 3.85 s for the shared graph.
+
+Local tests passed for 656 agent tests and 138 search tests. The search run excluded
+`tests/retrieval/graph/test_graph_neo4j.py`. The GPU comparison is pending. On `dev`,
+compare both prompts with identical excerpts, check citation recall and abstentions,
+and assess whether summaries preserve conditions and exceptions. The retrieval scores
+alone cannot establish summary accuracy or the quality of the final agent decision.
+
+### Earlier hybrid baseline at `fce845d`
+
+The following measurements predate the document filter, rule extraction and `rag-v2`.
 
 We used the alert subsets of [evaluation v1.1.0](../../evaluation/README.md) and the official
 leak filter. The table scores references in the agent's prompt at assessment time.
@@ -66,8 +111,9 @@ The local test runs passed 643 agent tests and 138 search tests, excluding
 `tests/retrieval/graph/test_graph_neo4j.py`.
 
 The separate `SelectedInvestigator` in `agents/evaluation.py` still calls `rag.search`
-without the graph response. Its `--search both` mode evaluates the two helpers separately.
-Align that evaluation path with the agent before reporting end-to-end hybrid results.
+without the graph response or guidance mode. Its `--search both` mode evaluates the two
+helpers separately. Before reporting end-to-end hybrid scores, verify the shared graph
+lookup, the rule filter and the `rag-v2` audit entry in the evaluation path.
 
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
@@ -190,10 +236,11 @@ How to read it:
 flowchart TD
     subgraph RAG["rag.py: uses the model"]
         A1["case_query: 7-line text"] --> A2["Vector search, k = 20"]
-        A2 --> A3["Filter both sources by date, event and namespace"]
-        A3 --> RRF["Weighted RRF, 65% vector and 35% graph"]
+        A2 --> A3["Check time and event, keep internal policies and playbooks"]
+        A3 --> RULES["Extract complete rule blocks up to 1,400 characters"]
+        RULES --> RRF["Weighted RRF, 65% vector and 35% graph"]
         RRF --> A4["Keep up to five passages within budget, reorder and number"]
-        A4 --> A5["The model writes the summary"]
+        A4 --> A5["Summarize rules with rag-v2 if any passages remain"]
         A5 --> A6["Python: numbers to refs"]
         A6 --> A7["Finding: rag"]
     end

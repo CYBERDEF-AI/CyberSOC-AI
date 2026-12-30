@@ -28,9 +28,14 @@ class RetrievalInvestigator:
             raise ValueError("the investigation needs the triage of the case")
         graph_response = kg.retrieve(case, self.graph)
         passages = rag.search(
-            case, self.vector, self.records, graph_response=graph_response, prefer_vector_first=True
+            case,
+            self.vector,
+            self.records,
+            graph_response=graph_response,
+            prefer_vector_first=True,
+            guidance_only=True,
         )
-        documents, model_steps = rag.summarise(case, passages, self.llm)
+        documents, model_steps = rag.summarise(case, passages, self.llm, guidance_only=True)
         results = (
             documents,
             kg.summarise(case, graph_response, self.records),

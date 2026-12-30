@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 from cybersoc.benchmark.cases import investigation_query
 from cybersoc.data.schemas.environment import AccessPermission, IPAssignment, SoftwareInstallation
 from cybersoc.data.schemas.evaluation import InvestigationInput
-from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload
+from cybersoc.data.schemas.normalized import NormalizedRef, OperationPayload, PolicyPayload
 from cybersoc.data.schemas.operations import WorkOrder
 from cybersoc.data.validators.normalized import RefKey, reference_key
 from cybersoc.retrieval.graph.access_log import flag_text
@@ -54,6 +54,7 @@ class RecordFacts:
     ended_at: datetime | None = None  # work orders only; None if the work never took place
     occurred_at: datetime | None = None  # past cases only: when the event took place
     fact: str | None = None  # the record as one sentence, when its title alone says too little
+    policy_text: str | None = None  # normalized text for this exact policy or playbook revision
 
 
 Records = Mapping[RefKey, RecordFacts]
@@ -78,6 +79,9 @@ def record_facts(corpus: "Corpus") -> dict[RefKey, RecordFacts]:
             ended_at=ended_at,
             occurred_at=record.occurred_at if record.kind in CASE_KINDS else None,
             fact=_fact(record),
+            policy_text=(
+                record.model_content.text if isinstance(record.attributes, PolicyPayload) else None
+            ),
         )
     return facts
 

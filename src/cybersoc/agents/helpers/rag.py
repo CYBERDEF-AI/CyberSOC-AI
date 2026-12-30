@@ -34,6 +34,7 @@ from cybersoc.retrieval.contracts import (
 )
 
 PROMPT_VERSION = "rag-v1"
+GUIDANCE_PROMPT_VERSION = "rag-v2"
 K = 20  # the vector retriever returns no more; later records are removed from these
 RRF_K = 60
 VECTOR_WEIGHT = 0.65
@@ -68,6 +69,10 @@ class RagAnswer(Frozen):
     used: tuple[Annotated[int, Field(strict=True, ge=1)], ...]
 
 
+def _prompt_version(guidance_only: bool) -> str:
+    return GUIDANCE_PROMPT_VERSION if guidance_only else PROMPT_VERSION
+
+
 def search(
     case: Case,
     vector: Retriever,
@@ -75,8 +80,9 @@ def search(
     *,
     graph_response: RetrievalResponse | None = None,
     prefer_vector_first: bool = False,
+    guidance_only: bool = False,
 ) -> tuple[Passage, ...]:
-    """Reuse KG if supplied. Optionally put the vector leader first after budgeting."""
+    """Reuse KG if supplied. Restrict both rankings before fusion in guidance-only mode."""
     request = RetrievalRequest(
         request_id=f"{case.case_id}-rag",
         task="investigation",
@@ -87,7 +93,7 @@ def search(
     response = vector.retrieve(request)
     if response.request != request or response.run.retriever != "vector":
         raise ValueError("unexpected RAG vector response")
-    passages = _eligible_passages(case, response, records)
+    passages = _eligible_passages(case, response, records, guidance_only=guidance_only)
     if graph_response is None:
         return passages[:MAX_PASSAGES]
 
@@ -104,13 +110,15 @@ def search(
         or graph_response.corpus_version != response.corpus_version
     ):
         raise ValueError("KG response does not match the RAG investigation")
-    graph_passages = _eligible_passages(case, graph_response, records)
+    graph_passages = _eligible_passages(
+        case, graph_response, records, guidance_only=guidance_only
+    )
     fused = _fuse(passages, graph_passages)[:MAX_PASSAGES]
     if not prefer_vector_first or not passages:
         return fused
 
     # Compare the two budgeted selections. Reordering earlier could evict a passage.
-    system = load_prompt(PROMPT_VERSION)
+    system = load_prompt(_prompt_version(guidance_only))
     selected, _ = prepare_prompt(case, fused, system)
     baseline, _ = _fit_prompt(case, passages, system)
     if baseline:
@@ -122,7 +130,7 @@ def search(
 
 
 def _eligible_passages(
-    case: Case, response: RetrievalResponse, records: Records
+    case: Case, response: RetrievalResponse, records: Records, *, guidance_only: bool = False
 ) -> tuple[Passage, ...]:
     """Filter either ranking before fusion, without spending the model's passage budget."""
     at = case.input.assessment_at
@@ -139,9 +147,76 @@ def _eligible_passages(
             continue
         for passage in item.passages:
             citation = passage.citation
-            if citation.entity.namespace not in INVENTORY and allowed(citation.key):
-                passages.append(passage)
+            # SecurityPolicy and SOCPlaybook share the internal policy namespace.
+            # Access permissions also have kind "policy", but live in inventory.
+            if guidance_only and not (
+                citation.reference.dataset == "internal"
+                and citation.entity.namespace == "policy"
+                and citation.kind == "policy"
+                and records[citation.key].kind == "policy"
+            ):
+                continue
+            if citation.entity.namespace in INVENTORY or not allowed(citation.key):
+                continue
+            if guidance_only:
+                excerpt = _decision_excerpt(passage, records[citation.key].policy_text)
+                if excerpt is None:
+                    continue
+                passage = excerpt
+            passages.append(passage)
     return tuple(passages)
+
+
+def _decision_excerpt(passage: Passage, full_text: str | None) -> Passage | None:
+    """Keep a complete, verbatim rule block from the same normalized document revision."""
+    if passage.span is None:
+        text = passage.text
+        if full_text is not None and full_text != text:
+            return None
+    else:
+        # The graph may return only the beginning of a document. Verify the span
+        # before using the full normalized text indexed by the exact citation.
+        start, end = passage.span
+        if full_text is None or full_text[start:end] != passage.text or end > len(full_text):
+            return None
+        text = full_text
+
+    # Headings are emitted by data.normalizers.internal_content._section.
+    lines = text.split("\n")
+
+    def heading(label: str) -> int:
+        hits = [i for i, line in enumerate(lines) if line.startswith(label)]
+        return hits[0] if len(hits) == 1 else -1
+
+    criteria = heading("Assessment criteria. Outcome. ")
+    if criteria >= 0:
+        stop = heading("Uncertainty handling. ")
+        if stop <= criteria:
+            return None
+        # Keep each outcome with its condition, including the last one.
+        block = lines[criteria:stop]
+        if len(block) % 2:
+            return None
+        for i, line in enumerate(block):
+            label = "Condition. " if i % 2 else "Outcome. "
+            if i == 0:
+                label = "Assessment criteria. Outcome. "
+            if not line.startswith(label) or not line[len(label) :].strip():
+                return None
+        first = criteria
+    else:
+        first = heading("Authorized activities. ")
+        restrictions = heading("Restrictions. ")
+        exceptions = heading("Exceptions. ")
+        stop = heading("Escalation requirements. ")
+        if not 0 <= first < restrictions < exceptions < stop:
+            return None
+
+    excerpt = "\n".join(lines[first:stop])
+    if len(excerpt) > MAX_CHARS:
+        return None  # Never cut a condition or silently drop an exception.
+    start = sum(len(line) + 1 for line in lines[:first])
+    return passage.model_copy(update={"text": excerpt, "span": (start, start + len(excerpt))})
 
 
 def _fuse(vector: tuple[Passage, ...], graph: tuple[Passage, ...]) -> tuple[Passage, ...]:
@@ -206,7 +281,7 @@ def prepare_prompt(
 
 
 def summarise(
-    case: Case, passages: tuple[Passage, ...], llm: LLM
+    case: Case, passages: tuple[Passage, ...], llm: LLM, *, guidance_only: bool = False
 ) -> tuple[HelperResult, tuple[ModelStep, ...]]:
     """One model call, or none when there is nothing to read."""
     if not passages:
@@ -214,7 +289,8 @@ def summarise(
 
     from cybersoc.agents.single import PROMPT_LIMIT
 
-    system = load_prompt(PROMPT_VERSION)
+    version = _prompt_version(guidance_only)
+    system = load_prompt(version)
     passages, user = prepare_prompt(case, passages, system)
     result = llm.complete(system, user, RagAnswer)
     if result.prompt_tokens > PROMPT_LIMIT:
@@ -222,7 +298,7 @@ def summarise(
             "invalid", f"RAG used {result.prompt_tokens} prompt tokens, limit {PROMPT_LIMIT}"
         )
     _check_summary(case, result.answer.summary)
-    steps = (ModelStep(PROMPT_VERSION, user, result),)
+    steps = (ModelStep(version, user, result),)
     used = sorted(set(result.answer.used))
     if used and used[-1] > len(passages):
         raise LLMError(
