@@ -8,13 +8,15 @@ Owner: Achraf. Plan: [README](README.md).
 - `helpers/kg.py` selects graph facts about the hosts and people in the alert evidence.
 - `helpers/threat_intel.py` checks selected ATT&CK techniques and named CVEs in public records.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
-- `prompts/rag-v2.txt` guides the investigation agent. Other callers can still use `rag-v1`.
+- `prompts/rag-v2.txt` guides the agent and hybrid multi evaluation.
+- `single.py` budgets the single prompt. `evaluation.py` supports isolated retrieval.
 - My tests in `tests/agents/`, with fakes only.
 
 ## Hybrid RAG in the investigation agent
 
-`RetrievalInvestigator.run` calls `kg.retrieve` once. It passes that internal Neo4j response to
-both `rag.search` and `kg.summarise`. Threat intelligence can make separate external queries.
+`RetrievalInvestigator.run` calls `hybrid_evidence`, which shares one internal Neo4j
+response between `rag.search` and `kg.summarise`. Threat intelligence can make separate
+external queries.
 RAG also requests 20 vector results. It checks both sources at `assessment_at`, excludes
 inventory from the prompt and drops an item if any node on a returned path fails the time
 or same-event checks. These checks cover returned evidence only. Earlier ranking stages
@@ -110,10 +112,8 @@ using 24 vector lookups, 24 shared internal graph lookups and 24 fusions.
 The local test runs passed 643 agent tests and 138 search tests, excluding
 `tests/retrieval/graph/test_graph_neo4j.py`.
 
-The separate `SelectedInvestigator` in `agents/evaluation.py` still calls `rag.search`
-without the graph response or guidance mode. Its `--search both` mode evaluates the two
-helpers separately. Before reporting end-to-end hybrid scores, verify the shared graph
-lookup, the rule filter and the `rag-v2` audit entry in the evaluation path.
+The evaluator at `bab5813` still ran RAG and KG separately with `--search both`.
+The current evaluator uses the agent's hybrid selection as described below.
 
 ## Threat intelligence in the investigation agent
 
@@ -214,6 +214,78 @@ It cannot establish whether the new facts improve final decisions. That evaluati
 with Qwen on GPU is pending. Local runs passed 698 agent tests and 138 vector and
 graph tests, excluding `tests/retrieval/graph/test_graph_neo4j.py`.
 
+## Hybrid evaluation, prompt budget and memory
+
+With `--search both`, the preflight check, single evaluation and multi investigation
+use the agent's `hybrid_evidence` function. Each alert gets one vector lookup, one
+shared internal graph lookup and one 65/35 fusion. The evaluator checks both rankings
+and their path nodes for the case's own records before fusion. Multi uses `rag-v2`
+when passages qualify. Single sends the selected passages and KG facts directly
+to `single-v1`. Vector-only and graph-only runs remain separate baselines.
+
+### Single prompt budget
+
+The 4,096-token context reserves 512 tokens for the answer. `prepare_single` first
+estimates the original prompt. Above 3,584 tokens it compacts the JSON, then removes
+whole documents from the end of the ranking only as needed. It preserves the alert,
+initial evidence and KG facts. The prompt, allowed citation IDs and audit references
+all use the retained results. If the estimate still exceeds the limit, single stops
+before the model call. The evaluator also checks the token count returned by the model.
+
+With the previous selection, 9 of 30 development prompts exceeded the estimated limit.
+With hybrid selection, 28 prompts fit unchanged, one needed only compact JSON and
+one needed compaction and removal of one document. All 30 then fit the estimate.
+
+### Optional isolation through Python
+
+The shared launcher `scripts/agents/evaluate.py` still opens search in the main process.
+Choosing `both` enables fusion. To also isolate retrieval, pass
+`IsolatedSearch(root, before_search=release_model, opener=filtered_opener)` as the
+`search` argument of `run_evaluation` from a Python entry point guarded by
+`if __name__ == "__main__":`. The caller supplies a callback that ensures the model
+is unloaded or raises, and a spawn-compatible opener that applies the evaluation
+filter. The evaluator does not unload Ollama automatically.
+
+1. Multi saves each successful triage in the graph checkpoint. Failed model calls
+   at triage stay in the results as failures. Single skips triage.
+2. The callback runs before a child process opens the engines once for the batch.
+   The child prepares evidence without a model and transfers it through a pipe.
+   A detected leak aborts the batch.
+3. After the child exits, the parent checks the run IDs and the input and triage
+   digest for each case. Multi resumes at investigation and pauses for approval.
+   Single builds the budgeted prompt. Neither mode executes actions.
+
+### Development validation on WSL
+
+Two independent runs used the same 30 `dev/agents` alerts from evaluation v1.1.0,
+the official leak filter, live vector and Neo4j searches, and simulated model calls.
+The simulated triage triggered no public searches. Both modes selected identical
+passages and KG facts. All 60 audits matched, with no masked references in the outputs.
+
+| Measure | Multi, both | Single, both |
+| --- | ---: | ---: |
+| Peak search process RSS (MiB) | 2,284 | 2,308 |
+| WSL memory available before process exit (MiB) | 3,392 | 3,444 |
+| WSL memory available after process exit (MiB) | 5,542 | 5,635 |
+| Increase in available WSL memory (MiB) | 2,150 | 2,191 |
+| Kernel OOM kills during the run | 0 | 0 |
+| Mean evidence preparation per alert (ms) | 8,248.01 | 8,247.88 |
+| Largest estimated prompt (tokens) | 3,048 | 3,462 |
+
+Multi ran 30 simulated triages, 25 RAG calls and 30 responses. Five alerts had no
+eligible passage. The estimated maxima were 2,206 tokens for triage, 1,828 for RAG
+and 3,048 for response. WSL memory includes other applications. The preparation
+averages exclude engine startup, shutdown and generation. Each case time includes
+its own retrieval work. `search_batch_seconds` measures the whole search batch,
+including worker startup and shutdown.
+
+Local regression runs passed 732 agent tests and 138 vector and graph tests.
+The latter excluded `tests/retrieval/graph/test_graph_neo4j.py`. The GPU run still
+needs to confirm actual prompt counts, memory use with Qwen, end-to-end latency
+and decision quality against the reported baseline of 15/30. Confirm that the
+baseline used the same alerts and model settings before comparing scores. The
+simulation checked phase ordering without loading or unloading a real model.
+
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
 - Does `effective_at` hide later alerts and conclusions?
@@ -288,7 +360,8 @@ Section 5 text (Soulaimane to update)
 - Ahmed: do you agree that AVX needs the time check before any result is reported?
 - Should KG also consider earlier observations explicitly linked to the same host? The current rule uses detection time.
 - Soulaimane and Anas: who writes the program that opens `open_investigator` and gives it to the graph and the API?
-- Oussama: can the final runs use your GPU laptop?
+- Oussama: record whether the GPU run uses isolation. If it does, verify that Qwen
+  is unloaded before the search engines open.
 
 ---
 

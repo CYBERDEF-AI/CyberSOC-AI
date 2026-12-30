@@ -10,12 +10,15 @@ import os
 import platform
 import re
 import subprocess
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import ExitStack, contextmanager
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from hashlib import sha256
+from multiprocessing import get_context
+from multiprocessing.connection import Connection
 from pathlib import Path
 from statistics import mean
 from typing import TYPE_CHECKING, Annotated, Literal, Self, get_args
@@ -24,10 +27,11 @@ from pydantic import Field, JsonValue, model_validator
 
 from cybersoc.agents import single, triage
 from cybersoc.agents.audit import AuditLog, StepError
-from cybersoc.agents.graph import build_graph, open_checkpointer, start_case
+from cybersoc.agents.graph import build_graph, case_status, load_case, open_checkpointer, start_case
 from cybersoc.agents.helpers import kg, rag, threat_intel
 from cybersoc.agents.helpers.common import HelperResult, Records, references
 from cybersoc.agents.interfaces import InvestigationOutput
+from cybersoc.agents.investigation import hybrid_evidence
 from cybersoc.agents.llm import LLM, LLMError, LLMResult, LLMSettings, T
 from cybersoc.agents.ollama_status import Read
 from cybersoc.agents.response import PROMPT_VERSION as RESPONSE_VERSION
@@ -40,12 +44,19 @@ from cybersoc.agents.state import (
     Finding,
     ProposedAction,
     ResponseAnswer,
+    write_case,
 )
 from cybersoc.data.schemas.contracts import Identifier, Text
 from cybersoc.data.schemas.evaluation import AlertInput, InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.soc import Classification
 from cybersoc.data.validators.normalized import RefKey, reference_key
-from cybersoc.retrieval.contracts import Frozen, Passage, Retriever
+from cybersoc.retrieval.contracts import (
+    Frozen,
+    Passage,
+    RetrievalRequest,
+    RetrievalResponse,
+    Retriever,
+)
 
 if TYPE_CHECKING:
     from cybersoc.data.schemas.normalized import NormalizedKnowledgeRecord
@@ -295,17 +306,44 @@ def check_leak(search: Search, source: str, helper: str, keys: Iterable[RefKey])
         )
 
 
-def documents(case: Case, search: Search, source: str) -> tuple[Passage, ...]:
-    """The passages that the RAG helper gives to its model, after the leak check."""
-    passages = rag.search(case, search.vector, search.records)
+@dataclass(frozen=True)
+class _CheckedRetriever:
+    """Check both rankings before filtering or fusion can hide an own record."""
+
+    engine: Retriever
+    search: Search
+    source: str
+    helper: str
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
+        response = self.engine.retrieve(request)
+        keys = set(response.references())
+        for item in response.evidence:
+            for path in item.paths:
+                keys.update(path.nodes)
+        check_leak(self.search, self.source, self.helper, keys)
+        return response
+
+
+def _evidence(
+    case: Case, search: Search, source: str
+) -> tuple[tuple[Passage, ...], HelperResult | None]:
+    """Use the same hybrid selection for check, single and multi. Keep isolated baselines."""
+    vector, graph = search.vector, search.graph
+    if vector is not None and graph is not None:
+        passages, lines = hybrid_evidence(
+            case,
+            _CheckedRetriever(vector, search, source, "rag"),
+            _CheckedRetriever(graph, search, source, "kg"),
+            search.records,
+        )
+    else:
+        passages = rag.search(case, vector, search.records) if vector is not None else ()
+        lines = kg.search(case, graph, search.records) if graph is not None else None
     check_leak(search, source, "rag", (passage.citation.key for passage in passages))
-    return passages
-
-
-def graph_lines(case: Case, search: Search, source: str) -> HelperResult:
-    result = kg.search(case, search.graph, search.records)
-    check_leak(search, source, "kg", (reference_key(ref) for ref in result.refs))
-    return result
+    if lines is not None:
+        check_leak(search, source, "kg", (reference_key(ref) for ref in lines.refs))
+    return passages, lines
 
 
 def threat(case: Case, search: Search, source: str) -> HelperResult:
@@ -314,26 +352,62 @@ def threat(case: Case, search: Search, source: str) -> HelperResult:
     return result
 
 
-class SelectedInvestigator:
-    """Achraf's helpers, only the selected ones, with the leak check before any model call.
+def _case_digest(case: Case) -> str:
+    """Bind one in-memory preparation to this run, input and triage."""
+    return sha256(case.model_dump_json().encode("utf-8")).hexdigest()
 
-    vector: F1 rag. graph: F1 kg, F2 threat_intel. both: F1 rag, F2 kg, F3 threat_intel.
-    """
 
-    def __init__(self, search: Search, llm: LLM) -> None:
-        self.search, self.llm = search, llm
+def _prompt_passage(passage: Passage) -> Passage:
+    """Retain the same prefix single and RAG would send, without the retriever's context."""
+    text = passage.text[: rag.MAX_CHARS]
+    span = passage.span
+    if len(text) < len(passage.text):
+        start = span[0] if span else 0
+        span = (start, start + len(text))
+    return passage.model_copy(update={"text": text, "span": span, "context": None})
 
-    def run(self, case: Case) -> InvestigationOutput:
-        source = source_id(case.case_id)
+
+class PreparedEvidence(Frozen):
+    """Checked data only. No client, corpus, index or model is needed to keep it in memory."""
+
+    mode: Mode
+    case_digest: str
+    passages: tuple[Passage, ...] | None  # None: disabled. Empty tuple: no eligible documents.
+    graph: HelperResult | None
+    intel: HelperResult | None
+
+    @model_validator(mode="after")
+    def check_helpers(self) -> Self:
+        if self.graph is not None and self.graph.source != "kg":
+            raise ValueError("invalid prepared graph result")
+        if self.intel is not None and self.intel.source != "threat_intel":
+            raise ValueError("invalid prepared threat intelligence")
+        if (self.intel is not None) != (self.mode == "multi" and self.graph is not None):
+            raise ValueError("inconsistent prepared threat intelligence")
+        return self
+
+    def _check(self, case: Case, mode: Mode) -> None:
+        if self.mode != mode or self.case_digest != _case_digest(case):
+            raise ValueError("prepared evidence does not match this case and mode")
+
+    def single_prompt(self, case: Case) -> single.SinglePrompt:
+        self._check(case, "single")
+        results = single.search_results(self.passages or (), self.graph)
+        return single.prepare_single(case, results)
+
+    def investigate(self, case: Case, llm: LLM) -> InvestigationOutput:
+        self._check(case, "multi")
         results: list[HelperResult] = []
         model_steps = ()
-        if self.search.vector is not None:
-            passages = documents(case, self.search, source)
-            summary, model_steps = rag.summarise(case, passages, self.llm)
+        if self.passages is not None:
+            summary, model_steps = rag.summarise(
+                case, self.passages, llm, guidance_only=self.graph is not None
+            )
             results.append(summary)
-        if self.search.graph is not None:
-            results.append(graph_lines(case, self.search, source))
-            results.append(threat(case, self.search, source))
+        if self.graph is not None:
+            results.append(self.graph)
+        if self.intel is not None:
+            results.append(self.intel)
         findings = tuple(
             Finding(
                 id=f"F{n}",
@@ -346,6 +420,155 @@ class SelectedInvestigator:
             for n, r in enumerate(results, 1)
         )
         return InvestigationOutput(findings=findings, model_steps=model_steps)
+
+
+def prepare_evidence(case: Case, search: Search, mode: Mode) -> PreparedEvidence:
+    """Finish retrieval and all leak checks before generating any investigation text."""
+    if mode == "multi" and case.triage is None:
+        raise ValueError("multi preparation requires triage")
+    source = source_id(case.case_id)
+    passages, graph = _evidence(case, search, source)
+    intel = threat(case, search, source) if mode == "multi" and graph is not None else None
+    return PreparedEvidence(
+        mode=mode,
+        case_digest=_case_digest(case),
+        passages=(
+            tuple(_prompt_passage(p) for p in passages) if search.vector is not None else None
+        ),
+        graph=graph,
+        intel=intel,
+    )
+
+
+SearchOpener = Callable[[Path, SearchOption, LLM, Iterable[str]], AbstractContextManager[Search]]
+
+
+class TimedEvidence(Frozen):
+    evidence: PreparedEvidence
+    seconds: Annotated[float, Field(ge=0)]
+
+
+class PreparedBatch(Frozen):
+    """One result per run-specific case ID, with the index versions used by the worker."""
+
+    items: dict[str, TimedEvidence]
+    versions: dict[str, JsonValue]
+
+
+def _search_worker(
+    sender: Connection,
+    root: Path,
+    mode: Mode,
+    option: SearchOption,
+    cases: tuple[Case, ...],
+    opener: SearchOpener,
+) -> None:
+    """Open search once in a fresh process. Send only a complete batch or a safe error."""
+    with sender:
+        try:
+            sources = tuple(dict.fromkeys(source_id(c.case_id) for c in cases))
+            with opener(root, option, NoModel(), sources) as search:
+                items = {}
+                for case in cases:
+                    started = time.perf_counter()
+                    evidence = prepare_evidence(case, search, mode)
+                    items[case.case_id] = TimedEvidence(
+                        evidence=evidence, seconds=time.perf_counter() - started
+                    )
+                batch = PreparedBatch(items=items, versions=dict(search.versions))
+            payload = batch.model_dump_json().encode("utf-8")
+        except LeakError:
+            payload = b"leak"
+        except (Exception, SystemExit) as exc:
+            # A driver or validation error can contain credentials or case content.
+            payload = b"error:" + type(exc).__name__.encode("utf-8")
+        sender.send_bytes(payload)
+
+
+def prepare_isolated(
+    root: Path,
+    mode: Mode,
+    option: SearchOption,
+    cases: tuple[Case, ...],
+    *,
+    opener: SearchOpener,
+) -> PreparedBatch:
+    """Retrieve a batch without a model. Return only after the search process has exited."""
+    if mode not in get_args(Mode) or option not in get_args(SearchOption):
+        raise ValueError("invalid isolated search mode or option")
+    if not cases or len({case.case_id for case in cases}) != len(cases):
+        raise ValueError("isolated search needs distinct, nonempty cases")
+    for case in cases:
+        source_id(case.case_id)
+        if (mode == "multi") != (case.triage is not None):
+            raise ValueError("only multi search requires a triage result for every case")
+
+    ctx = get_context("spawn")
+    receiver, sender = ctx.Pipe(duplex=False)
+    worker = ctx.Process(target=_search_worker, args=(sender, root, mode, option, cases, opener))
+    with receiver, sender:
+        worker.start()
+        try:
+            sender.close()
+            # Drain before joining: the JSON for a batch can exceed the pipe buffer.
+            try:
+                payload = receiver.recv_bytes()
+            except (EOFError, OSError):
+                raise RuntimeError("search process stopped before returning a full batch") from None
+            worker.join()
+            if worker.exitcode != 0:
+                raise RuntimeError("search process failed")
+        finally:
+            if worker.is_alive():
+                worker.terminate()
+                worker.join(timeout=5)
+                if worker.is_alive():
+                    worker.kill()
+                    worker.join()
+            worker.close()
+
+    if payload == b"leak":
+        raise LeakError("isolated search stopped at a leak")
+    if payload.startswith(b"error:"):
+        raise RuntimeError("isolated search failed: " + payload[6:].decode("utf-8"))
+    try:
+        batch = PreparedBatch.model_validate_json(payload)
+    except ValueError:
+        raise RuntimeError("invalid search process response") from None
+    if batch.items.keys() != {case.case_id for case in cases}:
+        raise ValueError("isolated search returned a different set of cases")
+    expected = (option in ("both", "vector"), option in ("both", "graph"))
+    for case in cases:
+        evidence = batch.items[case.case_id].evidence
+        evidence._check(case, mode)
+        if (evidence.passages is not None, evidence.graph is not None) != expected:
+            raise ValueError("prepared evidence does not match the search option")
+    return batch
+
+
+@dataclass(frozen=True)
+class IsolatedSearch:
+    """Opt in from Python. The parent must ensure the model is unloaded before search."""
+
+    root: Path
+    before_search: Callable[[], None]
+    opener: SearchOpener = open_search
+
+
+def _evidence_for(case: Case, search: Search | PreparedBatch, mode: Mode) -> PreparedEvidence:
+    if isinstance(search, PreparedBatch):
+        return search.items[case.case_id].evidence
+    return prepare_evidence(case, search, mode)
+
+
+class SelectedInvestigator:
+    """Use either live retrieval or the checked batch for this evaluation."""
+
+    def __init__(self, search: Search | PreparedBatch, llm: LLM) -> None:
+        self.search, self.llm = search, llm
+
+    def run(self, case: Case) -> InvestigationOutput:
+        return _evidence_for(case, self.search, "multi").investigate(case, self.llm)
 
 
 @dataclass(frozen=True)
@@ -364,15 +587,16 @@ def check_cases(cases: tuple[CaseLine, ...], search: Search) -> tuple[CheckRow, 
     rows = []
     for line in cases:
         case = Case(case_id=line.case_id, input=line.input)
-        passages = documents(case, search, line.case_id)
-        graph = graph_lines(case, search, line.case_id)
+        passages, graph = _evidence(case, search, line.case_id)
+        assert graph is not None  # both retrievers were required above
+        prompt = single.prepare_single(case, single.search_results(passages, graph))
         rows.append(
             CheckRow(
                 line.case_id,
                 line.case_id in search.own,
-                len(passages),
+                sum(result.source == "document" for result in prompt.results),
                 len(graph.refs),
-                single.single_tokens(case, single.search_results(passages, graph)),
+                prompt.tokens,
             )
         )
     return tuple(rows)
@@ -451,7 +675,9 @@ class RunPlan:
         if self.mode == "single":
             return {"single": single.PROMPT_VERSION}
         prompts = {"triage": triage.PROMPT_VERSION}
-        if self.search in ("vector", "both"):
+        if self.search == "both":
+            prompts["rag"] = rag.GUIDANCE_PROMPT_VERSION
+        elif self.search == "vector":
             prompts["rag"] = rag.PROMPT_VERSION
         prompts["response"] = self.response_version or RESPONSE_VERSION
         return prompts
@@ -486,9 +712,62 @@ class AnswerLine(Frozen):
 Timer = Callable[[], float]
 
 
+@dataclass(frozen=True)
+class _StagedCase:
+    case: Case
+    results: tuple[LLMResult, ...] = ()
+    seconds: float = 0.0
+    failure: Broken | None = None
+
+
+def _stage_cases(
+    plan: RunPlan, cases: tuple[CaseLine, ...], graph, counting: CountingLLM, timer: Timer
+) -> dict[str, _StagedCase]:
+    """Pause the real graph after triage. Keep each run's usage and failures separate."""
+    staged = {}
+    for run in range(1, plan.runs + 1):
+        for line in cases:
+            key = run_case_id(line.case_id, run)
+            if key in staged:
+                raise ValueError("duplicate isolated case")
+            case = Case(case_id=key, input=line.input)
+            if plan.mode == "single":
+                staged[key] = _StagedCase(case)
+                continue
+            counting.case_id = key
+            counting.results.clear()
+            started = timer()
+            config = {"configurable": {"thread_id": key}}
+            failure = None
+            try:
+                graph.invoke(
+                    write_case(case, 0), config, interrupt_after=["triage"], durability="sync"
+                )
+                if graph.get_state(config).next != ("investigation",):
+                    raise RuntimeError("evaluation did not pause after triage")
+                case = load_case(graph, key)
+            except LLMError as error:
+                failure = Broken(kind=error.kind, message=str(error))
+            staged[key] = _StagedCase(case, tuple(counting.results), timer() - started, failure)
+    return staged
+
+
+def _resume_investigation(graph, case: Case) -> Case:
+    config = {"configurable": {"thread_id": case.case_id}}
+    if graph.get_state(config).next != ("investigation",):
+        raise RuntimeError("evaluation is not ready for investigation")
+    graph.invoke(None, config, durability="sync")
+    if case_status(graph, case.case_id) != "waiting":
+        raise RuntimeError("evaluation did not stop at approval")
+    return load_case(graph, case.case_id)
+
+
 def _multi_case(graph, case: Case) -> tuple[ResponseAnswer | None, Broken | None, tuple]:
     try:
-        paused = start_case(graph, case)
+        if case.triage is None:
+            paused = start_case(graph, case)
+        else:
+            paused = _resume_investigation(graph, case)
     except LLMError as error:
         return None, Broken(kind=error.kind, message=str(error)), evidence_ids(case.input)
     ids = (*evidence_ids(case.input), *(finding.id for finding in paused.findings))
@@ -496,16 +775,14 @@ def _multi_case(graph, case: Case) -> tuple[ResponseAnswer | None, Broken | None
 
 
 def _single_case(
-    case: Case, search: Search, llm: LLM, audit: AuditLog, timer: Timer
+    case: Case, search: Search | PreparedBatch, llm: LLM, audit: AuditLog, timer: Timer
 ) -> tuple[ResponseAnswer | None, Broken | None, tuple]:
     """One audit line, step "single". An LLMError is a broken answer; any other error raises."""
-    source = source_id(case.case_id)
     started = timer()
     try:
-        passages = documents(case, search, source) if search.vector is not None else ()
-        graph = graph_lines(case, search, source) if search.graph is not None else None
-        results = single.search_results(passages, graph)
-        step = single.run_single(case, results, llm)
+        prompt = _evidence_for(case, search, "single").single_prompt(case)
+        results = prompt.results
+        step = prompt.run(llm)
     except Exception as error:
         if isinstance(error, LLMError):
             failure = StepError(kind=error.kind, message=str(error))
@@ -536,13 +813,18 @@ def run_evaluation(
     cases: tuple[CaseLine, ...],
     cases_file: Path,
     llm: LLM,
-    search: Search,
+    search: Search | IsolatedSearch,
     folder: Path,
     environment: Mapping[str, JsonValue],
     clock: Callable[[], datetime],
     timer: Timer,
 ) -> None:
-    """All cases once, then all cases again for each next run. Case ids are <id>-r<run>."""
+    """Write in run order. Isolated multi runs all triages before opening the engines."""
+    if isinstance(search, IsolatedSearch) and plan.search == "none":
+        raise ValueError("isolated evaluation requires a search option")
+    active: Search | PreparedBatch = (
+        PreparedBatch(items={}, versions={}) if isinstance(search, IsolatedSearch) else search
+    )
     folder.mkdir(parents=True, exist_ok=False)
     settings = {
         "run_id": plan.run_id,
@@ -556,21 +838,25 @@ def run_evaluation(
             "sha256": cases_digest(cases),
             "case_ids": [case.case_id for case in cases],
         },
-        "versions": dict(search.versions),
+        "versions": dict(active.versions),
         "started_at": clock().isoformat(),
         **environment,
     }
+    if isinstance(search, IsolatedSearch):
+        settings["isolated_search"] = True
     write_json(folder / "settings.json", settings)
     audit = AuditLog(folder / "audit.jsonl", plan.run_id, clock)
     counting = CountingLLM(llm)
     with ExitStack() as stack:
         out = stack.enter_context((folder / "answers.jsonl").open("x", encoding="utf-8"))
+        graph = None
+        investigator = SelectedInvestigator(active, counting)
         if plan.mode == "multi":
             # The real graph until the approval pause. Its checkpoints stay in the run folder.
             checkpointer = stack.enter_context(open_checkpointer(folder / "checkpoints.sqlite"))
             graph = build_graph(
                 counting,
-                SelectedInvestigator(search, counting),
+                investigator,
                 NoExecutor(),
                 audit,
                 checkpointer,
@@ -578,16 +864,38 @@ def run_evaluation(
                 response_version=plan.prompts["response"],
                 triage_version=plan.prompts["triage"],
             )
+        staged = {}
+        if isinstance(search, IsolatedSearch):
+            staged = _stage_cases(plan, cases, graph, counting, timer)
+            ready = tuple(item.case for item in staged.values() if item.failure is None)
+            if ready:
+                search.before_search()
+                started = timer()
+                active = prepare_isolated(
+                    search.root, plan.mode, plan.search, ready, opener=search.opener
+                )
+                # Batch wall time includes startup and shutdown. Rows count only their own work.
+                settings["search_batch_seconds"] = timer() - started
+                settings["versions"] = dict(active.versions)
+                write_json(folder / "settings.json", settings)
+                investigator.search = active
         for run in range(1, plan.runs + 1):
             for line in cases:
-                case = Case(case_id=run_case_id(line.case_id, run), input=line.input)
-                counting.case_id = case.case_id
-                counting.results.clear()
+                key = run_case_id(line.case_id, run)
+                item = staged[key] if staged else _StagedCase(Case(case_id=key, input=line.input))
+                case = item.case
+                counting.case_id = key
+                counting.results[:] = item.results
+                elapsed = item.seconds
+                if isinstance(active, PreparedBatch) and item.failure is None:
+                    elapsed += active.items[key].seconds
                 started = timer()
-                if plan.mode == "multi":
+                if item.failure is not None:
+                    answer, broken, ids = None, item.failure, evidence_ids(case.input)
+                elif plan.mode == "multi":
                     answer, broken, ids = _multi_case(graph, case)
                 else:
-                    answer, broken, ids = _single_case(case, search, counting, audit, timer)
+                    answer, broken, ids = _single_case(case, active, counting, audit, timer)
                 row = AnswerLine(
                     case_id=case.case_id,
                     source_id=line.case_id,
@@ -598,7 +906,7 @@ def run_evaluation(
                     model_calls=len(counting.results),
                     prompt_tokens=sum(r.prompt_tokens for r in counting.results),
                     completion_tokens=sum(r.completion_tokens for r in counting.results),
-                    seconds=timer() - started,
+                    seconds=(timer() - started) + elapsed,
                 )
                 out.write(row.model_dump_json() + "\n")
                 out.flush()
