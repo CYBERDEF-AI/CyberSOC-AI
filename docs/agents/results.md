@@ -6,6 +6,58 @@ ones before it. How to run a test: [scripts/agents/README.md](../../scripts/agen
 **Development results, N=30 `dev` alerts** ([evaluation/README.md](../../evaluation/README.md)). One alert is
 worth 3.3 points, so a difference of one or two alerts proves nothing. `check` and `final` were not used.
 
+## The reference: compare with this run
+
+**`gpu-multi-both`: the agents with the current search, run by Oussama on 2026-12-30.** It is the last test, with the
+default settings of the agents (`triage-v2`, `response-v4`). Any new search, such as the hybrid RAG, is compared with it.
+
+| Metric | Reference | What a new search should reach |
+| --- | ---: | --- |
+| Accuracy | **15/30 (50%)** | first 19/30 (the agents without search), then more than 20/30 (one prompt) |
+| Macro F1 | **0.479** | first 0.616, then more than 0.673 |
+| Missed attacks | **4/8** | 3/8 or less |
+| Wrong answers with high confidence | **11** | 9 or less |
+| Usable final answers | **29/30** | 30/30 |
+| Seconds per alert | **32.7** | |
+
+The 15 wrong alerts of the reference:
+
+| Correct verdict | Alerts, with the answer of the reference |
+| --- | --- |
+| `true_positive` | `AVE-AI-009` (benign), `INV-0064` (undetermined), `INV-0137` (prompt too long), `INV-0161` (false) |
+| `benign_positive` | `INV-0032` (true) |
+| `false_positive` | `AVE-AI-002` (benign), `AVE-AI-006` (true), `INV-0067` (undetermined) |
+| `undetermined` | `AVE-AI-003` (benign), `INV-0023` (true), `INV-0047` (true), `INV-0086` (true), `INV-0191` (benign), `INV-0207` (true), `INV-0220` (benign) |
+
+**The four to repair first** are `AVE-AI-002`, `INV-0086`, `INV-0137` and `INV-0207`: the agents are right on them
+without search. The causes are in [test 7](#test-7-the-agents-with-the-current-search-on-two-pcs-2026-12-30).
+
+Two rules to compare a new search, with the same model, prompts and settings:
+
+1. **Run it on Oussama's PC (GPU).** Another PC gives other answers (13/30 on the laptop).
+2. **Run it once.** To be sure, run it a second time (`hybrid-2`): the answers with search are not fully stable.
+
+Do not run `gpu_run.py` again: it would replace the reference files.
+
+```sh
+# 1. The alerts, and their verdicts for the scoring (once)
+python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
+python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json \
+    --out artifacts/agents/cases/dev.verdicts.jsonl
+
+# 2. The new search (a new name for each run)
+python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl --mode multi \
+    --search both --config configs/agents-dev.yaml --run-id hybrid-1
+
+# 3. The score of both, side by side
+mkdir -p artifacts/agents/eval/gpu-multi-both
+cp docs/agents/gpu-run/gpu-multi-both/* artifacts/agents/eval/gpu-multi-both/
+for R in gpu-multi-both hybrid-1; do
+  python scripts/agents/evaluate.py score --run-id $R --verdicts artifacts/agents/cases/dev.verdicts.jsonl
+done
+python scripts/agents/evaluate.py compare --run-ids gpu-multi-both hybrid-1
+```
+
 ## Test 1: baseline, 2026-12-29
 
 The agents as they are on `main` (`be1cce4`), with the real Qwen. No agent code or prompt was changed.
@@ -266,3 +318,47 @@ The single prompt lost `AVE-AI-001` for the same reason, so the rule is used for
 - Wrong answers with high confidence: still 9 for the agents.
 
 Raw files: `artifacts/agents/eval/target-multi-none` and `target-single-none-first1`.
+
+## Test 7: the agents with the current search, on two PCs, 2026-12-30
+
+The defaults after test 6 (`triage-v2`, `response-v4`, the two Python rules), with RAG, graph and threat intelligence as
+they are on `main`. Oussama ran the three setups on a PC with a GPU, and Soulaimane's laptop (CPU) ran the search setup
+again. Same model file, prompts, alerts and search versions: the `settings.json` files were compared.
+
+**The current search makes the agents worse.** They go from 19/30 to 15/30 on the GPU, and to 13/30 on the CPU. The
+single prompt stays the best, with 20/30.
+
+| Metric | Single prompt, GPU | Agents, no search, GPU | Agents with search, GPU | Agents with search, CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Accuracy | **20/30 (67%)** | 19/30 (63%) | 15/30 (50%) | 13/30 (43%) |
+| Macro F1 | **0.673** | 0.616 | 0.479 | 0.416 |
+| Recall `true_positive` | 5/8 (63%) | 5/8 (63%) | 4/8 (50%) | 3/8 (38%) |
+| Recall `benign_positive` | 6/7 (86%) | 6/7 (86%) | 6/7 (86%) | 5/7 (71%) |
+| Recall `false_positive` | 2/4 (50%) | 2/4 (50%) | 1/4 (25%) | 1/4 (25%) |
+| Recall `undetermined` | 7/11 (64%) | 6/11 (55%) | 4/11 (36%) | 4/11 (36%) |
+| Missed attacks | 3/8 | 3/8 | 4/8 | 5/8 |
+| Usable final answers | 30/30 | 30/30 | 29/30 | 29/30 |
+| Wrong answers with high confidence | 6 | 9 | 11 | 14 |
+| Seconds per alert | 9.2 | 15.4 | 32.7 | 102.2 |
+
+- **Search repaired no alert on either PC.** It lost 4 on the GPU, and 6 on the CPU (compared with test 6).
+- **Lost on both PCs:**
+  - `INV-0086`: RAG presents "Service state near maintenance", the title of old alerts, as a playbook that requires a
+    ticket number. Response cites this rule and answers `true_positive`.
+  - `INV-0207`: RAG presents "Managed package scan", also a title of old alerts, as a playbook. The GPU run answers
+    `true_positive` and proposes to isolate the domain controller. The CPU run answers `benign_positive`.
+  - `AVE-AI-002`: the graph says that Adam El Fassi has access to PostgreSQL. The GPU answer gives this access to Salma
+    Idrissi, and calls the alert benign.
+  - `INV-0137`: the Response prompt is too long, 3,714 and 3,744 tokens for a limit of 3,584.
+- **Lost on the CPU only:** `AVE-AI-001` and `INV-0179`.
+- **Search makes the answers less stable.** Without search, the two PCs give the same verdict on 29 alerts of 30. With
+  search, on 25. The graph finding was the same for all 30 alerts, but the RAG summary, which Qwen writes, was the same
+  for only 9.
+- **The technique rule of test 5 works with search:** threat intelligence now has nothing to say on 17 alerts. This did
+  not improve the verdicts.
+- **Memory:** no crash. The cache of Ollama is limited to 1 GB (`LLAMA_ARG_CACHE_RAM=1024`).
+
+**This is the score to beat for the hybrid RAG: 15/30 on the GPU, 13/30 on the CPU.** One run per setup, so a small
+difference proves nothing. Compare runs from the same PC.
+
+Raw files: `docs/agents/gpu-run/` (GPU) and `artifacts/agents/eval/v4-multi-both` (CPU).
