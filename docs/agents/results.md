@@ -404,3 +404,36 @@ One run only, so a second run could give a slightly different score.
 
 Raw files: `docs/agents/hybrid-results/hybrid-1/` (`summary.json` and `scores-aggregate.json`). How the run was made:
 [hybrid-LLM.md](hybrid-LLM.md).
+
+## Test 9: the hybrid search with a fine-tuned Qwen, 2026-12-30
+
+The same test as test 8, with another model: `qwen-soc-security:4b-q4_K_M` (digest `97c40196271d`) in place of the normal
+`qwen3.5:4b-q4_K_M`. Oussama ran it once (`hybrid-ft-1`, commit `0235c5b`). Same number of alerts, prompt versions, context and scorer.
+
+**The fine-tuned model has more correct verdicts, 18/30 against 16/30, but it misses twice as many attacks: 6 of 8 against
+3 of 8.** For a SOC, a missed attack is the worst error, so this model does not replace the normal one.
+
+| Metric | Hybrid search, normal Qwen (test 8) | Hybrid search, fine-tuned Qwen | Agents, no search, normal Qwen | Single prompt, normal Qwen |
+| --- | ---: | ---: | ---: | ---: |
+| Accuracy | 16/30 (53%) | 18/30 (60%) | 19/30 (63%) | **20/30 (67%)** |
+| Macro F1 | 0.538 | 0.612 | 0.616 | **0.673** |
+| Missed attacks | **3/8** | 6/8 | **3/8** | **3/8** |
+| Correct on the 8 attacks | **5/8** | 2/8 | **5/8** | **5/8** |
+| Correct on the 22 other alerts | 11/22 | **16/22** | 14/22 | 15/22 |
+| Acceptable action | 26/30 | **29/30** | 27/30 | 27/30 |
+| Best action | 25/30 | **28/30** | 26/30 | 26/30 |
+| Usable final answers | 29/30 | 29/30 | **30/30** | **30/30** |
+| Seconds per alert | 30.9 | 21.4 | 15.4 | **9.2** |
+
+- **What changed:** 5 more correct verdicts on the alerts that are not attacks, 3 fewer on the attacks. The model seems to
+  call an alert an attack less often. The detailed answers are needed to confirm it.
+- **The good action scores are not a proof of quality.** `score.py` warns that always answering `open_ticket` scores high on
+  "acceptable action" and "best action". On the only alert where containment is the best action, every run fails (0/1).
+- **The training data is not documented.** If the model was trained on cases of `dev`, this score is not valid. Only the 88
+  `training` cases of [evaluation/](../../evaluation/README.md) are allowed.
+- **Not tested:** the fine-tuned model without search and with a single prompt. So we cannot tell how much comes from the
+  model alone.
+
+One run only: 2 alerts of difference on 30 prove nothing.
+
+Raw files: `docs/agents/hybrid-results/hybrid-ft-1/` (totals only).
