@@ -49,6 +49,16 @@ def test_a_clean_path_stays_when_another_one_is_hidden():
     assert result.summary == "Logon policy applies to db-01.example"
 
 
+def test_kg_keeps_a_clean_path_beside_a_path_through_the_current_event():
+    current = Record("current", "alert", "Current alert", available_at=NOW, occurred_at=NOW)
+    unsafe = [step(current, "policy_refs", POLICY)]
+    clean = [step(POLICY, "applicable_entities", HOST)]
+    graph = FakeRetriever("graph", [(POLICY, [unsafe, clean])])
+    result = kg.search(case(), graph, facts(current, POLICY, HOST))
+    assert result.refs == (POLICY.ref, HOST.ref)
+    assert result.summary == "Logon policy applies to db-01.example"
+
+
 def test_a_record_with_its_own_sentence_replaces_the_relation():
     access = Record("access", "policy", "Access permission", fact="Nadia has read access to db-01")
     results = [(USER, [[step(access, "user_id", USER, "reverse")]])]

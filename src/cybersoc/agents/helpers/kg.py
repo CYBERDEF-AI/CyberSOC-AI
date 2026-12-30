@@ -13,11 +13,18 @@ from cybersoc.agents.helpers.common import (
     injection_flags,
     one_line,
     references,
+    same_event,
     visible,
 )
 from cybersoc.agents.state import Case
 from cybersoc.data.validators.normalized import RefKey, reference_key
-from cybersoc.retrieval.contracts import PathStep, RetrievalFilters, RetrievalRequest, Retriever
+from cybersoc.retrieval.contracts import (
+    PathStep,
+    RetrievalFilters,
+    RetrievalRequest,
+    RetrievalResponse,
+    Retriever,
+)
 
 K = 20
 MAX_LINES = 5  # the Response prompt has little room
@@ -49,19 +56,32 @@ class Line:
 
 
 def search(case: Case, graph: Retriever, records: Records) -> HelperResult:
-    assessment_at = case.input.assessment_at
-    response = graph.retrieve(
-        RetrievalRequest(
-            request_id=f"{case.case_id}-kg",
-            task="investigation",
-            query=case_query(case.input),
-            k=K,
-            filters=RetrievalFilters(domains=("internal",), effective_at=assessment_at),
-        )
+    """Keep the standalone KG entry point for callers that do not need the raw response."""
+    return summarise(case, retrieve(case, graph), records)
+
+
+def retrieve(case: Case, graph: Retriever) -> RetrievalResponse:
+    """One internal graph lookup for both RAG and KG, local to this investigation."""
+    request = RetrievalRequest(
+        request_id=f"{case.case_id}-kg",
+        task="investigation",
+        query=case_query(case.input),
+        k=K,
+        filters=RetrievalFilters(domains=("internal",), effective_at=case.input.assessment_at),
     )
+    response = graph.retrieve(request)
+    if response.request != request or response.run.retriever != "graph":
+        raise ValueError("unexpected KG response")
+    return response
+
+
+def summarise(case: Case, response: RetrievalResponse, records: Records) -> HelperResult:
+    """Render the eligible relations from this case's graph lookup without another search."""
 
     def shown(reference: RefKey) -> bool:
-        return visible(reference, assessment_at, records)
+        return visible(reference, case.input.assessment_at, records) and not same_event(
+            reference, case.input, records
+        )
 
     lines: dict[str, Line] = {}  # in rank order, each sentence once
     for item in response.evidence:
@@ -69,7 +89,7 @@ def search(case: Case, graph: Retriever, records: Records) -> HelperResult:
             continue
         for path in item.paths:
             if not all(shown(node) for node in path.nodes):
-                continue  # a path through a later case would reveal that case
+                continue  # a path must not reveal a later case or reuse this event
             for step in path.steps:
                 for line in _lines(step, records):
                     lines.setdefault(line.text, line)

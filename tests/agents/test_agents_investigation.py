@@ -1,5 +1,6 @@
 """One full investigation over fakes, and the checks made before the real retrievers open."""
 
+import json
 from contextlib import nullcontext
 from types import SimpleNamespace
 
@@ -41,6 +42,54 @@ def test_a_case_gives_three_numbered_findings_and_one_model_step():
         ("F3", "threat_intel", "not_applicable"),
     ]
     assert [s.prompt_version for s in output.model_steps] == ["rag-v1"]
+
+
+def test_one_graph_lookup_reranks_the_rag_prompt_and_supplies_kg_relations():
+    other = Record("other", "policy", "Other policy")
+    middle = Record("middle", "policy", "Middle policy")
+    applies = step(POLICY, "applicable_entities", HOST)
+    built = RetrievalInvestigator(
+        vector=FakeRetriever("vector", [(other, ()), (middle, ()), (POLICY, ())]),
+        graph=FakeRetriever("graph", [(POLICY, [[applies]])]),
+        llm=FakeLLM({RagAnswer: RagAnswer(summary="Check the account.", used=(2,))}),
+        records=facts(other, middle, POLICY, HOST),
+    )
+    output = built.run(case())
+    (internal,) = built.graph.requests
+    (vector,) = built.vector.requests
+    assert internal.filters.domains == ("internal",)
+    assert internal.query == vector.query
+    assert internal.filters.effective_at == vector.filters.effective_at == NOW
+    ((_, prompt, schema),) = built.llm.calls
+    assert schema is RagAnswer
+    # KG moves POLICY above middle, while the first vector passage keeps position 1.
+    titles = [p["title"] for p in json.loads(prompt)["passages"]]
+    assert titles == [other.title, POLICY.title, middle.title]
+    assert output.findings[0].refs == (POLICY.ref,)
+    assert output.findings[1].refs == (POLICY.ref, HOST.ref)
+
+
+def test_graph_can_supply_the_only_rag_passage_without_a_relation():
+    built = investigator()
+    built.vector = FakeRetriever("vector")
+    built.graph = FakeRetriever("graph", [(POLICY, ())])
+    rag, kg, _ = built.run(case()).findings
+    assert rag.refs == (POLICY.ref,)
+    assert kg.status == "nothing_found"
+    assert len(built.graph.requests) == len(built.llm.calls) == 1
+
+
+def test_the_current_event_cannot_reach_either_helper_through_a_graph_path():
+    current = Record("current", "alert", "Current alert", available_at=NOW, occurred_at=NOW)
+    path = [step(HOST, "related", current), step(current, "policy_refs", POLICY)]
+    built = investigator()
+    built.vector = FakeRetriever("vector")
+    built.graph = FakeRetriever("graph", [(POLICY, [path])])
+    built.records = facts(HOST, current, POLICY)
+    rag, kg, _ = built.run(case()).findings
+    assert rag.status == kg.status == "nothing_found"
+    assert not rag.refs and not kg.refs
+    assert not built.llm.calls
 
 
 def test_the_findings_fit_in_the_case_file():
@@ -91,7 +140,9 @@ def test_the_real_graph_runs_a_case_until_the_approval(tmp_path):
 def test_the_technique_of_triage_reaches_threat_intel():
     built = investigator()
     built.run(case("T9001"))
-    assert [request.query for request in built.graph.requests][1] == "T9001"
+    internal, external = built.graph.requests
+    assert internal.task == "investigation"
+    assert external.task == "question" and external.query == "T9001"
 
 
 def test_the_same_case_gives_the_same_output():

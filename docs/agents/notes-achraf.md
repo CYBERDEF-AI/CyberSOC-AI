@@ -4,12 +4,70 @@ Owner: Achraf. Plan: [README](README.md).
 
 ## My scope
 - `investigation.py`: opens the retrievers once, calls the 3 helpers, returns the findings.
-- `helpers/rag.py`: what the documents say about the alert (vector retriever).
+- `helpers/rag.py` combines vector search with the shared internal graph results.
 - `helpers/kg.py`: what is connected to the host and users of the alert (graph retriever).
 - `helpers/threat_intel.py`: is the technique known, which malware uses it, and is a CVE named in the alert in the KEV catalog.
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
 - `prompts/rag-v1.txt`: the only prompt of my part.
 - My tests in `tests/agents/`, with fakes only.
+
+## Hybrid RAG in the investigation agent
+
+`RetrievalInvestigator.run` calls `kg.retrieve` once. It passes that internal Neo4j response to
+both `rag.search` and `kg.summarise`. Threat intelligence can make separate external queries.
+RAG also requests 20 vector results. It checks both sources at `assessment_at`, excludes
+inventory from the prompt and drops an item if any node on a returned path fails the time
+or same-event checks. These checks cover returned evidence only. Earlier ranking stages
+can still be influenced by records that are removed later.
+
+Each eligible reference gets one vote per source. Weighted reciprocal rank fusion (RRF)
+adds `0.65 / (60 + vector_rank)` and `0.35 / (60 + graph_rank)`, with ranks starting at 1
+and zero contribution from an absent source. Shared references use the vector text.
+RAG considers the top five, limits each passage body to 1,400 characters and checks the
+estimated prompt budget of 3,584 tokens. The agent then moves the first budgeted vector
+passage to the front only if it survived the hybrid selection. All other passages keep
+their relative order. The model cites positions and Python maps them to the final references.
+
+### Results on alert prompts
+
+We used the alert subsets of [evaluation v1.1.0](../../evaluation/README.md) and the official
+leak filter. The table scores references in the agent's prompt at assessment time.
+The full search benchmark also includes questions and uses detection time for alerts.
+We applied the official scorer to each alert subset and rescaled its macro means by
+the total retrieval count divided by the alert count, because omitted questions score zero.
+
+| Set | Method | Recall@5 | MRR@5 | Recall of references cited by Qwen |
+| --- | --- | ---: | ---: | ---: |
+| dev (24) | Vector | 45.19% | 0.7111 | 34.61% |
+| dev (24) | RRF 65/35 | 45.41% | 0.6660 | 31.84% |
+| dev (24) | RRF 65/35 with reordering | 45.41% | 0.7146 | 34.24% |
+| check (20) | Vector | 5.07% | 0.2250 | Unmeasured |
+| check (20) | RRF 65/35 | 13.87% | 0.3892 | Unmeasured |
+| check (20) | RRF 65/35 with reordering | 13.87% | 0.3642 | Unmeasured |
+
+We selected the ordering rule on `dev` and kept it fixed for `check`. On `check`, fusion
+improved recall by 8.80 percentage points over vector search. Reordering preserved recall
+and reduced MRR by 0.0250 relative to plain RRF. The ordering improvement on `dev` did
+not repeat. Absolute recall remains low. All 20 alerts were scored, with zero hidden
+references in the output and zero failures to fit a passage. No settings were tuned on
+`check`. The final evaluation is pending.
+
+Mean filtered lookup time on `check` was 5.08 s for vector search and 4.97 s for Neo4j.
+Their sequential sum was 10.06 s per alert using unrounded measurements. KG already
+needs that graph lookup. The comparison reused the same responses across all three
+methods. These timings exclude startup, generation and the rest of the pipeline.
+
+On `dev`, Qwen 3.5 4B cited references on all 24 alerts for each method. The longest
+successful prompt used 1,877 tokens. Identical prompts within an alert shared a call.
+Timeouts required resuming the run, so timing comparisons across model calls are tentative.
+With a simulated model, the integrated agent reproduced the tested order on all 24 alerts
+using 24 vector lookups, 24 shared internal graph lookups and 24 fusions.
+The local test runs passed 643 agent tests and 138 search tests, excluding
+`tests/retrieval/graph/test_graph_neo4j.py`.
+
+The separate `SelectedInvestigator` in `agents/evaluation.py` still calls `rag.search`
+without the graph response. Its `--search both` mode evaluates the two helpers separately.
+Align that evaluation path with the agent before reporting end-to-end hybrid results.
 
 ## Questions I research
 - Does the helper plan (README section 5) work with the real code?
@@ -132,19 +190,22 @@ How to read it:
 flowchart TD
     subgraph RAG["rag.py: uses the model"]
         A1["case_query: 7-line text"] --> A2["Vector search, k = 20"]
-        A2 --> A3["Remove inventory, later records and the alert itself"]
-        A3 --> A4["About 5 numbered passages"]
+        A2 --> A3["Filter both sources by date, event and namespace"]
+        A3 --> RRF["Weighted RRF, 65% vector and 35% graph"]
+        RRF --> A4["Keep up to five passages within budget, reorder and number"]
         A4 --> A5["The model writes the summary"]
         A5 --> A6["Python: numbers to refs"]
         A6 --> A7["Finding: rag"]
     end
 
     subgraph KG["kg.py: no model"]
-        B1["case_query: same text"] --> B2["Graph search, k = 20, internal"]
-        B2 --> B3["visible: remove later records and their paths"]
+        B1["case_query: same text"] --> B2["One shared internal graph search, k = 20"]
+        B2 --> B3["Check dates and exclude the same event on returned paths"]
         B3 --> B4["Python: one sentence per relation"]
         B4 --> B5["Finding: kg"]
     end
+    B2 --> A3
+
 
     subgraph TI["threat_intel.py: no model"]
         C1{"A technique or a CVE?"}
@@ -181,4 +242,4 @@ How to read it:
 - Example: the alert is from April 2026 and a conclusion was written on 2026-12-15. It is removed, because an analyst could not know it in April and it can hold the answer.
 - Inventory, policy and public records are always kept. `effective_at` already picked the right version, and their `available_at` is only a snapshot date.
 - The work order rule still needs the team's agreement.
-- RAG has one more check, `same_event`: a past case from the time of the alert can be the alert itself, so it is not cited.
+- RAG and KG both use `same_event` to exclude records from the event under investigation.

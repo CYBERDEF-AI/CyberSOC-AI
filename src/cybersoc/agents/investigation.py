@@ -26,11 +26,14 @@ class RetrievalInvestigator:
         """Three findings, always in the same order. Any helper error stops the case."""
         if case.triage is None:
             raise ValueError("the investigation needs the triage of the case")
-        passages = rag.search(case, self.vector, self.records)
+        graph_response = kg.retrieve(case, self.graph)
+        passages = rag.search(
+            case, self.vector, self.records, graph_response=graph_response, prefer_vector_first=True
+        )
         documents, model_steps = rag.summarise(case, passages, self.llm)
         results = (
             documents,
-            kg.search(case, self.graph, self.records),
+            kg.summarise(case, graph_response, self.records),
             threat_intel.search(case, self.graph),
         )
         findings = tuple(
