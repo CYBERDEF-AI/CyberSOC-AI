@@ -112,3 +112,157 @@ Every search result passes through Ahmed's leak filter before a model sees it. O
 512 answer tokens. Prompts `single-v1`, `triage-v2`, `rag-v1`, `response-v2`. The evaluation code had uncommitted
 changes (the leak filter). Raw files, ignored by Git: `artifacts/agents/eval/base-single-none`, `base-multi-none`
 and `base-multi-both-joined`.
+
+## Test 2: Response no longer sees the opinion of Triage, 2026-12-29
+
+**One change:** the prompt `response-v4` shows Response only the technique and the priority of Triage, not its
+`suspicious` answer or its reasoning. It also says that the triage suggestion is not evidence. The decision rules
+are the same as in `response-v2`. Agents without search, same 30 alerts, model and settings.
+
+**Small gain, not a proof:** 18/30 instead of 17/30. Two of the three expected alerts were repaired. The agents are
+still behind the single prompt.
+
+| Metric | Single prompt | Agents, `response-v2` (test 1) | Agents, `response-v4` |
+| --- | ---: | ---: | ---: |
+| Accuracy | **19/30 (63%)** | 17/30 (57%) | 18/30 (60%) |
+| Macro F1 | **0.657** | 0.560 | 0.594 |
+| Recall `true_positive` | 5/8 (63%) | 5/8 (63%) | 4/8 (50%) |
+| Recall `benign_positive` | 5/7 (71%) | 4/7 (57%) | **6/7 (86%)** |
+| Recall `false_positive` | 2/4 (50%) | 2/4 (50%) | 2/4 (50%) |
+| Recall `undetermined` | 7/11 (64%) | 6/11 (55%) | 6/11 (55%) |
+| Missed attacks | 3/8 | 3/8 | 4/8 |
+| Usable final answers | 29/30 | 29/30 | 29/30 |
+| Wrong answers with high confidence | 6 | 9 | 9 |
+| Explanations with no citation | 5 | 8 | 9 |
+| Seconds per alert | 28.7 | 59.7 | 55.3 |
+
+- **Repaired:** `AVE-AI-004` and `INV-0029`, `false_positive` to `benign_positive`, as expected.
+- **Not repaired:** `AVE-AI-003`. Response reaches the same wrong answer alone, so Triage was not its cause.
+- **Lost:** `INV-0161`, an attack. In test 1 the verdict was right, but its explanation called the event "a known,
+  non-malicious condition", so it was right by luck.
+- **Correction of test 1:** the opinion of Triage was named as the main cause of 6 errors. This test confirms it for
+  2 of them. The other 4 (`AVE-AI-003`, `INV-0032`, `INV-0161`, `INV-0191`) stay wrong without it, so Response makes
+  these errors itself. Test 1 counted the run with search, this one is without search.
+- **Still there:** the explanation says "legitimate" or "authorized" but the verdict is `true_positive` on `INV-0023`,
+  `INV-0047` and `INV-0191`. The username of `AVE-AI-001` is still rejected.
+- The answers of Triage were identical in both runs, so the difference comes only from Response.
+
+Raw files: `artifacts/agents/eval/a1-multi-none`. The default of the agents is still `response-v2`.
+
+## Test 3: new Triage prompt, 2026-12-29
+
+**One change:** the prompt `triage-v4` rewrites three rules of `triage-v2`: when to say `suspicious`, when to give no
+technique, and no verdict words in the reasoning. Only Triage ran, not the full agents, on the same 30 alerts, model
+and settings.
+
+**It failed, so `triage-v4` is not used.** Triage misses two more attacks, and most harmless alerts still get a
+technique.
+
+| Metric | `triage-v2` | `triage-v4` | Goal |
+| --- | ---: | ---: | --- |
+| Attacks marked suspicious | **7/8** | 5/8 | 7 or 8 |
+| `undetermined` marked suspicious | 5/11 | 6/11 | higher |
+| `benign_positive` marked suspicious | 0/7 | 0/7 | 0 |
+| `false_positive` marked suspicious | 1/4 | 1/4 | 0 |
+| No technique, when not suspicious | 0/17 | 5/18 | all |
+| Reasoning with "false positive", "true positive" or "benign" | 7/30 | 4/30 | 0 |
+| Valid answers | 30/30 | 30/30 | 30/30 |
+
+- **Lost:** the attacks `INV-0123` and `INV-0137`. Both have repeated denied access by an identity that is not approved.
+  Triage now calls this "a scheduled housekeeping task" and "part of the normal workflow", with a low priority.
+- **Still missed:** the attack `INV-0161`.
+- **Gained:** `AVE-AI-003`, now suspicious because information is missing.
+- **Probable cause:** the new rule asks whether the evidence explains the alert. Qwen accepts the first harmless
+  explanation and repeats the words of the prompt ("No hostile behavior or missing information is present").
+- **Limit:** one run, 30 alerts. The effect on the final verdict was not measured.
+
+`triage-v4` was removed from the code. Raw file: `artifacts/agents/triage/dev-v4/results.jsonl`. The default of the
+agents is still `triage-v2`.
+
+## Test 4: Response explains first, 2026-12-29
+
+**Two changes, tested together** against test 2:
+
+1. The prompt `response-v5`: as `response-v4`, but the explanation comes before the verdict, and an unknown IP address,
+   hostname or username means `open_ticket`.
+2. A rule in Python: when Triage says "not suspicious", its technique is removed. This changed the technique to none on
+   17 of the 30 alerts. The other answers of Triage were identical to test 2.
+
+**It failed: 13/30 instead of 18/30.** `response-v5` was removed from the code. The technique rule is still there, but
+its own effect is not known yet.
+
+| Metric | Single prompt | Agents, `response-v4` (test 2) | Agents, `response-v5` and the rule |
+| --- | ---: | ---: | ---: |
+| Accuracy | **19/30 (63%)** | 18/30 (60%) | 13/30 (43%) |
+| Macro F1 | **0.657** | 0.594 | 0.430 |
+| Recall `true_positive` | 5/8 (63%) | 4/8 (50%) | 1/8 (13%) |
+| Recall `benign_positive` | 5/7 (71%) | 6/7 (86%) | 5/7 (71%) |
+| Recall `false_positive` | 2/4 (50%) | 2/4 (50%) | 4/4 (100%) |
+| Recall `undetermined` | 7/11 (64%) | 6/11 (55%) | 3/11 (27%) |
+| Missed attacks | 3/8 | 4/8 | 7/8 |
+| Usable final answers | 29/30 | 29/30 | 29/30 |
+| Wrong answers with high confidence | 6 | 9 | 13 |
+| Explanations with no citation | 5 | 9 | 14 |
+| Seconds per alert | 28.7 | 55.3 | 54.0 |
+
+- **Lost (7):** `AVE-AI-004`, `AVE-AI-005`, `INV-0033`, `INV-0050`, `INV-0086`, `INV-0137`, `INV-0207`.
+- **Gained (2):** `AVE-AI-006`, `INV-0067`.
+- **Cause of 5 of the 7 losses: the new prompt.** On `AVE-AI-005`, `INV-0033`, `INV-0050`, `INV-0137` and `INV-0207`
+  the technique did not change, so only the prompt was different. On `AVE-AI-004` and `INV-0086` both changed, so the
+  cause is not known.
+- **Probable reason:** when Qwen explains first, it writes a harmless story and then follows it. It answered
+  `benign_positive` 15 times instead of 8. On `INV-0033`, an attack, it says the last sign-in was accepted, so
+  everything is normal.
+- **The username rule did not work.** `AVE-AI-001` still gives "Nadia Benali" as username, so its answer is rejected.
+- **The contradictions are gone, with no gain.** `INV-0023`, `INV-0047` and `INV-0191` now say `benign_positive`, which
+  agrees with their explanation, but the correct verdict is `undetermined`.
+
+Raw files: `artifacts/agents/eval/b-multi-none`. The default of the agents is still `response-v2`.
+
+## Test 5: the technique rule alone, 2026-12-29
+
+**One change** against test 2: the Python rule of test 4 (not suspicious means no technique), with `response-v4`.
+
+**No effect on the score: 18/30, the same verdict on all 30 alerts.** Macro F1 0.594 and missed attacks 4/8 are the
+same as in test 2. Explanations with no citation went from 9 to 12.
+
+- **The rule stays.** It does not improve the verdicts, but it stops giving an attack technique to 17 alerts that Triage
+  calls harmless. With search, threat intel will no longer look up these techniques. That effect is not measured yet.
+- **Test 4 is now clear.** With the rule alone, `AVE-AI-004` and `INV-0086` are still right. So `response-v5` lost them,
+  alone or together with the rule, and the rule alone does not explain any of the 7 losses.
+- **Stability.** On the 13 alerts with the same input, the verdict, confidence and action were the same in both runs,
+  but 11 explanations were worded differently and one severity changed. So the text is not fully repeatable, even with
+  temperature 0 and a fixed seed.
+
+**`response-v4` is now the default of the agents.** After this test, one line break moved in its introduction, with the
+same words, so that the security tests find their protection sentence. The new layout has not been run with Qwen yet.
+
+Raw files: `artifacts/agents/eval/a1-rule-multi-none`.
+
+## Test 6: an invalid target no longer loses the verdict, 2026-12-29
+
+**One change** against test 5, in Python (`ResponseAnswer` in `src/cybersoc/agents/state.py`). When the model answers
+`true_positive` with a target that its action cannot take, the verdict is kept, the action becomes `open_ticket`, and a
+limitation says what the model proposed. Before, the whole answer was refused. Every other rule still refuses it. This
+is one exception to "no repair of a model answer": it can only replace an action with a ticket.
+
+The single prompt lost `AVE-AI-001` for the same reason, so the rule is used for both.
+
+**It works as expected: 19/30 for the agents, and 20/30 for the single prompt.** The gap between them does not change.
+
+| Metric | Single prompt, test 1 | Single prompt with the rule | Agents, test 5 | Agents with the rule |
+| --- | ---: | ---: | ---: | ---: |
+| Accuracy | 19/30 (63%) | **20/30 (67%)** | 18/30 (60%) | 19/30 (63%) |
+| Macro F1 | 0.657 | **0.676** | 0.594 | 0.613 |
+| Missed attacks | 3/8 | **2/8** | 4/8 | 3/8 |
+| Usable final answers | 29/30 | 30/30 | 29/30 | 30/30 |
+
+- **Repaired:** `AVE-AI-001`, for both. The limitation says: "The model proposed disable_user on 'Nadia Benali', but
+  disable_user needs a username as target."
+- **How the second column was made:** only `AVE-AI-001` was run again with the single prompt. The other 29 answers come
+  from test 1: they were valid, so the rule does not change them.
+- **One other verdict changed, without effect:** `INV-0023`, from `true_positive` to `benign_positive`. Both are wrong.
+  Its input is the same, except for the line break that moved in `response-v4` after test 5.
+- Wrong answers with high confidence: still 9 for the agents.
+
+Raw files: `artifacts/agents/eval/target-multi-none` and `target-single-none-first1`.

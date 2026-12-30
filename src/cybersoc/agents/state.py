@@ -9,7 +9,7 @@ import ipaddress
 import re
 from typing import Annotated, Literal, Self, TypedDict
 
-from pydantic import AwareDatetime, StringConstraints, model_validator
+from pydantic import AwareDatetime, StringConstraints, ValidationInfo, model_validator
 
 from cybersoc.data.schemas.contracts import Identifier, Text
 from cybersoc.data.schemas.evaluation import InvestigationInput
@@ -36,6 +36,20 @@ def _is_hostname(value: str) -> bool:
         and HOSTNAME.fullmatch(value) is not None
         and not value.split(".")[-1].isdecimal()
     )
+
+
+def target_error(action: Action, target: str | None) -> str | None:
+    """Why this containment action cannot take this target, or None if it can."""
+    if action == "block_ip":
+        try:
+            ipaddress.ip_address(target or "")
+        except ValueError:
+            return "block_ip needs an IP address as target"
+    if action == "isolate_host" and not _is_hostname(target or ""):
+        return "isolate_host needs a hostname as target"
+    if action == "disable_user" and not USERNAME.fullmatch(target or ""):
+        return "disable_user needs a username as target"
+    return None
 
 
 class Triage(Frozen):
@@ -74,7 +88,7 @@ class ResponseAnswer(Frozen):
     limitations: tuple[Text, ...]  # no default: the model must always answer it
 
     @model_validator(mode="after")
-    def check_answer(self) -> Self:
+    def check_answer(self, info: ValidationInfo) -> Self:
         if (self.classification == "true_positive") != (self.severity is not None):
             raise ValueError("true_positive needs a severity; other classifications need none")
         if self.classification == "undetermined" and (
@@ -85,16 +99,21 @@ class ResponseAnswer(Frozen):
             raise ValueError(f"{self.action} is allowed only for true_positive")
         if self.action == "open_ticket" and self.target is not None:
             raise ValueError("open_ticket takes no target")
-        if self.action == "block_ip":
-            try:
-                ipaddress.ip_address(self.target or "")
-            except ValueError:
-                raise ValueError("block_ip needs an IP address as target") from None
-        if self.action == "isolate_host" and not _is_hostname(self.target or ""):
-            raise ValueError("isolate_host needs a hostname as target")
-        if self.action == "disable_user" and not USERNAME.fullmatch(self.target or ""):
-            raise ValueError("disable_user needs a username as target")
-        return self
+        error = target_error(self.action, self.target)
+        if error is None:
+            return self
+        if info.mode != "json":  # built by our own code
+            raise ValueError(error)
+        # The reply of a model is JSON. Only its target is wrong, so the verdict is kept and the
+        # action becomes a ticket, with the reason (docs/agents/results.md, test 6).
+        note = f"The model proposed {self.action} on {self.target!r}, but {error}."
+        return self.model_copy(
+            update={
+                "action": "open_ticket",
+                "target": None,
+                "limitations": (*self.limitations, note),
+            }
+        )
 
 
 class ProposedAction(Frozen):

@@ -83,7 +83,7 @@ def test_the_real_graph_runs_a_case_until_the_approval(tmp_path):
         ("triage", "triage-v2"),
         ("investigation", "rag-v1"),
         ("investigation", None),
-        ("response", "response-v2"),
+        ("response", "response-v4"),
     ]
     assert "revision:" not in str(llm.calls)
 

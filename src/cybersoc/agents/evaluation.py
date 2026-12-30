@@ -473,8 +473,14 @@ class NoExecutor:
         raise RuntimeError(f"the executor was called for case {case_id} in an evaluation run")
 
 
-class PromptTooLong(Exception):
-    """Ollama counted more prompt tokens than fit next to the answer: the run stops."""
+class PromptTooLong(LLMError):
+    """Ollama counted more prompt tokens than fit next to the answer.
+
+    It is a broken answer of kind "cut": it counts as wrong, and the run goes on.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__("cut", message)
 
 
 class CountingLLM:
@@ -503,7 +509,7 @@ class RunPlan:
     mode: Mode
     search: SearchOption
     runs: int
-    response_version: str | None  # multi only; None means the default, response-v2
+    response_version: str | None  # multi only; None means the default, response-v4
 
     def __post_init__(self) -> None:
         if self.runs < 1:

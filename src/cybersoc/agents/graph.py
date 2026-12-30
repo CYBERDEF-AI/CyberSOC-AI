@@ -161,7 +161,7 @@ def build_graph(
     audit: AuditLog,
     checkpointer: SqliteSaver,
     timer: Timer = time.perf_counter,
-    response_version: str = "response-v2",
+    response_version: str = "response-v4",
     triage_version: str = "triage-v2",
 ) -> CompiledStateGraph:
     builder = StateGraph(GraphState)

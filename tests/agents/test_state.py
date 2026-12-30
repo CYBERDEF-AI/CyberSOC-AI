@@ -192,6 +192,40 @@ def test_containment_only_for_true_positive(action):
         answer(classification="benign_positive", severity=None, action=action)
 
 
+@pytest.mark.parametrize(
+    ("action", "target", "error"),
+    [
+        ("disable_user", "Nadia Benali", "disable_user needs a username as target"),
+        ("isolate_host", "ws 01", "isolate_host needs a hostname as target"),
+        ("block_ip", None, "block_ip needs an IP address as target"),
+    ],
+)
+def test_a_model_reply_with_an_invalid_target_becomes_a_ticket(action, target, error):
+    reply = ANSWER | {"action": action, "target": target, "limitations": ["No login source."]}
+    result = ResponseAnswer.model_validate_json(json.dumps(reply))
+    note = f"The model proposed {action} on {target!r}, but {error}."
+    assert (result.action, result.target) == ("open_ticket", None)
+    assert result.limitations == ("No login source.", note)
+    kept = ("classification", "severity", "confidence", "explanation")
+    assert all(getattr(result, name) == ANSWER[name] for name in kept)
+    assert ResponseAnswer.model_validate(result.model_dump()) == result  # a valid answer
+    assert ResponseAnswer.model_validate_json(result.model_dump_json()) == result
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"classification": "benign_positive", "severity": None},
+        {"severity": None},
+        {"action": "open_ticket"},
+    ],
+)
+def test_a_model_reply_that_breaks_another_rule_is_still_refused(change):
+    reply = ANSWER | {"action": "disable_user", "target": "Nadia Benali"} | change
+    with pytest.raises(ValidationError):
+        ResponseAnswer.model_validate_json(json.dumps(reply))
+
+
 def test_open_ticket_takes_no_target():
     with pytest.raises(ValidationError, match="no target"):
         answer(action="open_ticket", target="case-1")

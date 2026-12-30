@@ -195,7 +195,7 @@ def test_start_pauses_at_approval(tmp_path):
     triage, investigation, response = run.lines()
     assert (triage.prompt_version, triage.model, triage.latency_ms) == ("triage-v2", "fake", 500.0)
     assert [ref.model_dump() for ref in investigation.refs] == [REF_A, REF_B]  # no repeats
-    assert response.prompt_version == "response-v2"
+    assert response.prompt_version == "response-v4"
 
 
 def test_the_graph_uses_the_given_response_version(tmp_path):

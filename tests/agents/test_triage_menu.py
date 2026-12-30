@@ -62,6 +62,13 @@ def test_the_answer_becomes_a_plain_triage():
         technique_id("T9999 Made Up")
 
 
+def test_an_alert_that_is_not_suspicious_has_no_technique():
+    calm = ANSWER.model_copy(update={"suspicious": False})
+    assert to_triage(calm) == Triage(
+        suspicious=False, technique=None, priority="high", reasoning="Many denials."
+    )
+
+
 @pytest.mark.parametrize(
     ("version", "schema", "answer"),
     [

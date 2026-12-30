@@ -103,16 +103,16 @@ def test_run_response():
     case = triaged_case()
     step = run_response(case, llm)
     assert (step.prompt_version, step.prompt, step.result.answer) == (
-        "response-v2",
+        "response-v4",
         response_prompt(case),
         ANSWER,
     )
-    system = (PROMPTS / "response-v2.txt").read_text(encoding="utf-8")
+    system = (PROMPTS / "response-v4.txt").read_text(encoding="utf-8")
     assert llm.calls == [(system, response_prompt(case), ResponseAnswer)]
 
 
 @pytest.mark.parametrize("version", ["response-v1", "response-v2"])
-def test_run_response_with_an_older_or_the_default_version(version):
+def test_run_response_with_an_older_version(version):
     llm = FakeLLM({ResponseAnswer: ANSWER})
     step = run_response(triaged_case(), llm, version)
     assert (step.prompt_version, step.result.answer) == (version, ANSWER)
@@ -126,8 +126,35 @@ def test_run_response_v3_stores_a_plain_answer():
     assert type(step.result.answer) is ResponseAnswer
     assert (step.prompt_version, step.result.answer) == ("response-v3", ANSWER)
     assert llm.calls == [
-        (load_prompt("response-v3"), response_prompt(triaged_case()), ResponseAnswerV3)
+        (
+            load_prompt("response-v3"),
+            response_prompt(triaged_case(), "response-v3"),
+            ResponseAnswerV3,
+        )
     ]
+
+
+def test_response_v4_hides_the_opinion_of_triage():
+    llm = FakeLLM({ResponseAnswer: ANSWER})
+    case = triaged_case()
+    run_response(case, llm, "response-v4")
+    ((system, user, _),) = llm.calls
+    sent, before = json.loads(user), json.loads(response_prompt(case, "response-v2"))
+    assert system == load_prompt("response-v4")
+    assert sent["triage"] == {
+        "technique": case.triage.technique,
+        "priority": case.triage.priority,
+    }
+    assert case.triage.reasoning not in user
+    assert {k: sent[k] for k in ("case", "findings")} == {
+        k: before[k] for k in ("case", "findings")
+    }
+
+
+def test_v4_changes_only_the_introduction_of_v2():
+    v2, v4 = load_prompt("response-v2"), load_prompt("response-v4")
+    start = "\n\nDecide the classification."
+    assert v2[v2.index(start) :] == v4[v4.index(start) :]
 
 
 def test_an_unknown_response_version_fails():
@@ -274,5 +301,5 @@ def test_response_prompt_holds_the_p3_block():
     end = next(i for i, line in enumerate(p3) if line.startswith("Routine notes about collection"))
     block = "\n".join(p3[start : end + 1])
     assert (start + 1, end + 1) == (5, 12)
-    for version in ("response-v1", "response-v2", "response-v3", "single-v1"):
+    for version in ("response-v1", "response-v2", "response-v3", "response-v4", "single-v1"):
         assert f"first yes.\n\n{block}\n\nThen give:" in load_prompt(version)

@@ -230,7 +230,7 @@ def test_each_mode_and_search_option(tmp_path, mode, option):
         assert not (folder / "checkpoints.sqlite").exists()
     else:
         rag = {"rag": "rag-v1"} if option in ("vector", "both") else {}
-        assert settings["prompts"] == {"triage": "triage-v2", **rag, "response": "response-v2"}
+        assert settings["prompts"] == {"triage": "triage-v2", **rag, "response": "response-v4"}
 
 
 def test_response_v3_is_sent_with_its_schema_and_stored_as_a_plain_answer(tmp_path):
@@ -648,13 +648,14 @@ def test_check_score_and_compare_commands(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("mode", ["multi", "single"])
-def test_a_call_above_3584_prompt_tokens_stops_the_run(tmp_path, mode):
-    with pytest.raises(evaluation.PromptTooLong, match="used 3585 prompt tokens, above the limit"):
-        run(tmp_path, mode=mode, llm=ScriptedLLM(prompt_tokens=3585))
-    folder = tmp_path / "eval/run-1"
-    assert (folder / "answers.jsonl").read_text(encoding="utf-8") == ""
-    (last,) = [r for r in read_audit(folder / "audit.jsonl") if r.error is not None]
-    assert "PromptTooLong" in last.error.message and "case INV-0001-r1" in last.error.message
+def test_a_call_above_3584_prompt_tokens_is_a_broken_answer(tmp_path, mode):
+    folder, _ = run(tmp_path, mode=mode, llm=ScriptedLLM(prompt_tokens=3585))
+    lines = read_answers(folder)[1]
+    assert len(lines) == 4  # the run goes on after the first case
+    assert (lines[0].answer, lines[0].broken.kind) == (None, "cut")
+    assert "used 3585 prompt tokens, above the limit" in lines[0].broken.message
+    first = next(r.error for r in read_audit(folder / "audit.jsonl") if r.error is not None)
+    assert first.kind == "cut" and "case INV-0001-r1" in first.message
 
 
 def test_3584_prompt_tokens_is_still_allowed(tmp_path):

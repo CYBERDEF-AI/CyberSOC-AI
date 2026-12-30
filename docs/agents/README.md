@@ -215,7 +215,7 @@ builds a new case and runs the rules.
 | `AuditLog.record(case_id, seq, step, latency_ms, ...)` (`audit.py`) | Soulaimane | the graph only |
 | `Investigator.run(case) -> InvestigationOutput(findings, model_steps)` (`interfaces.py`) | Achraf | graph |
 | `Executor.execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | Anas | graph, after approval |
-| `build_graph(llm, investigator, executor, audit, checkpointer)` (optional `response_version="response-v2"`, `triage_version="triage-v2"`), `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
+| `build_graph(llm, investigator, executor, audit, checkpointer)` (optional `response_version="response-v4"`, `triage_version="triage-v2"`), `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
 | pause data: `{"case_id", "answer", "proposed_action": {action, target, reason}}` | Soulaimane | API shows it |
 | resume data: an `Approval` of the shown `proposed_action` | Anas | API sends it |
 
@@ -363,8 +363,9 @@ by the brief and the agent trajectory for LLMOps.
 - Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `triage-v2` (the
   default of `run_triage` and of evaluation runs: the technique comes from a menu, see
   below), `triage-v3` (as v2, but reasoning is the first key), `rag-v1` (Achraf),
-  `response-v2` (the default: the explanation cites evidence `[E1]` and findings `[F2]`),
-  `response-v3` (as v2, but the explanation is the first key), `single-v1`.
+  `response-v2` (the explanation cites evidence `[E1]` and findings `[F2]`),
+  `response-v3` (as v2, but the explanation is the first key), `response-v4` (the default: as v2, but it sees
+  only the technique and priority of Triage; tested in [results.md](results.md)), `single-v1`.
   `response-v1` stays for old logs. All Response and single prompts hold Oussama's `p3`
   block word for word.
 - Technique menu (`src/cybersoc/agents/techniques.py`): 22 entries "ID Name", each name
@@ -372,7 +373,7 @@ by the brief and the agent trajectory for LLMOps.
   against `technique.jsonl`). In triage-v2 and v3 the model must answer one entry or
   `none`; the JSON schema holds the list, so any other text is an `invalid` answer.
   Python keeps only the id (`T1110`) or None, so `state.Triage` and the helpers do not
-  change. `build_graph` uses `triage-v2` by default; the fake model of `--fake`
+  change. If Triage says the alert is not suspicious, Python always stores None. `build_graph` uses `triage-v2` by default; the fake model of `--fake`
   (`src/cybersoc/api/fake.py`) answers its schema with `none`.
 - Development uses a fake LLM. The final runs happen on a GPU machine.
 
@@ -399,8 +400,8 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   estimated size of each case's single prompt and how many are above the limit.
 - The corpus is loaded once at a time: the own records of the selected cases are
   computed, the corpus is freed, and only then Achraf's search opens (it loads its own).
-- Prompt size: every model call of a run is stopped with an error if Ollama counts more
-  than 3,584 prompt tokens (4,096 context − 512 answer). Single mode also refuses before
+- Prompt size: if Ollama counts more than 3,584 prompt tokens in a model call (4,096 context
+  − 512 answer), the case is a broken answer (`cut`) and the run goes on. Single mode also refuses before
   the call a prompt above 3,584 estimated tokens (3.5 characters per token: the lowest
   ratio of the 8 rag-v1, response-v2 and single-v1 calls of the rehearsal runs was 3.57).
 - `run` never reads the verdicts. `score` writes `scores.json` and `scores.md`:

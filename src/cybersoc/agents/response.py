@@ -17,7 +17,7 @@ from cybersoc.data.schemas.evaluation import InvestigationInput
 from cybersoc.data.schemas.soc import Classification, Confidence, Severity
 from cybersoc.retrieval.contracts import Frozen
 
-PROMPT_VERSION = "response-v2"
+PROMPT_VERSION = "response-v4"
 
 
 class ResponseAnswerV3(Frozen):
@@ -46,7 +46,11 @@ SCHEMAS: dict[str, type[ResponseAnswer] | type[ResponseAnswerV3]] = {
     "response-v1": ResponseAnswer,
     "response-v2": ResponseAnswer,
     "response-v3": ResponseAnswerV3,
+    "response-v4": ResponseAnswer,
 }
+# What the model sees of the triage. Its reasoning often holds a verdict, which the model repeated
+# as if it were evidence (docs/agents/results.md, test 1), so v4 shows only these fields.
+TRIAGE_FIELDS_V4 = {"technique", "priority"}
 
 
 def evidence_ids(payload: InvestigationInput) -> tuple[str, ...]:
@@ -63,13 +67,14 @@ def case_with_evidence_ids(payload: InvestigationInput) -> dict[str, JsonValue]:
     return data
 
 
-def response_prompt(case: Case) -> str:
+def response_prompt(case: Case, version: str = PROMPT_VERSION) -> str:
     if case.triage is None:
         raise ValueError(f"case {case.case_id} has no triage result")
+    fields = TRIAGE_FIELDS_V4 if version == "response-v4" else None  # None: every field
     return json.dumps(
         {
             "case": case_with_evidence_ids(case.input),
-            "triage": case.triage.model_dump(mode="json"),
+            "triage": case.triage.model_dump(mode="json", include=fields),
             "findings": [
                 {
                     "id": finding.id,
@@ -90,7 +95,7 @@ def run_response(case: Case, llm: LLM, version: str = PROMPT_VERSION) -> ModelSt
     if version not in SCHEMAS:
         raise ValueError(f"unknown response prompt {version}; known: {', '.join(SCHEMAS)}")
     system = load_prompt(version)
-    user = response_prompt(case)
+    user = response_prompt(case, version)
     result = llm.complete(system, user, SCHEMAS[version])
     if isinstance(result.answer, ResponseAnswerV3):
         result = replace(result, answer=result.answer.answer())

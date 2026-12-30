@@ -1,7 +1,8 @@
 """The Triage agent: one model call that reads the alert and its initial evidence.
 
 From triage-v2 on, the model picks the technique from a fixed menu (techniques.py), or "none".
-Python turns its answer into the shared Triage type, which holds the id only.
+Python turns its answer into the shared Triage type, which holds the id only, and drops the
+technique of an alert that is not suspicious (docs/agents/results.md, test 3).
 """
 
 from dataclasses import replace
@@ -46,7 +47,7 @@ SCHEMAS: dict[str, type[Triage] | type[TriageAnswer] | type[TriageAnswerV3]] = {
 def to_triage(answer: TriageAnswer | TriageAnswerV3) -> Triage:
     return Triage(
         suspicious=answer.suspicious,
-        technique=technique_id(answer.technique),
+        technique=technique_id(answer.technique) if answer.suspicious else None,
         priority=answer.priority,
         reasoning=answer.reasoning,
     )
