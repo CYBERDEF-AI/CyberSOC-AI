@@ -8,8 +8,9 @@ worth 3.3 points, so a difference of one or two alerts proves nothing. `check` a
 
 ## The reference: compare with this run
 
-**`gpu-multi-both`: the agents with the current search, run by Oussama on 2026-12-30.** It is the last test, with the
-default settings of the agents (`triage-v2`, `response-v4`). Any new search, such as the hybrid RAG, is compared with it.
+**`gpu-multi-both`: the agents with the current search, run by Oussama on 2026-12-30.** It uses the
+default settings of the agents (`triage-v2`, `response-v4`). Any new search is compared with it. The first one, the hybrid
+search, got 16/30: see [test 8](#test-8-the-agents-with-the-hybrid-search-2026-12-30).
 
 | Metric | Reference | What a new search should reach |
 | --- | ---: | --- |
@@ -362,3 +363,44 @@ single prompt stays the best, with 20/30.
 difference proves nothing. Compare runs from the same PC.
 
 Raw files: `docs/agents/gpu-run/` (GPU) and `artifacts/agents/eval/v4-multi-both` (CPU).
+
+## Test 8: the agents with the hybrid search, 2026-12-30
+
+The same agents (`triage-v2`, `response-v4`) with Achraf's new search. Three helpers changed together: RAG joins the vector
+and graph results and keeps only the rules of policies and playbooks (`rag-v2`), the graph keeps only facts about the
+hosts and people of the alert, and threat intelligence searches less often. Details: [notes-achraf.md](notes-achraf.md).
+Oussama ran it once (`hybrid-1`, commit `91e1fc2`) on the same GPU PC, with the same model file, alerts and context as the reference.
+
+**The new search is one alert better than the old one, 16/30 against 15/30. This is too small to prove an improvement.** The
+agents are still better without search (19/30), and the single prompt stays the best (20/30).
+
+| Metric | Old search (reference) | Hybrid search | Agents, no search | Single prompt |
+| --- | ---: | ---: | ---: | ---: |
+| Accuracy | 15/30 (50%) | 16/30 (53%) | 19/30 (63%) | **20/30 (67%)** |
+| Macro F1 | 0.479 | 0.538 | 0.616 | **0.673** |
+| Missed attacks | 4/8 | 3/8 | 3/8 | 3/8 |
+| Acceptable action | 24/30 | 26/30 | 27/30 | 27/30 |
+| Best action | 23/30 | 25/30 | 26/30 | 26/30 |
+| Usable final answers | 29/30 | 29/30 | 30/30 | 30/30 |
+| Seconds per alert | 32.7 | 30.9 | 15.4 | 9.2 |
+
+All columns are GPU runs, scored with `evaluation/tools/score.py`. It gives the same accuracy, F1 and missed attacks as our
+own scorer on the three earlier runs.
+
+| Goal set before the run | Result |
+| --- | --- |
+| Accuracy: first 19/30, then more than 20/30 | not reached (16/30) |
+| Macro F1: first 0.616, then more than 0.673 | not reached (0.538) |
+| Missed attacks: 3/8 or less | reached (3/8) |
+| Usable final answers: 30/30 | not reached (29/30, one answer has the error `cut`) |
+| Wrong answers with high confidence: 9 or less | not known yet |
+
+- **No leak:** no hidden record was found in the references of the audit log.
+- **Not known yet:** which alerts were repaired or lost, which alert was cut, the recall of each verdict, and which of the
+  three helpers still hurts. Only the totals were shared. The detailed files (`answers.jsonl`, `audit.jsonl`) are on
+  Oussama's PC.
+
+One run only, so a second run could give a slightly different score.
+
+Raw files: `docs/agents/hybrid-results/hybrid-1/` (`summary.json` and `scores-aggregate.json`). How the run was made:
+[hybrid-LLM.md](hybrid-LLM.md).
