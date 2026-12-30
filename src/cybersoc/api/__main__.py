@@ -8,7 +8,7 @@ python -m cybersoc.api --fake           the same with invented alerts and answer
 import argparse
 import socket
 import sys
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from getpass import getpass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -46,6 +46,8 @@ def main(arguments: list[str]) -> None:
 
 def serve(users: dict[str, str], fake: bool, config: Path) -> None:
     from cybersoc.api.app import create_app
+    from cybersoc.api.fake import fake_lookup
+    from cybersoc.api.neighbours import neo4j_lookup
 
     # The port comes first: a second server must stop before it touches the cases of this one.
     try:
@@ -55,9 +57,13 @@ def serve(users: dict[str, str], fake: bool, config: Path) -> None:
 
     import uvicorn
 
-    with server, fake_cases() if fake else real_cases(config) as workflow:
+    with (
+        server,
+        fake_cases() if fake else real_cases(config) as workflow,
+        nullcontext(fake_lookup()) if fake else neo4j_lookup(Path(".")) as graph,
+    ):
         origins = [f"http://{HOST}:{PORT}", f"http://localhost:{PORT}"]
-        app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD)
+        app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD, graph)
         print(f"Open http://{HOST}:{PORT}", "with FAKE DATA" if fake else "", flush=True)
         try:
             uvicorn.Server(uvicorn.Config(app)).run(sockets=[server])

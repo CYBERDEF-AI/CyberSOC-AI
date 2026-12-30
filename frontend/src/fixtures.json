@@ -380,5 +380,66 @@
         "isolated_hosts": [],
         "disabled_users": [],
         "tickets": []
+    },
+    "graph": {
+        "source": "fake",
+        "matches": [
+            {
+                "name": "ws-01.astervale.example",
+                "kind": "host"
+            }
+        ],
+        "rows": [
+            {
+                "relation": "covered by",
+                "kind": "policy",
+                "name": "Policy v1.0.0: Invented access rules",
+                "detail": null,
+                "valid_until": null
+            },
+            {
+                "relation": "has address",
+                "kind": "address",
+                "name": "10.10.10.11",
+                "detail": "Corporate network",
+                "valid_until": "2026-07-01T00:00:00Z"
+            },
+            {
+                "relation": "has address",
+                "kind": "address",
+                "name": "10.10.10.21",
+                "detail": "Corporate network",
+                "valid_until": null
+            },
+            {
+                "relation": "primary user",
+                "kind": "user",
+                "name": "Nadia Benali",
+                "detail": "nadia.benali",
+                "valid_until": null
+            }
+        ],
+        "more": false
+    },
+    "graphSeveral": {
+        "source": "fake",
+        "matches": [
+            {
+                "name": "Nadia Benali",
+                "kind": "user"
+            },
+            {
+                "name": "ws-01.astervale.example",
+                "kind": "host"
+            }
+        ],
+        "rows": [],
+        "more": false
+    },
+    "graphNothing": {
+        "source": "fake",
+        "matches": [],
+        "rows": [],
+        "more": false
     }
 }

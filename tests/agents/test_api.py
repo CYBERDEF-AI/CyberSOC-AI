@@ -14,7 +14,7 @@ from cybersoc.agents.sandbox import Inventory
 from cybersoc.api import __main__ as command
 from cybersoc.api.app import create_app
 from cybersoc.api.auth import add_user, check_password, hash_password, load_users
-from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
+from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator, fake_lookup
 from cybersoc.api.graph import open_workflow
 
 SITE = "http://127.0.0.1:8000"
@@ -38,6 +38,7 @@ ENDPOINTS = [
     ("POST", "/cases"),
     ("POST", DECISION),
 ]
+LOGINS = [*ENDPOINTS, ("GET", "/graph?name=ws-01")]
 WRITES = [("/cases", START), (DECISION, BLOCK)]
 
 
@@ -60,9 +61,10 @@ def sandbox(workflow):
     return workflow.sandbox
 
 
-def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD)):
+def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD), graph=None):
+    graph = graph or fake_lookup()
     client = TestClient(
-        create_app(workflow, sandbox, users, [SITE], Path("no-dashboard")), base_url=SITE
+        create_app(workflow, sandbox, users, [SITE], Path("no-dashboard"), graph), base_url=SITE
     )
     client.auth = auth
     return client
@@ -159,14 +161,14 @@ def test_settled_case_is_a_conflict(client):
     assert client.get("/sandbox").json()["blocked_ips"] == ["192.0.2.98"]
 
 
-@pytest.mark.parametrize(("method", "path"), ENDPOINTS)
+@pytest.mark.parametrize(("method", "path"), LOGINS)
 def test_every_endpoint_needs_a_login(client, sandbox, method, path):
     client.auth = None
     assert send(client, method, path).status_code == 401
     assert approvals(sandbox) == []
 
 
-@pytest.mark.parametrize(("method", "path"), ENDPOINTS)
+@pytest.mark.parametrize(("method", "path"), LOGINS)
 def test_unknown_user_and_wrong_password_look_the_same(client, method, path):
     answers = []
     for auth in [("anas", WRONG), ("nobody", WRONG), ("nobody", ""), ("nobody", PASSWORD)]:
