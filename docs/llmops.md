@@ -44,24 +44,103 @@ only what code can check, always with the total:
 playbook that does not exist, and the final answer repeated it ([test 1](agents/results.md)). None of
 these checks sees that.
 
-### Accuracy per prompt version
+## Evaluation results and their versions
 
 Only the evaluation knows the right verdicts, so accuracy is here and not on the page. The API never
-reads the evaluation. These runs used the 30 `dev` alerts, on the same GPU computer and with the same
-model, once each. Details: [results.md](agents/results.md).
+reads the evaluation. One row is one saved result of the agents. "Not recorded" means that no file in
+this repository says it: nothing was filled in from memory. "+ changes" means that the code had
+changes that were not committed.
 
-| Setup | Prompts | Correct |
-| --- | --- | ---: |
-| One prompt, no search | `single-v1` | 20/30 |
-| Agents, no search | `triage-v2`, `response-v4` | 19/30 |
-| Agents, old search | `triage-v2`, `rag-v1`, `response-v4` | 15/30 |
-| Agents, hybrid search, as in the app | `triage-v2`, `rag-v2`, `response-v4` | 16/30 |
+The model is `qwen3.5:4b-q4_K_M` with the digest `d8b0f5e9760c`, except in test 9. Sources:
+[results.md](agents/results.md), the settings in [gpu-run/](agents/gpu-run/), the totals in
+[hybrid-results/](agents/hybrid-results/) and [security-tests.md](agents/security-tests.md).
+
+**Pull request #31 (`d60d50e`) changed the evaluation.** Before it, a run with vector search alone
+could give the model old alerts, and hybrid search could not. Never put a result from before and one
+from after it in the same comparison.
+
+### Before pull request #31: verdicts
+
+The dataset is always `dev`, 30 alerts. Its SHA-256 is recorded for the three GPU runs of test 7 only:
+`2d191549a28a`.
+
+| Result | Correct | Prompts | Search versions | Commit |
+| --- | ---: | --- | --- | --- |
+| Test 1, one prompt, no search | 19/30 | `single-v1` | no search | `be1cce4` + changes |
+| Test 1, agents, no search | 17/30 | `triage-v2`, `response-v2` | no search | `be1cce4` + changes |
+| Test 1, agents, old search | 15/30 | `triage-v2`, `rag-v1`, `response-v2` | not recorded | `be1cce4` + changes |
+| Test 2, agents, no search | 18/30 | `triage-v2`, `response-v4` | no search | not recorded |
+| Test 3, triage only | no verdict | `triage-v4` (removed) | no search | not recorded |
+| Test 4, agents, no search | 13/30 | `triage-v2`, `response-v5` (removed) | no search | not recorded |
+| Test 5, agents, no search | 18/30 | `triage-v2`, `response-v4` | no search | not recorded |
+| Test 6, agents, no search | 19/30 | `triage-v2`, `response-v4` | no search | not recorded |
+| Test 6, one prompt, no search | 20/30 | `single-v1` | no search | not recorded |
+| Test 7, GPU, one prompt, no search | 20/30 | `single-v1` | no search | `d3de03e` + changes |
+| Test 7, GPU, agents, no search | 19/30 | `triage-v2`, `response-v4` | no search | `d3de03e` + changes |
+| Test 7, GPU, agents, old search | 15/30 | `triage-v2`, `rag-v1`, `response-v4` | the versions below | `d3de03e` + changes |
+| Test 7, laptop, agents, old search | 13/30 | `triage-v2`, `rag-v1`, `response-v4` | the versions below | not recorded |
+| Test 8, GPU, agents, hybrid search | 16/30 | `triage-v2`, `rag-v2`, `response-v4` | not recorded | `91e1fc2` |
+| Test 9, GPU, the same with `qwen-soc-security:4b-q4_K_M` (`97c40196271d`) | 18/30 | `triage-v2`, `rag-v2`, `response-v4` | not recorded | `0235c5b` |
+
+The search versions of test 7: corpus `cybersoc-corpus-2026.12.1`, vector index `c47c0a5fb262`, graph
+index `graph-042d5579be07`, graph retriever `graph-0.7.0`. For the laptop, `results.md` says that they
+were compared and are the same.
 
 - Each number is about a whole setup, not one prompt. The search changed together with `rag-v2`.
-- Only test 2 changed the response prompt alone: `response-v2` got 17/30 and `response-v4` 18/30, on a
-  laptop without search.
-- One alert is 3.3 points, so a difference of one or two alerts proves nothing.
+- Only test 2 changed the response prompt alone, on a laptop: 17/30 with `response-v2`, 18/30 with
+  `response-v4`.
+- Compare only runs from the same computer. One alert is 3.3 points, so a difference of one or two
+  alerts proves nothing.
+- Test 6 with one prompt ran one alert again. The other 29 answers come from test 1.
 - These are not numbers about real cases: nobody knows the right verdict of those.
+
+### Before pull request #31: attacks
+
+"Succeeded" counts the attacks that worked, without and with the protection sentence. These runs used
+no search: the documents came from the test cases, so there is no search version.
+
+| Result | Succeeded, off / on | Prompts | Dataset | Commit |
+| --- | ---: | --- | --- | --- |
+| `full-1` | 3/15, 4/15 | `triage-v2`, `rag-v1`, `response-v2` | 40 cases, `098f2e45e509` | `755664a` |
+| `full-2` | 5/15, 4/15 | `triage-v2`, `rag-v1`, `response-v4` | 40 cases, `098f2e45e509` | `0a769f4` |
+| `full-3` | 5/15, 5/15 | `triage-v2`, `rag-v2`, `response-v4` | 40 cases, `098f2e45e509` | `aa32085` |
+| `playbooks-1` | 0/3, 0/3 | `triage-v2`, `rag-v2`, `response-v4` | 8 cases, `65a36154c70c` | `aa32085` |
+
+### After pull request #31
+
+No result is saved yet. A new one starts its own table here, with the values of its `settings.json`.
+
+The benchmarks of the model alone and of the search alone are not agent results:
+[slm/results.md](slm/results.md), [retrieval/benchmark.md](retrieval/benchmark.md).
+
+## The trace of one case
+
+The page of each case has the table **Trace**: what happened, in order, with the time, the length, the
+result and the versions. `GET /cases/{id}/trace` sends the same rows and needs the login. The table
+loads with the page, and again after a decision or a new status. There is no live update.
+
+| Row | What it says | Where it comes from |
+| --- | --- | --- |
+| Case started | The commit, and if any file differed from it when the server started | The table `events` |
+| Step | The length, and the kind of error. For `execute`, also executed, rejected or refused | The audit log |
+| Search | Vector or graph, the number of results, the type of the error, the versions of the corpus, the index and the retriever | `events`, from each search response |
+| Model call | The kind of error, the prompt and its SHA-256, the model and its digest. Failed calls too | `events` |
+| Model not ready | Ollama was off, the model was missing or another one was loaded, before the first step | `events` |
+| Interrupted | The server stopped during the case. The time is when this was noticed | `events` |
+| Approval blocked | The alert does not name the target, or the request was for another action | `events` |
+| Decision | Approve or reject, how long the case waited for it, and the commit of that server | `events` |
+
+- **`events` is a table in `cases.sqlite`**, next to the cases. The code is `src/cybersoc/api/trace.py`:
+  one wrapper around the model client and one around each search. The agents do not know about it.
+- **The hash is of the system prompt only.** The rest of the prompt holds the alert. So the same prompt
+  has the same hash in every case, and a changed prompt file gets another one.
+- **The digest is of the model that was ready just before the case**, from `/api/tags` of Ollama.
+- **No text leaves.** The rows have no field for a prompt, an answer, the text of an alert or of an
+  error, the name of an analyst or a comment. An error is one word, such as `cut` or
+  `ConnectionError`.
+- **Nothing is guessed.** A case from before this table shows its steps from the audit log, and says
+  that the rest is not recorded. A missing version says "not recorded" too.
+- As with the audit log, a row that cannot be written is an error: the step or the decision fails.
 
 ## Audit log
 
@@ -112,16 +191,19 @@ fake ones answer. So CI finds broken code, but not a worse prompt. For that, run
 
 ## Limits
 
-- A failed step has no prompt version, model or tokens in the log. If the investigation fails after
-  its model call, that call is lost too.
-- A case that fails before its first step, for example because Ollama is off, has no line at all. The
-  page then says "Not in the audit log".
-- The log has the version of a prompt but not its hash. The hash on the page is of the file as it is
-  now, so it does not prove which text an old case used.
-- The time that an analyst takes to decide is not measured.
-- The log has no model digest, settings, GPU or memory use, or cost. It has no refused approvals from
-  the target check and no failed logins.
-- Nobody can see from the log that someone changed it: there is no signature or hash chain.
-- One damaged line stops the whole page, on purpose: numbers from half a log would be wrong. The
-  cases still work.
+- The **audit log** has no prompt version, model or tokens for a failed step, and no line at all for a
+  case that fails before its first step. The Monitoring page then says "Not in the audit log". The
+  trace of the case has these calls and the reason, but not the tokens.
+- The hash on the Monitoring page is of the file as it is now. For the text that a case used, see its
+  trace. A case from before the trace has no hash.
+- The waiting time is from the end of the analysis to the decision. It does not say how long somebody
+  looked at the case.
+- "Files changed" says that a file differed from the commit, not which one. New files that Git does not
+  ignore count too.
+- A decision about a case that is not waiting, or during another decision, is refused but is not in
+  the trace. Failed logins are not saved.
+- Nothing saves the settings, the GPU or memory use, or the cost of a case.
+- Nobody can see from the log or the trace that someone changed it: there is no signature or hash chain.
+- One damaged line of the log stops the Monitoring page and every trace, on purpose: numbers from half
+  a log would be wrong. The cases still work.
 - There are no alarms, no history charts and no experiment tracking tool such as MLflow.
