@@ -1,0 +1,18 @@
+{
+  "run": "main-base-vector-1",
+  "commit": "d60d50ee464c39ec100abdb0a3c73fbb67ff0f91",
+  "model": "qwen3.5:4b-q4_K_M",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "search": "vector",
+  "cases": 30,
+  "broken": {},
+  "prompt_peaks": {
+    "triage-v2": 2870,
+    "rag-v2": 1213,
+    "response-v4": 3461
+  },
+  "mean_seconds_per_alert": 52.04,
+  "hidden_audit_references": 0,
+  "gpu_percent": 53.4,
+  "context": 4096
+}
