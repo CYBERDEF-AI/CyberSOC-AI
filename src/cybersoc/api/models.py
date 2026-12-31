@@ -121,6 +121,10 @@ class StepTimes(Contract):
     step: Step
     runs: int
     errors: int
+    invalid: int  # these four are the kinds of the errors
+    cut: int
+    api: int
+    other: int
     median_ms: int | None
     longest_ms: int | None
 
@@ -133,6 +137,17 @@ class ModelCalls(Contract):
     median_ms: int
     median_prompt_tokens: int
     median_answer_tokens: int
+
+
+class AnswerChecks(Contract):
+    """What code can check in the final answers of the saved cases. Not a score of their truth."""
+
+    prompt_version: Text | None  # missing if the audit log has no line about the answer
+    answers: int
+    unknown_ids: int  # answers that cite evidence or a finding that does not exist
+    no_ids: int  # answers without any id in square brackets
+    containments: int  # answers that block, isolate or disable something
+    targets_not_in_alert: int  # of the containments
 
 
 class PromptFile(Contract):
@@ -151,4 +166,5 @@ class Monitoring(Contract):
     rejected: int
     steps: tuple[StepTimes, ...]
     calls: tuple[ModelCalls, ...]
+    checks: tuple[AnswerChecks, ...]
     prompts: tuple[PromptFile, ...]

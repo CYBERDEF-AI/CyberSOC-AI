@@ -13,7 +13,9 @@ It loads when you open it, and again when you press **Reload**.
 | Cases by status | The saved cases. The audit log cannot show `waiting` or `running` |
 | Human decisions | The `approval` lines of the audit log |
 | Failed cases | The saved cases, with the step and the kind of error from the audit log |
-| Time per step | The audit log: runs, errors, median and longest time. Failed runs give no time |
+| Answer checks | The final answers of the saved cases, with the prompt version from the audit log |
+| Errors per step | The audit log: wrong format, too long, model server, other |
+| Time per step | The audit log: runs without an error, median and longest time. Failed runs give no time |
 | Model calls | The audit log: prompt version, model, median time and tokens |
 | Prompt files | The files, with their SHA-256 and what uses them |
 
@@ -24,6 +26,42 @@ models and prompts. It never sends a prompt, an answer, an error message, a comm
 The code is `src/cybersoc/api/monitoring.py`.
 
 The page covers the cases of the dashboard only (`artifacts/agents/api/`), not the evaluation runs.
+
+## Quality of the answers
+
+There is **no hallucination score**, because no code here can say if a sentence is true. The page counts
+only what code can check, always with the total:
+
+| Check | What it proves | What it does not prove |
+| --- | --- | --- |
+| Unknown ID cited | The answer cites `[E9]` or `[F9]`, and the case has no such evidence or finding | That a real id supports the sentence |
+| No ID in brackets | The answer cites nothing in the asked form | That it has no source: the model often writes "E1" without brackets, and those ids are not checked |
+| Target not in the alert | The alert and its evidence do not name the target of a containment | That a named target is right: an attacker can write one in the alert. A target that only the graph found can be right, and is counted |
+| Errors per step | The code refused the answer, or got none | Anything about the accepted answers, or which prompt failed: the log does not say |
+| Rejected by a human | What the analyst decided | That the model was wrong. An analyst can also approve a bad answer |
+
+**Zero does not mean "no hallucination".** Example: on the evaluation alert `INV-0207`, the RAG step named a
+playbook that does not exist, and the final answer repeated it ([test 1](agents/results.md)). None of
+these checks sees that.
+
+### Accuracy per prompt version
+
+Only the evaluation knows the right verdicts, so accuracy is here and not on the page. The API never
+reads the evaluation. These runs used the 30 `dev` alerts, on the same GPU computer and with the same
+model, once each. Details: [results.md](agents/results.md).
+
+| Setup | Prompts | Correct |
+| --- | --- | ---: |
+| One prompt, no search | `single-v1` | 20/30 |
+| Agents, no search | `triage-v2`, `response-v4` | 19/30 |
+| Agents, old search | `triage-v2`, `rag-v1`, `response-v4` | 15/30 |
+| Agents, hybrid search, as in the app | `triage-v2`, `rag-v2`, `response-v4` | 16/30 |
+
+- Each number is about a whole setup, not one prompt. The search changed together with `rag-v2`.
+- Only test 2 changed the response prompt alone: `response-v2` got 17/30 and `response-v4` 18/30, on a
+  laptop without search.
+- One alert is 3.3 points, so a difference of one or two alerts proves nothing.
+- These are not numbers about real cases: nobody knows the right verdict of those.
 
 ## Audit log
 

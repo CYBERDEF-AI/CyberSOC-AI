@@ -646,8 +646,8 @@ describe("monitoring", () => {
         const number = (name: string) => screen.getByText(name).closest("div")!.lastChild!.textContent;
         expect(["Executed", "Rejected", "Refused", "Failed"].map((name) =>
             screen.getAllByText(name)[0].closest("div")!.lastChild!.textContent,
-        )).toEqual(["1", "1", "1", "1"]);
-        expect(number("Approved")).toBe("2");
+        )).toEqual(["1 of 4", "1 of 4", "1 of 4", "1 of 4"]);
+        expect(number("Approved")).toBe("2 of 3");
         const failed = table("Failed cases");
         expect(failed.getByRole("link", { name: "DEMO-004" }).getAttribute("href")).toBe(
             "#/cases/DEMO-004",
@@ -655,29 +655,56 @@ describe("monitoring", () => {
         expect(failed.getByText("The model server gave an error")).toBeTruthy();
         expect(table("Time per step").getAllByText("23.4 s").length).toBeGreaterThan(1);
         expect(table("Model calls").getByText("triage-v2")).toBeTruthy();
+        const cells = (name: string, first: string) =>
+            [...table(name).getByText(first).closest("tr")!.cells].map((cell) => cell.textContent);
+        // The three fake answers cite nothing, and their alerts name the targets.
+        expect(cells("Answer checks", "response-v2").slice(1)).toEqual(["0 of 3", "3 of 3", "0 of 3"]);
+        expect(screen.getByText(/Zero does not mean/)).toBeTruthy();
+        expect(cells("Errors per step", "Response").slice(1)).toEqual([
+            "0 of 4",
+            "0 of 4",
+            "1 of 4",
+            "0 of 4",
+        ]);
+        expect(cells("Time per step", "Response")[1]).toBe("3 of 4");
         const row = table("Prompt files").getByText("triage-v2").closest("tr")!;
         expect(row.textContent).toBe("triage-v2In use333333333333");
         expect(table("Prompt files").getByText("Evaluation only")).toBeTruthy();
     });
 
     test("says what is empty and what the log does not hold", async () => {
-        const empty = { ...fixtures.monitoring, source: "graph", steps: [], calls: [] };
+        const empty = { ...fixtures.monitoring, source: "graph", steps: [], calls: [], checks: [] };
         const failed = [{ case_id: "A-1", step: null, error: null }];
         serve({ "/monitoring": [{ body: { ...empty, failed } }, { body: { ...empty, failed: [] } }] });
         open(PAGE);
         expect(await screen.findByText("Not in the audit log")).toBeTruthy();
-        expect(screen.getByText("No step has run yet.")).toBeTruthy();
+        expect(screen.getAllByText("No step has run yet.")).toHaveLength(2);
+        expect(screen.getByText("No answer to check yet.")).toBeTruthy();
         expect(screen.queryByText("FAKE DATA")).toBeNull();
         fireEvent.click(button("Reload"));
         expect(await screen.findByText("No case failed.")).toBeTruthy();
     });
 
     test("a step that always failed has no time", async () => {
-        const steps = [{ step: "triage", runs: 2, errors: 2, median_ms: null, longest_ms: null }];
+        const errors = { errors: 2, invalid: 1, cut: 1, api: 0, other: 0 };
+        const steps = [{ step: "triage", runs: 2, ...errors, median_ms: null, longest_ms: null }];
         serve({ "/monitoring": [{ body: { ...fixtures.monitoring, steps } }] });
         open(PAGE);
         await screen.findByText("Time per step");
         expect(table("Time per step").getAllByText("–")).toHaveLength(2);
+    });
+
+    test("each check has its own total", async () => {
+        const row = { answers: 5, unknown_ids: 1, no_ids: 2, containments: 3, targets_not_in_alert: 1 };
+        const checks = [{ prompt_version: null, ...row }];
+        serve({ "/monitoring": [{ body: { ...fixtures.monitoring, checks } }] });
+        open(PAGE);
+        const cell = await screen.findByText("Not in the audit log");
+        expect([...cell.closest("tr")!.cells].map((item) => item.textContent).slice(1)).toEqual([
+            "1 of 5",
+            "2 of 5",
+            "1 of 3",
+        ]);
     });
 
     test("an error is shown and nothing is invented", async () => {

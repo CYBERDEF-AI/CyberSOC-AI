@@ -112,6 +112,10 @@ export interface Monitoring {
         step: string;
         runs: number;
         errors: number;
+        invalid: number; // these four are the kinds of the errors
+        cut: number;
+        api: number;
+        other: number;
         median_ms: number | null; // missing if every run failed
         longest_ms: number | null;
     }[];
@@ -123,6 +127,14 @@ export interface Monitoring {
         median_ms: number;
         median_prompt_tokens: number;
         median_answer_tokens: number;
+    }[];
+    checks: {
+        prompt_version: string | null; // missing if the audit log has no line about the answer
+        answers: number;
+        unknown_ids: number;
+        no_ids: number;
+        containments: number;
+        targets_not_in_alert: number;
     }[];
     prompts: { version: string; sha256: string; use: string }[];
 }

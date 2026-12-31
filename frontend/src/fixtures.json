@@ -405,6 +405,10 @@
                 "step": "triage",
                 "runs": 4,
                 "errors": 0,
+                "invalid": 0,
+                "cut": 0,
+                "api": 0,
+                "other": 0,
                 "median_ms": 23418,
                 "longest_ms": 38971
             },
@@ -412,6 +416,10 @@
                 "step": "investigation",
                 "runs": 4,
                 "errors": 0,
+                "invalid": 0,
+                "cut": 0,
+                "api": 0,
+                "other": 0,
                 "median_ms": 23418,
                 "longest_ms": 38971
             },
@@ -419,6 +427,10 @@
                 "step": "response",
                 "runs": 4,
                 "errors": 1,
+                "invalid": 0,
+                "cut": 0,
+                "api": 1,
+                "other": 0,
                 "median_ms": 23418,
                 "longest_ms": 38971
             },
@@ -426,6 +438,10 @@
                 "step": "approval",
                 "runs": 3,
                 "errors": 0,
+                "invalid": 0,
+                "cut": 0,
+                "api": 0,
+                "other": 0,
                 "median_ms": 23418,
                 "longest_ms": 38971
             },
@@ -433,6 +449,10 @@
                 "step": "execute",
                 "runs": 3,
                 "errors": 0,
+                "invalid": 0,
+                "cut": 0,
+                "api": 0,
+                "other": 0,
                 "median_ms": 23418,
                 "longest_ms": 38971
             }
@@ -455,6 +475,16 @@
                 "median_ms": 23418,
                 "median_prompt_tokens": 0,
                 "median_answer_tokens": 0
+            }
+        ],
+        "checks": [
+            {
+                "prompt_version": "response-v2",
+                "answers": 3,
+                "unknown_ids": 0,
+                "no_ids": 3,
+                "containments": 3,
+                "targets_not_in_alert": 0
             }
         ],
         "prompts": [

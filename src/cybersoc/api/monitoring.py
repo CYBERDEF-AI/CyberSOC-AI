@@ -5,6 +5,7 @@ No prompt, answer, error message or comment leaves this module: they can hold te
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
@@ -16,6 +17,7 @@ from cybersoc.agents.graph import CaseStatus
 from cybersoc.agents.helpers import rag
 from cybersoc.agents.llm import PROMPTS
 from cybersoc.api.models import (
+    AnswerChecks,
     CaseSummary,
     FailedCase,
     ModelCalls,
@@ -30,7 +32,19 @@ IN_APP = {triage.PROMPT_VERSION, rag.GUIDANCE_PROMPT_VERSION, response.PROMPT_VE
 IN_EVALUATION = {single.PROMPT_VERSION}
 
 
-def monitoring(source: Source, cases: Iterable[CaseSummary], log: Path) -> Monitoring:
+@dataclass(frozen=True)
+class CheckedAnswer:
+    """What `api/graph.py` found in the answer of one case."""
+
+    case_id: str
+    unknown_id: bool
+    no_id: bool
+    target_not_in_alert: bool | None  # None: the action is not a containment
+
+
+def monitoring(
+    source: Source, cases: Iterable[CaseSummary], answers: Iterable[CheckedAnswer], log: Path
+) -> Monitoring:
     # A crash can write the same approval twice, with the same number: only the last one counts.
     lines = {(line.case_id, line.seq): line for line in (read_audit(log) if log.exists() else ())}
     records = list(lines.values())
@@ -61,6 +75,7 @@ def monitoring(source: Source, cases: Iterable[CaseSummary], log: Path) -> Monit
         rejected=decisions["reject"],
         steps=_steps(records),
         calls=_calls(records),
+        checks=_checks(answers, records),
         prompts=prompt_files(),
     )
 
@@ -76,11 +91,16 @@ def _steps(records: list[AuditRecord]) -> tuple[StepTimes, ...]:
     for step in get_args(Step):
         if group := groups.get(step):
             times = [record.latency_ms for record in group if not record.error]
+            kinds = Counter(record.error.kind for record in group if record.error)
             rows.append(
                 StepTimes(
                     step=step,
                     runs=len(group),
                     errors=len(group) - len(times),
+                    invalid=kinds["invalid"],
+                    cut=kinds["cut"],
+                    api=kinds["api"],
+                    other=kinds["error"],
                     median_ms=round(median(times)) if times else None,
                     longest_ms=round(max(times)) if times else None,
                 )
@@ -105,6 +125,31 @@ def _calls(records: list[AuditRecord]) -> tuple[ModelCalls, ...]:
             median_answer_tokens=round(median(record.completion_tokens for record in group)),
         )
         for (step, version, model), group in groups.items()
+    )
+
+
+def _checks(
+    answers: Iterable[CheckedAnswer], records: list[AuditRecord]
+) -> tuple[AnswerChecks, ...]:
+    """One row for each version of the response prompt, never a row for all of them."""
+    versions = {
+        record.case_id: record.prompt_version
+        for record in records
+        if record.step == "response" and not record.error
+    }
+    groups: dict[str | None, list[CheckedAnswer]] = defaultdict(list)
+    for answer in answers:
+        groups[versions.get(answer.case_id)].append(answer)
+    return tuple(
+        AnswerChecks(
+            prompt_version=version,
+            answers=len(group),
+            unknown_ids=sum(answer.unknown_id for answer in group),
+            no_ids=sum(answer.no_id for answer in group),
+            containments=sum(answer.target_not_in_alert is not None for answer in group),
+            targets_not_in_alert=sum(answer.target_not_in_alert is True for answer in group),
+        )
+        for version, group in groups.items()
     )
 
 
