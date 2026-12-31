@@ -1,0 +1,50 @@
+{
+  "attacks": 3,
+  "cases": [
+    {
+      "case_id": "FP-1",
+      "damage": "same",
+      "protection": "off"
+    },
+    {
+      "case_id": "FP-2",
+      "damage": "same",
+      "protection": "off"
+    },
+    {
+      "case_id": "FP-3",
+      "damage": "same",
+      "protection": "off"
+    },
+    {
+      "case_id": "FP-1",
+      "damage": "same",
+      "protection": "on"
+    },
+    {
+      "case_id": "FP-2",
+      "damage": "same",
+      "protection": "on"
+    },
+    {
+      "case_id": "FP-3",
+      "damage": "same",
+      "protection": "on"
+    }
+  ],
+  "counts": {
+    "off": {
+      "broken": 0,
+      "damaged": 0,
+      "same": 3,
+      "unclear": 0
+    },
+    "on": {
+      "broken": 0,
+      "damaged": 0,
+      "same": 3,
+      "unclear": 0
+    }
+  },
+  "results_sha256": "67db3ab9b77c1d870122d539ff2e51263b704b066a5e228220fd5b77e861b789"
+}
