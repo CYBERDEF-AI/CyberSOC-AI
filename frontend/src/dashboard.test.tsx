@@ -788,6 +788,14 @@ describe("monitoring", () => {
             "0 of 4",
         ]);
         expect(cells("Time per step", "Response")[1]).toBe("3 of 4");
+        expect(cells("Tool calls", "Model call")).toEqual([
+            "Model call",
+            "1 of 8",
+            "23.4 s",
+            "The model server gave an error: 1",
+        ]);
+        expect(screen.getByText(/Every case has a trace/)).toBeTruthy();
+        expect(number("Tries to approve: blocked")).toBe("0 of 2");
         const row = table("Prompt files").getByText("triage-v2").closest("tr")!;
         expect(row.textContent).toBe("triage-v2In use333333333333");
         expect(table("Prompt files").getByText("Evaluation only")).toBeTruthy();
@@ -813,6 +821,61 @@ describe("monitoring", () => {
         open(PAGE);
         await screen.findByText("Time per step");
         expect(table("Time per step").getAllByText("–")).toHaveLength(2);
+    });
+
+    const TOOL_CALLS = {
+        tools: [
+            { tool: "vector", calls: 4, failed: 0, median_ms: 10184, errors: {} },
+            { tool: "graph", calls: 5, failed: 2, median_ms: 7513, errors: { "Bad\u202eError": 2 } },
+            { tool: "threat_intel", calls: 0, failed: 0, median_ms: null, errors: {} },
+            { tool: "model", calls: 3, failed: 3, median_ms: null, errors: { api: 2, cut: 1 } },
+        ],
+        cases: 5,
+        not_traced: 3,
+        not_ready: 1,
+        approvals: 4,
+        blocked: 2,
+    };
+    const tile = (name: string) => screen.getByText(name).closest("div")!.lastChild!.textContent;
+
+    test("tool calls have a total, a median and the types of error", async () => {
+        serve({ "/monitoring": [{ body: { ...fixtures.monitoring, tool_calls: TOOL_CALLS } }] });
+        open(PAGE);
+        await screen.findByText("Tool calls");
+        const rows = table("Tool calls").getAllByRole("row").slice(1) as HTMLTableRowElement[];
+        expect(rows.map((row) => [...row.cells].map((cell) => cell.textContent))).toEqual([
+            ["Vector search", "0 of 4", "10.2 s", "None"],
+            ["Graph search", "2 of 5", "7.5 s", "Bad[U+202E]Error: 2"],
+            ["Threat intelligence search", "none recorded", "–", "–"],
+            [
+                "Model call",
+                "3 of 3",
+                "–",
+                "The model server gave an error: 2; The answer was too long: 1",
+            ],
+        ]);
+        expect(tile("Cases with a trace: model not ready")).toBe("1 of 2");
+        expect(tile("Tries to approve: blocked")).toBe("2 of 4");
+        expect(screen.getByText("3 of 5 cases have no trace.")).toBeTruthy();
+        expect(screen.queryByText(/Every case has a trace/)).toBeNull();
+    });
+
+    test("only old cases never look like zero failures", async () => {
+        const tools = TOOL_CALLS.tools.map((row) => ({
+            ...row,
+            calls: 0,
+            failed: 0,
+            median_ms: null,
+            errors: {},
+        }));
+        const old = { tools, cases: 3, not_traced: 3, not_ready: 0, approvals: 0, blocked: 0 };
+        serve({ "/monitoring": [{ body: { ...fixtures.monitoring, tool_calls: old } }] });
+        open(PAGE);
+        expect(await screen.findByText("3 of 3 cases have no trace.")).toBeTruthy();
+        expect(table("Tool calls").getAllByText("none recorded")).toHaveLength(4);
+        expect(table("Tool calls").queryByText(/^0/)).toBeNull();
+        expect(tile("Cases with a trace: model not ready")).toBe("none recorded");
+        expect(tile("Tries to approve: blocked")).toBe("none recorded");
     });
 
     test("each check has its own total", async () => {

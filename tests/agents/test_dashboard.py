@@ -41,6 +41,9 @@ def stable_monitoring(answer: dict) -> dict:
             row |= {"median_ms": 23418, "longest_ms": 38971}
     for row in answer["calls"]:
         row |= {"median_ms": 23418, "prompt_version": f"{row['step']}-v2"}
+    for row in answer["tool_calls"]["tools"]:
+        if row["median_ms"] is not None:
+            row["median_ms"] = 23418
     for row in answer["checks"]:
         row["prompt_version"] = "response-v2"
     versions = [("response-v1", "none"), ("single-v1", "evaluation"), ("triage-v2", "app")]

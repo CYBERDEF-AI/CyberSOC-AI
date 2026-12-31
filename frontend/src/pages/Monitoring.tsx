@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { type Monitoring as Data, getMonitoring, loadError } from "../api";
 import { FakeLabel, Status } from "../components/Badge";
-import { ERRORS, exact, known, time, words } from "../text";
+import { ERRORS, TOOLS, exact, known, time, words } from "../text";
 import { useLoad } from "../useLoad";
 
 const USES: Record<string, string> = {
@@ -140,6 +140,7 @@ function Numbers({ data }: { data: Data }) {
                 Times are for steps without an error. The time that a person takes to decide is on
                 the page of each case.
             </p>
+            <ToolCalls data={data.tool_calls} />
             <Table
                 title="Model calls"
                 heads={["Step", "Prompt", "Model", "#Calls", "#Median", "#Prompt tokens", "#Answer tokens"]}
@@ -159,7 +160,7 @@ function Numbers({ data }: { data: Data }) {
             </Table>
             <p className="quiet">
                 Token numbers are medians. A failed call is not here: the audit log does not name its
-                prompt or model.
+                prompt or model. The table “Tool calls” counts it, for cases with a trace.
             </p>
             <Table title="Prompt files" heads={["Version", "Use", "SHA-256"]} empty="No prompt file.">
                 {data.prompts.map((file) => (
@@ -177,6 +178,62 @@ function Numbers({ data }: { data: Data }) {
             </p>
         </>
     );
+}
+
+/** Totals of the traces. An old case has none, so it must never look like a case without failures. */
+function ToolCalls({ data }: { data: Data["tool_calls"] }) {
+    const { cases, not_traced: missing } = data;
+    return (
+        <>
+            <Table
+                title="Tool calls"
+                heads={["Tool", "#Failed", "#Median", "Types of error"]}
+                empty="No tool."
+            >
+                {data.tools.map((row) => (
+                    <tr key={row.tool}>
+                        <td>{known(TOOLS, row.tool)}</td>
+                        <td className="number">{recorded(row.failed, row.calls)}</td>
+                        <td className="number">{time(row.median_ms)}</td>
+                        <td>{row.calls === 0 ? "–" : errorTypes(row.errors)}</td>
+                    </tr>
+                ))}
+            </Table>
+            {missing > 0 && (
+                <p className="notice">
+                    <strong>{of(missing, cases)} cases have no trace.</strong> They are older than it.
+                    Their calls are not counted here, and nobody knows if one of them failed.
+                </p>
+            )}
+            <p className="quiet">
+                {missing === 0 && cases > 0 && "Every case has a trace. "}
+                The median is of the calls that worked. In the first traces, a threat intelligence
+                search is counted as a graph search.
+            </p>
+            <section>
+                <h2>Model not ready and blocked approvals</h2>
+                <dl className="tiles">
+                    <div>
+                        <dt>Cases with a trace: model not ready</dt>
+                        <dd>{recorded(data.not_ready, cases - missing)}</dd>
+                    </div>
+                    <div>
+                        <dt>Tries to approve: blocked</dt>
+                        <dd>{recorded(data.blocked, data.approvals)}</dd>
+                    </div>
+                </dl>
+            </section>
+        </>
+    );
+}
+
+/** "0 of 0" would look like a good result. */
+const recorded = (count: number, total: number) => (total === 0 ? "none recorded" : of(count, total));
+
+function errorTypes(errors: Record<string, number>): string {
+    const types = Object.entries(errors);
+    if (types.length === 0) return "None";
+    return types.map(([type, count]) => `${known(ERRORS, exact(type))}: ${count}`).join("; ");
 }
 
 /** A head that starts with # is a column of numbers. */

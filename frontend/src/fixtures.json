@@ -698,6 +698,45 @@
                 "targets_not_in_alert": 0
             }
         ],
+        "tool_calls": {
+            "tools": [
+                {
+                    "tool": "vector",
+                    "calls": 0,
+                    "failed": 0,
+                    "median_ms": null,
+                    "errors": {}
+                },
+                {
+                    "tool": "graph",
+                    "calls": 0,
+                    "failed": 0,
+                    "median_ms": null,
+                    "errors": {}
+                },
+                {
+                    "tool": "threat_intel",
+                    "calls": 0,
+                    "failed": 0,
+                    "median_ms": null,
+                    "errors": {}
+                },
+                {
+                    "tool": "model",
+                    "calls": 8,
+                    "failed": 1,
+                    "median_ms": 23418,
+                    "errors": {
+                        "api": 1
+                    }
+                }
+            ],
+            "cases": 4,
+            "not_traced": 0,
+            "not_ready": 0,
+            "approvals": 2,
+            "blocked": 0
+        },
         "prompts": [
             {
                 "version": "response-v1",

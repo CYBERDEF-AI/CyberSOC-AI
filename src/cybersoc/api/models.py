@@ -206,6 +206,25 @@ class AnswerChecks(Contract):
     targets_not_in_alert: int  # of the containments
 
 
+class CallTotals(Contract):
+    tool: Literal["vector", "graph", "threat_intel", "model"]
+    calls: int
+    failed: int
+    median_ms: int | None  # of the calls that worked. Missing if there is none
+    errors: dict[Identifier, int]  # how often each kind or type of error came, never its message
+
+
+class ToolCalls(Contract):
+    """Totals of the traces. A case without a trace is only in `cases` and `not_traced`."""
+
+    tools: tuple[CallTotals, ...]  # one for each tool, also without a call
+    cases: int
+    not_traced: int  # older than the trace: nobody knows if one of their calls failed
+    not_ready: int  # of the cases with a trace
+    approvals: int  # each try to approve that was recorded, blocked or not
+    blocked: int  # of the approvals
+
+
 class PromptFile(Contract):
     version: Text
     sha256: Text  # of the file as it is now, not of the prompt that an old case used
@@ -223,4 +242,5 @@ class Monitoring(Contract):
     steps: tuple[StepTimes, ...]
     calls: tuple[ModelCalls, ...]
     checks: tuple[AnswerChecks, ...]
+    tool_calls: ToolCalls
     prompts: tuple[PromptFile, ...]

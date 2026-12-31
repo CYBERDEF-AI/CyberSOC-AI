@@ -6,6 +6,14 @@ export const ERRORS: Record<string, string> = {
     error: "Another error",
 };
 
+/** What the agents call. */
+export const TOOLS: Record<string, string> = {
+    vector: "Vector search",
+    graph: "Graph search",
+    threat_intel: "Threat intelligence search",
+    model: "Model call",
+};
+
 /** The text for a value, or the value itself if it is a new one. */
 export const known = (names: Record<string, string>, value: string) =>
     Object.hasOwn(names, value) ? names[value] : value;

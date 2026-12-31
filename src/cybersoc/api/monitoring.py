@@ -1,4 +1,5 @@
-"""What the monitoring page shows: numbers from the audit log and the cases, and the prompt files.
+"""What the monitoring page shows: numbers from the audit log, the cases and their traces, and the
+prompt files.
 
 No prompt, answer, error message or comment leaves this module: they can hold text of an alert.
 """
@@ -25,6 +26,7 @@ from cybersoc.api.models import (
     PromptFile,
     Source,
     StepTimes,
+    ToolCalls,
 )
 
 # The versions come from the agents. `api/graph.py` gives the same ones to the graph.
@@ -43,7 +45,11 @@ class CheckedAnswer:
 
 
 def monitoring(
-    source: Source, cases: Iterable[CaseSummary], answers: Iterable[CheckedAnswer], log: Path
+    source: Source,
+    cases: Iterable[CaseSummary],
+    answers: Iterable[CheckedAnswer],
+    log: Path,
+    tool_calls: ToolCalls,
 ) -> Monitoring:
     # A crash can write the same approval twice, with the same number: only the last one counts.
     lines = {(line.case_id, line.seq): line for line in (read_audit(log) if log.exists() else ())}
@@ -76,6 +82,7 @@ def monitoring(
         steps=_steps(records),
         calls=_calls(records),
         checks=_checks(answers, records),
+        tool_calls=tool_calls,
         prompts=prompt_files(),
     )
 

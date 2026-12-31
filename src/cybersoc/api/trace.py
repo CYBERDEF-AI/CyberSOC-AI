@@ -11,6 +11,7 @@ that cannot be written is an error: no call goes unrecorded.
 import sqlite3
 import subprocess
 import time
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
@@ -18,13 +19,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
+from statistics import median
+from typing import get_args
 
 from cybersoc.agents.audit import AuditRecord, read_audit
 from cybersoc.agents.interfaces import Investigator
 from cybersoc.agents.investigation import RetrievalInvestigator
 from cybersoc.agents.llm import LLM, PROMPTS, LLMError, LLMResult, T, load_prompt
 from cybersoc.api.model import InstalledModel
-from cybersoc.api.models import CaseTrace, Source, TraceRow, Versions
+from cybersoc.api.models import CallTotals, CaseTrace, Source, ToolCalls, TraceRow, Versions
 from cybersoc.retrieval.contracts import RetrievalRequest, RetrievalResponse, Retriever
 
 SCHEMA = """
@@ -132,6 +135,46 @@ class Trace:
             source=source,
             recorded=any(event.kind == "started" for event in events),
             rows=tuple(sorted(rows, key=lambda row: row.started_at)),  # a step before its calls
+        )
+
+    def totals(self, cases: Iterable[str]) -> ToolCalls:
+        """The calls of all traces, for the monitoring page. `cases` are the saved cases."""
+        with closing(sqlite3.connect(self.path)) as db:
+            events = db.execute(
+                "SELECT case_id, kind, name, duration_ms, error, outcome FROM events"
+                " ORDER BY number"
+            ).fetchall()
+        times: dict[str, list[int]] = defaultdict(list)
+        errors: dict[str, Counter[str]] = defaultdict(Counter)
+        having: dict[str, set[str]] = defaultdict(set)  # the cases that have a row of this kind
+        approved = blocked = 0
+        for case_id, kind, name, duration_ms, error, outcome in events:
+            having[kind].add(case_id)
+            approved += kind == "decision" and outcome == "approve"
+            blocked += kind == "blocked"
+            if kind in ("search", "model"):
+                tool = name if kind == "search" else kind
+                if error:
+                    errors[tool][error] += 1
+                else:
+                    times[tool].append(duration_ms)
+        ids = set(cases)
+        return ToolCalls(
+            tools=tuple(
+                CallTotals(
+                    tool=tool,
+                    calls=len(times[tool]) + errors[tool].total(),
+                    failed=errors[tool].total(),
+                    median_ms=round(median(times[tool])) if times[tool] else None,
+                    errors=dict(errors[tool].most_common()),
+                )
+                for tool in get_args(CallTotals.model_fields["tool"].annotation)
+            ),
+            cases=len(ids),
+            not_traced=len(ids - having["started"]),
+            not_ready=len(ids & having["not_ready"]),
+            approvals=approved + blocked,
+            blocked=blocked,
         )
 
 
