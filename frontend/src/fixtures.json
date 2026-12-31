@@ -381,6 +381,100 @@
         "disabled_users": [],
         "tickets": []
     },
+    "monitoring": {
+        "source": "fake",
+        "statuses": {
+            "running": 0,
+            "waiting": 0,
+            "executed": 1,
+            "rejected": 1,
+            "refused": 1,
+            "failed": 1
+        },
+        "failed": [
+            {
+                "case_id": "DEMO-004",
+                "step": "response",
+                "error": "api"
+            }
+        ],
+        "approved": 2,
+        "rejected": 1,
+        "steps": [
+            {
+                "step": "triage",
+                "runs": 4,
+                "errors": 0,
+                "median_ms": 23418,
+                "longest_ms": 38971
+            },
+            {
+                "step": "investigation",
+                "runs": 4,
+                "errors": 0,
+                "median_ms": 23418,
+                "longest_ms": 38971
+            },
+            {
+                "step": "response",
+                "runs": 4,
+                "errors": 1,
+                "median_ms": 23418,
+                "longest_ms": 38971
+            },
+            {
+                "step": "approval",
+                "runs": 3,
+                "errors": 0,
+                "median_ms": 23418,
+                "longest_ms": 38971
+            },
+            {
+                "step": "execute",
+                "runs": 3,
+                "errors": 0,
+                "median_ms": 23418,
+                "longest_ms": 38971
+            }
+        ],
+        "calls": [
+            {
+                "step": "triage",
+                "prompt_version": "triage-v2",
+                "model": "fake",
+                "calls": 4,
+                "median_ms": 23418,
+                "median_prompt_tokens": 0,
+                "median_answer_tokens": 0
+            },
+            {
+                "step": "response",
+                "prompt_version": "response-v2",
+                "model": "fake",
+                "calls": 3,
+                "median_ms": 23418,
+                "median_prompt_tokens": 0,
+                "median_answer_tokens": 0
+            }
+        ],
+        "prompts": [
+            {
+                "version": "response-v1",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "use": "none"
+            },
+            {
+                "version": "single-v1",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "use": "evaluation"
+            },
+            {
+                "version": "triage-v2",
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "use": "app"
+            }
+        ]
+    },
     "graph": {
         "source": "fake",
         "matches": [

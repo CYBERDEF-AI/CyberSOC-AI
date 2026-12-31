@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from cybersoc.agents.audit import Step
 from cybersoc.agents.graph import CaseStatus
 from cybersoc.agents.state import ExecutionResult, Finding, ProposedAction, Triage
 from cybersoc.data.schemas.contracts import Contract, Identifier, Text, Timestamp
@@ -103,3 +104,51 @@ class GraphAnswer(Contract):
     matches: tuple[GraphMatch, ...]
     rows: tuple[GraphRow, ...]  # empty unless there is exactly one match
     more: bool  # some rows were left out
+
+
+class FailedCase(Contract):
+    """The message of the error is in the audit log only."""
+
+    case_id: Identifier
+    # Both are missing if no step wrote the error, for example when the model was not ready.
+    step: Step | None
+    error: Literal["api", "cut", "invalid", "error"] | None
+
+
+class StepTimes(Contract):
+    """The times are missing if every run failed."""
+
+    step: Step
+    runs: int
+    errors: int
+    median_ms: int | None
+    longest_ms: int | None
+
+
+class ModelCalls(Contract):
+    step: Step
+    prompt_version: Text | None
+    model: Text
+    calls: int
+    median_ms: int
+    median_prompt_tokens: int
+    median_answer_tokens: int
+
+
+class PromptFile(Contract):
+    version: Text
+    sha256: Text  # of the file as it is now, not of the prompt that an old case used
+    use: Literal["app", "evaluation", "none"]
+
+
+class Monitoring(Contract):
+    """Numbers and names only."""
+
+    source: Source
+    statuses: dict[CaseStatus, int]
+    failed: tuple[FailedCase, ...]
+    approved: int
+    rejected: int
+    steps: tuple[StepTimes, ...]
+    calls: tuple[ModelCalls, ...]
+    prompts: tuple[PromptFile, ...]

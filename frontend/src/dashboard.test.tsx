@@ -630,6 +630,64 @@ describe("start a case", () => {
     });
 });
 
+describe("monitoring", () => {
+    const PAGE = "#/monitoring";
+    const table = (name: string) => within(screen.getByRole("table", { name }));
+
+    test("opens from the header and shows every part", async () => {
+        serve({ "/cases": [{ body: [] }], "/monitoring": [{ body: fixtures.monitoring }] });
+        open("");
+        expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("href")).toBe(PAGE);
+        await act(async () => {
+            window.location.hash = PAGE;
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+        });
+        expect(await screen.findByText("FAKE DATA")).toBeTruthy();
+        const number = (name: string) => screen.getByText(name).closest("div")!.lastChild!.textContent;
+        expect(["Executed", "Rejected", "Refused", "Failed"].map((name) =>
+            screen.getAllByText(name)[0].closest("div")!.lastChild!.textContent,
+        )).toEqual(["1", "1", "1", "1"]);
+        expect(number("Approved")).toBe("2");
+        const failed = table("Failed cases");
+        expect(failed.getByRole("link", { name: "DEMO-004" }).getAttribute("href")).toBe(
+            "#/cases/DEMO-004",
+        );
+        expect(failed.getByText("The model server gave an error")).toBeTruthy();
+        expect(table("Time per step").getAllByText("23.4 s").length).toBeGreaterThan(1);
+        expect(table("Model calls").getByText("triage-v2")).toBeTruthy();
+        const row = table("Prompt files").getByText("triage-v2").closest("tr")!;
+        expect(row.textContent).toBe("triage-v2In use333333333333");
+        expect(table("Prompt files").getByText("Evaluation only")).toBeTruthy();
+    });
+
+    test("says what is empty and what the log does not hold", async () => {
+        const empty = { ...fixtures.monitoring, source: "graph", steps: [], calls: [] };
+        const failed = [{ case_id: "A-1", step: null, error: null }];
+        serve({ "/monitoring": [{ body: { ...empty, failed } }, { body: { ...empty, failed: [] } }] });
+        open(PAGE);
+        expect(await screen.findByText("Not in the audit log")).toBeTruthy();
+        expect(screen.getByText("No step has run yet.")).toBeTruthy();
+        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        fireEvent.click(button("Reload"));
+        expect(await screen.findByText("No case failed.")).toBeTruthy();
+    });
+
+    test("a step that always failed has no time", async () => {
+        const steps = [{ step: "triage", runs: 2, errors: 2, median_ms: null, longest_ms: null }];
+        serve({ "/monitoring": [{ body: { ...fixtures.monitoring, steps } }] });
+        open(PAGE);
+        await screen.findByText("Time per step");
+        expect(table("Time per step").getAllByText("–")).toHaveLength(2);
+    });
+
+    test("an error is shown and nothing is invented", async () => {
+        serve({ "/monitoring": [{ status: 503 }] });
+        open(PAGE);
+        expect((await screen.findByRole("alert")).textContent).toContain("Not available");
+        expect(screen.queryByRole("table")).toBeNull();
+    });
+});
+
 describe("loading errors", () => {
     test.each([
         [401, "Reload the page to log in"],
