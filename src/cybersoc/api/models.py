@@ -69,6 +69,7 @@ class CaseDetail(Contract):
     findings: tuple[Finding, ...]
     verdict: Verdict | None
     proposed_action: ProposedAction | None
+    warnings: tuple[Text, ...]  # empty unless the case waits for a decision
     execution_result: ExecutionResult | None
     decided: Decided | None
 

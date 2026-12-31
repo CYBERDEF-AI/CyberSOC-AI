@@ -142,6 +142,7 @@
             "target": "192.0.2.98",
             "reason": "Fake verdict, no model was called."
         },
+        "warnings": [],
         "execution_result": null,
         "decided": null
     },
@@ -196,6 +197,7 @@
         ],
         "verdict": null,
         "proposed_action": null,
+        "warnings": [],
         "execution_result": null,
         "decided": null
     },
@@ -286,6 +288,7 @@
             "target": "192.0.2.98",
             "reason": "Fake verdict, no model was called."
         },
+        "warnings": [],
         "execution_result": {
             "case_id": "DEMO-001",
             "status": "executed",
@@ -361,6 +364,7 @@
             "target": "ws-99.astervale.example",
             "reason": "Fake verdict, no model was called."
         },
+        "warnings": [],
         "execution_result": {
             "case_id": "DEMO-003",
             "status": "refused",
