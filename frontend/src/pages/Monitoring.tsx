@@ -2,31 +2,17 @@ import type { ReactNode } from "react";
 
 import { type Monitoring as Data, getMonitoring, loadError } from "../api";
 import { FakeLabel, Status } from "../components/Badge";
-import { exact, words } from "../text";
+import { ERRORS, exact, known, time, words } from "../text";
 import { useLoad } from "../useLoad";
 
-const ERRORS: Record<string, string> = {
-    api: "The model server gave an error",
-    cut: "The answer was too long",
-    invalid: "The answer had a wrong format",
-    error: "Another error",
-};
 const USES: Record<string, string> = {
     app: "In use",
     evaluation: "Evaluation only",
     none: "Not used by the app",
 };
-const known = (names: Record<string, string>, value: string) =>
-    Object.hasOwn(names, value) ? names[value] : value;
 
 /** A count never stands alone: "1 of 3". */
 const of = (count: number, total: number) => `${count} of ${total}`;
-
-/** 23418 as "23.4 s". */
-function time(ms: number | null): string {
-    if (ms === null) return "–";
-    return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
-}
 
 /** Numbers about the agents and the prompts. It changes nothing. */
 export function Monitoring() {
@@ -151,8 +137,8 @@ function Numbers({ data }: { data: Data }) {
                 ))}
             </Table>
             <p className="quiet">
-                Times are for steps without an error. The time that a person takes to decide is not
-                measured.
+                Times are for steps without an error. The time that a person takes to decide is on
+                the page of each case.
             </p>
             <Table
                 title="Model calls"

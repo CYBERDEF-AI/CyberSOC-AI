@@ -377,6 +377,213 @@
             "comment": "Seen in the firewall log."
         }
     },
+    "trace": {
+        "case_id": "DEMO-001",
+        "source": "fake",
+        "recorded": true,
+        "rows": [
+            {
+                "kind": "started",
+                "name": null,
+                "started_at": "2026-12-26T12:00:00Z",
+                "duration_ms": null,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "step",
+                "name": "triage",
+                "started_at": "2026-12-26T12:00:01Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "model",
+                "name": null,
+                "started_at": "2026-12-26T12:00:02Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": "prompt-v2",
+                    "prompt_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                    "model": "fake",
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "step",
+                "name": "investigation",
+                "started_at": "2026-12-26T12:00:03Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "step",
+                "name": "response",
+                "started_at": "2026-12-26T12:00:04Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "model",
+                "name": null,
+                "started_at": "2026-12-26T12:00:05Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": "prompt-v2",
+                    "prompt_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                    "model": "fake",
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "waiting",
+                "name": null,
+                "started_at": "2026-12-26T12:00:06Z",
+                "duration_ms": null,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "decision",
+                "name": null,
+                "started_at": "2026-12-26T12:00:07Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": "approve",
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "step",
+                "name": "approval",
+                "started_at": "2026-12-26T12:00:08Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": null,
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            },
+            {
+                "kind": "step",
+                "name": "execute",
+                "started_at": "2026-12-26T12:00:09Z",
+                "duration_ms": 23418,
+                "results": null,
+                "error": null,
+                "outcome": "executed",
+                "versions": {
+                    "prompt": null,
+                    "prompt_sha256": null,
+                    "model": null,
+                    "model_digest": null,
+                    "corpus": null,
+                    "retriever": null,
+                    "index": null,
+                    "commit": null,
+                    "files_changed": null
+                }
+            }
+        ]
+    },
     "sandbox": {
         "blocked_ips": [
             "192.0.2.98"

@@ -21,6 +21,7 @@ from cybersoc.api.models import (
     AlertSummary,
     CaseDetail,
     CaseSummary,
+    CaseTrace,
     DecisionRequest,
     GraphAnswer,
     Monitoring,
@@ -123,6 +124,12 @@ def create_app(
     @app.get("/cases/{case_id}")
     def get_case(case_id: str, user: User) -> CaseDetail:
         return find(case_id)
+
+    @app.get("/cases/{case_id}/trace")
+    def show_trace(case_id: str, user: User) -> CaseTrace:
+        find(case_id)
+        with _unavailable():
+            return workflow.trace(case_id)
 
     @app.post("/cases/{case_id}/decision", dependencies=[Depends(own_json)])
     def decide(case_id: str, body: DecisionRequest, user: User) -> ExecutionResult:

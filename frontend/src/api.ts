@@ -88,6 +88,35 @@ export interface CaseDetail {
     decided: { decision: string; decided_by: string; comment: string | null } | null;
 }
 
+export interface TraceRow {
+    kind: string;
+    name: string | null; // of a step or a search
+    started_at: string;
+    duration_ms: number | null; // for a decision, how long the case waited for it
+    results: number | null;
+    error: string | null;
+    outcome: string | null;
+    // Missing means "not recorded".
+    versions: {
+        prompt: string | null;
+        prompt_sha256: string | null;
+        model: string | null;
+        model_digest: string | null;
+        corpus: string | null;
+        retriever: string | null;
+        index: string | null;
+        commit: string | null;
+        files_changed: boolean | null;
+    };
+}
+
+export interface CaseTrace {
+    case_id: string;
+    source: string;
+    recorded: boolean; // false for a case that is older than the trace
+    rows: TraceRow[];
+}
+
 export interface GraphAnswer {
     source: string;
     matches: { name: string; kind: string }[];
@@ -174,6 +203,8 @@ const get = <T>(path: string, wait = 15_000) =>
 
 export const listCases = () => get<CaseSummary[]>("/cases");
 export const getCase = (id: string) => get<CaseDetail>(`/cases/${encodeURIComponent(id)}`);
+export const getTrace = (id: string) =>
+    get<CaseTrace>(`/cases/${encodeURIComponent(id)}/trace`);
 export const listAlerts = () => get<AlertSummary[]>("/alerts");
 export const getSandbox = () => get<Sandbox>("/sandbox");
 export const getMonitoring = () => get<Monitoring>("/monitoring");

@@ -5,6 +5,7 @@ import { decide, decisionError, getCase, getSandbox, loadError } from "../api";
 import { FakeLabel, NotSearchedLabel, Severity, Status } from "../components/Badge";
 import { Decision } from "../components/Decision";
 import { SandboxState } from "../components/SandboxState";
+import { Trace } from "../components/Trace";
 import { exact, utc, words } from "../text";
 import { useLoad } from "../useLoad";
 
@@ -32,6 +33,7 @@ export function CaseDetail({ caseId }: { caseId: string }) {
     const { data, error, reload } = useLoad(load, (item) => item.status === "running");
     const sandbox = useLoad(getSandbox);
     const [notice, setNotice] = useState<Notice | null>(null);
+    const [sent, setSent] = useState(0); // a blocked approval changes the trace, not the status
 
     /** Always reloads, because the result or the proposed action may have changed. */
     async function send(item: Case, choice: Choice, comment: string) {
@@ -50,6 +52,7 @@ export function CaseDetail({ caseId }: { caseId: string }) {
             setNotice({ kind: "error", text: decisionError(failure) });
         }
         await Promise.all([reload(), sandbox.reload()]);
+        setSent((count) => count + 1);
     }
 
     return (
@@ -79,6 +82,7 @@ export function CaseDetail({ caseId }: { caseId: string }) {
                     send={(choice, comment) => send(data, choice, comment)}
                 />
             )}
+            {data && <Trace key={`${data.status}/${sent}`} caseId={data.case_id} />}
             {data && <SandboxState data={sandbox.data} error={sandbox.error} />}
         </>
     );
