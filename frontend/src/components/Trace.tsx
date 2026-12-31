@@ -2,7 +2,7 @@ import { type ReactNode, useCallback } from "react";
 
 import type { CaseTrace, TraceRow } from "../api";
 import { getTrace } from "../api";
-import { ERRORS, exact, known, time, utc, words } from "../text";
+import { ERRORS, exact, known, time, utc } from "../text";
 import { useLoad } from "../useLoad";
 
 const MISSING = "not recorded";
@@ -14,6 +14,11 @@ const KINDS: Record<string, string> = {
     waiting: "Waiting for a decision",
     blocked: "Approval blocked",
     decision: "Decision",
+};
+const SEARCHES: Record<string, string> = {
+    vector: "Vector search",
+    graph: "Graph search",
+    threat_intel: "Threat intelligence search",
 };
 const OUTCOMES: Record<string, string> = {
     approve: "Approved",
@@ -88,7 +93,7 @@ function Rows({ data }: { data: CaseTrace }) {
 
 function title(row: TraceRow): string {
     if (row.kind === "step") return `Step: ${row.name}`;
-    if (row.kind === "search") return `${words(row.name ?? "")} search`;
+    if (row.kind === "search") return known(SEARCHES, row.name ?? "Search");
     return known(KINDS, row.kind);
 }
 

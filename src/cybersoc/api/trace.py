@@ -209,7 +209,10 @@ class TracedSearch:
         self.retriever, self.name, self.trace = retriever, name, trace
 
     def retrieve(self, request: RetrievalRequest) -> RetrievalResponse:
-        with self.trace.call("search", name=self.name) as found:
+        # Threat intelligence shares the graph, and only it sends a `question`. The query itself
+        # stays out of the trace: it can come from the alert.
+        name = "threat_intel" if request.task == "question" else self.name
+        with self.trace.call("search", name=name) as found:
             response = self.retriever.retrieve(request)
             found.results = len(response.evidence)
             found.versions = {

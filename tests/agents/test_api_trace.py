@@ -24,6 +24,7 @@ from test_llm import response
 from cybersoc.agents.audit import read_audit
 from cybersoc.agents.investigation import RetrievalInvestigator
 from cybersoc.agents.llm import OllamaLLM, load_prompt
+from cybersoc.agents.techniques import TECHNIQUES
 from cybersoc.api.auth import hash_password
 from cybersoc.api.fake import FAKE_ALERTS
 from cybersoc.api.graph import AUDIT, open_workflow
@@ -186,6 +187,17 @@ def test_versions_come_from_each_answer(tmp_path):
         }
         for version in ("triage-v2", "rag-v2", "response-v4")
     ]
+
+
+def test_the_lookup_of_threat_intelligence_has_its_own_name(tmp_path):
+    technique = next(name for name in TECHNIQUES if name.startswith("T1110 "))
+    client = Client(TriageAnswer=TRIAGE | {"technique": technique})
+    with server(tmp_path, client) as (workflow, api):
+        run(workflow, api)
+        answer = trace(api)
+    searches = [name for kind, name in names(answer) if kind == "search"]
+    assert searches == ["graph", "vector", "threat_intel"]
+    assert "T1110" not in json.dumps(answer)  # the query stays out
 
 
 def test_the_prompt_hash_is_the_same_for_two_different_alerts(tmp_path):

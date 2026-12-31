@@ -123,7 +123,7 @@ loads with the page, and again after a decision or a new status. There is no liv
 | --- | --- | --- |
 | Case started | The commit, and if any file differed from it when the server started | The table `events` |
 | Step | The length, and the kind of error. For `execute`, also executed, rejected or refused | The audit log |
-| Search | Vector or graph, the number of results, the type of the error, the versions of the corpus, the index and the retriever | `events`, from each search response |
+| Search | Vector, graph or threat intelligence, the number of results, the type of the error, the versions of the corpus, the index and the retriever | `events`, from each search response |
 | Model call | The kind of error, the prompt and its SHA-256, the model and its digest. Failed calls too | `events` |
 | Model not ready | Ollama was off, the model was missing or another one was loaded, before the first step | `events` |
 | Interrupted | The server stopped during the case. The time is when this was noticed | `events` |
@@ -134,6 +134,9 @@ loads with the page, and again after a decision or a new status. There is no liv
   one wrapper around the model client and one around each search. The agents do not know about it.
 - **The hash is of the system prompt only.** The rest of the prompt holds the alert. So the same prompt
   has the same hash in every case, and a changed prompt file gets another one.
+- **Threat intelligence searches the same graph**, for the technique that the triage proposed or a CVE
+  that the alert names. The row does not say which one. Its results are candidates, not findings. Traces
+  from before this name existed say "Graph search".
 - **The digest is of the model that was ready just before the case**, from `/api/tags` of Ollama.
 - **No text leaves.** The rows have no field for a prompt, an answer, the text of an alert or of an
   error, the name of an analyst or a comment. An error is one word, such as `cut` or

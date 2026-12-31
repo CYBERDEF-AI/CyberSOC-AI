@@ -102,7 +102,7 @@ class TraceRow(Contract):
         "blocked",
         "decision",
     ]
-    name: Step | Literal["vector", "graph"] | None = None  # of a step or a search
+    name: Step | Literal["vector", "graph", "threat_intel"] | None = None  # of a step or a search
     started_at: Timestamp
     duration_ms: int | None = None  # for a decision, how long the case waited for it
     results: int | None = None

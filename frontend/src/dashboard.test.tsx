@@ -272,6 +272,7 @@ describe("trace", () => {
             rows: [
                 row({ kind: "search", name: "graph", results: 20, versions: { ...nothing, ...search } }),
                 row({ kind: "search", name: "vector", results: 1 }),
+                row({ kind: "search", name: "threat_intel", results: 100 }),
                 row({ kind: "search", name: "vector", error: "ServiceUnavailable" }),
                 row({ kind: "model", error: "cut", versions: { ...nothing, ...model } }),
                 row({ kind: "blocked", outcome: "target_not_in_alert", duration_ms: null }),
@@ -285,6 +286,7 @@ describe("trace", () => {
         expect(rows).toEqual([
             ["Graph search", "1.5 s", "20 results", "Corpus corpus-1Index graph-042d, retriever graph-0.7.0"],
             ["Vector search", "1.5 s", "1 result", missing],
+            ["Threat intelligence search", "1.5 s", "100 results", missing],
             ["Vector search", "1.5 s", "ServiceUnavailable", missing],
             ["Model call", "1.5 s", "The answer was too long", prompt],
             ["Approval blocked", "–", "The alert does not name the target", ""],
