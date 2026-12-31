@@ -1,7 +1,7 @@
 # Human approval, dashboard, LLMOps and security
 
-Author: Anas. State of the code: 2026-12-31, `main` at `b3793d9`. It includes the analyst warnings
-(pull request #30).
+Author: Anas. State of the code: 2026-12-31, `main` at `b4a0cbe`. It includes the analyst warnings
+(pull request #30) and the trace of each case (pull request #33).
 
 ## 1. Approval and sandbox
 
@@ -21,8 +21,8 @@ investigation and its three helpers, and I built the approval checks, the sandbo
 
 ## 2. FastAPI
 
-The server connects the dashboard to the workflow with 8 endpoints: alerts, start a case, list of cases, one
-case, decision, sandbox, graph and monitoring.
+The server connects the dashboard to the workflow with 9 endpoints: alerts, start a case, list of cases, one
+case, its trace, decision, sandbox, graph and monitoring.
 
 - Every endpoint needs a login. Passwords are saved as scrypt hashes, and there is no default user.
 - A request to start or decide a case is refused if it comes from another website.
@@ -33,6 +33,8 @@ case, decision, sandbox, graph and monitoring.
 
 - **Cases:** the list, and one page per case with the alert, triage, findings with their references, verdict,
   proposed action and result. The analyst sees the exact action and target again before confirming.
+- **Trace:** a table on the case page with each step, search, model call and decision, in order, with its time,
+  errors and versions. It never shows the text of a prompt, an answer or an alert.
 - **Knowledge graph:** search a host or a user and see its direct connections, at most 50. Past cases and
   work orders are never shown, because they hold answers of the evaluation.
 - **Monitoring:** cases by status, human decisions, failed cases, answer checks, errors and time per step,
@@ -42,16 +44,38 @@ case, decision, sandbox, graph and monitoring.
 
 | What exists | What is missing |
 |---|---|
-| An audit log: prompt version, text sent, answer, model, tokens and time of each step | The model digest, the settings and the hash of the prompt |
-| Prompts as versioned files, with their SHA-256 on the page | Proof of the exact prompt that an old case used |
+| An audit log: prompt version, text sent, answer, model, tokens and time of each step | The tokens and the prompt version of a failed call |
+| A trace of each case: the SHA-256 of the system prompt, the model digest, the versions of the search and the commit | The settings, such as the temperature |
+| Prompts as versioned files, with their SHA-256 on the Monitoring page | Proof of the exact prompt for cases from before the trace |
+| Tool-call failures: each failed search or model call is in the trace of its case | Totals: Monitoring counts errors per step, not per tool |
 | Frozen evaluation sets, and saved settings for each run | An experiment tracking tool such as MLflow |
 | CI on each pull request: format, tests and build | A test with a real model in CI, so a worse prompt is not noticed |
 | A monitoring page | Alarms and history charts |
-| Checks for cited IDs that do not exist and for targets that are not in the alert | A hallucination score: no code here can say if a sentence is true |
+| Checks for cited IDs that do not exist and for targets that are not in the alert | They cannot say if a sentence is true |
+| Hallucination, measured once: by AI, with a partial human check (below) | An automatic score, and an independent human review |
 
-On 30 development alerts, once per setup, the setup of the app (agents with hybrid search) got **16 of 30**
-verdicts right. The agents without search got 19, and one single prompt got 20. So we cannot say that the
-agents are more accurate than one prompt. For the 16 of 30, only the totals are saved in Git, not each answer.
+**Accuracy.** On 30 development alerts, the setup of the app (agents with hybrid search) got **17 of 30**
+verdicts right in the newest run. An earlier run with the same code for this setup got 16, so small differences
+prove nothing. The agents with vector search alone got **19**, the agents without search 19, and one single
+prompt 20, with one run each. So we cannot say that the agents are more accurate than one prompt, or that search
+helps. For the hybrid and vector runs, only the totals are saved in Git, not each answer
+([newest runs](../agents/benchmark-results/main-base-d60d50e/README.md)).
+
+**Hallucination.** Claude split 20 saved answers (10 alerts, seed 42) into 117 claims, and marked each one
+against the evidence that the model saw:
+
+| Setup | Claims | Supported | Not supported | Can't tell |
+|---|---:|---:|---:|---:|
+| Single prompt, no search | 55 | 45 | **8** | 2 |
+| Agents with the old search (`rag-v1`) | 62 | 52 | **9** | 1 |
+| Both | 117 | 97 | **17** | 3 |
+
+I checked 36 of the 117 claims: all 21 that the AI did not mark as supported, and 15 random others. We first
+agreed on 27 of 36. After I discussed the differences with Claude, 7 AI marks still differed from my final
+answer, and my answer was used. The other 81 claims have only an AI mark. **So this is not an independent human
+review.** The marking was not blind, and the agents used `rag-v1`, not the search of today. The two setups have
+almost the same share of unsupported claims, so this test does not show that one is better.
+Details: [LLMOps](../llmops.md#hallucination-review).
 
 The Monitoring page shows these median times: triage **23.4 s**, investigation **38.9 s**, response **38.1 s**.
 They come from only 3 cases, saved on my computer and not in Git. In the first case the search was not
@@ -126,7 +150,7 @@ The gaps of each threat are in section 5. The tests have limits too:
 1. Save in the audit log which warnings the analyst saw.
 2. Write new attacks on several different alerts, and test the warning rules on them without changing the rules.
 3. Look for orders in the text of the alert too, also in French. This may help against PI-1.
-4. Chain the audit lines with a hash, and add the prompt hash and the model digest to each line.
+4. Chain the audit lines with a hash, so that an edited or deleted line is noticed.
 5. Hide secrets in the explanation, and refuse a citation that does not exist.
 6. Run the frozen `final` evaluation set once, when nothing changes any more.
 

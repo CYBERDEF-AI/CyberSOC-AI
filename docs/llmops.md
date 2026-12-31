@@ -29,7 +29,8 @@ The page covers the cases of the dashboard only (`artifacts/agents/api/`), not t
 
 ## Quality of the answers
 
-There is **no hallucination score**, because no code here can say if a sentence is true. The page counts
+There is **no automatic hallucination score**, because no code here can say if a sentence is true. It was
+measured once, by AI with a partial human check: see [the review](#hallucination-review). The page counts
 only what code can check, always with the total:
 
 | Check | What it proves | What it does not prove |
@@ -44,6 +45,44 @@ only what code can check, always with the total:
 playbook that does not exist, and the final answer repeated it ([test 1](agents/results.md)). None of
 these checks sees that.
 
+**Tool-call failures** are shown per case: the [trace](#the-trace-of-one-case) has each failed search and
+model call. There are no totals. The page counts errors per step, and does not say which search failed.
+
+### Hallucination review
+
+Done once, on 2026-12-31. It is not automatic, and a new prompt or model needs a new review.
+
+- **Answers:** 20 saved answers from [gpu-run/](agents/gpu-run/): 10 `dev` alerts, each with one single prompt
+  (`gpu-single-none`) and with the agents and the old search (`gpu-multi-both`). The alerts were drawn with
+  seed 42 from the 29 that have both answers. `INV-0137` has none from the agents: its prompt was too long.
+- **Claims:** Claude split the answers into 117 factual claims. Verdicts, proposed actions, repeats and
+  sentences added by our code are not counted.
+- **Marks:** Claude marked all 117 against the evidence that the last model call saw.
+- **Human check:** Anas checked 36: all 21 that the AI did not mark as supported, and 15 random others. The
+  first agreement was 27 of 36. After Anas discussed the differences with Claude, 7 AI marks still differed from
+  the final answer of Anas, and that answer was used. The other 81 have only an AI mark.
+
+| Setup | Claims | Supported | Not supported | Can't tell |
+| --- | ---: | ---: | ---: | ---: |
+| Single prompt, no search | 55 | 45 | 8 (15%) | 2 |
+| Agents with the old search (`rag-v1`) | 62 | 52 | 9 (15%) | 1 |
+| Both | 117 | 97 | 17 (15%) | 3 |
+
+Limits:
+
+- **It is not an independent human review.** Most marks are from an AI alone, and the final human answers came
+  after a discussion with the same AI.
+- **The marking was not blind.**
+- **The agents used `rag-v1`**, not the hybrid search of the app (`rag-v2`). The app was not measured.
+- **Some of the 81 can be wrong.** Of the 15 random claims that the AI called supported, the human check changed 1.
+- **Supported does not mean true.** The finding of the RAG step is written by the model too, and it was not
+  compared with the original documents.
+- The claims of one answer are not independent: 5 of the 8 unsupported claims of the single prompt come from
+  `AVE-AI-009`. So these are counts from 10 alerts, not rates for all alerts.
+
+Every claim, with the first and the final marks:
+[review-final.csv](agents/hallucination-review/review-final.csv).
+
 ## Evaluation results and their versions
 
 Only the evaluation knows the right verdicts, so accuracy is here and not on the page. The API never
@@ -53,11 +92,14 @@ changes that were not committed.
 
 The model is `qwen3.5:4b-q4_K_M` with the digest `d8b0f5e9760c`, except in test 9. Sources:
 [results.md](agents/results.md), the settings in [gpu-run/](agents/gpu-run/), the totals in
-[hybrid-results/](agents/hybrid-results/) and [security-tests.md](agents/security-tests.md).
+[hybrid-results/](agents/hybrid-results/) and
+[benchmark-results/](agents/benchmark-results/main-base-d60d50e/README.md), and
+[security-tests.md](agents/security-tests.md).
 
-**Pull request #31 (`d60d50e`) changed the evaluation.** Before it, a run with vector search alone
-could give the model old alerts, and hybrid search could not. Never put a result from before and one
-from after it in the same comparison.
+**Pull request #31 (`d60d50e`) changed one setup of the evaluation: vector search alone.** Before it, such
+a run could give the model old alerts, and hybrid search could not. So never compare a run with vector
+search alone from before it with one from after it. The code for hybrid search and for no search did not
+change.
 
 ### Before pull request #31: verdicts
 
@@ -108,7 +150,19 @@ no search: the documents came from the test cases, so there is no search version
 
 ### After pull request #31
 
-No result is saved yet. A new one starts its own table here, with the values of its `settings.json`.
+The same 30 `dev` alerts, one run each. Only the totals are saved in Git
+([report](agents/benchmark-results/main-base-d60d50e/README.md)), without the `settings.json`. So the
+SHA-256 of the dataset and the versions of the search are not recorded here.
+
+| Result | Correct | Macro F1 | Missed attacks | Failed answers | Prompts | Search versions | Commit |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| Agents, vector search alone | 19/30 | 0.617 | 3/8 | 0 | `triage-v2`, `rag-v2`, `response-v4` | not recorded | `d60d50e` |
+| Agents, hybrid search, as in the app | 17/30 | 0.566 | 3/8 | 1 | `triage-v2`, `rag-v2`, `response-v4` | not recorded | `d60d50e` |
+
+- **Hybrid search got 16/30 in test 8 and 17/30 here, with the same code, prompts and model.** So small
+  differences prove nothing, also the two alerts between vector and hybrid.
+- The failed answer is `INV-0137`: its prompt was too long. It counts as wrong.
+- The report does not name the computer, so compare with the runs above with care.
 
 The benchmarks of the model alone and of the search alone are not agent results:
 [slm/results.md](slm/results.md), [retrieval/benchmark.md](retrieval/benchmark.md).
