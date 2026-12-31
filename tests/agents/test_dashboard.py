@@ -34,6 +34,22 @@ def connect(folder: Path, dashboard: Path):
         yield client
 
 
+def stable_monitoring(answer: dict) -> dict:
+    """Without the times and the prompts: a new prompt version must not change the fixtures."""
+    for row in answer["steps"]:
+        if row["median_ms"] is not None:
+            row |= {"median_ms": 23418, "longest_ms": 38971}
+    for row in answer["calls"]:
+        row |= {"median_ms": 23418, "prompt_version": f"{row['step']}-v2"}
+    versions = [("response-v1", "none"), ("single-v1", "evaluation"), ("triage-v2", "app")]
+    file = answer["prompts"][0]
+    answer["prompts"] = [
+        file | {"version": version, "sha256": str(number) * 64, "use": use}
+        for number, (version, use) in enumerate(versions, start=1)
+    ]
+    return answer
+
+
 def real_answers(client: TestClient) -> dict:
     """One real answer of each kind, for the tests in TypeScript."""
 
@@ -55,6 +71,7 @@ def real_answers(client: TestClient) -> dict:
         "afterExecuted": client.get("/cases/DEMO-001").json(),
         "afterRefused": client.get("/cases/DEMO-003").json(),
         "sandbox": client.get("/sandbox").json(),
+        "monitoring": stable_monitoring(client.get("/monitoring").json()),
         "graph": client.get("/graph?name=ws-01").json(),
         "graphSeveral": client.get("/graph?name=ws-01 and nadia").json(),
         "graphNothing": client.get("/graph?name=ws-99").json(),

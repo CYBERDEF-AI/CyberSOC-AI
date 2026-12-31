@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { CaseDetail } from "./pages/CaseDetail";
 import { CaseList } from "./pages/CaseList";
 import { GraphSearch } from "./pages/GraphSearch";
+import { Monitoring } from "./pages/Monitoring";
 
 /** Pages live after the `#`, because `/cases/ID` without it is an API address. */
 const GRAPH = "#/graph";
+const MONITORING = "#/monitoring";
 
 function caseFromHash(hash: string): string | null {
     const match = /^#\/cases\/([^/]+)$/.exec(hash);
@@ -19,6 +21,7 @@ function caseFromHash(hash: string): string | null {
 
 function page(hash: string) {
     if (hash === GRAPH) return <GraphSearch />;
+    if (hash === MONITORING) return <Monitoring />;
     const caseId = caseFromHash(hash);
     return caseId === null ? <CaseList /> : <CaseDetail key={caseId} caseId={caseId} />;
 }
@@ -37,6 +40,9 @@ export function App() {
                 <span>The AI proposes. You decide.</span>
                 <a className="page" href={GRAPH}>
                     Knowledge graph
+                </a>
+                <a className="page" href={MONITORING}>
+                    Monitoring
                 </a>
             </header>
             <main>{page(hash)}</main>

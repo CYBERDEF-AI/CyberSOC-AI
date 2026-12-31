@@ -101,6 +101,32 @@ export interface GraphAnswer {
     more: boolean; // some rows were left out
 }
 
+export interface Monitoring {
+    source: string;
+    statuses: Record<string, number>;
+    // The step and the error are missing if the audit log has no line about the failure.
+    failed: { case_id: string; step: string | null; error: string | null }[];
+    approved: number;
+    rejected: number;
+    steps: {
+        step: string;
+        runs: number;
+        errors: number;
+        median_ms: number | null; // missing if every run failed
+        longest_ms: number | null;
+    }[];
+    calls: {
+        step: string;
+        prompt_version: string | null;
+        model: string;
+        calls: number;
+        median_ms: number;
+        median_prompt_tokens: number;
+        median_answer_tokens: number;
+    }[];
+    prompts: { version: string; sha256: string; use: string }[];
+}
+
 export type Sandbox = Record<string, string[]>;
 export type Choice = "approve" | "reject";
 
@@ -137,6 +163,7 @@ export const listCases = () => get<CaseSummary[]>("/cases");
 export const getCase = (id: string) => get<CaseDetail>(`/cases/${encodeURIComponent(id)}`);
 export const listAlerts = () => get<AlertSummary[]>("/alerts");
 export const getSandbox = () => get<Sandbox>("/sandbox");
+export const getMonitoring = () => get<Monitoring>("/monitoring");
 /** The first search also checks the whole graph, so it may take longer. */
 export const searchGraph = (name: string) =>
     get<GraphAnswer>(`/graph?name=${encodeURIComponent(name)}`, 60_000);

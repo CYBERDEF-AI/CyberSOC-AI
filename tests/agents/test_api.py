@@ -35,6 +35,7 @@ ENDPOINTS = [
     ("GET", "/cases"),
     ("GET", "/cases/DEMO-001"),
     ("GET", "/sandbox"),
+    ("GET", "/monitoring"),
     ("POST", "/cases"),
     ("POST", DECISION),
 ]
@@ -247,7 +248,7 @@ class Broken:
     def fail(self, *_):
         raise RuntimeError("secret detail: /srv/checkpoints.db")
 
-    list_alerts = list_cases = get_case = start = resume = state = fail
+    list_alerts = list_cases = get_case = monitoring = start = resume = state = fail
 
 
 @pytest.mark.parametrize(("method", "path"), ENDPOINTS)

@@ -3,7 +3,7 @@
 from typing import Protocol
 
 from cybersoc.agents.state import Approval, ExecutionResult
-from cybersoc.api.models import AlertSummary, CaseDetail, CaseSummary
+from cybersoc.api.models import AlertSummary, CaseDetail, CaseSummary, Monitoring
 
 
 class Conflict(Exception):
@@ -16,6 +16,8 @@ class Workflow(Protocol):
     def list_cases(self) -> list[CaseSummary]: ...
 
     def get_case(self, case_id: str) -> CaseDetail | None: ...
+
+    def monitoring(self) -> Monitoring: ...
 
     def start(self, alert_id: str) -> CaseSummary | None:
         """Save a new case and return at once. None means an unknown alert."""

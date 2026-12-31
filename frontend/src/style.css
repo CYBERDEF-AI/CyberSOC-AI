@@ -40,6 +40,9 @@ main {
     font-size: 1rem;
     text-decoration: underline;
 }
+.top .page + .page {
+    margin-left: 0;
+}
 a {
     color: #0b57a4;
 }
@@ -144,6 +147,21 @@ dd {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
     gap: 1rem;
     margin: 0;
+}
+.tiles dd {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+caption {
+    padding: 1rem 1rem 0.3rem;
+    text-align: left;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+.number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .finding + .finding {
     border-top: 1px solid var(--line);

@@ -23,6 +23,7 @@ from cybersoc.api.models import (
     CaseSummary,
     DecisionRequest,
     GraphAnswer,
+    Monitoring,
     StartRequest,
 )
 from cybersoc.api.neighbours import GraphBusy, GraphOff, Lookup
@@ -133,6 +134,11 @@ def create_app(
     def sandbox_state(user: User) -> dict[str, list[str]]:
         with _unavailable():
             return sandbox.state()
+
+    @app.get("/monitoring")
+    def show_monitoring(user: User) -> Monitoring:
+        with _unavailable():
+            return workflow.monitoring()
 
     @app.get("/graph")
     def search_graph(

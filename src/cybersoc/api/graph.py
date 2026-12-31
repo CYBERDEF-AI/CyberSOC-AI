@@ -18,6 +18,7 @@ from threading import Lock, Thread
 
 from langgraph.graph.state import CompiledStateGraph
 
+from cybersoc.agents import response, triage
 from cybersoc.agents.audit import AuditLog
 from cybersoc.agents.executor import Executor
 from cybersoc.agents.graph import (
@@ -41,14 +42,17 @@ from cybersoc.api.models import (
     CaseStatus,
     CaseSummary,
     Decided,
+    Monitoring,
     Source,
     Verdict,
 )
+from cybersoc.api.monitoring import monitoring
 from cybersoc.api.workflow import Conflict
 from cybersoc.data.schemas.evaluation import InvestigationInput
 
 logger = logging.getLogger(__name__)
 
+AUDIT = "audit.jsonl"
 NOT_IN_ALERT = (
     "Approve is blocked: the alert and its evidence do not name this target. You can still reject."
 )
@@ -151,6 +155,9 @@ class GraphWorkflow:
                 decided=decided,
             )
         return None
+
+    def monitoring(self) -> Monitoring:
+        return monitoring(self.source, self.list_cases(), self.path.parent / AUDIT)
 
     def start(self, alert_id: str) -> CaseSummary | None:
         alert = self.alerts.get(alert_id)
@@ -391,10 +398,18 @@ def open_workflow(
     """Everything about the cases is in `folder`: delete all of it, or nothing."""
     sandbox = Sandbox(folder / "sandbox.sqlite")
     run_id = f"api-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
-    audit = AuditLog(folder / "audit.jsonl", run_id, lambda: datetime.now(UTC))
+    audit = AuditLog(folder / AUDIT, run_id, lambda: datetime.now(UTC))
     with open_checkpointer(folder / "checkpoints.sqlite") as checkpointer:
         executor = Executor(sandbox, inventory)
-        graph = build_graph(llm, investigator, executor, audit, checkpointer)
+        graph = build_graph(
+            llm,
+            investigator,
+            executor,
+            audit,
+            checkpointer,
+            response_version=response.PROMPT_VERSION,
+            triage_version=triage.PROMPT_VERSION,
+        )
         workflow = GraphWorkflow(folder / "cases.sqlite", graph, sandbox, alerts, source, check)
         try:
             yield workflow

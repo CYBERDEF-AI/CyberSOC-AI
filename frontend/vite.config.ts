@@ -22,7 +22,13 @@ export default defineConfig({
         host: "127.0.0.1",
         port: 5173,
         strictPort: true,
-        proxy: { "/alerts": proxy, "/cases": proxy, "/graph": proxy, "/sandbox": proxy },
+        proxy: {
+            "/alerts": proxy,
+            "/cases": proxy,
+            "/graph": proxy,
+            "/monitoring": proxy,
+            "/sandbox": proxy,
+        },
     },
     test: { environment: "jsdom", setupFiles: "src/setup.ts", restoreMocks: true },
 });
