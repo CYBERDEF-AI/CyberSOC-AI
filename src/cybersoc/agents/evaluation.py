@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from cybersoc.agents import single, triage
 from cybersoc.agents.audit import AuditLog, StepError
+from cybersoc.agents.citations import cited_ids
 from cybersoc.agents.graph import build_graph, case_status, load_case, open_checkpointer, start_case
 from cybersoc.agents.helpers import kg, rag, threat_intel
 from cybersoc.agents.helpers.common import HelperResult, Records, references
@@ -67,8 +68,6 @@ LABELS: tuple[str, ...] = get_args(Classification)
 ACTIONS: tuple[str, ...] = get_args(Action)
 BROKEN_KINDS = ("api", "cut", "invalid")
 RUN_SUFFIX = re.compile(r"^(?P<source>.+)-r(?P<run>[1-9][0-9]*)$")
-CITATION = re.compile(r"\[([^\]]+)\]")
-CITED_ID = re.compile(r"^[EFS][0-9]+$")
 Count = Annotated[int, Field(ge=0)]
 Hides = Callable[[str, RefKey], bool]  # case id, record: whether the case must not see it
 # Short names for the confusion rows of scores.md.
@@ -1021,16 +1020,6 @@ def machine() -> dict[str, JsonValue]:
 
 
 # --- Scores -------------------------------------------------------------------------------------
-
-
-def cited_ids(text: str) -> tuple[str, ...]:
-    """Ids in square brackets: [E1], [F2] or [E1, F2]. Other bracket text is not a citation."""
-    return tuple(
-        token.strip()
-        for group in CITATION.findall(text)
-        for token in group.split(",")
-        if CITED_ID.fullmatch(token.strip())
-    )
 
 
 def read_answers(folder: Path) -> tuple[dict, list[AnswerLine]]:

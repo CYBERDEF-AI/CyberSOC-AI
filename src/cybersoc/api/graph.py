@@ -20,6 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from cybersoc.agents import response, triage
 from cybersoc.agents.audit import AuditLog
+from cybersoc.agents.citations import cited_ids
 from cybersoc.agents.executor import Executor
 from cybersoc.agents.graph import (
     build_graph,
@@ -46,7 +47,7 @@ from cybersoc.api.models import (
     Source,
     Verdict,
 )
-from cybersoc.api.monitoring import monitoring
+from cybersoc.api.monitoring import CheckedAnswer, monitoring
 from cybersoc.api.workflow import Conflict
 from cybersoc.data.schemas.evaluation import InvestigationInput
 
@@ -157,7 +158,13 @@ class GraphWorkflow:
         return None
 
     def monitoring(self) -> Monitoring:
-        return monitoring(self.source, self.list_cases(), self.path.parent / AUDIT)
+        cases = self._cases()
+        return monitoring(
+            self.source,
+            [self._summary(saved) for saved in reversed(cases)],
+            [check_answer(saved.case) for saved in cases if saved.case and saved.case.answer],
+            self.path.parent / AUDIT,
+        )
 
     def start(self, alert_id: str) -> CaseSummary | None:
         alert = self.alerts.get(alert_id)
@@ -333,6 +340,19 @@ class GraphWorkflow:
             # Broken characters must not stop the whole list: `_read` finds them, case by case.
             db.text_factory = lambda raw: raw.decode(errors="surrogateescape")
             return db.execute(statement, values).fetchall()
+
+
+def check_answer(case: Case) -> CheckedAnswer:
+    """Whether the ids and the target of an answer exist. It cannot say that the answer is true."""
+    cited = cited_ids(case.answer.explanation)
+    known = {*response.evidence_ids(case.input), *(finding.id for finding in case.findings)}
+    contains = case.answer.action in CONTAINMENT
+    return CheckedAnswer(
+        case_id=case.case_id,
+        unknown_id=not known.issuperset(cited),
+        no_id=not cited,
+        target_not_in_alert=not names_target(case.input, case.answer.target) if contains else None,
+    )
 
 
 def names_target(alert: InvestigationInput, target: str) -> bool:

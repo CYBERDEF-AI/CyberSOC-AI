@@ -19,6 +19,9 @@ const USES: Record<string, string> = {
 const known = (names: Record<string, string>, value: string) =>
     Object.hasOwn(names, value) ? names[value] : value;
 
+/** A count never stands alone: "1 of 3". */
+const of = (count: number, total: number) => `${count} of ${total}`;
+
 /** 23418 as "23.4 s". */
 function time(ms: number | null): string {
     if (ms === null) return "–";
@@ -49,6 +52,8 @@ export function Monitoring() {
 }
 
 function Numbers({ data }: { data: Data }) {
+    const cases = Object.values(data.statuses).reduce((sum, count) => sum + count, 0);
+    const decisions = data.approved + data.rejected;
     return (
         <>
             <section>
@@ -59,7 +64,7 @@ function Numbers({ data }: { data: Data }) {
                             <dt>
                                 <Status value={status} />
                             </dt>
-                            <dd>{count}</dd>
+                            <dd>{of(count, cases)}</dd>
                         </div>
                     ))}
                 </dl>
@@ -69,13 +74,17 @@ function Numbers({ data }: { data: Data }) {
                 <dl className="tiles">
                     <div>
                         <dt>Approved</dt>
-                        <dd>{data.approved}</dd>
+                        <dd>{of(data.approved, decisions)}</dd>
                     </div>
                     <div>
                         <dt>Rejected</dt>
-                        <dd>{data.rejected}</dd>
+                        <dd>{of(data.rejected, decisions)}</dd>
                     </div>
                 </dl>
+                <p className="quiet">
+                    A rejection does not prove that the model was wrong, and an approval does not prove
+                    that it was right.
+                </p>
             </section>
             <Table title="Failed cases" heads={["Case", "Step", "Error"]} empty="No case failed.">
                 {data.failed.map((item) => (
@@ -89,15 +98,53 @@ function Numbers({ data }: { data: Data }) {
                 ))}
             </Table>
             <Table
-                title="Time per step"
-                heads={["Step", "#Runs", "#Errors", "#Median", "#Longest"]}
+                title="Answer checks"
+                heads={["Prompt", "#Unknown ID cited", "#No ID in brackets", "#Target not in the alert"]}
+                empty="No answer to check yet."
+            >
+                {data.checks.map((row, index) => (
+                    <tr key={index}>
+                        <td>
+                            {row.prompt_version ? exact(row.prompt_version) : "Not in the audit log"}
+                        </td>
+                        <td className="number">{of(row.unknown_ids, row.answers)}</td>
+                        <td className="number">{of(row.no_ids, row.answers)}</td>
+                        <td className="number">{of(row.targets_not_in_alert, row.containments)}</td>
+                    </tr>
+                ))}
+            </Table>
+            <p className="notice">
+                <strong>Zero does not mean “no hallucination”.</strong> These checks only find cited ids
+                that do not exist and targets that the alert does not name. They cannot see a false
+                sentence with a real id, or a target that an attacker wrote in the alert. An id without
+                brackets is not checked. Targets are counted only for answers that block, isolate or
+                disable something.
+            </p>
+            <Table
+                title="Errors per step"
+                heads={["Step", "#Wrong format", "#Too long", "#Model server", "#Other"]}
                 empty="No step has run yet."
             >
                 {data.steps.map((row) => (
                     <tr key={row.step}>
                         <td>{words(row.step)}</td>
-                        <td className="number">{row.runs}</td>
-                        <td className="number">{row.errors}</td>
+                        {[row.invalid, row.cut, row.api, row.other].map((count, index) => (
+                            <td key={index} className="number">
+                                {of(count, row.runs)}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+            </Table>
+            <Table
+                title="Time per step"
+                heads={["Step", "#Runs without an error", "#Median", "#Longest"]}
+                empty="No step has run yet."
+            >
+                {data.steps.map((row) => (
+                    <tr key={row.step}>
+                        <td>{words(row.step)}</td>
+                        <td className="number">{of(row.runs - row.errors, row.runs)}</td>
                         <td className="number">{time(row.median_ms)}</td>
                         <td className="number">{time(row.longest_ms)}</td>
                     </tr>

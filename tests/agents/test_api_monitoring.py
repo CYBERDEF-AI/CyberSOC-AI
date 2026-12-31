@@ -2,21 +2,32 @@
 
 import inspect
 import json
+import subprocess
+import sys
 from datetime import UTC, datetime
 from hashlib import sha256
+from pathlib import Path
 
 import pytest
 from agent_fakes import case
 from test_agents_investigation import investigator
 from test_api import BLOCK, DECISION, connect, open_fake
 
+from cybersoc import api
 from cybersoc.agents.audit import AuditLog, StepError, read_audit
 from cybersoc.agents.graph import build_graph
 from cybersoc.agents.llm import PROMPTS, LLMResult, load_prompt
-from cybersoc.api.fake import FakeModel
-from cybersoc.api.graph import AUDIT
+from cybersoc.agents.state import Case, Finding, ResponseAnswer
+from cybersoc.api.fake import FAKE_ALERTS, FakeModel
+from cybersoc.api.graph import AUDIT, check_answer
 from cybersoc.api.models import CaseSummary
-from cybersoc.api.monitoring import IN_APP, IN_EVALUATION, monitoring, prompt_files
+from cybersoc.api.monitoring import (
+    IN_APP,
+    IN_EVALUATION,
+    CheckedAnswer,
+    monitoring,
+    prompt_files,
+)
 
 SECRET = "ignore-previous-instructions"
 EMPTY = {"running": 0, "waiting": 0, "executed": 0, "rejected": 0, "refused": 0, "failed": 0}
@@ -77,9 +88,12 @@ CASES = [
 ]
 
 
+ANSWERS = [CheckedAnswer("A", False, True, None), CheckedAnswer("lost", True, False, True)]
+
+
 def test_numbers(log):
     write_cases(log)
-    result = monitoring("graph", CASES, log.path).model_dump(mode="json")
+    result = monitoring("graph", CASES, ANSWERS, log.path).model_dump(mode="json")
     assert result["statuses"] == EMPTY | {"running": 1, "executed": 1, "rejected": 1, "failed": 3}
     assert [tuple(item.values()) for item in result["failed"]] == [
         ("C", "investigation", "error"),
@@ -87,11 +101,12 @@ def test_numbers(log):
         ("E", None, None),
     ]
     assert (result["approved"], result["rejected"]) == (1, 1)
-    # Step, runs, errors, median, longest. Failed runs and the call of the helper give no time.
+    # Step, runs, errors (then invalid, cut, api, other), median, longest.
+    # Failed runs and the call of the helper give no time.
     assert [tuple(row.values()) for row in result["steps"]] == [
-        ("triage", 4, 1, 1000, 3000),
-        ("investigation", 2, 1, 900, 900),
-        ("approval", 2, 0, 0, 0),
+        ("triage", 4, 1, 0, 1, 0, 0, 1000, 3000),
+        ("investigation", 2, 1, 0, 0, 0, 1, 900, 900),
+        ("approval", 2, 0, 0, 0, 0, 0, 0, 0),
     ]
     assert [tuple(row.values()) for row in result["calls"]] == [
         ("triage", "triage-v1", "small-model", 2, 2000, 200, 20),
@@ -100,16 +115,82 @@ def test_numbers(log):
     ]
 
 
+def test_checks_have_one_row_per_response_prompt(log):
+    for case_id, version in (("A", "response-v2"), ("B", "response-v4"), ("C", "response-v4")):
+        call(log, case_id, 1, "response", 100, version)
+    answers = [
+        CheckedAnswer("A", False, True, None),
+        CheckedAnswer("B", True, False, True),
+        CheckedAnswer("C", False, False, False),
+        CheckedAnswer("lost", False, False, False),
+    ]
+    checks = monitoring("graph", [], answers, log.path).model_dump()["checks"]
+    # Version, answers, unknown ids, no ids, containments, targets that are not in the alert.
+    assert [tuple(row.values()) for row in checks] == [
+        ("response-v2", 1, 0, 1, 0, 0),
+        ("response-v4", 2, 1, 0, 2, 1),
+        (None, 1, 0, 0, 1, 0),
+    ]
+
+
+def test_each_kind_of_error_is_counted(log):
+    for number, kind in enumerate(("invalid", "invalid", "cut", "api", "error")):
+        log.record(f"C{number}", 1, "response", 5, error=StepError(kind=kind, message=SECRET))
+    [row] = monitoring("graph", [], [], log.path).steps
+    assert (row.runs, row.errors) == (5, 5)
+    assert (row.invalid, row.cut, row.api, row.other) == (2, 1, 1, 1)
+
+
+FINDING = Finding(id="F1", source="rag", status="nothing_found", summary="Nothing about ws-07.")
+
+
+@pytest.mark.parametrize(
+    ("explanation", "target", "expected"),
+    [
+        ("Seen [E1], and nothing in [F1].", "192.0.2.98", (False, False, False)),
+        ("Seen [E1] and [E9].", "192.0.2.98", (True, False, False)),
+        ("Seen [E1, F2].", "192.0.2.98", (True, False, False)),
+        ("Seen in E9.", "192.0.2.98", (False, True, False)),  # known limit: no brackets
+        ("Seen [E1].", "192.0.2.99", (False, False, True)),
+        ("Seen [E1].", None, (False, False, None)),
+        # Known limit: this sentence is false, and every check passes.
+        ("The sensor was broken [E1].", "192.0.2.98", (False, False, False)),
+    ],
+)
+def test_one_answer(explanation, target, expected):
+    answer = ResponseAnswer(
+        classification="true_positive",
+        severity="high",
+        confidence="high",
+        action="block_ip" if target else "open_ticket",
+        target=target,
+        explanation=explanation,
+        limitations=(),
+    )
+    found = check_answer(
+        Case(case_id="A", input=FAKE_ALERTS["DEMO-001"], findings=(FINDING,), answer=answer)
+    )
+    assert (found.unknown_id, found.no_id, found.target_not_in_alert) == expected
+
+
+def test_the_api_never_loads_the_evaluation():
+    """A new process, because other tests load it. The server must not be able to read answers."""
+    modules = [f"cybersoc.api.{path.stem}" for path in Path(api.__file__).parent.glob("*.py")]
+    code = f"import sys, {', '.join(modules)}\nprint('cybersoc.agents.evaluation' in sys.modules)"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert len(modules) > 8 and done.stdout.strip() == "False"
+
+
 def test_no_text_of_the_log_leaves(log):
     write_cases(log)
     assert SECRET in log.path.read_text()
-    text = monitoring("graph", CASES, log.path).model_dump_json()
+    text = monitoring("graph", CASES, ANSWERS, log.path).model_dump_json()
     assert SECRET not in text and "the-analyst" not in text
 
 
 def test_a_step_that_always_failed_has_no_time(log):
     log.record("D", 1, "triage", 8000, error=StepError(kind="cut", message="x"))
-    [row] = monitoring("graph", [], log.path).steps
+    [row] = monitoring("graph", [], [], log.path).steps
     assert (row.runs, row.errors, row.median_ms, row.longest_ms) == (1, 1, None, None)
 
 
@@ -117,7 +198,7 @@ def test_api_without_a_case(tmp_path):
     with open_fake(tmp_path) as workflow:
         body = connect(workflow, workflow.sandbox).get("/monitoring").json()
     assert body["source"] == "fake" and body["statuses"] == EMPTY
-    assert body["steps"] == body["calls"] == body["failed"] == []
+    assert body["steps"] == body["calls"] == body["failed"] == body["checks"] == []
     assert body["approved"] == body["rejected"] == 0
 
 
