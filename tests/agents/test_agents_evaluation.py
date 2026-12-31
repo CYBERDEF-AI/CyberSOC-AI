@@ -12,6 +12,7 @@ import json
 import os
 import weakref
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from datetime import UTC, datetime
 from multiprocessing import active_children
 from pathlib import Path
@@ -241,8 +242,7 @@ def test_each_mode_and_search_option(tmp_path, mode, option):
         assert settings["prompts"] == {"single": "single-v1"}
         assert not (folder / "checkpoints.sqlite").exists()
     else:
-        versions = {"vector": "rag-v1", "both": "rag-v2"}
-        rag = {"rag": versions[option]} if option in versions else {}
+        rag = {"rag": "rag-v2"} if option in ("vector", "both") else {}
         assert settings["prompts"] == {"triage": "triage-v2", **rag, "response": "response-v4"}
 
 
@@ -424,7 +424,7 @@ def test_prepared_investigation_runs_after_retrievers_are_released(option):
     assert [f.id for f in output.findings] == FINDINGS[option]
     assert schemas(llm) == (["RagAnswer"] if option in ("vector", "both") else [])
     if output.model_steps:
-        assert output.model_steps[0].prompt_version == ("rag-v2" if option == "both" else "rag-v1")
+        assert output.model_steps[0].prompt_version == "rag-v2"
     direct = evaluation.SelectedInvestigator(search(option), ScriptedLLM()).run(case)
     assert output == direct
 
@@ -444,15 +444,13 @@ def test_prepared_single_keeps_budget_and_audit_refs_without_threat_intel():
     assert len(found.vector.requests) == len(found.graph.requests) == 1
 
 
-def test_prepared_vector_omits_unused_text_and_keeps_the_original_prompt():
+def test_prepared_vector_keeps_only_the_rules_and_gives_the_same_prompt():
     case = update_case(preparation_case(), triage=None)
-    long_doc = Record("long", "policy", "Long", text="x" * 1500 + "unused tail")
-    vector = FakeRetriever("vector", [(long_doc, [])])
-    found = Search(vector, None, facts(long_doc), {}, evaluation.hides_nothing)
-    prepared = evaluation.prepare_evidence(case, found, "single")
-    assert "unused tail" not in prepared.model_dump_json()
+    prepared = evaluation.prepare_evidence(case, search("vector"), "single")
+    assert "Notify the owner" in DOC.text
+    assert "Notify the owner" not in prepared.model_dump_json()
     restored = evaluation.PreparedEvidence.model_validate_json(prepared.model_dump_json())
-    expected = single.prepare_single(case, single.search_results((long_doc.passage,), None))
+    expected = single.prepare_single(case, single.search_results((EXCERPT,), None))
     assert restored.single_prompt(case) == expected
 
 
@@ -544,11 +542,22 @@ def test_both_checks_even_an_own_record_only_on_a_graph_path(tmp_path):
     assert schemas(llm) == ["TriageAnswer"]
 
 
-def test_vector_alone_keeps_its_original_prompt_and_full_document(tmp_path):
-    _, llm = run(tmp_path, option="vector", ids=("INV-0001",))
-    system, user, _ = llm.calls[1]
-    assert system == load_prompt("rag-v1")
-    assert json.loads(user)["passages"][0]["text"] == DOC.text
+@pytest.mark.parametrize("mode", ["single", "multi"])
+@pytest.mark.parametrize("option", ["vector", "both"])
+def test_vector_alone_and_both_filter_documents_in_the_same_way(tmp_path, option, mode):
+    """Otherwise their comparison would measure the filter and not the search."""
+    old_alert = Record("old-alert", "alert", "Managed package scan", available_at=BEFORE)
+    found = search(option, vector_results=((old_alert, []), (DOC, [])))
+    found = replace(found, records=RECORDS | facts(old_alert))
+    _, llm = run(tmp_path, mode=mode, option=option, found=found, ids=("INV-0001",))
+    if mode == "multi":
+        system, user, _ = llm.calls[1]
+        assert system == load_prompt("rag-v2")
+        documents = json.loads(user)["passages"]
+    else:
+        results = json.loads(llm.calls[0][1])["search_results"]
+        documents = [r for r in results if r["source"] == "document"]
+    assert [(d["title"], d["text"]) for d in documents] == [(DOC.title, RULES)]
 
 
 def test_both_skips_rag_if_there_are_no_rules(tmp_path):

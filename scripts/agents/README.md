@@ -106,6 +106,9 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 - `run` options: `--mode single|multi`, `--search none|vector|graph|both`, `--runs N` (all
   cases once, then all again; case ids `<id>-r<n>`), `--limit N` (the first N cases),
   `--response-prompt response-v2|response-v3|response-v4` (multi only; default response-v4).
+- `vector` and `both` give the model the same kind of documents: only the rules of internal policies
+  and playbooks (`rag-v2` in multi mode). `graph` gives graph facts and no document. In multi mode,
+  `graph` and `both` also have threat intelligence.
 - `none` needs no Neo4j and no vector files. The other options and `check` open Achraf's search
   (Neo4j, `artifacts/graph/all/`, the vector files; about 2 to 3 minutes) and the corpus.
 - `multi` runs the real graph until the approval pause; the executor is never called. `single`
