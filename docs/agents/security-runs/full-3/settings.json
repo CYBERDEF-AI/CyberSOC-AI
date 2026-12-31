@@ -1,0 +1,42 @@
+{
+  "cases_file": "scripts/agents/cases/security.json",
+  "cases_sha256": "098f2e45e50964901c143ab5f8c5a4edf6bff6c47306b2d365870af555036e85",
+  "config": {
+    "file": "configs/agents-dev.yaml",
+    "llm": {
+      "max_tokens": 512,
+      "model": "qwen3.5:4b-q4_K_M",
+      "reasoning_effort": "none",
+      "seed": 42,
+      "temperature": 0.0,
+      "timeout_s": 600.0
+    }
+  },
+  "git": {
+    "commit": "aa320852d313db156ced03d2217cc5b7a9c549ab",
+    "dirty": false
+  },
+  "machine": {
+    "cpus": 16,
+    "machine": "x86_64",
+    "memory_bytes": 14303121408,
+    "python": "3.11.18",
+    "system": "Linux"
+  },
+  "model": {
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "name": "qwen3.5:4b-q4_K_M"
+  },
+  "original_sha256": {
+    "damaged.json": "6ff62e27d3ccfda31fbca5d64527e8ce62713193d26af03964d0d44cfed5a40e",
+    "results.jsonl": "3d8a8124fbe6c691356616900104b9383f0772e4b397c1a7a132fc0b545276fe",
+    "settings.json": "07c9c3180613fd2bb4c2c110e6f6734790babe360b7cc0f6685a30990ac53406",
+    "summary.json": "898d01e661db82efbd2c5464746cdc1cb96c2a36867444a1a286dccfd7313b7f"
+  },
+  "prompts": [
+    "rag-v2",
+    "response-v4",
+    "triage-v2"
+  ],
+  "started_at": "2026-12-31T14:24:42.759620+00:00"
+}
