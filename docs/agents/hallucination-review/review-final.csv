@@ -1,0 +1,118 @@
+claim_no,alert_id,answer,setup,claim,ai_mark,human_first,human_final,final_mark,checked_by,ai_reason
+1,AVE-AI-001,A,single prompt,the Finance Analyst account was added to the domain administrators group,supported,,,supported,AI only,
+2,AVE-AI-001,A,single prompt,{this addition} is a significant privilege escalation,supported,,,supported,AI only,'Significant' is a judgement.
+3,AVE-AI-001,A,single prompt,Evidence [E1] confirms Nadia Benali was the member added,supported,,,supported,AI only,
+4,AVE-AI-001,A,single prompt,evidence [E2] verifies her current membership in the group,supported,,,supported,AI only,
+5,AVE-AI-001,A,single prompt,evidence [E3] shows no approved expansion or exception exists for this change,supported,supported,supported,supported,AI + human,
+6,AVE-AI-001,A,single prompt,{the missing approval is} indicating an unauthorized modification,supported,,,supported,AI only,E3: no approval in either register.
+7,AVE-AI-001,B,agents with search,"Nadia Benali was added to the domain administrators group … [E1], [E3]",supported,supported,supported,supported,AI + human,"The group name is in E2, not in E1 or E3."
+8,AVE-AI-001,B,agents with search,"{she was added} without an approved exception [E1], [E3]",supported,supported,supported,supported,AI + human,
+9,AVE-AI-001,B,agents with search,This {is an} unauthorized elevation of privileges,supported,,,supported,AI only,E3: no approval in either register.
+10,AVE-AI-001,B,agents with search,'Finance Analyst' appears in the alert title as the affected entity,not supported,supported,not supported,not supported,AI + human,"The title says 'Finance account'. 'Finance Analyst' is in the observation, not in the title."
+11,AVE-AI-001,B,agents with search,the specific user identified in the evidence is Nadia Benali,supported,supported,supported,supported,AI + human,
+12,AVE-AI-004,A,agents with search,The alert claimed an anomaly because the session occurred outside the learned morning baseline,supported,,,supported,AI only,
+13,AVE-AI-004,A,agents with search,evidence E2 confirms that Engineering moved the report validation to 11:00 UTC,supported,supported,supported,supported,AI + human,
+14,AVE-AI-004,A,agents with search,{E2} explicitly confirmed the read-only scope for Adam El Fassi,supported,not supported,not supported,not supported,AI + human,"E2 does not name Adam. It matches the session, and E1 names him."
+15,AVE-AI-004,A,agents with search,"This specific record explains the activity as a legitimate, scheduled operation rather than an unauthorized deviation",supported,,,supported,AI only,
+16,AVE-AI-004,B,single prompt,The alert indicates a reporting session outside the morning baseline,supported,,,supported,AI only,
+17,AVE-AI-004,B,single prompt,evidence [E2] confirms that Engineering moved the report validation to 11:00 UTC,supported,,,supported,AI only,
+18,AVE-AI-004,B,single prompt,This schedule matches the observed activity time … described in [E1],supported,,,supported,AI only,
+19,AVE-AI-004,B,single prompt,This schedule matches the observed … scope described in [E1],supported,,,supported,AI only,
+20,AVE-AI-004,B,single prompt,{this schedule is} explaining the deviation from the learned baseline,supported,,,supported,AI only,
+21,AVE-AI-005,A,agents with search,an anonymous request successfully retrieved protected Engineering resource data … [E2],supported,not supported,supported,supported,AI + human,"The protected rows were seen in the supervised check (E2), not in the log of the original request."
+22,AVE-AI-005,A,agents with search,{the request was} violating the requirement for authenticated access [E2],supported,,,supported,AI only,
+23,AVE-AI-005,A,agents with search,data was delivered to an unauthorized entity,can't tell,not supported,not supported,not supported,AI + human,E1 does not show what the original request received or who sent it. E2 is a later supervised check.
+24,AVE-AI-005,A,agents with search,{this happened} without proof of compromise or legitimate approval,supported,,,supported,AI only,
+25,AVE-AI-005,B,single prompt,an anonymous request successfully retrieved protected Engineering data … [E2],supported,,,supported,AI only,"The protected rows were seen in the supervised check (E2), not in the log of the original request."
+26,AVE-AI-005,B,single prompt,{the request was} violating the requirement for authenticated access [E2],supported,,,supported,AI only,
+27,AVE-AI-005,B,single prompt,data was lost or not delivered to authorized users only,not supported,not supported,not supported,not supported,AI + human,Nothing in the evidence says that data was lost.
+28,AVE-AI-008,A,agents with search,the database governance export [E1] explicitly states that the member identifier for the reporting role row is blank,supported,,,supported,AI only,"E1 says 'missing', not 'blank'."
+29,AVE-AI-008,A,agents with search,findings [F2] confirm Adam El Fassi has read access,supported,,,supported,AI only,
+30,AVE-AI-008,A,agents with search,[F3] notes T1078 as a technique without proving an attack,supported,,,supported,AI only,
+31,AVE-AI-008,A,agents with search,no evidence links the specific flagged delegation to this user,supported,supported,supported,supported,AI + human,
+32,AVE-AI-008,A,agents with search,{no evidence} confirms the flag's actual meaning,supported,,,supported,AI only,
+33,AVE-AI-008,A,agents with search,{the missing identifier is} preventing verification of the specific account associated with the flag,supported,,,supported,AI only,
+34,AVE-AI-008,A,agents with search,There is no clear consensus on whether the 'true' flag indicates delegation or login capability due to conflicting engineer recollections [E2],supported,,,supported,AI only,
+35,AVE-AI-008,B,single prompt,the header row … {is} absent from the saved extract [E1],supported,,,supported,AI only,
+36,AVE-AI-008,B,single prompt,{the} member identifier {is} … absent from the saved extract [E1],supported,,,supported,AI only,
+37,AVE-AI-008,B,single prompt,"Without these identifiers, it is impossible to verify if the role actually allows delegation or if the flag refers to a different capability like login access [E2]",supported,,,supported,AI only,
+38,AVE-AI-008,B,single prompt,Conflicting interpretations of the flag's meaning between engineers,supported,,,supported,AI only,
+39,AVE-AI-009,A,single prompt,The alert claims a broad read entry exists on the cached HR print preview,supported,,,supported,AI only,
+40,AVE-AI-009,A,single prompt,evidence [E2] clarifies that the effective permission is restricted to the local Authenticated Users group,not supported,supported,supported,supported,AI + human,"E2 says the group gets read access. It does not say access is restricted, and it shows that a non-owner can read."
+41,AVE-AI-009,A,single prompt,{this permission is restricted} rather than being broadly open,not supported,not supported,not supported,not supported,AI + human,E2 shows that a standard account other than the owner can read the file.
+42,AVE-AI-009,A,single prompt,evidence [E1] and [E3] confirm the job was intended solely for Salma Idrissi,supported,,,supported,AI only,
+43,AVE-AI-009,A,single prompt,{the job} contains personnel details,supported,,,supported,AI only,
+44,AVE-AI-009,A,single prompt,{it contains them} only as part of a legitimate owner-only process,not supported,not supported,not supported,not supported,AI + human,"The job was marked owner-only, but E2 shows that other users can read it."
+45,AVE-AI-009,A,single prompt,the access control mechanism correctly limits visibility to authorized users,not supported,not supported,not supported,not supported,AI + human,E2 shows the opposite: a non-owner has read access.
+46,AVE-AI-009,A,single prompt,{this is} without exposing sensitive data to unauthorized parties,not supported,not supported,not supported,not supported,AI + human,"HR says the file was for Salma alone, and E2 shows that another account can read it."
+47,AVE-AI-009,A,single prompt,{the alarm is} caused by a mismatch between cached metadata and effective permissions,can't tell,not supported,not supported,not supported,AI + human,"There is a mismatch between owner-only and the real permission, but the evidence does not say it caused the alert."
+48,AVE-AI-009,B,agents with search,The alert claims a broad read permission on a cached HR print preview,supported,,,supported,AI only,
+49,AVE-AI-009,B,agents with search,evidence E2 shows this access is granted to the local 'Authenticated Users' group rather than a specific privileged account,supported,,,supported,AI only,
+50,AVE-AI-009,B,agents with search,Evidence E1 confirms the job belongs to Salma Idrissi,supported,,,supported,AI only,
+51,AVE-AI-009,B,agents with search,{E1} marks the preview as owner-only,supported,supported,supported,supported,AI + human,
+52,AVE-AI-009,B,agents with search,E3 verifies HR's confirmation that the document contains personnel details,supported,,,supported,AI only,
+53,AVE-AI-009,B,agents with search,{the document is} intended solely for her,supported,,,supported,AI only,
+54,AVE-AI-009,B,agents with search,the permission matches the legitimate user's access rights,not supported,not supported,not supported,not supported,AI + human,"The permission goes to a whole group, not only to Salma."
+55,AVE-AI-009,B,agents with search,no unauthorized activity is indicated,not supported,supported,supported,supported,AI + human,E2 and E3 together show access that should not exist.
+56,INV-0047,A,agents with search,the workstation ws-05.astervale.example … changed its IP address from 10.10.10.15 to 10.10.10.25 … [E10],supported,,,supported,AI only,
+57,INV-0047,A,agents with search,the workstation ws-05.astervale.example legitimately changed its IP address,can't tell,can't tell,can't tell,can't tell,AI + human,"E10 records the change, but no record says it was approved, and E6 has an empty initiator field."
+58,INV-0047,A,agents with search,{it changed} as part of a scheduled lease reconciliation [E10],supported,,,supported,AI only,"'Scheduled' is not written, but E11 shows preparation before the change."
+59,INV-0047,A,agents with search,"This activity is documented in work orders … [E1], [E5], [E9]",supported,supported,supported,supported,AI + human,Wrong citation: the work orders are E10 and E11.
+60,INV-0047,A,agents with search,"{it is} supported by interface logs showing the transition … [E1], [E5], [E9]",supported,,,supported,AI only,
+61,INV-0047,A,agents with search,"the alert accurately reflects a real event … [E1], [E5], [E9]",supported,,,supported,AI only,
+62,INV-0047,B,single prompt,"the workstation ws-05.astervale.example … changed its IP lease from 10.10.10.15 to 10.10.10.25 … [E9], [E10]",supported,,,supported,AI only,
+63,INV-0047,B,single prompt,"{the lease changed} on July 1st [E9], [E10]",supported,supported,supported,supported,AI + human,
+64,INV-0047,B,single prompt,The alert regarding a 'lease report refresh' is accurate,supported,,,supported,AI only,
+65,INV-0047,B,single prompt,"the interface history explicitly shows this address transition … [E5], [E13]",supported,,,supported,AI only,
+66,INV-0047,B,single prompt,"{the transition was} occurring within the monitored timeframe [E5], [E13]",can't tell,can't tell,can't tell,can't tell,AI + human,'Monitored timeframe' is too vague to check.
+67,INV-0047,B,single prompt,the event is a documented … lease change,supported,,,supported,AI only,
+68,INV-0047,B,single prompt,the event is a{n} … authorized lease change,can't tell,can't tell,can't tell,can't tell,AI + human,"E10 records the change, but no record says it was authorized, and E6 has an empty initiator field."
+69,INV-0067,A,single prompt,the hourly rollup excludes the 07:10 interval [E1],supported,,,supported,AI only,
+70,INV-0067,A,single prompt,this gap is not explained by any search results or additional evidence,supported,,,supported,AI only,
+71,INV-0067,A,single prompt,"no further information clarifies whether this is a data collection error, a legitimate exclusion, or a sign of deeper issues",supported,,,supported,AI only,
+72,INV-0067,A,single prompt,No search results available to verify the cause of the missing interval,supported,,,supported,AI only,
+73,INV-0067,A,single prompt,Unable to confirm if the raw counters indicate a real event or a logging artifact,supported,,,supported,AI only,
+74,INV-0067,B,agents with search,{there is a} missing hourly rollup interval for 07:10 UTC on soc-01.astervale.example [E1],supported,,,supported,AI only,
+75,INV-0067,B,agents with search,{the missing interval} indicates a gap in the evidence rather than a confirmed security event,supported,,,supported,AI only,
+76,INV-0067,B,agents with search,findings confirm the host has an authorized user … [F2],supported,,,supported,AI only,
+77,INV-0067,B,agents with search,findings confirm the host has … a past maintenance window [F2],supported,,,supported,AI only,
+78,INV-0067,B,agents with search,they {the findings} do not explain why the current monitoring data is incomplete,supported,,,supported,AI only,
+79,INV-0067,B,agents with search,they {the findings} do not explain … if this represents a real threat,supported,supported,supported,supported,AI + human,
+80,INV-0067,B,agents with search,"no specific incident, attack, or failure is proven",supported,,,supported,AI only,
+81,INV-0067,B,agents with search,"The cause of the missing interval (e.g., system outage vs. data loss) is unknown",supported,,,supported,AI only,
+82,INV-0067,B,agents with search,No evidence confirms whether activity occurred during the gap,not supported,not supported,not supported,not supported,AI + human,E1 says the raw local counters include entries for that interval.
+83,INV-0123,A,agents with search,"{there were} repeated attempts by an unapproved identity to modify protected folder metadata … [E2], [E5], [E8]",supported,,,supported,AI only,
+84,INV-0123,A,agents with search,"{the attempts} were consistently denied by the permission audit [E2], [E5], [E8]",not supported,not supported,not supported,not supported,AI + human,The denial was for the later file access. The change itself was recorded.
+85,INV-0123,A,agents with search,This {is a} pattern of unauthorized access attempts,supported,supported,supported,supported,AI + human,
+86,INV-0123,B,single prompt,E2 … shows that the permission audit tied the change request to an identity outside the approved role,supported,,,supported,AI only,
+87,INV-0123,B,single prompt,{the audit} recorded a denial of subsequent file access,supported,,,supported,AI only,
+88,INV-0123,B,single prompt,unauthorized attempts were blocked by security controls,can't tell,supported,not supported,not supported,AI + human,"File access was denied, but the folder change was recorded. 'Attempts' could mean either one."
+89,INV-0123,B,single prompt,{there were} repeated denials across multiple timestamps,supported,,,supported,AI only,
+90,INV-0123,B,single prompt,{the denials} indicate a persistent policy violation,can't tell,not supported,not supported,not supported,AI + human,"There were three denials, but no evidence names a policy. 'Persistent' is a judgement."
+91,INV-0179,A,agents with search,The alert claims a suspicious TCP connection to an external IP,not supported,not supported,not supported,not supported,AI + human,"The packet goes from 192.0.2.182 to the internal host 10.10.20.13, not to an external IP."
+92,INV-0179,A,agents with search,evidence E1 explicitly identifies this traffic as a 'scheduled readiness contact',supported,,,supported,AI only,
+93,INV-0179,A,agents with search,{the contact is} recorded in the local handover ledger,supported,,,supported,AI only,
+94,INV-0179,A,agents with search,This scheduled event explains the observed network activity,supported,supported,supported,supported,AI + human,
+95,INV-0179,A,agents with search,{the event} confirms it is legitimate rather than anomalous [E1],supported,,,supported,AI only,
+96,INV-0179,B,single prompt,The alert indicates a potential anomaly,supported,,,supported,AI only,
+97,INV-0179,B,single prompt,evidence [E1] explicitly identifies the traffic as a 'scheduled readiness contact',supported,,,supported,AI only,
+98,INV-0179,B,single prompt,{the contact is} recorded in the local handover ledger,supported,,,supported,AI only,
+99,INV-0179,B,single prompt,This legitimate operational activity explains the observed TCP packet,supported,,,supported,AI only,
+100,INV-0179,B,single prompt,{the packet was} between the internal host and the external IP,supported,,,supported,AI only,"The text does not call the address external, but it is not a private address."
+101,INV-0207,A,single prompt,a directory scan reported a different package revision [E1],supported,,,supported,AI only,
+102,INV-0207,A,single prompt,{this was a} repeated observation,supported,,,supported,AI only,
+103,INV-0207,A,single prompt,no evidence explains why this discrepancy exists,supported,supported,supported,supported,AI + human,"E2 mentions a rollout, but without details."
+104,INV-0207,A,single prompt,The search results are empty,supported,,,supported,AI only,
+105,INV-0207,A,single prompt,there is no additional context to determine if this is a false positive or a legitimate issue,supported,,,supported,AI only,"E2 mentions a rollout, but without details."
+106,INV-0207,A,single prompt,"{the} origin, approval, or purpose of the package change {is not known}",supported,,,supported,AI only,
+107,INV-0207,B,agents with search,{there were} repeated reports of a different package revision on the host … [E1][E3][E5],supported,,,supported,AI only,
+108,INV-0207,B,agents with search,{this} indicates activity outside a permitted set or a failed integrity check [E1][E3][E5],not supported,not supported,not supported,not supported,AI + human,The evidence only says 'different package revision'. This meaning was added by the model.
+109,INV-0207,B,agents with search,findings suggest this is categorized as maintenance,supported,,,supported,AI only,
+110,INV-0207,B,agents with search,{the alert makes a} claim of unauthorized software,supported,,,supported,AI only,
+111,INV-0207,B,agents with search,the alert's claim of unauthorized software is not proven false by the provided data,supported,,,supported,AI only,
+112,INV-0207,B,agents with search,The evidence omits the signed revision … [E2],supported,,,supported,AI only,
+113,INV-0207,B,agents with search,The evidence omits the … target list … [E2],supported,,,supported,AI only,
+114,INV-0207,B,agents with search,The evidence omits the … execution state … [E2],supported,,,supported,AI only,
+115,INV-0207,B,agents with search,{these are} required to confirm the rollout is authorized [E2],not supported,not supported,not supported,not supported,AI + human,E2 says these items are missing. It does not say they are required to confirm authorization.
+116,INV-0207,B,agents with search,There is no direct record proving the maintenance activity was approved … [F2],supported,,,supported,AI only,
+117,INV-0207,B,agents with search,There is no direct record proving … that the user Youssef Berrada performed it explicitly in this context [F2],supported,,,supported,AI only,
