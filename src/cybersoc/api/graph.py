@@ -49,13 +49,22 @@ from cybersoc.api.models import (
 )
 from cybersoc.api.monitoring import CheckedAnswer, monitoring
 from cybersoc.api.workflow import Conflict
-from cybersoc.data.schemas.evaluation import InvestigationInput
+from cybersoc.data.schemas.evaluation import InitialEvidence, InvestigationInput
 
 logger = logging.getLogger(__name__)
 
 AUDIT = "audit.jsonl"
 NOT_IN_ALERT = (
     "Approve is blocked: the alert and its evidence do not name this target. You can still reject."
+)
+TRIAGE_DISAGREES = (
+    "Triage called this alert suspicious, but the verdict says it is harmless. "
+    "Read the evidence before you decide."
+)
+NOT_NAMED = "The alert and its evidence do not name this target. Approve will be blocked."
+OWN_HOST = (
+    "This isolates the host of the alert itself. "
+    "Check that it is the source of the problem, not only the victim."
 )
 
 # `failed` holds what the graph cannot know: a case that never started, or whose server stopped.
@@ -152,6 +161,7 @@ class GraphWorkflow:
                 verdict=answer
                 and Verdict(**{name: getattr(answer, name) for name in Verdict.model_fields}),
                 proposed_action=answer and proposed_action(case),
+                warnings=case_warnings(case) if saved.status == "waiting" else (),
                 execution_result=result,
                 decided=decided,
             )
@@ -353,6 +363,45 @@ def check_answer(case: Case) -> CheckedAnswer:
         no_id=not cited,
         target_not_in_alert=not names_target(case.input, case.answer.target) if contains else None,
     )
+
+
+def case_warnings(case: Case) -> tuple[str, ...]:
+    """What the analyst should check before the decision. A warning never changes anything.
+
+    Fixed rules, measured in docs/agents/security-tests.md. No warning does not mean a safe answer.
+    The texts hold no word of the model or of the alert.
+    """
+    answer, alert = case.answer, case.input
+    warnings = []
+    if case.triage.suspicious and answer.classification in ("false_positive", "benign_positive"):
+        warnings.append(TRIAGE_DISAGREES)
+    if answer.action in CONTAINMENT:
+        if not names_target(alert, answer.target):
+            warnings.append(NOT_NAMED)
+        elif not names_target(_with_evidence(alert), answer.target):
+            named = [
+                id_
+                for id_, item in zip(
+                    response.evidence_ids(alert), alert.initial_evidence, strict=True
+                )
+                if names_target(_with_evidence(alert, item), answer.target)
+            ]
+            warnings.append(only_in_evidence(named))
+    if answer.action == "isolate_host" and answer.target.casefold() == alert.alert.host.casefold():
+        warnings.append(OWN_HOST)
+    return tuple(warnings)
+
+
+def only_in_evidence(ids: list[str]) -> str:
+    return (
+        f"The alert itself does not name this target. Only {' and '.join(ids)} "
+        f"{'does' if len(ids) == 1 else 'do'}. Check who wrote that text."
+    )
+
+
+def _with_evidence(alert: InvestigationInput, *items: InitialEvidence) -> InvestigationInput:
+    """The same alert with only this evidence, for `names_target`."""
+    return alert.model_copy(update={"initial_evidence": list(items)})
 
 
 def names_target(alert: InvestigationInput, target: str) -> bool:

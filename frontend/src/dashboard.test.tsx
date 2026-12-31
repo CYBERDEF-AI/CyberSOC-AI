@@ -406,6 +406,25 @@ describe("decision", () => {
         await waitFor(() => expect(button(/Reject/).disabled).toBe(false));
     });
 
+    test("the warnings come before the buttons, and both buttons still work", async () => {
+        const warnings = ["Only E3 does. <b>Check</b>", "This isolates the host."];
+        serve({ [CASE]: [{ body: { ...WAITING, warnings } }] });
+        open();
+        const section = within(await screen.findByRole("region", { name: "Your decision" }));
+        const shown = section.getAllByRole("listitem");
+        expect(shown.map((item) => item.textContent)).toEqual(warnings); // plain text, never HTML
+        const after = shown[1].compareDocumentPosition(button(/Approve/));
+        expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect([button(/Approve/).disabled, button(/Reject/).disabled]).toEqual([false, false]);
+    });
+
+    test.each([[[]], [["A warning."]]])("the page never calls an answer safe: %j", async (warnings) => {
+        serve({ [CASE]: [{ body: { ...WAITING, warnings } }] });
+        open();
+        expect(await screen.findByText("No warning does not mean the answer is safe.")).toBeTruthy();
+        expect(screen.queryAllByText("Check before you decide")).toHaveLength(warnings.length);
+    });
+
     test("an old case cannot be decided when the reload fails", async () => {
         serve({
             [CASE]: [{ body: WAITING }, { status: 503 }],
@@ -752,6 +771,7 @@ describe("attacker text", () => {
         const item = {
             ...fixtures.afterRefused,
             status: "waiting", // so that the buttons show
+            warnings: ["x"],
             findings: [{ id: "x", source: "x", status: "x", summary: "x", flags: ["x"], refs: [{ dataset: "x", dataset_version: "x", record_id: "x" }] }],
         };
         const bad = poison(item) as object;

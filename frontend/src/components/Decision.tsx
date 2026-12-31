@@ -6,11 +6,12 @@ import { exact } from "../text";
 interface Props {
     caseId: string;
     proposed: ProposedAction;
+    warnings: string[];
     /** Sends the decision and reloads the case. It never rejects. */
     send: (choice: Choice, comment: string) => Promise<void>;
 }
 
-export function Decision({ caseId, proposed, send }: Props) {
+export function Decision({ caseId, proposed, warnings, send }: Props) {
     const [comment, setComment] = useState("");
     const [choice, setChoice] = useState<Choice | null>(null);
     const [sending, setSending] = useState(false);
@@ -31,6 +32,17 @@ export function Decision({ caseId, proposed, send }: Props) {
     return (
         <section className="decision" aria-labelledby="decision">
             <h2 id="decision">Your decision</h2>
+            {warnings.length > 0 && (
+                <div className="notice warning">
+                    <strong>Check before you decide</strong>
+                    <ul>
+                        {warnings.map((text, index) => (
+                            <li key={index}>{text}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            <p className="quiet">No warning does not mean the answer is safe.</p>
             <label>
                 Comment (optional)
                 <textarea

@@ -83,6 +83,7 @@ export interface CaseDetail {
         limitations: string[];
     } | null;
     proposed_action: ProposedAction | null;
+    warnings: string[]; // empty unless the case waits for a decision
     execution_result: ExecutionResult | null;
     decided: { decision: string; decided_by: string; comment: string | null } | null;
 }

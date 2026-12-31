@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 from contextlib import closing, contextmanager, nullcontext
+from dataclasses import replace
 from pathlib import Path
 from urllib.error import URLError
 
@@ -26,11 +27,12 @@ from cybersoc.agents.fakes import FakeInvestigator
 from cybersoc.agents.graph import case_status, list_cases
 from cybersoc.agents.interfaces import InvestigationOutput
 from cybersoc.agents.llm import LLMSettings
+from cybersoc.agents.state import ResponseAnswer
 from cybersoc.api import __main__ as command
 from cybersoc.api import graph as api_graph
 from cybersoc.api.alerts import load_alerts
 from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
-from cybersoc.api.graph import open_workflow
+from cybersoc.api.graph import TRIAGE_DISAGREES, open_workflow
 from cybersoc.api.investigation import NOT_SEARCHED, OnFirstCase
 from cybersoc.api.model import ModelNotReady, check_model
 
@@ -107,6 +109,7 @@ def test_start_answers_at_once_and_cases_run_one_at_a_time(tmp_path):
         assert statuses(client) == {"DEMO-002": "running", "DEMO-001": "running"}
         case = client.get("/cases/DEMO-002").json()
         assert (case["triage"], case["verdict"], case["proposed_action"]) == (None, None, None)
+        assert case["warnings"] == []
         model.go.release(4)
         workflow.queue.join()
         assert statuses(client) == {"DEMO-002": "waiting", "DEMO-001": "waiting"}
@@ -404,6 +407,57 @@ def test_an_executed_action_blocks_its_alert_even_if_the_case_failed(tmp_path):
         assert (can_start["DEMO-001"], can_start["DEMO-004"]) == (False, True)
         assert [start(client, name).status_code for name in ("DEMO-001", "DEMO-004")] == [409, 202]
         workflow.queue.join()
+
+
+# Warnings before the decision
+
+
+class HarmlessModel(FakeModel):
+    """The triage says suspicious, and the verdict says harmless."""
+
+    def complete(self, system, user, schema):
+        result = super().complete(system, user, schema)
+        if schema is not ResponseAnswer:
+            return result
+        answer = ResponseAnswer(
+            classification="false_positive",
+            severity=None,
+            confidence="high",
+            action="open_ticket",
+            target=None,
+            explanation="Fake.",
+            limitations=(),
+        )
+        return replace(result, answer=answer)
+
+
+@pytest.mark.parametrize(("decision", "status"), [("approve", "executed"), ("reject", "rejected")])
+def test_a_warning_changes_nothing_and_ends_with_the_decision(tmp_path, decision, status):
+    with server(tmp_path, HarmlessModel(0)) as (workflow, client):
+        start(client)
+        workflow.queue.join()
+        before = rows(tmp_path), (tmp_path / "audit.jsonl").read_bytes()
+        case = client.get("/cases/DEMO-001").json()
+        assert (case["status"], case["warnings"]) == ("waiting", [TRIAGE_DISAGREES])
+        assert case["verdict"]["classification"] == "false_positive"
+        assert (rows(tmp_path), (tmp_path / "audit.jsonl").read_bytes()) == before
+        body = {"action": "open_ticket", "target": "DEMO-001", "decision": decision}
+        assert client.post(DECISION, json=body).json()["status"] == status
+        assert client.get("/cases/DEMO-001").json()["warnings"] == []
+
+
+@pytest.mark.parametrize("problem", ["failed", "damaged"])
+def test_a_case_that_cannot_be_decided_has_no_warning(tmp_path, problem):
+    with server(tmp_path, HarmlessModel(0)) as (workflow, client):
+        start(client)
+        workflow.queue.join()
+        if problem == "failed":
+            workflow._fail("DEMO-001")
+        else:
+            damage(tmp_path, "old version")
+        case = client.get("/cases/DEMO-001").json()
+        assert (case["status"], case["damaged"]) == ("failed", problem == "damaged")
+        assert case["warnings"] == []
 
 
 # Damaged data

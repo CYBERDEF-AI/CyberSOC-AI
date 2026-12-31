@@ -75,6 +75,7 @@ export function CaseDetail({ caseId }: { caseId: string }) {
                 <Decision
                     caseId={data.case_id}
                     proposed={data.proposed_action}
+                    warnings={data.warnings}
                     send={(choice, comment) => send(data, choice, comment)}
                 />
             )}
