@@ -13,7 +13,11 @@ const UNKNOWN = "constructor"; // also the name of something that every object h
 
 /** Answers each address from its list, and repeats the last answer. */
 function serve(routes: Record<string, Answer[]>) {
-    const all: Record<string, Answer[]> = { "/sandbox": [{ body: fixtures.emptySandbox }], ...routes };
+    const all: Record<string, Answer[]> = {
+        "/sandbox": [{ body: fixtures.emptySandbox }],
+        [TRACE]: [{ body: { ...fixtures.trace, rows: [] } }],
+        ...routes,
+    };
     const fake = vi.fn(async (path: string, _options?: RequestInit) => {
         const answers = all[path];
         if (!answers) throw new Error(`unexpected request: ${path}`);
@@ -28,6 +32,7 @@ function serve(routes: Record<string, Answer[]>) {
 
 const CASE = "/cases/DEMO-001";
 const DECISION = `${CASE}/decision`;
+const TRACE = `${CASE}/trace`;
 const count = (fake: ReturnType<typeof serve>, path: string) =>
     fake.mock.calls.filter(([called]) => called === path).length;
 
@@ -218,6 +223,101 @@ describe("statuses", () => {
         serve({ [CASE]: [{ body: { ...WAITING, ...empty, status: "failed" } }] });
         open();
         expect(await screen.findAllByText("Not available.")).toHaveLength(4);
+    });
+});
+
+describe("trace", () => {
+    const [started] = fixtures.trace.rows;
+    const nothing = Object.fromEntries(Object.keys(started.versions).map((name) => [name, null]));
+    const row = (values: object) => ({
+        ...started,
+        ...{ name: null, duration_ms: 1500, results: null, error: null, outcome: null },
+        ...{ versions: nothing },
+        ...values,
+    });
+    /** The cells of each row, without the time. */
+    async function cells(trace: object) {
+        serve({ [CASE]: [{ body: fixtures.afterExecuted }], [TRACE]: [{ body: trace }] });
+        open();
+        const table = await screen.findByRole("table", { name: "Trace" });
+        const rows = within(table).getAllByRole("row").slice(1);
+        return rows.map((item) => [...item.children].slice(1).map((cell) => cell.textContent));
+    }
+
+    test("shows a real trace in the order of the API", async () => {
+        const rows = await cells(fixtures.trace);
+        expect(rows.map(([what]) => what)).toEqual([
+            "Case started",
+            "Step: triage",
+            "Model call",
+            "Step: investigation",
+            "Step: response",
+            "Model call",
+            "Waiting for a decision",
+            "Decision",
+            "Step: approval",
+            "Step: execute",
+        ]);
+        expect(rows[7].slice(1, 3)).toEqual(["waited 23.4 s", "Approved"]);
+        expect(rows[9][2]).toBe("Executed");
+        expect(screen.getByText("2026-12-26 12:00:00 UTC")).toBeTruthy();
+        expect(screen.queryByText(/older than the trace/)).toBeNull();
+    });
+
+    test("shows searches, versions and errors", async () => {
+        const model = { prompt: "rag-v2", prompt_sha256: "1".repeat(64), model: "qwen" };
+        const search = { corpus: "corpus-1", retriever: "graph-0.7.0", index: "graph-042d" };
+        const rows = await cells({
+            ...fixtures.trace,
+            rows: [
+                row({ kind: "search", name: "graph", results: 20, versions: { ...nothing, ...search } }),
+                row({ kind: "search", name: "vector", results: 1 }),
+                row({ kind: "search", name: "vector", error: "ServiceUnavailable" }),
+                row({ kind: "model", error: "cut", versions: { ...nothing, ...model } }),
+                row({ kind: "blocked", outcome: "target_not_in_alert", duration_ms: null }),
+                row({ kind: "not_ready", duration_ms: null }),
+                row({ kind: "decision", outcome: "reject", duration_ms: 3 * 3600_000 }),
+                row({ kind: UNKNOWN, error: UNKNOWN }),
+            ],
+        });
+        const missing = "Corpus not recordedIndex not recorded, retriever not recorded";
+        const prompt = "Prompt rag-v2, hash 111111111111Model qwen, digest not recorded";
+        expect(rows).toEqual([
+            ["Graph search", "1.5 s", "20 results", "Corpus corpus-1Index graph-042d, retriever graph-0.7.0"],
+            ["Vector search", "1.5 s", "1 result", missing],
+            ["Vector search", "1.5 s", "ServiceUnavailable", missing],
+            ["Model call", "1.5 s", "The answer was too long", prompt],
+            ["Approval blocked", "–", "The alert does not name the target", ""],
+            ["Model not ready", "–", "The case failed before its first step", ""],
+            ["Decision", "waited 3.0 h", "Rejected", "Commit not recorded"],
+            [UNKNOWN, "1.5 s", UNKNOWN, ""],
+        ]);
+    });
+
+    test("an old case says what is not recorded", async () => {
+        const decision = row({ kind: "decision", outcome: "approve", duration_ms: null });
+        const [shown] = await cells({ ...fixtures.trace, recorded: false, rows: [decision] });
+        expect(shown[1]).toBe("waiting time not recorded");
+        expect(screen.getByText(/older than the trace/).textContent).toContain("not recorded");
+    });
+
+    test("a trace that cannot load does not hide the case", async () => {
+        serve({ [CASE]: [{ body: WAITING }], [TRACE]: [{ status: 503 }] });
+        open();
+        expect(await screen.findByText(/The trace is not available/)).toBeTruthy();
+        expect(button(/Approve/)).toBeTruthy();
+    });
+
+    test("loads again after a blocked approval", async () => {
+        const fake = serve({
+            [CASE]: [{ body: WAITING }],
+            [DECISION]: [{ status: 409, body: { detail: "Approve is blocked" } }],
+        });
+        open();
+        expect(await screen.findByText("Not recorded.")).toBeTruthy();
+        expect(count(fake, TRACE)).toBe(1);
+        await confirm("Approve");
+        await waitFor(() => expect(count(fake, TRACE)).toBe(2));
     });
 });
 

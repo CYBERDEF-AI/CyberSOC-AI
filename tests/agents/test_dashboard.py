@@ -52,6 +52,17 @@ def stable_monitoring(answer: dict) -> dict:
     return answer
 
 
+def stable_trace(answer: dict) -> dict:
+    """Without the times and the prompts, as above."""
+    for number, row in enumerate(answer["rows"]):
+        row["started_at"] = f"2026-12-26T12:00:{number:02}Z"
+        if row["duration_ms"] is not None:
+            row["duration_ms"] = 23418
+        if row["kind"] == "model":
+            row["versions"] |= {"prompt": "prompt-v2", "prompt_sha256": "1" * 64}
+    return answer
+
+
 def real_answers(client: TestClient) -> dict:
     """One real answer of each kind, for the tests in TypeScript."""
 
@@ -72,6 +83,7 @@ def real_answers(client: TestClient) -> dict:
         "refused": decide("DEMO-003", "approve"),
         "afterExecuted": client.get("/cases/DEMO-001").json(),
         "afterRefused": client.get("/cases/DEMO-003").json(),
+        "trace": stable_trace(client.get("/cases/DEMO-001/trace").json()),
         "sandbox": client.get("/sandbox").json(),
         "monitoring": stable_monitoring(client.get("/monitoring").json()),
         "graph": client.get("/graph?name=ws-01").json(),
