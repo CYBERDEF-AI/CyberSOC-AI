@@ -16,6 +16,7 @@ It loads when you open it, and again when you press **Reload**.
 | Answer checks | The final answers of the saved cases, with the prompt version from the audit log |
 | Errors per step | The audit log: wrong format, too long, model server, other |
 | Time per step | The audit log: runs without an error, median and longest time. Failed runs give no time |
+| Tool calls | The [traces](#the-trace-of-one-case): each search and the model call, failed of all, median time, types of error. Also "model not ready", blocked approvals, and the cases without a trace |
 | Model calls | The audit log: prompt version, model, median time and tokens |
 | Prompt files | The files, with their SHA-256 and what uses them |
 
@@ -45,8 +46,28 @@ only what code can check, always with the total:
 playbook that does not exist, and the final answer repeated it ([test 1](agents/results.md)). None of
 these checks sees that.
 
-**Tool-call failures** are shown per case: the [trace](#the-trace-of-one-case) has each failed search and
-model call. There are no totals. The page counts errors per step, and does not say which search failed.
+### Tool-call failures
+
+The [trace](#the-trace-of-one-case) of a case has each failed search and model call. The table **Tool
+calls** on the Monitoring page adds up all the traces, from the table `events` in `cases.sqlite`:
+
+- **One row per tool:** vector search, graph search, threat intelligence search and model call. It has the
+  failed calls of all calls, and how often each type of error came. No message of an error is sent.
+- **The median is of the calls that worked**, as for the steps.
+- **A case without a trace is never counted as zero failures.** The page says how many there are, for
+  example "3 of 5 cases have no trace". Nobody knows if one of their calls failed. A tool without any
+  recorded call says "none recorded", not "0 of 0".
+- **Model not ready** is counted of the cases with a trace. Such a case made no call, so it is not a failed
+  model call.
+- **Blocked approvals** are counted of all recorded tries to approve. One case can have several. A
+  rejection is not a try to approve. A try on an old case counts too, if it came after the trace existed.
+
+What the table cannot say:
+
+- In the first traces, a threat intelligence search has the name "graph". It is counted there.
+- A call that was running when the server stopped has no row, so it is not counted.
+- An answer can arrive in the right format and still be refused later by the code of the agents. That is an
+  error of the step (**Errors per step**), not a failed call.
 
 ### Hallucination review
 
