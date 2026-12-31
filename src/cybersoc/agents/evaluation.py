@@ -385,7 +385,11 @@ class _CheckedRetriever:
 def _evidence(
     case: Case, search: Search, source: str
 ) -> tuple[tuple[Passage, ...], HelperResult | None]:
-    """Use the same hybrid selection for check, single and multi. Keep isolated baselines."""
+    """Use the same selection for check, single and multi.
+
+    Vector alone keeps only policy and playbook rules, as hybrid does. Otherwise a comparison of the
+    two would measure this filter and not the search.
+    """
 
     def filtered(engine: Retriever | None) -> Retriever | None:
         if engine is None:
@@ -401,7 +405,11 @@ def _evidence(
             search.records,
         )
     else:
-        passages = rag.search(case, vector, search.records) if vector is not None else ()
+        passages = (
+            rag.search(case, vector, search.records, guidance_only=True)
+            if vector is not None
+            else ()
+        )
         lines = kg.search(case, graph, search.records) if graph is not None else None
     check_leak(search, source, "rag", (passage.citation.key for passage in passages))
     if lines is not None:
@@ -464,9 +472,7 @@ class PreparedEvidence(Frozen):
         results: list[HelperResult] = []
         model_steps = ()
         if self.passages is not None:
-            summary, model_steps = rag.summarise(
-                case, self.passages, llm, guidance_only=self.graph is not None
-            )
+            summary, model_steps = rag.summarise(case, self.passages, llm, guidance_only=True)
             results.append(summary)
         if self.graph is not None:
             results.append(self.graph)
@@ -745,10 +751,8 @@ class RunPlan:
         if self.mode == "single":
             return {"single": single.PROMPT_VERSION}
         prompts = {"triage": triage.PROMPT_VERSION}
-        if self.search == "both":
+        if self.search in ("vector", "both"):
             prompts["rag"] = rag.GUIDANCE_PROMPT_VERSION
-        elif self.search == "vector":
-            prompts["rag"] = rag.PROMPT_VERSION
         prompts["response"] = self.response_version or RESPONSE_VERSION
         return prompts
 
