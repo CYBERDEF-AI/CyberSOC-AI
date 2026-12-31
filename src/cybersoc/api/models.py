@@ -5,7 +5,7 @@ from typing import Literal
 from cybersoc.agents.audit import Step
 from cybersoc.agents.graph import CaseStatus
 from cybersoc.agents.state import ExecutionResult, Finding, ProposedAction, Triage
-from cybersoc.data.schemas.contracts import Contract, Identifier, Text, Timestamp
+from cybersoc.data.schemas.contracts import Contract, Identifier, Sha256, Text, Timestamp
 from cybersoc.data.schemas.evaluation import InvestigationInput
 from cybersoc.data.schemas.soc import Classification, Confidence, Severity
 
@@ -72,6 +72,61 @@ class CaseDetail(Contract):
     warnings: tuple[Text, ...]  # empty unless the case waits for a decision
     execution_result: ExecutionResult | None
     decided: Decided | None
+
+
+class Versions(Contract):
+    """What a row of the trace used. Missing means "not recorded", never "none"."""
+
+    prompt: Text | None = None  # the file with this exact text, if there is one
+    prompt_sha256: Sha256 | None = None  # of the system prompt only, never of the alert
+    model: Text | None = None
+    model_digest: Text | None = None
+    corpus: Identifier | None = None
+    retriever: Identifier | None = None
+    index: Identifier | None = None
+    commit: Text | None = None
+    files_changed: bool | None = None  # when the server started
+
+
+class TraceRow(Contract):
+    """One thing that happened in a case. No field can hold a sentence."""
+
+    kind: Literal[
+        "started",
+        "step",
+        "model",
+        "search",
+        "not_ready",
+        "interrupted",
+        "waiting",
+        "blocked",
+        "decision",
+    ]
+    name: Step | Literal["vector", "graph"] | None = None  # of a step or a search
+    started_at: Timestamp
+    duration_ms: int | None = None  # for a decision, how long the case waited for it
+    results: int | None = None
+    error: Identifier | None = None  # `api`, `cut`, `invalid`, `error` or the type of the error
+    outcome: (
+        Literal[
+            "approve",
+            "reject",
+            "executed",
+            "rejected",
+            "refused",
+            "target_not_in_alert",
+            "other_action",
+        ]
+        | None
+    ) = None
+    versions: Versions = Versions()
+
+
+class CaseTrace(Contract):
+    case_id: Identifier
+    source: Source
+    recorded: bool  # false for a case that is older than the trace: it has only its steps
+    rows: tuple[TraceRow, ...]  # in the order of their start
 
 
 class DecisionRequest(Contract):

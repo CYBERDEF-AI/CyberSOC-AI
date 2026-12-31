@@ -36,18 +36,21 @@ from cybersoc.agents.sandbox import Inventory, Sandbox
 from cybersoc.agents.state import CONTAINMENT, Approval, Case, ExecutionResult, proposed_action
 from cybersoc.api.alerts import Alerts
 from cybersoc.api.investigation import NOT_SEARCHED
-from cybersoc.api.model import ModelNotReady
+from cybersoc.api.model import InstalledModel, ModelNotReady
 from cybersoc.api.models import (
     AlertSummary,
     CaseDetail,
     CaseStatus,
     CaseSummary,
+    CaseTrace,
     Decided,
     Monitoring,
     Source,
     Verdict,
+    Versions,
 )
 from cybersoc.api.monitoring import CheckedAnswer, monitoring
+from cybersoc.api.trace import Trace, TracedModel, traced_investigator
 from cybersoc.api.workflow import Conflict
 from cybersoc.data.schemas.evaluation import InitialEvidence, InvestigationInput
 
@@ -102,11 +105,13 @@ class GraphWorkflow:
         sandbox: Sandbox,
         alerts: Alerts,
         source: Source,
-        check: Callable[[], None],
+        check: Callable[[], InstalledModel | None],
+        trace: Trace,
     ) -> None:
-        """`check` runs before each case, and raises if the model is not ready."""
+        """`check` runs before each case. It says which model is ready, or raises."""
         self.path, self.graph, self.sandbox = path, graph, sandbox
         self.alerts, self.source, self.check = alerts, source, check
+        self.events = trace
         self.lock = Lock()
         self.deciding: set[str] = set()
         self.working: str | None = None  # the case that the worker has not finished with
@@ -117,7 +122,7 @@ class GraphWorkflow:
         for saved in self._cases():
             if saved.status == "running":  # nothing runs yet, so an earlier server stopped
                 logger.warning("case %s was interrupted, so it failed", saved.case_id)
-                self._fail(saved.case_id)
+                self._interrupted(saved.case_id)
         # A daemon, so that Ctrl+C does not wait for the model.
         Thread(target=self._work, daemon=True).start()
 
@@ -167,6 +172,9 @@ class GraphWorkflow:
             )
         return None
 
+    def trace(self, case_id: str) -> CaseTrace:
+        return self.events.read(case_id, self.source, self.path.parent / AUDIT)
+
     def monitoring(self) -> Monitoring:
         cases = self._cases()
         return monitoring(
@@ -191,6 +199,7 @@ class GraphWorkflow:
                 alert_id,
                 alert.model_dump_json(),
             )
+        self.events.add(case.case_id, "started", versions=self.events.code)
         self.queue.put(case)
         return self._summary(Saved(case.case_id, alert_id, "running", alert, case))
 
@@ -210,6 +219,8 @@ class GraphWorkflow:
                 raise Conflict("The case is not waiting for a decision")
             proposed = proposed_action(saved.case)
             if (approval.action, approval.target) != (proposed.action, proposed.target):
+                if approval.decision == "approve":
+                    self.events.add(case_id, "blocked", outcome="other_action")
                 raise Conflict("The proposed action is another one")
             if (
                 approval.decision == "approve"
@@ -217,12 +228,16 @@ class GraphWorkflow:
                 and not names_target(saved.alert, proposed.target)
             ):
                 logger.warning("case %s: approve blocked, the target is not in the alert", case_id)
+                self.events.add(case_id, "blocked", outcome="target_not_in_alert")
                 raise Conflict(NOT_IN_ALERT)
+            # Before the action, so that no decision can run without its row.
+            code = self.events.code
+            self.events.add(case_id, "decision", outcome=approval.decision, versions=code)
             try:
                 return resume_case(self.graph, approval).execution
             except Exception:
                 if case_status(self.graph, case_id) == "running":  # it stopped between two steps
-                    self._fail(case_id)
+                    self._interrupted(case_id)
                 raise
         finally:
             with self.lock:
@@ -245,11 +260,13 @@ class GraphWorkflow:
 
     def _run(self, case: Case) -> None:
         try:
-            self.check()
-            start_case(self.graph, case)
+            with self.events.running(case.case_id, self.check()):
+                start_case(self.graph, case)
+            self.events.add(case.case_id, "waiting")
         except ModelNotReady as problem:
             logger.error("case %s failed. %s", case.case_id, problem)
             self._fail(case.case_id)
+            self.events.add(case.case_id, "not_ready")
         except Exception:
             if self.closing:
                 return  # the next start reads what was saved, and decides
@@ -344,6 +361,11 @@ class GraphWorkflow:
 
     def _fail(self, case_id: str) -> None:
         self._sql("UPDATE cases SET failed = 1 WHERE case_id = ?", case_id)
+
+    def _interrupted(self, case_id: str) -> None:
+        """The row has the time when this was noticed. Nobody knows when the case stopped."""
+        self._fail(case_id)
+        self.events.add(case_id, "interrupted")
 
     def _sql(self, statement: str, *values: object) -> list[tuple]:
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -462,24 +484,27 @@ def open_workflow(
     investigator: Investigator,
     inventory: Inventory,
     source: Source,
-    check: Callable[[], None] = lambda: None,
+    check: Callable[[], InstalledModel | None] = lambda: None,
+    code: Versions | None = None,
 ) -> Iterator[GraphWorkflow]:
     """Everything about the cases is in `folder`: delete all of it, or nothing."""
     sandbox = Sandbox(folder / "sandbox.sqlite")
+    cases = folder / "cases.sqlite"
+    trace = Trace(cases, code)
     run_id = f"api-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     audit = AuditLog(folder / AUDIT, run_id, lambda: datetime.now(UTC))
     with open_checkpointer(folder / "checkpoints.sqlite") as checkpointer:
         executor = Executor(sandbox, inventory)
         graph = build_graph(
-            llm,
-            investigator,
+            TracedModel(llm, trace),
+            traced_investigator(investigator, trace),
             executor,
             audit,
             checkpointer,
             response_version=response.PROMPT_VERSION,
             triage_version=triage.PROMPT_VERSION,
         )
-        workflow = GraphWorkflow(folder / "cases.sqlite", graph, sandbox, alerts, source, check)
+        workflow = GraphWorkflow(cases, graph, sandbox, alerts, source, check, trace)
         try:
             yield workflow
         finally:

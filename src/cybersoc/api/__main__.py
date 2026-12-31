@@ -94,7 +94,9 @@ def real_cases(config: Path):
     from cybersoc.api.graph import open_workflow
     from cybersoc.api.investigation import SearchNotReady, open_investigator
     from cybersoc.api.model import ModelNotReady, check_model
+    from cybersoc.api.trace import code_version
 
+    code = code_version(Path("."))  # first: the files can change while the search opens
     settings = load_settings(config)
     try:
         check_model(settings)
@@ -115,6 +117,7 @@ def real_cases(config: Path):
                 load_inventory(Path(".")),
                 "graph",
                 lambda: check_model(settings),
+                code,
             )
         )
         yield workflow
