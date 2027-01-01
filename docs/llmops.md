@@ -242,9 +242,20 @@ another one with `--config`. It checks that the model is installed before each c
 
 ## CI
 
-GitHub runs `.github/workflows/ci.yml` on each pull request and on `main`: format, all Python tests,
-the data container, then the types, the tests and the build of the dashboard. It calls no real model:
-fake ones answer. So CI finds broken code, but not a worse prompt. For that, run the evaluation.
+Every pull request and every merge runs four short jobs ([`ci.yml`](../.github/workflows/ci.yml)):
+
+| Job | What it stops |
+| --- | --- |
+| `code` | Bad format, broken code, a changed evaluation set, a leak of answers, a prompt attack that used to fail |
+| `dashboard` | Wrong types, failed tests, a dashboard that does not build |
+| `security` | A password or key in a file, a Python or JavaScript package with a known vulnerability |
+| `container` | An image that does not build, or that runs as administrator |
+
+The checks of the sealed data load the whole corpus and take about 20 minutes. They have their own file,
+[`data.yml`](../.github/workflows/data.yml). They run when the data or its code changes, once a week, and by hand.
+
+No job calls a real model: fake ones answer. So CI finds broken code, but not a worse prompt. After a change of model
+or prompt, run the [evaluation](../scripts/agents/README.md) on a GPU and compare the scores before the merge.
 
 ## Limits
 

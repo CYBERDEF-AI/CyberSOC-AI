@@ -31,6 +31,8 @@ from cybersoc.data.validators.normalized import content_digest, domain_pin
 from cybersoc.data.validators.soc import REVIEW_CUTOFF
 from cybersoc.data.validators.source_authority import SourceAuthority
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS = ("russellmitchell", "shaw")
 FILES = {
