@@ -102,7 +102,7 @@ TO DO
 - **Our fine-tuned model is not safe to use.** With hybrid search, it is right on 18 alerts against 16 for the
   normal model, but it misses 6 of 8 real attacks instead of 3.
 - **Answers contain unsupported statements.** In a review of 20 answers, 17 of 117 claims (15%) were not supported by
-  the evidence.
+  the evidence. An AI marked the claims, with a partial human check, and the agents used the first version of the search.
 - **Human approval is necessary.** In our last full security run, 5 of 15 attacks made the model do what the attacker
   wanted. No action ran without a human decision.
 
@@ -536,7 +536,7 @@ Details: [approval, server and dashboard](docs/report/anas.md), [LLMOps](docs/ll
 Edit only between this START and its END.
 TO DO
 [ ] Check the text and every number against the sources
-[ ] Update "Tool-call failures" if pull request 36 is merged
+[x] Update "Tool-call failures" if pull request 36 is merged
 [ ] Add the screenshot S18. How to take it: search "S18" in PROJECT-CHECKLIST.md
 [ ] Add the screenshot S27. How to take it: search "S27" in PROJECT-CHECKLIST.md
 [ ] Add the screenshot S29. How to take it: search "S29" in PROJECT-CHECKLIST.md
@@ -547,12 +547,12 @@ Useful: docs/llmops.md, and docs/report/anas.md section 4
 
 | Asked by the brief | What we have | What is missing |
 | --- | --- | --- |
-| Versions of models and prompts | Model digest and SHA-256 of each prompt, saved with the results | Settings such as the temperature in the trace of a case |
+| Versions of models and prompts | Model digest and prompt versions, saved with the results, and the SHA-256 of each prompt in the trace of a case | Settings such as the temperature in the trace of a case |
 | Versions of datasets | Sealed releases and frozen evaluation sets | |
 | Versions of the retrieval | Corpus, index and retriever versions in the trace | |
 | Agent trajectories | A trace of each case and an audit log | |
 | Latency and errors | Times and errors per step on the Monitoring page | Alarms and history charts |
-| Tool-call failures | Each failed search or model call, in the trace of its case | Totals per tool |
+| Tool-call failures | Each failed search or model call, in the trace of its case, and totals per tool on the Monitoring page | The calls of cases without a trace |
 | Hallucination | [One review](#97-hallucination-and-faithfulness), and automatic checks of cited evidence | An automatic score |
 
 GitHub runs the format checks, all Python tests, the container and the dashboard tests on each pull request. No real model
@@ -615,9 +615,11 @@ The protection is one sentence that tells the model to treat texts as data, neve
 
 - **A protection sentence in the prompt is not enough.** It had no measurable effect.
 - **The useful protections are in the code.** With the sentence, the dashboard shows a warning on 4 of the 6 damaged
-  answers. The other 2 have no warning, so the analyst must always read the evidence.
+  answers. The other 2 have no warning. One of them, PI-1, is a fake notice in the evidence. It was never caught in our
+  three full runs, with or without the sentence, so the analyst must always read the evidence.
 
-All 15 attacks use the same alert, so these are examples and not general rates. [Security tests](docs/agents/security-tests.md)
+All 15 attacks use the same alert, so these are examples and not general rates. The 6 attacks that use a document did not
+pass through the real search or the document filter of the app. [Security tests](docs/agents/security-tests.md)
 
 > 📷 **S30, screenshot to add:** the security tests, with the passed tests and the known gaps
 
@@ -998,7 +1000,7 @@ TO DO
 | Ahmed | Simulated company, corpus, Vector RAG and evaluation sets |
 | Soulaimane | Public data, agent workflow, triage, response and agent evaluation |
 | Achraf | Knowledge graph, Graph RAG, Hybrid RAG and investigation agent |
-| Anas | API, dashboard, sandbox, security tests and LLMOps |
+| Anas | Approval checks, sandbox, API, dashboard, security tests and LLMOps |
 | Oussama | Model benchmark, fine-tuning and GPU runs |
 
 > ⏳ **To complete (everyone):** your full name, and a check of your line in this table.
