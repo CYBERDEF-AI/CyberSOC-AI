@@ -1,4 +1,4 @@
-"""Cases in Soulaimane's graph: a list on disk, one worker, and one decision at a time per case.
+"""Cases in the agent graph: a list on disk, one worker, and one decision at a time per case.
 
 The graph has no locks, so every start and every decision must go through here. Only one server
 may use a folder.

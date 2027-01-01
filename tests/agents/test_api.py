@@ -27,7 +27,7 @@ from cybersoc.api.graph import open_workflow
 SITE = "http://127.0.0.1:8000"
 PASSWORD = "correct-horse-battery"
 WRONG = "wrong-password-attempt"
-USERS = {"anas": hash_password(PASSWORD, b"salt")}
+USERS = {"analyst1": hash_password(PASSWORD, b"salt")}
 INVENTORY = Inventory(
     hostnames=frozenset({"ws-01.astervale.example"}),
     usernames=frozenset({"nadia.benali"}),
@@ -70,7 +70,7 @@ def sandbox(workflow):
     return workflow.sandbox
 
 
-def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD), graph=None):
+def connect(workflow, sandbox, users=USERS, auth=("analyst1", PASSWORD), graph=None):
     graph = graph or fake_lookup()
     client = TestClient(
         create_app(workflow, sandbox, users, [SITE], Path("no-dashboard"), graph),
@@ -152,7 +152,7 @@ def test_approve_changes_the_sandbox_and_records_the_logged_in_user(client, sand
     assert client.get("/sandbox").json() == EMPTY | {"blocked_ips": ["192.0.2.98"]}
     assert client.get("/cases/DEMO-001").json()["status"] == "executed"
     [approval] = approvals(sandbox)
-    assert (approval["decided_by"], approval["comment"]) == ("anas", "seen")
+    assert (approval["decided_by"], approval["comment"]) == ("analyst1", "seen")
 
 
 def test_reject_changes_nothing(client):
@@ -221,7 +221,7 @@ def test_every_endpoint_needs_a_login(client, sandbox, method, path):
 def test_unknown_user_and_wrong_password_look_the_same(client, method, path):
     answers = []
     for auth in [
-        ("anas", WRONG),
+        ("analyst1", WRONG),
         ("nobody", WRONG),
         ("nobody", ""),
         ("nobody", PASSWORD),
@@ -235,14 +235,14 @@ def test_unknown_user_and_wrong_password_look_the_same(client, method, path):
 
 def test_a_session_opens_works_and_ends(client, sandbox):
     client.auth = None
-    answer = client.post("/session", json={"username": "anas", "password": PASSWORD})
+    answer = client.post("/session", json={"username": "analyst1", "password": PASSWORD})
     token = answer.json()["token"]
-    assert (answer.status_code, answer.json()["username"]) == (200, "anas")
+    assert (answer.status_code, answer.json()["username"]) == (200, "analyst1")
     assert "set-cookie" not in answer.headers  # the employee portal would receive a cookie
     client.headers["Authorization"] = f"Bearer {token}"
-    assert client.get("/session").json() == {"username": "anas", "token": None}
+    assert client.get("/session").json() == {"username": "analyst1", "token": None}
     assert client.post(DECISION, json=BLOCK).status_code == 200
-    assert client.get("/cases/DEMO-001").json()["decided"]["decided_by"] == "anas"
+    assert client.get("/cases/DEMO-001").json()["decided"]["decided_by"] == "analyst1"
     assert client.delete("/session").status_code == 204
     assert {send(client, *endpoint).status_code for endpoint in LOGINS} == {401}
 
@@ -251,7 +251,7 @@ def test_a_wrong_sign_in_does_not_say_what_is_wrong(client):
     client.auth = None
     answers = [
         client.post("/session", json={"username": name, "password": password})
-        for name, password in [("anas", WRONG), ("nobody", PASSWORD), ("", "")]
+        for name, password in [("analyst1", WRONG), ("nobody", PASSWORD), ("", "")]
     ]
     assert {answer.status_code for answer in answers} == {401}
     assert len({answer.content for answer in answers}) == 1
@@ -259,7 +259,7 @@ def test_a_wrong_sign_in_does_not_say_what_is_wrong(client):
 
 
 def test_another_site_cannot_sign_in(client):
-    body = {"username": "anas", "password": PASSWORD}
+    body = {"username": "analyst1", "password": PASSWORD}
     answer = client.post("/session", json=body, headers={"Origin": "http://evil.example"})
     assert answer.status_code == 403
 
@@ -267,9 +267,9 @@ def test_another_site_cannot_sign_in(client):
 def test_a_session_ends_after_twelve_hours():
     now = 0.0
     sessions = Sessions(lambda: now)
-    token = sessions.open("anas")
+    token = sessions.open("analyst1")
     now = SESSION_SECONDS - 1
-    assert sessions.user(token) == "anas" and sessions.user("x") is None
+    assert sessions.user(token) == "analyst1" and sessions.user("x") is None
     now = SESSION_SECONDS
     assert sessions.user(token) is None
     sessions.open("sara")
@@ -278,7 +278,7 @@ def test_a_session_ends_after_twelve_hours():
 
 def test_there_is_no_default_user(workflow, tmp_path, monkeypatch):
     client = connect(workflow, workflow.sandbox, users={})
-    for auth in [("anas", PASSWORD), ("admin", "admin"), ("", "")]:
+    for auth in [("analyst1", PASSWORD), ("admin", "admin"), ("", "")]:
         client.auth = auth
         assert client.get("/cases").status_code == 401
     monkeypatch.chdir(tmp_path)
@@ -366,27 +366,27 @@ def test_passwords_are_never_logged(caplog, capfd):
     caplog.set_level(logging.DEBUG)
     client = connect(Broken(), Broken())
     client.get("/cases")
-    client.auth = ("anas", WRONG)
+    client.auth = ("analyst1", WRONG)
     client.get("/cases")
     logged = caplog.text + "".join(capfd.readouterr())
     assert "secret detail" in logged
-    secrets = [PASSWORD, WRONG, client.auth._auth_header, USERS["anas"]]
+    secrets = [PASSWORD, WRONG, client.auth._auth_header, USERS["analyst1"]]
     assert not [secret for secret in secrets if secret in logged]
 
 
 def test_user_file_is_private_and_holds_no_password(tmp_path):
     path = tmp_path / "new" / "users.json"
-    add_user(path, "anas", PASSWORD)
+    add_user(path, "analyst1", PASSWORD)
     add_user(path, "sara", PASSWORD)
     users = load_users(path)
     assert path.stat().st_mode & 0o777 == 0o600
-    assert PASSWORD not in path.read_text() and users["anas"] != users["sara"]
+    assert PASSWORD not in path.read_text() and users["analyst1"] != users["sara"]
     assert check_password(users, "sara", PASSWORD) and not check_password(users, "sara", WRONG)
 
 
 @pytest.mark.parametrize(
     ("name", "password"),
-    [("a:b", PASSWORD), ("", PASSWORD), ("anas", "short"), ("anas", "é" * 12)],
+    [("a:b", PASSWORD), ("", PASSWORD), ("analyst1", "short"), ("analyst1", "é" * 12)],
 )
 def test_unusable_user_is_not_saved(tmp_path, name, password):
     with pytest.raises(ValueError):

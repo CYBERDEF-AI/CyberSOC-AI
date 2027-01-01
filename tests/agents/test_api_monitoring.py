@@ -216,7 +216,7 @@ def test_api_after_real_steps_and_with_a_damaged_log(tmp_path):
         assert body["statuses"] == EMPTY | {"executed": 1, "failed": 1}
         assert body["failed"] == [{"case_id": "DEMO-004", "step": "response", "error": "api"}]
         assert body["approved"] == 1
-        for text in (SECRET, "Fake triage", "fails on purpose", "outside address", "anas"):
+        for text in (SECRET, "Fake triage", "fails on purpose", "outside address", "analyst1"):
             assert text not in response.text
 
         with (tmp_path / AUDIT).open("a") as damaged:

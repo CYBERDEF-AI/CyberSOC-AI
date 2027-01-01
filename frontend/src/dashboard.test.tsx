@@ -612,7 +612,7 @@ describe("the decision record and damaged cases", () => {
     test("the real record is shown, and a missing one is not hidden", async () => {
         serve({ [CASE]: [{ body: fixtures.afterExecuted }] });
         const page = open();
-        expect(await screen.findByText("anas")).toBeTruthy();
+        expect(await screen.findByText("analyst1")).toBeTruthy();
         expect(screen.getByText("Seen in the firewall log.")).toBeTruthy();
         page.unmount();
         serve({ [CASE]: [{ body: { ...fixtures.afterExecuted, decided: null } }] });
@@ -1112,7 +1112,7 @@ describe("where the result of an action shows", () => {
         const table = within(await screen.findByRole("table", { name: "Active controls" }));
         const shown = table.getByText("192.0.2.98").closest("tr")!;
         expect(shown.textContent).toContain("Blocked IP");
-        expect(shown.textContent).toContain("anas");
+        expect(shown.textContent).toContain("analyst1");
         expect(screen.getByRole("link", { name: /Review/ }).getAttribute("href")).toBe("#/cases/DEMO-002");
         expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull(); // only with the evidence
     });

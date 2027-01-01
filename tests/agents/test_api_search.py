@@ -1,4 +1,4 @@
-"""The server opens Achraf's search once, at its start, and closes it at the end. Fakes only."""
+"""The server opens the real search once, at its start, and closes it at the end. Fakes only."""
 
 from contextlib import contextmanager
 
@@ -100,7 +100,7 @@ def test_a_missing_artifact_stops_the_start_and_names_it(real_server, tmp_path):
 
 
 def test_the_real_search_names_what_is_missing(tmp_path):
-    """Achraf's real opener on an empty folder: it stops at the first file it needs."""
+    """The real opener on an empty folder: it stops at the first file it needs."""
     with pytest.raises(SearchNotReady, match="build.json") as raised:
         with open_investigator(FakeLLM({}), root=tmp_path):
             pytest.fail("the search opened without its files")

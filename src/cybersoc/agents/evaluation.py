@@ -160,7 +160,7 @@ def converted(line: PracticeLine) -> CaseLine:
 
 
 def convert_cases(source: Path, out: Path) -> ConvertReport:
-    """Oussama's input lines to our cases file, in the same order. An existing out is an error."""
+    """Benchmark input lines to our cases file, in the same order. An existing out is an error."""
     lines = source.read_text(encoding="utf-8").splitlines()
     practice = [PracticeLine.model_validate_json(line) for line in lines]
     if not practice:
@@ -187,7 +187,7 @@ class AlertAnswer(BaseModel):
 
 
 class Answers(BaseModel):
-    """Ahmed's answers.json, only the part that is read: other keys are ignored."""
+    """The answers.json of a set, only the part that is read: other keys are ignored."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -315,7 +315,7 @@ class NoModel:
 def open_search(
     root: Path, option: SearchOption, llm: LLM, case_ids: Iterable[str], hides: Hides
 ) -> Iterator[Search]:
-    """The own records of the given cases, then Achraf's opener (Neo4j, graph, vector files).
+    """The own records of the given cases, then the search opener (Neo4j, graph, vector files).
 
     One corpus at a time: ours is loaded, reduced to the own records and freed before
     open_investigator loads its own. "none" opens nothing: no Neo4j and no vector files.

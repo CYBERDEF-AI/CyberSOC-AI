@@ -26,15 +26,13 @@ The commands were tested on Linux. Run all of them from the repository root.
 ### 1. Clone and install
 
 ```sh
-git clone https://github.com/ElrhAhmed/CyberSOC-AI.git
+git clone https://github.com/CYBERDEF-AI/CyberSOC-AI.git
 cd CyberSOC-AI
 python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --constraint requirements/dev.txt -e '.[dev]'
 python -m pip check
 ```
-
-Until pull request #4 is merged, add `--branch data/foundation-consolidation` to `git clone`.
 
 ### 2. Check that your copy is complete
 

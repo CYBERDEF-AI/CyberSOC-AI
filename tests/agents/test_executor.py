@@ -40,7 +40,7 @@ def propose(action="isolate_host", target=HOST):
 
 def approve(proposed, decision="approve", /, **changes):
     fields = {"case_id": CASE, "action": proposed.action, "target": proposed.target}
-    return Approval(**(fields | {"decision": decision, "decided_by": "anas"} | changes))
+    return Approval(**(fields | {"decision": decision, "decided_by": "analyst1"} | changes))
 
 
 def run(executor, proposed, decision="approve", /, **changes):
@@ -72,7 +72,7 @@ def test_attempt_records_who_when_what_and_result(executor):
     run(executor, propose(), comment="confirmed by phone")
     [attempt] = attempts(executor)
     approval = json.loads(attempt.pop("approval"))
-    assert (approval["decided_by"], approval["comment"]) == ("anas", "confirmed by phone")
+    assert (approval["decided_by"], approval["comment"]) == ("analyst1", "confirmed by phone")
     assert attempt == {
         "id": 1,
         "recorded_at": NOW.isoformat(),

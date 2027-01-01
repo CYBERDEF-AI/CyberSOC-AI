@@ -26,12 +26,12 @@ function server({ open = "", login = true } = {}) {
         if (options.method === "POST") {
             if (JSON.parse(String(options.body)).password !== PASSWORD) return answer(401);
             state.open = "token-2";
-            return answer(200, { username: "anas", token: state.open });
+            return answer(200, { username: "analyst1", token: state.open });
         }
         if (options.method === "DELETE") return answer(200);
         if (!login) return answer(200, { username: "local-analyst", token: null });
         const known = state.open && sent === `Bearer ${state.open}`;
-        return known ? answer(200, path === "/session" ? { username: "anas", token: null } : []) : answer(401);
+        return known ? answer(200, path === "/session" ? { username: "analyst1", token: null } : []) : answer(401);
     });
     vi.stubGlobal("fetch", fake);
     return { state, fake };
@@ -39,7 +39,7 @@ function server({ open = "", login = true } = {}) {
 
 const show = () => render(<Gate><Inside /></Gate>);
 async function enter(password: string) {
-    fireEvent.change(await screen.findByLabelText("Username"), { target: { value: " anas " } });
+    fireEvent.change(await screen.findByLabelText("Username"), { target: { value: " analyst1 " } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
@@ -59,9 +59,9 @@ test("a right password opens the console, and a wrong one is explained", async (
     expect((await screen.findByRole("alert")).textContent).toBe("Wrong username or password.");
     expect(localStorage.getItem(TOKEN)).toBeNull();
     await enter(PASSWORD);
-    expect(await screen.findByText("console of anas")).toBeTruthy();
+    expect(await screen.findByText("console of analyst1")).toBeTruthy();
     expect(localStorage.getItem(TOKEN)).toBe("token-2");
-    expect(JSON.parse(String(fake.mock.lastCall?.[1]?.body)).username).toBe("anas");
+    expect(JSON.parse(String(fake.mock.lastCall?.[1]?.body)).username).toBe("analyst1");
 });
 
 test("a reload keeps the session, and signing out ends it", async () => {
@@ -80,7 +80,7 @@ test("a session that ends brings back the sign-in and says why", async () => {
     localStorage.setItem(TOKEN, "token-1");
     const { state } = server({ open: "token-1" });
     show();
-    await screen.findByText("console of anas");
+    await screen.findByText("console of analyst1");
     state.open = "";
     await act(async () => {
         await expect(listCases()).rejects.toBeInstanceOf(ApiError);
@@ -105,7 +105,7 @@ test("a server that is off is explained, and the page tries again", async () => 
     expect(localStorage.getItem(TOKEN)).toBe("token-1");
     state.online = true;
     await act(() => vi.advanceTimersByTimeAsync(3_000));
-    await waitFor(() => expect(screen.getByText("console of anas")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("console of analyst1")).toBeTruthy());
 });
 
 test("the password can be shown and hidden", async () => {

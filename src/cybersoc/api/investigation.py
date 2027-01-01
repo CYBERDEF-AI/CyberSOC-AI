@@ -1,4 +1,4 @@
-"""Where the investigation agent joins the server: Achraf's search, opened once at the start."""
+"""Where the investigation agent joins the server: the real search, opened once at the start."""
 
 import time
 from collections.abc import Callable, Iterator
@@ -36,7 +36,7 @@ class SearchNotReady(Exception):
 
 @contextmanager
 def open_investigator(llm: LLM, root: Path = Path(".")) -> Iterator[Investigator]:
-    """Open Achraf's search once (2 to 3 minutes), and close its connections at the end."""
+    """Open the real search once (2 to 3 minutes), and close its connections at the end."""
     print("opening the search...", flush=True)
     started = time.perf_counter()
     with ExitStack() as stack:

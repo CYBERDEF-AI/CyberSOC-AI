@@ -29,7 +29,7 @@ CONTAINMENT = frozenset({"block_ip", "isolate_host", "disable_user"})
 
 
 def _is_hostname(value: str) -> bool:
-    # Ahmed's inventory rules (environment.py:57-63): at most 253 characters, and the last label
+    # The inventory rules (environment.py:57-63): at most 253 characters, and the last label
     # is not all digits, so an IP is refused. A trailing dot is refused, not removed.
     return (
         len(value) <= 253

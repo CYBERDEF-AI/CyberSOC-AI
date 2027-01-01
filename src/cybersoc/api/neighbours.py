@@ -2,7 +2,7 @@
 
 The graph also holds past cases with their conclusions, and those are evaluation answers. So only
 the kinds in `SHOWN` leave this module: any other record is dropped here, before the API sees it.
-The search and the Cypher are Achraf's. The text of the user is never sent to Neo4j.
+The search and the Cypher are those of Graph RAG. The text of the user is never sent to Neo4j.
 """
 
 import json
