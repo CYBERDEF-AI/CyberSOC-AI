@@ -1,14 +1,13 @@
-# Agents research notes: Soulaimane
+# Research notes: workflow and evaluation
 
-Owner: Soulaimane. Plan: [README](README.md).
+Design: [README](README.md).
 
-## My scope
+## Scope
 
 `state.py`, `llm.py`, `audit.py`, `triage.py`, `response.py`, `graph.py`,
 `prompts/`, and the evaluation scripts in `scripts/agents/` (single vs multi agent).
-I also lead the integration of all parts.
 
-## Questions I research
+## Research questions
 
 1. How LangGraph pauses for a human and resumes.
 2. How to store the paused case (SQLite checkpointer).
@@ -51,7 +50,7 @@ I also lead the integration of all parts.
   true_positive; any other verdict can only propose `open_ticket`.
 - Single-agent mode: same searches, no Triage, no summaries, one model call with the
   same answer schema. Threat intel is skipped (it needs the technique from Triage).
-  Achraf's helpers must offer "search only" separately from "search + summarise".
+  The helpers must offer "search only" separately from "search + summarise".
 - Hallucination check without a judge model: findings get ids (F1, F2, ...) and the
   explanation must cite them; we count citations of ids that do not exist and
   explanations with no citation.
@@ -68,7 +67,7 @@ I also lead the integration of all parts.
   "failed at approval; start it again with a new case id". Tests:
   `test_a_failed_approval_is_never_resumed` (2 decision pairs), and a kill test
   (`crash_approval.py` dies with `os._exit` inside the approval step; then the new decision
-  wins, because no RESUME write was saved). Both run with the fake and with Anas's real
+  wins, because no RESUME write was saved). Both run with the fake and with the real
   sandbox.
 
 ## Finding: a killed process wrote the same audit number twice (fixed)
@@ -95,7 +94,7 @@ I also lead the integration of all parts.
 ## Finding: the technique menu (CORE 10, 2026-12-27)
 
 - triage-v1 let the model write any ATT&CK id. On 4 cases (brute-force, AVX-AI-001 to
-  003), Qwen gave T1078, T1078.001, T1558.002 and T1547.001: 0 of 4 matched what I
+  003), Qwen gave T1078, T1078.001, T1558.002 and T1547.001: 0 of 4 matched what we
   expected before the run (T1110, T1110, T1110, T1489 or none). That expectation is an
   opinion, not a ground truth.
 - triage-v2 and v3 give a menu of 22 techniques from our corpus (`techniques.py`) and
@@ -106,7 +105,7 @@ I also lead the integration of all parts.
 
 ## Finding: the vector files are reproducible (2026-12-27)
 
-- The vector build on my laptop (Fedora, 14 GB RAM, no NVIDIA GPU) took 2 h 09 min and
+- The vector build on a laptop (Fedora, 14 GB RAM, no NVIDIA GPU) took 2 h 09 min and
   gave the same fingerprint as the team's files (`artifacts/vector/embeddings/
   full-original-e2a5f24af9584b18`). Opening both searches then took 157 s; loading the
   graph into Neo4j took 27 s (48,826 nodes, 55,317 links).
@@ -125,5 +124,5 @@ I also lead the integration of all parts.
 
 ## Open questions
 
-- Oussama's baseline used no structured output. Our results must say so, because
+- The baseline of the model benchmark used no structured output. Our results must say so, because
   fewer broken answers can come from the enforced schema, not only from the agents.

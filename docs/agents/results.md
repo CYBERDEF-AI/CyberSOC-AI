@@ -8,7 +8,7 @@ worth 3.3 points, so a difference of one or two alerts proves nothing. `check` a
 
 ## The reference: compare with this run
 
-**`gpu-multi-both`: the agents with the current search, run by Oussama on 2026-12-30.** It uses the
+**`gpu-multi-both`: the agents with the current search, run on a GPU on 2026-12-30.** It uses the
 default settings of the agents (`triage-v2`, `response-v4`). Any new search is compared with it. The first one, the hybrid
 search, got 16/30: see [test 8](#test-8-the-agents-with-the-hybrid-search-2026-12-30).
 
@@ -35,7 +35,7 @@ without search. The causes are in [test 7](#test-7-the-agents-with-the-current-s
 
 Two rules to compare a new search, with the same model, prompts and settings:
 
-1. **Run it on Oussama's PC (GPU).** Another PC gives other answers (13/30 on the laptop).
+1. **Run it on the same GPU computer.** Another PC gives other answers (13/30 on the laptop).
 2. **Run it once.** To be sure, run it a second time (`hybrid-2`): the answers with search are not fully stable.
 
 Do not run `gpu_run.py` again: it would replace the reference files.
@@ -83,7 +83,7 @@ get 15/30. The gap is 4 alerts and one run each, so it is a sign, not a proof.
 | Tokens per alert | 1,642 | 2,946 | 4,529 |
 | Seconds per alert | 28.7 | 59.7 | 108.8 |
 
-Always answering `undetermined` would give 11/30, with a macro F1 of 0.134. Ahmed's `score.py` gives the
+Always answering `undetermined` would give 11/30, with a macro F1 of 0.134. The official `score.py` gives the
 same accuracy, macro F1 and missed attacks.
 
 ### By origin of the alert
@@ -139,13 +139,13 @@ this, so check a sample before relying on it.
 
 ### Not seen here
 
-Every rejected agent answer of Oussama's run (`feature/w3-slm-benchmark`) gave a severity to an alert that was
-not `true_positive`. This happened 0 times here. His alerts, model file and context size (8,192) differ, so his
+Every rejected agent answer of the earlier GPU run (`feature/w3-slm-benchmark`) gave a severity to an alert that was
+not `true_positive`. This happened 0 times here. The alerts, model file and context size (8,192) of that run differ, so its
 4/20 and these numbers cannot be compared.
 
 ### Leak protection
 
-Every search result passes through Ahmed's leak filter before a model sees it. On the 18 `INV` alerts it hid
+Every search result passes through the leak filter before a model sees it. On the 18 `INV` alerts it hid
 136 of 360 vector results and 61 of 360 graph results. The older check then found 0 leaks. After the filter, 4
 `INV` alerts have no document left for RAG: `INV-0047`, `INV-0050`, `INV-0161` and `INV-0191`.
 
@@ -323,8 +323,7 @@ Raw files: `artifacts/agents/eval/target-multi-none` and `target-single-none-fir
 ## Test 7: the agents with the current search, on two PCs, 2026-12-30
 
 The defaults after test 6 (`triage-v2`, `response-v4`, the two Python rules), with RAG, graph and threat intelligence as
-they are on `main`. Oussama ran the three setups on a PC with a GPU, and Soulaimane's laptop (CPU) ran the search setup
-again. Same model file, prompts, alerts and search versions: the `settings.json` files were compared.
+they are on `main`. The three setups ran on a PC with a GPU, and the search setup ran again on a laptop (CPU). Same model file, prompts, alerts and search versions: the `settings.json` files were compared.
 
 **The current search makes the agents worse.** They go from 19/30 to 15/30 on the GPU, and to 13/30 on the CPU. The
 single prompt stays the best, with 20/30.
@@ -366,10 +365,10 @@ Raw files: `docs/agents/gpu-run/` (GPU) and `artifacts/agents/eval/v4-multi-both
 
 ## Test 8: the agents with the hybrid search, 2026-12-30
 
-The same agents (`triage-v2`, `response-v4`) with Achraf's new search. Three helpers changed together: RAG joins the vector
+The same agents (`triage-v2`, `response-v4`) with the new hybrid search. Three helpers changed together: RAG joins the vector
 and graph results and keeps only the rules of policies and playbooks (`rag-v2`), the graph keeps only facts about the
-hosts and people of the alert, and threat intelligence searches less often. Details: [notes-achraf.md](notes-achraf.md).
-Oussama ran it once (`hybrid-1`, commit `91e1fc2`) on the same GPU PC, with the same model file, alerts and context as the reference.
+hosts and people of the alert, and threat intelligence searches less often. Details: [notes-investigation.md](notes-investigation.md).
+It ran once (`hybrid-1`, commit `91e1fc2`) on the same GPU PC, with the same model file, alerts and context as the reference.
 
 **The new search is one alert better than the old one, 16/30 against 15/30. This is too small to prove an improvement.** The
 agents are still better without search (19/30), and the single prompt stays the best (20/30).
@@ -398,7 +397,7 @@ own scorer on the three earlier runs.
 - **No leak:** no hidden record was found in the references of the audit log.
 - **Not known yet:** which alerts were repaired or lost, which alert was cut, the recall of each verdict, and which of the
   three helpers still hurts. Only the totals were shared. The detailed files (`answers.jsonl`, `audit.jsonl`) are on
-  Oussama's PC.
+  the GPU computer.
 
 One run only, so a second run could give a slightly different score.
 
@@ -408,7 +407,7 @@ Raw files: `docs/agents/hybrid-results/hybrid-1/` (`summary.json` and `scores-ag
 ## Test 9: the hybrid search with a fine-tuned Qwen, 2026-12-30
 
 The same test as test 8, with another model: `qwen-soc-security:4b-q4_K_M` (digest `97c40196271d`) in place of the normal
-`qwen3.5:4b-q4_K_M`. Oussama ran it once (`hybrid-ft-1`, commit `0235c5b`). Same number of alerts, prompt versions, context and scorer.
+`qwen3.5:4b-q4_K_M`. It ran once (`hybrid-ft-1`, commit `0235c5b`). Same number of alerts, prompt versions, context and scorer.
 
 **The fine-tuned model has more correct verdicts, 18/30 against 16/30, but it misses twice as many attacks: 6 of 8 against
 3 of 8.** For a SOC, a missed attack is the worst error, so this model does not replace the normal one.

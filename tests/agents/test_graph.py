@@ -93,7 +93,7 @@ EXECUTED = ExecutionResult(
 REJECTED = ExecutionResult(
     case_id="case-1", status="rejected", detail=f"fake: reject isolate_host {HOST}"
 )
-# An invented inventory for Anas's real executor.
+# An invented inventory for the real executor.
 INVENTORY = Inventory(
     hostnames=frozenset({HOST, "db-01.astervale.example"}),
     usernames=frozenset({"nadia.benali"}),

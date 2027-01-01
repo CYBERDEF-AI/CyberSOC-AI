@@ -1,0 +1,51 @@
+experiment_id,configuration_id,repetition_id,task,split,case_count,aggregation,class_label,metric,value,unit,numerator,denominator,measurement_status,source_artifact_id,notes
+D01,base,1,classification,dev_30,30,overall,,accuracy,0.5333333333333333,fraction,16,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,macro_precision,0.5555555555555556,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,macro_recall,0.5507305194805195,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,macro_f1,0.5377859477124183,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,failed_answers,1,count,,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,true_positive,precision,0.5,fraction,5,10,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,true_positive,f1,0.5555555555555556,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,benign_positive,precision,0.5555555555555556,fraction,5,9,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,benign_positive,recall,0.7142857142857143,fraction,5,7,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,benign_positive,f1,0.625,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,false_positive,precision,0.5,fraction,2,4,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,false_positive,f1,0.5,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,undetermined,precision,0.6666666666666666,fraction,4,6,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,undetermined,recall,0.36363636363636365,fraction,4,11,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,per_class,undetermined,f1,0.47058823529411764,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,
+D01,base,1,classification,dev_30,30,overall,,mean_active_seconds_per_alert,29.844774888200057,seconds,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,base,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4094.0,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,base,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,285.3,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,base,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,3.0,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,base,1,classification,dev_30,30,overall,,acceptable_action,0.8666666666666667,fraction,26,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,Official permissive dev reference; ticket acceptance is broad.
+D01,base,1,classification,dev_30,30,overall,,best_action,0.8333333333333334,fraction,25,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,Official permissive dev reference; ticket acceptance is broad.
+D01,base,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json,Official permissive dev reference; ticket acceptance is broad.
+D01,roles-v3,1,classification,dev_30,30,overall,,accuracy,0.6333333333333333,fraction,19,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,macro_precision,0.8208333333333333,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,macro_recall,0.6148538961038961,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,macro_f1,0.6568764568764569,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,missed_attacks,5,count,5,8,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,failed_answers,2,count,,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,true_positive,precision,1.0,fraction,3,3,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,true_positive,recall,0.375,fraction,3,8,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,true_positive,f1,0.5454545454545454,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,benign_positive,precision,0.75,fraction,6,8,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,benign_positive,f1,0.8,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,false_positive,precision,1.0,fraction,2,2,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,false_positive,f1,0.6666666666666666,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,undetermined,precision,0.5333333333333333,fraction,8,15,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,undetermined,recall,0.7272727272727273,fraction,8,11,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,per_class,undetermined,f1,0.6153846153846154,fraction,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,
+D01,roles-v3,1,classification,dev_30,30,overall,,mean_active_seconds_per_alert,18.04738388856634,seconds,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,roles-v3,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4021.1666666666665,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,roles-v3,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,155.8,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,roles-v3,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,2.966666666666667,count,,,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,All 30 cases including failures; not TTFT or decode speed.
+D01,roles-v3,1,classification,dev_30,30,overall,,acceptable_action,0.9333333333333333,fraction,28,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,Official permissive dev reference; ticket acceptance is broad.
+D01,roles-v3,1,classification,dev_30,30,overall,,best_action,0.9,fraction,27,30,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,Official permissive dev reference; ticket acceptance is broad.
+D01,roles-v3,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json,Official permissive dev reference; ticket acceptance is broad.

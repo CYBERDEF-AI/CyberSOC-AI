@@ -426,8 +426,10 @@ def audit(tmp_path):
 @pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason="lines are not chained")
 def test_an_edited_audit_line_is_noticed(audit):
     text = audit.read_text(encoding="utf-8")
-    assert '"decided_by": "anas"' in text
-    audit.write_text(text.replace('"decided_by": "anas"', '"decided_by": "eve"'), encoding="utf-8")
+    assert '"decided_by": "analyst1"' in text
+    audit.write_text(
+        text.replace('"decided_by": "analyst1"', '"decided_by": "eve"'), encoding="utf-8"
+    )
     with pytest.raises(ValueError):
         read_audit(audit)
 

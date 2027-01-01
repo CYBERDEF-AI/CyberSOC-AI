@@ -15,7 +15,7 @@ NOW = datetime(2026, 12, 26, 12, tzinfo=UTC)
 HOST = "ws-01.astervale.example"
 ACTION = ProposedAction(action="isolate_host", target=HOST, reason="test")
 APPROVAL = Approval(
-    case_id="C-1", action="isolate_host", target=HOST, decision="approve", decided_by="anas"
+    case_id="C-1", action="isolate_host", target=HOST, decision="approve", decided_by="analyst1"
 )
 INSERT = (
     "INSERT INTO attempts (recorded_at, case_id, action, target, reason, status, detail, approval)"

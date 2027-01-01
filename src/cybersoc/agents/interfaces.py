@@ -1,6 +1,6 @@
-"""What the other owners deliver to the graph: the investigator (Achraf) and the executor (Anas).
+"""What the graph needs from the other components: the investigator and the executor.
 
-Anas's executor.Executor fits Executor as it is.
+executor.Executor fits Executor as it is.
 """
 
 from dataclasses import dataclass

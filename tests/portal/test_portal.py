@@ -32,7 +32,7 @@ def company(tmp_path):
         case = {"case_id": f"C-{action}"}
         proposed = ProposedAction(action=action, target=target, reason="test")
         approval = Approval(
-            **case, action=action, target=target, decision=decision, decided_by="anas"
+            **case, action=action, target=target, decision=decision, decided_by="analyst1"
         )
         return executor.execute(case["case_id"], proposed, approval).status
 
@@ -181,7 +181,7 @@ def test_an_action_that_cannot_be_published_is_not_executed(company, tmp_path):
     controls.mkdir()  # the file cannot be replaced now
     action = ProposedAction(action="block_ip", target=ATTACKER, reason="test")
     approval = Approval(
-        case_id="C-1", action="block_ip", target=ATTACKER, decision="approve", decided_by="anas"
+        case_id="C-1", action="block_ip", target=ATTACKER, decision="approve", decided_by="analyst1"
     )
     with pytest.raises(OSError):
         sandbox.apply("C-1", action, approval, ATTACKER)

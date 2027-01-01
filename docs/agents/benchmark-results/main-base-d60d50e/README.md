@@ -4,7 +4,7 @@ Commit: d60d50ee464c39ec100abdb0a3c73fbb67ff0f91.
 Branch: test/main-base-rag-filter. Main fetched into an isolated worktree;
 existing dirty worktrees and fine-tuning data were preserved.
 
-Ahmed's d814c50 change applies the same policy/playbook guidance filter and
+The d814c50 change applies the same policy/playbook guidance filter and
 rag-v2 prompt to vector and hybrid in agent evaluation. No inference source
 or prompts were changed for these runs.
 
@@ -28,7 +28,7 @@ The successful audit prompt peak does not include that failed call.
 
 Vector performed better on classification in this one comparison. Both still
 missed three of eight true positives. This does not demonstrate that hybrid
-is generally worse or isolate the causal impact of Ahmed's change versus
+is generally worse or isolate the causal impact of this change versus
 old vector behavior: no old-main vector control was run here.
 GPU allocation differed (53.4% vector, 49.2% hybrid), so speed conclusions
 need caution. These end-to-end configurations also differ in graph-derived

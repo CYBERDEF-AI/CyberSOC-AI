@@ -592,7 +592,7 @@ def test_the_decision_comes_from_the_sandbox_record(tmp_path, decision):
         client.post(DECISION, json=BLOCK | {"decision": decision, "comment": "<b>seen</b>"})
         assert client.get("/cases/DEMO-001").json()["decided"] == {
             "decision": decision,
-            "decided_by": "anas",
+            "decided_by": "analyst1",
             "comment": "<b>seen</b>",
         }
 
@@ -714,7 +714,7 @@ def test_a_second_server_stops_before_it_touches_the_cases(monkeypatch):
     monkeypatch.setattr(command.socket, "create_server", create_server)
     monkeypatch.setattr(command, "real_cases", opened.append)
     with pytest.raises(SystemExit, match="already running"):
-        command.serve({"anas": "x"}, False, command.CONFIG)
+        command.serve({"analyst1": "x"}, False, command.CONFIG)
     assert opened == []
 
 

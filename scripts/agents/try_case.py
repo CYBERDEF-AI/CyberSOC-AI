@@ -4,7 +4,7 @@ Example:
     .venv/bin/python scripts/agents/try_case.py
     .venv/bin/python scripts/agents/try_case.py --case scripts/agents/cases/brute-force.json
     .venv/bin/python scripts/agents/try_case.py --real-search
-With --real-search, Achraf's search finds the findings: the findings of the case file are not used.
+With --real-search, the real search finds the findings: the findings of the case file are not used.
 Output: artifacts/agents/try/<case_id>/ (checkpoints.sqlite, audit.jsonl, sandbox.sqlite).
 The sandbox checks targets against the inventory of the internal release (load_inventory).
 """
@@ -166,7 +166,7 @@ def try_case(
 
 @contextmanager
 def real_search(llm: LLM) -> Iterator[Investigator]:
-    """Achraf's search, opened once (minutes), and its connections closed at the end."""
+    """The real search, opened once (minutes), and its connections closed at the end."""
     print("opening the search...", flush=True)
     started = time.perf_counter()
     with open_investigator(ROOT, llm) as investigator:
@@ -180,7 +180,7 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--model", help="replaces the model of the config")
     parser.add_argument(
-        "--real-search", action="store_true", help="search with Achraf's investigator"
+        "--real-search", action="store_true", help="search with the real investigator"
     )
     args = parser.parse_args()
     settings = load_settings(args.config)

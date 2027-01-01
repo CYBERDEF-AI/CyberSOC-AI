@@ -16,7 +16,7 @@ There are two separate logins:
 
 | Login | Username | Password |
 | --- | --- | --- |
-| SOC console | The one you create in [step 4](#1-prepare-your-computer), such as `osama` | The one you choose in step 4. Only its hash is saved |
+| SOC console | The one you create in [step 4](#1-prepare-your-computer), such as `analyst` | The one you choose in step 4. Only its hash is saved |
 | Employee portal | Any Aster Vale employee, such as `lina.mansouri` | `PORTAL_PASSWORD` in your `.env`, the same for everyone |
 
 - [1. Prepare your computer](#1-prepare-your-computer)
@@ -25,6 +25,7 @@ There are two separate logins:
 - [4. Start again for another take](#4-start-again-for-another-take)
 - [5. If something goes wrong](#5-if-something-goes-wrong)
 - [6. What to say, and what not to say](#6-what-to-say-and-what-not-to-say)
+- [7. Take the two screenshots of the report](#7-take-the-two-screenshots-of-the-report)
 
 ## 1. Prepare your computer
 
@@ -32,7 +33,7 @@ You do this once. You need Docker with Compose v2, about 16 GB of memory and 20 
 also need Python 3.11 and Node.js 22.22.2 or later. Run every command from the root of the repository, in Linux, macOS
 or WSL.
 
-1. **Get three folders from Ahmed**, about 270 MB together. They are not on GitHub. Put them here:
+1. **Get three folders from the team**, about 270 MB together. They are not on GitHub. Put them here:
 
    ```text
    artifacts/vector/preparation/full-original-f97bf368e379c4aa/
@@ -56,7 +57,7 @@ or WSL.
    next to each decision.
 
    ```sh
-   docker compose run --rm --no-deps --build app python -m cybersoc.api add-user osama
+   docker compose run --rm --no-deps --build app python -m cybersoc.api add-user analyst
    ```
 
 5. **Start the SOC, then the portal.**
@@ -174,3 +175,39 @@ docker compose --profile company down
 - The alert was written before the demo. The attacker shows the same attack live, but it does not create the alert.
 - The portal applies three actions: a blocked address, a disabled account, and the isolation of `app-01`. A ticket, or
   the isolation of another host, is only recorded.
+
+## 7. Take the two screenshots of the report
+
+The [report](../README.md) has a place ready for two images. Take them during the demo, on the computer with the graphics
+card. Use a browser window of 1600×900 or 1920×1080 with the zoom at 100%, and capture the page only: no browser tabs, no
+password and no personal folder.
+
+| Image | File in `docs/screenshots/` | Place in the report |
+| --- | --- | --- |
+| 1. The block works | `portal-block.png` | Section 5.3 |
+| 2. The monitoring page | `monitoring.png` | Section 7 |
+
+**Image 1, during steps 5 to 7 of the recording**
+
+1. Keep the access log open at <http://127.0.0.1:8080/monitor>, with the attacker running.
+2. Sign in to the portal as `lina.mansouri` in another tab, just after you approve the block.
+3. Go back to the access log and capture it within about 20 seconds.
+
+The image must show the three results together: "Wrong password" from `185.12.3.4`, then "Refused, address blocked" from
+the same address, and "Signed in" for the employee. "Blocked addresses" must show `185.12.3.4`.
+
+**Image 2, after the recording**
+
+1. Investigate four other alerts, and decide each one: approve some, reject at least one.
+2. Open **AI monitoring**, then the **Agents** tab, and press **Reload**.
+3. Capture the page with the time per step.
+
+**Put them in the report**
+
+1. Save the two files with the exact names above.
+2. In `README.md`, search for `DEMO SCREENSHOT`. For each one, delete the line that starts with `<!--` and the line that
+   starts with `end`. The image line between them stays.
+3. Look at the page on GitHub before you merge.
+
+The two other images of a case are already in the report. If you take `case-investigation.png` or `case-trace.png` again,
+change the times in section 5.2 and the caption in section 7, so that they match the new image.

@@ -1,4 +1,4 @@
-"""The agent flow with Anas's real Executor and Sandbox on tmp_path. Invented inventory only.
+"""The agent flow with the real Executor and Sandbox on tmp_path. Invented inventory only.
 
 The failed-approval and kill tests with the real sandbox are in test_graph.py (kind="real").
 """

@@ -1,6 +1,6 @@
 # One hybrid GPU run for PR 24
 
-Oussama, please run the new search once on the GPU machine used for the previous benchmark.
+Run the new search once on the GPU machine used for the previous benchmark.
 Use the same Ollama settings and local model. Do not rerun `gpu_run.py`.
 The historical 15/30 is a comparison point. Check that the earlier inputs, prompts and model
 match before attributing a difference to search.
@@ -19,7 +19,7 @@ python -B scripts/agents/run_hybrid_LLM.py --check
 ```
 
 Check that the output says `30 dev/agents alerts` and `Run directory already exists: False`.
-If the directory exists, keep it and contact Achraf before running anything else.
+If the directory exists, keep it and read its content before running anything else.
 The offline check validates the input and filter fingerprints, prompt selection and RRF
 weights. It opens neither the model nor the search engines.
 
@@ -41,7 +41,7 @@ python -B scripts/agents/run_hybrid_LLM.py --run
 
 Enter the Neo4j password at the hidden prompt. Do not put it in a command or a file.
 Allow time for the local indexes to load. The estimate of 15–20 minutes depends on the GPU.
-If the run stops, send Achraf the short error and the commit ID. Keep the partial directory
+If the run stops, note the short error and the commit ID. Keep the partial directory
 for diagnosis and avoid starting a second run.
 
 The wrapper exports the 30 official `dev/agents` cases through the project's export function.
@@ -65,8 +65,8 @@ The run directory is `artifacts/agents/eval/hybrid-1/`. Share only `summary.json
 technical review. Keep settings, predictions, prompts, audit logs and checkpoints private.
 Do not commit the run directory or copy its raw contents into the repository.
 
-Soulaimane can score the completed run locally in the same checkout, or ask Oussama to run
-this command and share only `scores-aggregate.json`. It does not run the model again.
+Score the completed run in the same checkout with this command, and share only
+`scores-aggregate.json`. It does not run the model again.
 
 ```bash
 python -B scripts/agents/run_hybrid_LLM.py --score

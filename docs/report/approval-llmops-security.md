@@ -1,6 +1,6 @@
 # Human approval, dashboard, LLMOps and security
 
-Author: Anas. State of the code: 2026-12-31, `main` at `f1358cd`, plus the totals of the tool calls on the
+State of the code: 2026-12-31, `main` at `f1358cd`, plus the totals of the tool calls on the
 Monitoring page. It includes the analyst warnings (pull request #30) and the trace of each case (pull request #33).
 
 ## 1. Approval and sandbox
@@ -8,9 +8,6 @@ Monitoring page. It includes the analyst warnings (pull request #30) and the tra
 **The AI proposes, the human decides, and plain Python acts.** The agents follow a fixed workflow: triage,
 investigation, response, approval, execution. No model chooses the next step. We chose this for safety and
 control, not for accuracy: every case takes the same path, and none can skip the approval.
-
-Soulaimane built the core of the workflow (triage, response, approval pause, audit log), Achraf built the
-investigation and its three helpers, and I built the approval checks, the sandbox, the API and the dashboard.
 
 - A waiting case is saved on disk and survives a restart.
 - Only four actions exist: `block_ip`, `isolate_host`, `disable_user` and `open_ticket`.
@@ -71,16 +68,16 @@ against the evidence that the model saw:
 | Agents with the old search (`rag-v1`) | 62 | 52 | **9** | 1 |
 | Both | 117 | 97 | **17** | 3 |
 
-I checked 36 of the 117 claims: all 21 that the AI did not mark as supported, and 15 random others. We first
-agreed on 27 of 36. After I discussed the differences with Claude, 7 AI marks still differed from my final
-answer, and my answer was used. The other 81 claims have only an AI mark. **So this is not an independent human
+A team member checked 36 of the 117 claims: all 21 that the AI did not mark as supported, and 15 random others. The first
+agreement was 27 of 36. After a discussion of the differences with Claude, 7 AI marks still differed from the
+final human answer, and that answer was used. The other 81 claims have only an AI mark. **So this is not an independent human
 review.** The marking was not blind, and the agents used `rag-v1`, not the search of today. The two setups have
 almost the same share of unsupported claims, so this test does not show that one is better.
 Details: [LLMOps](../llmops.md#hallucination-review).
 
 On 31 December 2026 at 13:14, with the first 3 cases, the Monitoring page showed these median times:
 triage **23.4 s**, investigation **38.9 s**, response **38.1 s**.
-They come from only 3 cases, saved on my computer and not in Git. In the first case the search was not
+They come from only 3 cases, saved on one computer and not in Git. In the first case the search was not
 connected yet (0 s), and only the last case used the prompts of today. So they are examples, not a benchmark.
 
 ## 5. Security

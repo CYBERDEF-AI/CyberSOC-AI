@@ -1112,7 +1112,7 @@ def test_the_corpus_is_freed_before_the_search_opens(monkeypatch):
     assert found.versions["corpus"] == "corpus-1"
 
 
-# --- Ahmed's evaluation sets --------------------------------------------------------------------
+# --- The evaluation sets ------------------------------------------------------------------------
 
 
 def test_the_dev_set_is_read_as_cases_and_verdicts(tmp_path):
@@ -1133,7 +1133,7 @@ def test_the_dev_set_is_read_as_cases_and_verdicts(tmp_path):
         script.main(argv)
 
 
-# --- Convert Oussama's lines ------------------------------------------------------------------
+# --- Convert the input lines ------------------------------------------------------------------
 
 ALERT = {
     "title": "Denied sign-ins",

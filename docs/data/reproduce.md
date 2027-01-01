@@ -26,15 +26,13 @@ The commands were tested on Linux. Run all of them from the repository root.
 ### 1. Clone and install
 
 ```sh
-git clone https://github.com/ElrhAhmed/CyberSOC-AI.git
+git clone https://github.com/CYBERDEF-AI/CyberSOC-AI.git
 cd CyberSOC-AI
 python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install --constraint requirements/dev.txt -e '.[dev]'
 python -m pip check
 ```
-
-Until pull request #4 is merged, add `--branch data/foundation-consolidation` to `git clone`.
 
 ### 2. Check that your copy is complete
 
@@ -141,5 +139,5 @@ With the raw files present, the test suite also runs the 8 tests that CI skips.
 | A publish script refuses to write | It never replaces published data. Use `--output` with a new temporary folder. |
 | Out of memory while loading | Close other programs. Loading needs about 1.2 GB. |
 
-To change the data itself, read [CONTRIBUTING.md](../../CONTRIBUTING.md) first. A change always needs
-a new release version.
+To change the data itself, publish a new release version. Keep the bytes, manifests, publication inputs
+and revision IDs of a published release unchanged, and use a temporary output folder for reproduction checks.

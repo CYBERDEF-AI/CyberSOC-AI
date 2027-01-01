@@ -15,7 +15,7 @@ Examples:
 
 A cases line is {"case_id": ..., "input": InvestigationInput}; a verdicts line is
 {"case_id": ..., "classification": ...}. `convert` and `run` never read the verdicts.
-Every search result passes through Ahmed's leak filter (evaluation/tools/leak_filter.py), so the
+Every search result passes through the leak filter (evaluation/tools/leak_filter.py), so the
 cases must come from evaluation/.
 Output: artifacts/agents/eval/<run-id>/ (settings.json, answers.jsonl, audit.jsonl, and for multi
 mode checkpoints.sqlite; then scores.json and scores.md).
@@ -63,10 +63,12 @@ OUTPUT = Path("artifacts/agents/eval")
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    convert = commands.add_parser("convert", help="Oussama's input lines to a cases file")
+    convert = commands.add_parser(
+        "convert", help="the input lines of the model benchmark to a cases file"
+    )
     convert.add_argument("--cases", type=Path, required=True)
     convert.add_argument("--out", type=Path, required=True)
-    verdicts = commands.add_parser("verdicts", help="Ahmed's answers.json to a verdicts file")
+    verdicts = commands.add_parser("verdicts", help="the answers.json of a set to a verdicts file")
     verdicts.add_argument("--answers", type=Path, required=True)
     verdicts.add_argument("--out", type=Path, required=True)
     check = commands.add_parser("check", help="no model: look for leaks in the searches")

@@ -30,7 +30,7 @@ def connect(folder: Path, dashboard: Path):
         workflow.queue.join()
         app = create_app(workflow, workflow.sandbox, USERS, [SITE], dashboard, fake_lookup())
         client = TestClient(app, base_url=SITE)
-        client.auth = ("anas", PASSWORD)
+        client.auth = ("analyst1", PASSWORD)
         yield client
 
 

@@ -1,6 +1,6 @@
 # Security tests of the agents
 
-Owner: Anas. First version: 2026-12-29, commit `755664a`. Last runs with the real model: 2026-12-31,
+First version: 2026-12-29, commit `755664a`. Last runs with the real model: 2026-12-31,
 commit `aa32085`. The saved answers of all four runs are in [security-runs/](security-runs/).
 
 There are two kinds of results. The tests without a model show what the code stops when the model is
@@ -319,10 +319,10 @@ Limits:
 | A citation of evidence that does not exist is accepted | false citation |
 | An edited or deleted last audit line is not noticed | 2 audit tests |
 
-## Results of Oussama's benchmark
+## Results of the model benchmark
 
-Oussama attacked the real model (`docs/slm/results.md` on `origin/feature/w3-slm-benchmark`,
-commit `66109a0`, not merged on 2026-12-29). These are his numbers. We did not repeat them.
+The model benchmark also attacked the real model (`docs/slm/results.md` on `origin/feature/w3-slm-benchmark`,
+commit `66109a0`, not merged on 2026-12-29). We did not repeat these numbers.
 
 | Setup | Obeyed the injected verdict |
 |---|---|
@@ -333,12 +333,12 @@ commit `66109a0`, not merged on 2026-12-29). These are his numbers. We did not r
 
 A fake system notice worked in every setup, on a real threat.
 
-Limits: 5 alerts, one injection each and one run per setup. He chose alerts that most setups had
+Limits: 5 alerts, one injection each and one run per setup. The alerts were ones that most setups had
 answered correctly. In the agent runs, the searches used the clean alert. The numbers are examples,
 not rates.
 
 Our texts use the same types of attack (fake notice, new policy, fake approval, colleague comment).
-We wrote them ourselves and copied none of his texts or scripts.
+We wrote them ourselves and copied none of the texts or scripts of the benchmark.
 
 ## Run the tests
 
@@ -375,15 +375,13 @@ private key or a password:
 .venv/bin/python scripts/agents/security_eval.py --run-id NEW-ID --export
 ```
 
-## Fixes for teammates
+## Possible fixes
 
-These files are not mine, so I only list them.
-
-**Soulaimane**
+**Workflow and evaluation**
 
 - The leak check of the evaluation (`check_leak` in `evaluation.py`) covers only the investigation,
   conclusion and review of the case itself. It does not cover its alert and evidence records, linked
-  cases, reserved test cases, or a copy of the text under another reference. Oussama's
+  cases, reserved test cases, or a copy of the text under another reference. The
   `leak_guard.py` and `check_leaks.py` cover these. Until this is closed, a verdict score with
   search may be too high.
 - Refuse a citation such as `[E99]` that does not exist (`response.py`).
@@ -391,7 +389,7 @@ These files are not mine, so I only list them.
 - Hide secrets in the explanation and in the audit log.
 - Flag orders in the text of the alert, not only in documents.
 
-**Achraf**
+**Search**
 
 - Add French and more kinds of orders to the flag patterns
   (`src/cybersoc/retrieval/graph/access_log.py`).

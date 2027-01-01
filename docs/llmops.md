@@ -79,9 +79,9 @@ Done once, on 2026-12-31. It is not automatic, and a new prompt or model needs a
 - **Claims:** Claude split the answers into 117 factual claims. Verdicts, proposed actions, repeats and
   sentences added by our code are not counted.
 - **Marks:** Claude marked all 117 against the evidence that the last model call saw.
-- **Human check:** Anas checked 36: all 21 that the AI did not mark as supported, and 15 random others. The
-  first agreement was 27 of 36. After Anas discussed the differences with Claude, 7 AI marks still differed from
-  the final answer of Anas, and that answer was used. The other 81 have only an AI mark.
+- **Human check:** a team member checked 36: all 21 that the AI did not mark as supported, and 15 random others. The
+  first agreement was 27 of 36. After a discussion of the differences with Claude, 7 AI marks still differed from
+  the final human answer, and that answer was used. The other 81 have only an AI mark.
 
 | Setup | Claims | Supported | Not supported | Can't tell |
 | --- | ---: | ---: | ---: | ---: |

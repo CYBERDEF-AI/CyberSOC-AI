@@ -345,7 +345,7 @@
         },
         "decided": {
             "decision": "approve",
-            "decided_by": "anas",
+            "decided_by": "analyst1",
             "comment": "Seen in the firewall log."
         }
     },
@@ -421,7 +421,7 @@
         },
         "decided": {
             "decision": "approve",
-            "decided_by": "anas",
+            "decided_by": "analyst1",
             "comment": "Seen in the firewall log."
         }
     },
