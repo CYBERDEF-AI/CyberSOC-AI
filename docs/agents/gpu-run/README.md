@@ -1,80 +1,39 @@
-# GPU run of the agents
+# The three reference runs on a GPU
 
-This test runs our agents with search on a computer with a GPU. The run only produces the outputs. The scoring is
-a separate step.
+The saved answers of test 7: the agents and a single prompt on the 30 `dev` alerts, on one computer with a graphics
+card. The [results page](../results.md#test-7-the-agents-with-the-first-search-on-two-pcs) explains the scores.
 
-**What runs:** the 30 `dev` alerts, three times, with the same Qwen. We need all three from the same PC, because
-another machine can give slightly different answers.
+**Do not edit these files.** The [recovered results](../../benchmark/results/recovered-history/) of the benchmark use them as a
+source and record their hashes.
 
-| Run | What it is |
+## Results
+
+| Run | What it is | Correct verdicts | Macro F1 | Missed attacks | Seconds per alert |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `gpu-single-none` | One prompt, without search | 20/30 | 0.673 | 3/8 | 9.2 |
+| `gpu-multi-none` | The agents, without search | 19/30 | 0.616 | 3/8 | 15.4 |
+| `gpu-multi-both` | The agents, with the **first** version of the search | 15/30 | 0.479 | 4/8 | 32.7 |
+
+Each run was made once, so a difference of one or two alerts proves nothing. The search changed after these runs: the
+newer scores are in [Newer results](../results.md#newer-results).
+
+## Conditions
+
+| Item | Value |
 | --- | --- |
-| `gpu-multi-both` | the agents with RAG, graph and threat intelligence |
-| `gpu-multi-none` | the agents without search |
-| `gpu-single-none` | one prompt, no agents, no search |
+| Model | `qwen3.5:4b-q4_K_M`, ID `d8b0f5e9760c` |
+| Settings | `configs/agents-dev.yaml`: temperature 0, seed 42, 512 answer tokens, no thinking mode |
+| Context | 4,096 tokens |
+| Prompts | `triage-v2`, `rag-v1`, `response-v4` for the agents, `single-v1` for the single prompt |
+| Code | Commit `d3de03e`. Git reported uncommitted changes in the folder during the runs |
+| Computer | Linux, 16 processor threads, 16 GB of memory, 53% of the model on the graphics card |
+| Command | `python scripts/agents/gpu_run.py` |
 
-**Time:** about 30 to 45 minutes in total. This is an estimate from your last agent runs (about 20 s per alert).
+## Files
 
-## 1. Prepare
+- `output.txt`: everything that the script printed.
+- One folder per run: `answers.jsonl` (the answers), `audit.jsonl` (every step) and `settings.json` (the model, the
+  prompts and the computer).
 
-You need what you already used for your RAG benchmark: the `.venv`, the vector files, `artifacts/graph/all/`, and
-Neo4j with the graph loaded. If something is missing, see section 2 of the
-[benchmark guide](../benchmark-guide.md). Use bash, from the root of the repository.
-
-```sh
-git fetch origin
-git switch agents/improve
-git pull
-source .venv/bin/activate
-docker compose -f artifacts/neo4j/compose.yaml up -d
-```
-
-Start Ollama in **another terminal**. If it already runs, stop it first, because these settings are read only at
-the start. The last one stops Ollama from filling your RAM.
-
-```sh
-OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 LLAMA_ARG_CACHE_RAM=1024 ollama serve
-```
-
-Download the model of this test. It is **not** the `unsloth` file of your benchmark: we use the official one, so
-that we can compare with our earlier results.
-
-```sh
-ollama pull qwen3.5:4b-q4_K_M
-ollama list          # its ID must be d8b0f5e9760c
-```
-
-## 2. Run
-
-Close heavy programs, then:
-
-```sh
-python scripts/agents/gpu_run.py
-```
-
-The screen stays quiet for a long time during a run: this is normal. To see how many alerts are done, use another
-terminal: `wc -l artifacts/agents/eval/gpu-*/answers.jsonl` (30 for each run).
-
-## 3. Push the outputs
-
-```sh
-git add docs/agents/gpu-run
-git commit -m "test(agents): add outputs of the GPU run"
-git push origin agents/improve
-```
-
-Do not change a prompt, a setting or the code between the runs.
-
-## If it stops with an error
-
-Do not repair anything. Push the folder as it is (step 3): `output.txt` holds the error. To run one test again,
-delete its folder in `artifacts/agents/eval/` and give its name, for example:
-
-```sh
-python scripts/agents/gpu_run.py gpu-multi-both
-```
-
-## What is in this folder after the run
-
-- `output.txt`: everything that was printed, for the three runs.
-- One folder per run: `answers.jsonl` (the answers), `audit.jsonl` (every step of the agents) and `settings.json`
-  (model, prompts, machine). The scoring needs these three files.
+For a new test, follow the [benchmark guide](../benchmark-guide.md#4-run-and-score-on-dev). Do not run `gpu_run.py` again: it
+writes over these files.

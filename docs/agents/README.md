@@ -135,13 +135,15 @@ Agent input = `InvestigationInput` (`src/cybersoc/data/schemas/evaluation.py:27-
 - `assessment_at`
 - `initial_evidence[]`: source, observation, observed_at, available_at
 
-Evaluation sets (main):
-- Internal `aster-vale-evaluation-2026.12.1`: 12 investigations (AVE-AI) with
-  `expected_outcome`, 10 questions (AVE-QA). Written independently of the corpus.
-- Representative `aster-vale-enterprise-1.1.0`: 12 alerts (AVX-AI) and 18 questions
-  (AVX-QA). References only, no expected verdict. The AVX alerts reuse past alerts
-  whose investigations are retrievable, and no holdout is set.
-- No case has an expected technique, severity or action.
+Evaluation sets: the official sets are in [evaluation/](../../evaluation/README.md).
+- The agents use the alerts of `dev` (30), `check` (20) and `final` (32). Section 11 gives
+  the use of each set.
+- Each alert has an expected verdict, a best action and a list of acceptable actions.
+  No alert has an expected technique or severity.
+- The 30 `dev` alerts are 12 written for the evaluation (AVE-AI) and 18 past investigations
+  (INV). The leak filter hides the records that reveal an answer.
+- The 12 representative alerts (AVX-AI) have no expected verdict, so they never score an
+  agent. They serve for the search tests, the application and quick checks of the model.
 - AIT is not used to evaluate the agents (main: "AIT is not an evaluation source",
   `docs/data/ait-normalization.md:197`).
 
