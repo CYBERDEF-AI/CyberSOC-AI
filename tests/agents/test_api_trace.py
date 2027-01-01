@@ -360,6 +360,112 @@ def test_a_model_without_a_digest_is_not_guessed(tmp_path):
     assert (versions["model"], versions["model_digest"]) == (SETTINGS.model, None)
 
 
+# The totals on the monitoring page
+
+
+def totals(api):
+    """The answer without the tools, and each tool as (calls, failed, errors)."""
+    answer = api.get("/monitoring")
+    assert answer.status_code == 200 and "hunter2" not in answer.text
+    calls = answer.json()["tool_calls"]
+    tools = {row["tool"]: row for row in calls.pop("tools")}
+    assert list(tools) == ["vector", "graph", "threat_intel", "model"]
+    for row in tools.values():  # a failed call gives no time
+        assert (row["median_ms"] is None) == (row["calls"] == row["failed"])
+    return calls, {
+        name: (row["calls"], row["failed"], row["errors"]) for name, row in tools.items()
+    }
+
+
+NOTHING = (0, 0, {})
+
+
+def test_totals_count_each_tool_and_each_type_of_error(tmp_path):
+    technique = next(name for name in TECHNIQUES if name.startswith("T1110 "))
+    client = Client(TriageAnswer=TRIAGE | {"technique": technique})
+    with server(tmp_path, client) as (workflow, api):
+        run(workflow, api)
+        client.answers["ResponseAnswer"] = response("hunter2", finish_reason="length")
+        run(workflow, api, "DEMO-002")
+        client.answers["TriageAnswer"] = OFF
+        run(workflow, api, "DEMO-003")
+        run(workflow, api, "DEMO-004")
+        cases, tools = totals(api)
+    assert cases == {"cases": 4, "not_traced": 0, "not_ready": 0, "approvals": 0, "blocked": 0}
+    assert tools == {
+        "vector": (2, 0, {}),
+        "graph": (2, 0, {}),
+        "threat_intel": (2, 0, {}),
+        "model": (8, 3, {"api": 2, "cut": 1}),
+    }
+
+
+def test_totals_name_the_search_that_failed(tmp_path):
+    with server(tmp_path, graph=BrokenSearch()) as (workflow, api):
+        run(workflow, api)
+        _, tools = totals(api)
+    assert tools == {
+        "vector": NOTHING,  # the graph comes first, so this search never ran
+        "graph": (1, 1, {"ConnectionError": 1}),
+        "threat_intel": NOTHING,
+        "model": (1, 0, {}),
+    }
+
+
+def test_the_median_is_of_the_calls_that_worked(tmp_path):
+    with server(tmp_path) as (workflow, api):
+        for ms, error in ((1000, None), (2000, None), (9000, None), (90_000, "TimeoutError")):
+            workflow.events.add("DEMO-001", "search", name="vector", duration_ms=ms, error=error)
+        [row, *_] = api.get("/monitoring").json()["tool_calls"]["tools"]
+    assert (row["calls"], row["failed"], row["median_ms"]) == (4, 1, 2000)
+
+
+def test_totals_count_a_model_that_was_not_ready(tmp_path):
+    with server(tmp_path) as (workflow, api):
+        run(workflow, api)
+    with server(tmp_path, read=ollama_is_off) as (workflow, api):
+        run(workflow, api, "DEMO-002")
+        cases, tools = totals(api)
+    assert (cases["not_ready"], cases["cases"], cases["not_traced"]) == (1, 2, 0)
+    assert tools["model"] == (3, 0, {})  # nothing was called, so no call failed
+
+
+def test_totals_count_blocked_approvals_but_no_rejection(tmp_path):
+    client = Client(ResponseAnswer=NOT_IN_ALERT)
+    with server(tmp_path, client) as (workflow, api):
+        run(workflow, api, "DEMO-002")
+        for answer in (NOT_IN_ALERT, ANSWER):  # not in the alert, and not what the case proposes
+            assert decide(api, answer, "DEMO-002").status_code == 409
+        assert decide(api, NOT_IN_ALERT, "DEMO-002", decision="reject").status_code == 200
+        cases, _ = totals(api)
+        assert (cases["approvals"], cases["blocked"]) == (2, 2)
+        client.answers["ResponseAnswer"] = ANSWER
+        run(workflow, api)
+        assert decide(api).json()["status"] == "executed"
+        cases, _ = totals(api)
+    assert (cases["approvals"], cases["blocked"]) == (3, 2)
+
+
+def test_old_cases_are_counted_as_not_traced_and_never_as_zero_failures(tmp_path):
+    with server(tmp_path, Client(ResponseAnswer=OFF)) as (workflow, api):
+        run(workflow, api)
+    with server(tmp_path) as (workflow, api):
+        run(workflow, api, "DEMO-002")
+    with closing(sqlite3.connect(tmp_path / "cases.sqlite")) as db, db:
+        db.execute("DROP TABLE events")
+    with server(tmp_path) as (workflow, api):
+        cases, tools = totals(api)
+        assert (cases["cases"], cases["not_traced"]) == (2, 2)
+        assert set(map(str, tools.values())) == {str(NOTHING)}
+        # Rows after the change do not make an old case a traced one: its calls are still missing.
+        assert decide(api, decision="reject", case_id="DEMO-002").status_code == 200
+        assert totals(api)[0]["not_traced"] == 2
+        run(workflow, api, "DEMO-003")
+        cases, tools = totals(api)
+    assert (cases["cases"], cases["not_traced"]) == (3, 2)
+    assert tools["model"] == (3, 0, {})
+
+
 # Privacy and one case at a time
 
 

@@ -1,7 +1,7 @@
 # Human approval, dashboard, LLMOps and security
 
-Author: Anas. State of the code: 2026-12-31, `main` at `b4a0cbe`. It includes the analyst warnings
-(pull request #30) and the trace of each case (pull request #33).
+Author: Anas. State of the code: 2026-12-31, `main` at `f1358cd`, plus the totals of the tool calls on the
+Monitoring page. It includes the analyst warnings (pull request #30) and the trace of each case (pull request #33).
 
 ## 1. Approval and sandbox
 
@@ -38,7 +38,8 @@ case, its trace, decision, sandbox, graph and monitoring.
 - **Knowledge graph:** search a host or a user and see its direct connections, at most 50. Past cases and
   work orders are never shown, because they hold answers of the evaluation.
 - **Monitoring:** cases by status, human decisions, failed cases, answer checks, errors and time per step,
-  model calls with tokens, and prompt files. It never shows the text of an alert.
+  failed searches and model calls, blocked approvals, model calls with tokens, and prompt files. It never
+  shows the text of an alert.
 
 ## 4. LLMOps
 
@@ -47,7 +48,7 @@ case, its trace, decision, sandbox, graph and monitoring.
 | An audit log: prompt version, text sent, answer, model, tokens and time of each step | The tokens and the prompt version of a failed call |
 | A trace of each case: the SHA-256 of the system prompt, the model digest, the versions of the search and the commit | The settings, such as the temperature |
 | Prompts as versioned files, with their SHA-256 on the Monitoring page | Proof of the exact prompt for cases from before the trace |
-| Tool-call failures: each failed search or model call is in the trace of its case | Totals: Monitoring counts errors per step, not per tool |
+| Tool-call failures: in the trace of each case, and as totals per tool on the Monitoring page | The calls of cases from before the trace: the page says how many cases have none |
 | Frozen evaluation sets, and saved settings for each run | An experiment tracking tool such as MLflow |
 | CI on each pull request: format, tests and build | A test with a real model in CI, so a worse prompt is not noticed |
 | A monitoring page | Alarms and history charts |
@@ -77,7 +78,8 @@ review.** The marking was not blind, and the agents used `rag-v1`, not the searc
 almost the same share of unsupported claims, so this test does not show that one is better.
 Details: [LLMOps](../llmops.md#hallucination-review).
 
-The Monitoring page shows these median times: triage **23.4 s**, investigation **38.9 s**, response **38.1 s**.
+On 31 December 2026 at 13:14, with the first 3 cases, the Monitoring page showed these median times:
+triage **23.4 s**, investigation **38.9 s**, response **38.1 s**.
 They come from only 3 cases, saved on my computer and not in Git. In the first case the search was not
 connected yet (0 s), and only the last case used the prompts of today. So they are examples, not a benchmark.
 

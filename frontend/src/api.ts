@@ -166,6 +166,21 @@ export interface Monitoring {
         containments: number;
         targets_not_in_alert: number;
     }[];
+    tool_calls: {
+        // One for each tool, also without a call.
+        tools: {
+            tool: string;
+            calls: number;
+            failed: number;
+            median_ms: number | null; // missing if no call worked
+            errors: Record<string, number>;
+        }[];
+        cases: number;
+        not_traced: number; // older than the trace: nobody knows if one of their calls failed
+        not_ready: number; // of the cases with a trace
+        approvals: number; // each recorded try to approve, blocked or not
+        blocked: number;
+    };
     prompts: { version: string; sha256: string; use: string }[];
 }
 
