@@ -1,0 +1,494 @@
+{
+  "input": {
+    "file": "results.csv",
+    "sha256": "ac644fb94aba20d2aabcedd4e3e12ef6ffbd1b6ef6f3fe000f68a3d8f03c4775"
+  },
+  "generator": {
+    "file": "scripts/benchmark/plot_history.py",
+    "sha256": "04a626c5c8887a4c6cf90e7cce3a81a05dbcfa730fbfa24f569ccc9e2eacfc70",
+    "matplotlib": "3.10.8",
+    "numpy": "2.4.6"
+  },
+  "formats": [
+    "svg",
+    "png"
+  ],
+  "figures": [
+    {
+      "id": "h01-classification",
+      "title": "H01 \u00b7 Historical model selection \u00b7 20 practice-test alerts",
+      "note": "Q4_K_M, prompt p3, one run each. Not the later official Ollama Qwen digest.\nThis historical set overlaps the later final pool. Attack recall is based on only 6 attacks.",
+      "metrics": [
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "missed_attacks"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h01-classification.svg",
+          "sha256": "d62182be183bd5c24a37f6fb46464209a63710e7e3b2f69c16d9d2f4f60b7178"
+        },
+        "png": {
+          "name": "h01-classification.png",
+          "sha256": "d2a06dde012a53b212b69ca0e8c3570fc69fa54214b45565d7406156e839d835"
+        }
+      }
+    },
+    {
+      "id": "h01-performance",
+      "title": "H01 \u00b7 Historical model performance \u00b7 20 alerts each",
+      "note": "Q4_K_M on RTX 3050 4 GB; partial offload. Saved timing summaries; null coverage not re-audited.\nGPU peak is whole-device sampling. Lower is better for latency / memory; higher for speed.",
+      "metrics": [
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "average_decode_tokens_per_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "average_latency_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "average_time_to_first_token_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "gpu_peak_mib"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+          "metric": "tokens_per_s_end_to_end"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "average_decode_tokens_per_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "average_latency_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "average_time_to_first_token_s"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "gpu_peak_mib"
+        },
+        {
+          "experiment_id": "H01",
+          "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+          "metric": "tokens_per_s_end_to_end"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h01-performance.svg",
+          "sha256": "49d50424cbf282e32cdee54051f230c49ac3b4dddd7c9f4cc2db8a8fdbd6bdc8"
+        },
+        "png": {
+          "name": "h01-performance.png",
+          "sha256": "78b359d7f9c1785375c3a73d823fe3b3376ac570f724b87edd3ab7d5de16bee3"
+        }
+      }
+    },
+    {
+      "id": "h02-classification",
+      "title": "H02 \u00b7 Historical single-prompt RAG \u00b7 20 validation/check alerts",
+      "note": "8192-token context reported; model digest / prompt hash absent from aggregate. One run per setup.\nIncludes invalid answers. Earlier check evidence, not current 30-alert dev performance.",
+      "metrics": [
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-graph",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-graph",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-graph",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-none",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-none",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-none",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-vector",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-vector",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H02",
+          "configuration_id": "single-vector",
+          "metric": "missed_attacks"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h02-classification.svg",
+          "sha256": "33bae6dbdedc410e88cf1d974f4abbd58c95074abe3e0d790356d77089f6e63d"
+        },
+        "png": {
+          "name": "h02-classification.png",
+          "sha256": "f6827f2a013b616d85e7c78d9f71ad148e06ab1bb8f4b9460a3a5598c11efea6"
+        }
+      }
+    },
+    {
+      "id": "h03-classification",
+      "title": "H03 \u00b7 Historical agent architecture \u00b7 30 dev alerts",
+      "note": "Same GPU machine; one run each, dirty working tree recorded. Search uses old rag-v1.\nIncludes invalid answers. This does not establish how today's retrieval or roles-v3 performs.",
+      "metrics": [
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-both",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-both",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-both",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-none",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-none",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-multi-none",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-single-none",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-single-none",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H03",
+          "configuration_id": "gpu-single-none",
+          "metric": "missed_attacks"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h03-classification.svg",
+          "sha256": "42ab80f121b8d8dbb5a14ae94e18f7b894a890521cb11c7c561e032c51106e49"
+        },
+        "png": {
+          "name": "h03-classification.png",
+          "sha256": "8b2b2355da42d5f33b3b278fbb3bf66b1a585322915ab861d68ca9117890f7e3"
+        }
+      }
+    },
+    {
+      "id": "h04-classification",
+      "title": "H04 \u00b7 Saved base model after guidance-filter fix \u00b7 30 dev alerts",
+      "note": "Official Ollama base Qwen Q4_K_M; multi-agent, rag-v2; one run per setup.\nIncludes invalid answers. These references differ from H02 / H03 in pipeline version and settings.",
+      "metrics": [
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-hybrid-1",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-hybrid-1",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-hybrid-1",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-vector-1",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-vector-1",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H04",
+          "configuration_id": "main-base-vector-1",
+          "metric": "missed_attacks"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h04-classification.svg",
+          "sha256": "36c27707fdc6c7e555f25499c09863853c75bc6ce8b2999035f017178f7e053d"
+        },
+        "png": {
+          "name": "h04-classification.png",
+          "sha256": "d4fd51b3de71f572fbcb609a3ce9e4776f8fee965710ba7b2734208a8826f3e5"
+        }
+      }
+    },
+    {
+      "id": "h05-classification",
+      "title": "H05 \u00b7 Historical first adapter versus base \u00b7 30 dev alerts",
+      "note": "Hybrid multi-agent; first security adapter, NOT roles-v3. One run each; different code commits / GPU allocation.\nHigher accuracy accompanied lower attack recall (3 vs 6 missed of 8). No isolated training-effect claim.",
+      "metrics": [
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-1",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-1",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-1",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-ft-1",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-ft-1",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "H05",
+          "configuration_id": "hybrid-ft-1",
+          "metric": "missed_attacks"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h05-classification.svg",
+          "sha256": "2e80d1fa8680315a8aeaa2643464376fab2e7eb37d0705e48780400faafb9ccb"
+        },
+        "png": {
+          "name": "h05-classification.png",
+          "sha256": "2e2326983894f359b93207dd3b61db8e8c220cbe84c347a534b0e30f443bc8d6"
+        }
+      }
+    },
+    {
+      "id": "h06-retrieval",
+      "title": "H06 \u00b7 Historical retrieval ranking \u00b7 52 development requests",
+      "note": "Published rounded scores; original rankings unavailable. Vector reference is unfiltered; other filter status unverified.\n24 alerts + 28 questions; these requests also informed retriever development. Not current filtered performance.",
+      "metrics": [
+        {
+          "experiment_id": "H06",
+          "configuration_id": "bm25",
+          "metric": "mrr"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "bm25",
+          "metric": "recall_at_10"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "bm25",
+          "metric": "recall_at_20"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "bm25",
+          "metric": "recall_at_5"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "dense",
+          "metric": "mrr"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "dense",
+          "metric": "recall_at_10"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "dense",
+          "metric": "recall_at_20"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "dense",
+          "metric": "recall_at_5"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "graph",
+          "metric": "mrr"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "graph",
+          "metric": "recall_at_10"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "graph",
+          "metric": "recall_at_20"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "graph",
+          "metric": "recall_at_5"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "vector",
+          "metric": "mrr"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "vector",
+          "metric": "recall_at_10"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "vector",
+          "metric": "recall_at_20"
+        },
+        {
+          "experiment_id": "H06",
+          "configuration_id": "vector",
+          "metric": "recall_at_5"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h06-retrieval.svg",
+          "sha256": "da139170d4a4cfb40d74084fe0360ca3cbc4de223ba939db50ffb642761f0b1c"
+        },
+        "png": {
+          "name": "h06-retrieval.png",
+          "sha256": "933234318f3e019862fbe0f095e36bfc8f6d9aa0e6fc3f0081ee09a0062326e3"
+        }
+      }
+    },
+    {
+      "id": "h07-claims",
+      "title": "H07 \u00b7 Historical claim review \u00b7 20 answers from 10 alerts",
+      "note": "117 claims; only 36 have a final human mark. Mixed AI/human, non-blind review of old rag-v1.\nSummary fidelity to original documents was not established. Not a review of current hybrid or roles-v3.",
+      "metrics": [
+        {
+          "experiment_id": "H07",
+          "configuration_id": "agents-with-search",
+          "metric": "can't_tell_claim_fraction"
+        },
+        {
+          "experiment_id": "H07",
+          "configuration_id": "agents-with-search",
+          "metric": "not_supported_claim_fraction"
+        },
+        {
+          "experiment_id": "H07",
+          "configuration_id": "agents-with-search",
+          "metric": "supported_claim_fraction"
+        },
+        {
+          "experiment_id": "H07",
+          "configuration_id": "single-prompt",
+          "metric": "can't_tell_claim_fraction"
+        },
+        {
+          "experiment_id": "H07",
+          "configuration_id": "single-prompt",
+          "metric": "not_supported_claim_fraction"
+        },
+        {
+          "experiment_id": "H07",
+          "configuration_id": "single-prompt",
+          "metric": "supported_claim_fraction"
+        }
+      ],
+      "files": {
+        "svg": {
+          "name": "h07-claims.svg",
+          "sha256": "965e91fe349260828ef468a5a0baf4e5d3c2eec2e37be60bc9f54601578febfd"
+        },
+        "png": {
+          "name": "h07-claims.png",
+          "sha256": "4df2a1f270019e18de69a6b588f74a0f54cba9e13357e833950779662ed63065"
+        }
+      }
+    }
+  ]
+}

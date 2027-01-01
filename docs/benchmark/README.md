@@ -16,7 +16,9 @@ scope and limitations. The unsaved v3 trials are excluded from published results
 3. [Measurement checklist](measurements.md): current instrumentation and preparation work.
 4. [Recovered historical metrics](results/recovered-history/README.md): 18 configurations and
    301 metric rows recovered offline, including precision/recall and saved model timings.
-5. [Result conventions](results/README.md): how to store future authorized experiments.
+5. [Historical figure gallery](results/recovered-history/figures/README.md): eight charts,
+   with source metrics, version limits and exportable SVG/PNG files.
+6. [Result conventions](results/README.md): how to store future authorized experiments.
 
 ## Reuse before rerunning
 

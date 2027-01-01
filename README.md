@@ -587,6 +587,10 @@ format. Its weak point is doubt: it recognized none of the four `undetermined` a
 aggregate, without rerunning either model; per-request timing coverage was not re-audited.
 [Recovered metrics and provenance](docs/benchmark/results/recovered-history/README.md).
 
+![Historical Qwen and Phi classification comparison](docs/benchmark/results/recovered-history/figures/h01-classification.svg)
+
+[Timing and memory figure](docs/benchmark/results/recovered-history/figures/h01-performance.svg).
+
 <!-- OWNER: OUSSAMA | 9.3 Fine-tuning setup
 TO DO
 [ ] Verify the candidate's recorded dataset lineage and training/export metadata before final publication.
@@ -635,8 +639,8 @@ TO DO
 ### 9.4 Base or fine-tuned model
 
 The following completed experiment concerns the first adapter, `qwen-soc-security:4b-q4_K_M`, not roles-v3.
-We specialized Qwen3.5 4B for alert assessment. Both models use the same 4-bit format, so that we measure the training and not
-the compression. They ran the same agents with hybrid search on the 30 `dev` alerts.
+We specialized Qwen3.5 4B for alert assessment. Both models use the same 4-bit weight format and ran agents with hybrid search on the 30 `dev`
+alerts. Code commits and GPU allocation differed, so this is a historical comparison with those limitations.
 
 | Metric | Base Qwen | Fine-tuned Qwen |
 | --- | ---: | ---: |
@@ -646,8 +650,10 @@ the compression. They ran the same agents with hybrid search on the 30 `dev` ale
 | Missed attacks | **3/8** | 6/8 |
 | Seconds per alert | 30.9 | **21.4** |
 
-Accuracy alone would favour the fine-tuned model, and it is also faster. But it gains on the alerts that are not attacks and
+Accuracy alone would favour the fine-tuned model. Recorded active time was lower, with different GPU allocation. It gains on the alerts that are not attacks and
 loses on the real ones: it misses twice as many. In a SOC, that is the wrong trade, so we kept the base model. [Test 9](docs/agents/results.md#test-9-the-hybrid-search-with-a-fine-tuned-qwen-2026-12-30)
+
+![Historical first adapter versus base; attack recall declined](docs/benchmark/results/recovered-history/figures/h05-classification.svg)
 
 <!-- OWNER: ACHRAF | 9.5 No RAG, vector, graph or hybrid RAG
 TO DO
@@ -706,6 +712,11 @@ is acceptable for every `dev` alert, so the action score does not prove that the
 [agents with search](docs/agents/benchmark-results/main-base-d60d50e/README.md) and
 [agents without search](docs/agents/results.md).
 
+![Saved base vector and hybrid results on 30 dev alerts](docs/benchmark/results/recovered-history/figures/h04-classification.svg)
+
+[Earlier single-prompt RAG figure](docs/benchmark/results/recovered-history/figures/h02-classification.svg) ·
+[Historical retrieval ranking figure](docs/benchmark/results/recovered-history/figures/h06-retrieval.svg).
+
 <!-- OWNER: SOULAIMANE | 9.6 One prompt or several agents
 TO DO
 [ ] Check the text and every number against docs/agents/results.md, test 7
@@ -731,6 +742,8 @@ can be tested and replaced one by one, a source for each finding, and a trace th
 The agents improved step by step. In their first test, on the 20 `check` alerts, they were right on only 4, partly because
 they broke a rule of the answer format. On the 30 `dev` alerts, they went from 17 to 19 with two small corrections. Two
 larger changes of the prompts made the results worse, and we removed them. [All tests](docs/agents/results.md)
+
+![Historical single versus multi-agent comparison](docs/benchmark/results/recovered-history/figures/h03-classification.svg)
 
 <!-- OWNER: OUSSAMA | 9.7 Precision and KV cache
 TO DO: three comparisons of the brief are not measured yet. Use 12 dev alerts for the speed and the 30 dev alerts for the
@@ -777,7 +790,8 @@ usable on this hardware:
 The table above measures existing workloads, not a controlled FP16/INT8/INT4 or KV-cache comparison. Those comparisons
 require a common backend and capable hardware, true cache off/on support, and TTFT/throughput/peak-memory instrumentation.
 Reuse saved runtime measurements first; report unavailable values rather than infer them from total latency.
-[Measurement coverage](docs/benchmark/measurements.md)
+[Measurement coverage](docs/benchmark/measurements.md). The controlled precision/cache
+phase needs a capable GPU; we will check Kaggle capacity before launching it.
 
 <!-- OWNER: OUSSAMA | 9.8 Hallucination and faithfulness
 TO DO

@@ -26,8 +26,8 @@ Definitions and split rules are in [methodology.md](methodology.md).
 - [x] Report sections distinguish training setup from measured adapter evaluation.
 - [x] Recoverable H04 base settings and retrieval fingerprints are pinned in [reference-settings.json](reference-settings.json), without new inference or raw case publication.
 - [x] Deleted informal v3 trials are excluded from registered report results.
-- [x] No model run, figures or reserved final/check inspection is part of this change.
-  Additional precision/recall metrics are derived offline from existing results.
+- [x] No model run or reserved final/check inspection is part of this change.
+  Additional metrics and figures are derived offline from existing aggregate results.
 
 ## Stage 2: required before selecting a new run
 
@@ -57,3 +57,23 @@ Definitions and split rules are in [methodology.md](methodology.md).
 
 These unchecked items are future measurement preparation, not requests to repeat completed
 benchmarks. New model execution requires a separate decision about scope and recording.
+
+## After the historical figure phase
+
+The [eight historical figures](results/recovered-history/figures/README.md) are complete.
+They reuse saved measurements and do not fill missing experimental cells.
+
+1. Verify the selected roles-v3 export and current agent/retrieval settings against the saved
+   base controls. Then prepare the recorded **dev** comparison; rerun a base control only if
+   its settings no longer match. This remains a local Q4_K_M evaluation, not another training job.
+2. Identify any missing same-setup Graph-RAG or single-agent comparison needed for the final
+   report. Review available saved outputs for response, evidence and action quality.
+3. Before controlled **FP16 / INT8 / INT4** measurement, check hardware capacity and prepare
+   a common-backend notebook. The local 4 GB GPU cannot hold the FP16 weights, so this is the
+   point to use Kaggle or another adequate GPU. Notify Oussama before reaching execution;
+   hardware capacity includes weights, activations and cache, not just the weight file.
+4. Measure genuine **KV cache off/on** on the same capable backend, with verified support,
+   fixed inputs and instrumentation. Keep this separate from Ollama prompt caching.
+5. Once the configuration is chosen, follow Ahmed's check procedure; freeze it before final.
+
+No Kaggle job, new model benchmark or reserved split evaluation was launched for the figures.

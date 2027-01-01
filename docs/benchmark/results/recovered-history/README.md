@@ -16,6 +16,13 @@ in the accuracy denominator. Undefined per-class precision/recall is null (blank
 its macro contribution is zero. Macro-F1 is the mean of class F1 scores, not F1 of macro averages.
 Classification fractions use full precision; the table below rounds for display.
 
+## Figures
+
+[Figure gallery](figures/README.md) contains eight charts in SVG and PNG, generated only
+from [results.csv](results.csv). The [figure manifest](figures/manifest.json) records each
+chart’s source metrics, input hash, generator hash, versions and output hashes.
+No additional evaluation was run to create them.
+
 ## Classification history
 
 Compare rows within their original experiment; do not rank all rows as one controlled benchmark.
@@ -97,6 +104,8 @@ python3 -B scripts/benchmark/recover_saved.py \
 The script refuses to overwrite an output directory. `repo` in sources.json means this
 evaluation worktree; the other root labels refer to the three arguments above. Several
 inputs are private local artifacts, so a public clone alone cannot reproduce all rows.
+Tracked source hashes refer to the recovery snapshot at `ab34c32`; the root README later
+gained figures. Verify those inputs against that snapshot when documentation has changed.
 Source hashes describe the exact inputs read, including dirty historical settings; they
 do not certify those original runs were perfectly controlled. Output contains aggregate
 metrics and sanitized settings, without raw answers, prompts, claim text or case IDs.
@@ -108,5 +117,5 @@ KV-cache off/on comparisons remain separate gaps. A complete same-setup 30-alert
 agent comparison and a formally recorded roles-v3 comparison are not supplied by this recovery.
 Current response/faithfulness quality needs a defined review rubric. Existing small security
 suites remain linked from the [inventory](../../inventory.md); they were not rerun or regraded.
-Future graphs can use these tables, grouped by experiment and metric scope. No graphs or
-new execution are part of this change.
+The figures keep experiment groups separate. Their single-run historical values do not
+provide confidence intervals or a measured result for any missing comparison.
