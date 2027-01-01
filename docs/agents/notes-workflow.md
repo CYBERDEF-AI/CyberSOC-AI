@@ -40,21 +40,22 @@ Design: [README](README.md).
   token limit. Pydantic checks the rules; `finish_reason == "length"` counts as a
   broken answer.
 
-## Proposals for the shared contracts
+## Design decisions
 
-- One model answer, three readers: the dashboard shows it as readable text, the
-  executor reads only `action` and `target` (plus the approval), the audit log keeps
-  the whole JSON.
-- Approval and execution are two separate nodes.
+- One model answer, three readers: the dashboard shows it as readable text, the executor
+  receives only the action, its target and the reason (plus the approval), and the audit log
+  keeps the whole JSON.
+- Approval and execution are two separate nodes (`graph.py`, `build_graph`).
 - `block_ip`, `isolate_host` and `disable_user` are allowed only when the verdict is
-  true_positive; any other verdict can only propose `open_ticket`.
-- Single-agent mode: same searches, no Triage, no summaries, one model call with the
-  same answer schema. Threat intel is skipped (it needs the technique from Triage).
-  The helpers must offer "search only" separately from "search + summarise".
-- Hallucination check without a judge model: findings get ids (F1, F2, ...) and the
-  explanation must cite them; we count citations of ids that do not exist and
-  explanations with no citation.
-- All agents use structured output in both single and multi mode.
+  true_positive; any other verdict can only propose `open_ticket` (`state.py`,
+  `ResponseAnswer`).
+- Single-agent mode: same search engines, no Triage, no summaries, one model call with the
+  same answer schema. Threat intel is skipped (it needs the technique from Triage). So the
+  RAG helper has `search` and `summarise` as separate functions.
+- Citation check without a judge model: evidence items have ids (E1, E2, ...) and findings
+  too (F1, F2, ...), and the prompt asks the explanation to cite them. `score` counts the
+  citations of ids that do not exist and the explanations with no citation.
+- Triage, the RAG summary and Response use structured output, and so does the single prompt.
 
 ## Finding: a failed approval kept the old decision (fixed)
 
@@ -62,7 +63,7 @@ Design: [README](README.md).
   write fails), LangGraph saves the task's RESUME write with the error
   (`langgraph/pregel/_runner.py:609-617`, `types.py:1103-1108`). A later resume reuses that
   saved value (`pregel/_algo.py:1311-1316`), so the new decision is ignored and the OLD one
-  is applied. VERIFIED by a test in CORE 7: the old decision won.
+  is applied. VERIFIED by a test before the fix: the old decision won.
 - Fix (`graph.py`, `resume_case`): a case whose approval task has an error is refused with
   "failed at approval; start it again with a new case id". Tests:
   `test_a_failed_approval_is_never_resumed` (2 decision pairs), and a kill test
@@ -80,18 +81,18 @@ Design: [README](README.md).
 - Fix (`audit.py:121-128`): only a repeated approval line of the same case may repeat
   its `seq`. Any other repeat still fails (`test_audit.py:112-140`).
 
-## Finding: evidence ids made the model cite (2026-12-26 to 27)
+## Finding: evidence ids made the model cite
 
 - response-v1 gave ids only to the findings (F1, F2). In the AVX smoke runs, 4 of 10
   Qwen explanations cited an id; with no findings, 0 of 3 could cite anything
   (`artifacts/agents/smoke/*/audit.jsonl`).
 - response-v2 gives each evidence item an id (E1, E2) as well. All 3 Qwen answers since
-  then cite at least one E id: try_case on 2026-12-27 `[E1] [E2] [F3]`, and both cases
+  then cite at least one E id: one `try_case.py` run `[E1] [E2] [F3]`, and both cases
   of `rehearsal-multi-both`. Single mode (single-v1): 2 of 4 used brackets; the other 2
   named "evidence E2" without brackets, so `score` counts them as "no citation".
 - Only 3 answers: a sign, not a proof.
 
-## Finding: the technique menu (CORE 10, 2026-12-27)
+## Finding: the technique menu
 
 - triage-v1 let the model write any ATT&CK id. On 4 cases (brute-force, AVX-AI-001 to
   003), Qwen gave T1078, T1078.001, T1558.002 and T1547.001: 0 of 4 matched what we
@@ -103,7 +104,7 @@ Design: [README](README.md).
   prompt tokens (608 to 790 for brute-force).
 - On AVX-AI-003, v3 (reasoning first) said not suspicious, low; v2 said suspicious, high.
 
-## Finding: the vector files are reproducible (2026-12-27)
+## Finding: the vector files are reproducible
 
 - The vector build on a laptop (Fedora, 14 GB RAM, no NVIDIA GPU) took 2 h 09 min and
   gave the same fingerprint as the team's files (`artifacts/vector/embeddings/
@@ -122,7 +123,7 @@ Design: [README](README.md).
   `JsonPlusSerializer(allowed_msgpack_modules=None)`. `test_reload_from_a_new_connection`
   proves that a case reloads from a new connection as a `Case`.
 
-## Open questions
+## Limits
 
 - The baseline of the model benchmark used no structured output. Our results must say so, because
   fewer broken answers can come from the enforced schema, not only from the agents.

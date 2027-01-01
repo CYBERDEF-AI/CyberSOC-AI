@@ -58,7 +58,8 @@ raw model response, `audit.jsonl`, `checkpoints.sqlite`, `summary.json`). It rea
 ```
 
 One real model call per case and version: no search, no Response, no graph. Cases are the
-alerts of `load_alerts` (`src/cybersoc/api/alerts.py`: the 12 AVX-AI inputs and `brute-force`),
+alerts of `load_alerts` (`src/cybersoc/api/alerts.py`: the 12 AVX-AI inputs and 3 invented
+alerts: `brute-force`, `hidden-order` and `stolen-account`),
 never a verdict file. Output: `artifacts/agents/triage/<run-id>/results.jsonl` (the model's own
 answer, seconds and tokens, or the error) and a table on screen.
 
@@ -68,26 +69,22 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 `src/cybersoc/agents/evaluation.py`; the plan is `docs/agents/README.md`, section 11.
 
 ```
-# 0a. The official set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
+# 0. The official set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
 .venv/bin/python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
 .venv/bin/python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json \
     --out artifacts/agents/cases/dev.verdicts.jsonl
 
-# 0b. The input lines of the model benchmark to our cases file (never reads the verdicts).
-.venv/bin/python scripts/agents/evaluate.py convert \
-    --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
-
 # 1. No model: run the RAG and KG searches of every case and stop on a leak. Also prints
 #    the estimated single prompt size of each case and how many are above the limit.
-.venv/bin/python scripts/agents/evaluate.py check --cases CASES.jsonl
+.venv/bin/python scripts/agents/evaluate.py check --cases artifacts/agents/cases/dev.jsonl
 
 # 2. Answer every case (never reads the verdicts).
-.venv/bin/python scripts/agents/evaluate.py run --cases CASES.jsonl --mode multi \
-    --search both --config configs/agents-dev.yaml --run-id multi-both-1 --runs 3
+.venv/bin/python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl \
+    --mode multi --search both --config configs/agents-dev.yaml --run-id multi-both-1
 
 # 3. Score one run against the verdicts: writes scores.json and scores.md.
 .venv/bin/python scripts/agents/evaluate.py score --run-id multi-both-1 \
-    --verdicts VERDICTS.jsonl
+    --verdicts artifacts/agents/cases/dev.verdicts.jsonl
 
 # 4. One table, one row per scored run (the runs must use the same cases).
 .venv/bin/python scripts/agents/evaluate.py compare --run-ids single-none-1 multi-both-1
@@ -98,13 +95,15 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 - `check` and `run` pass every search result through the leak filter
   (`evaluation/tools/leak_filter.py`) before a helper or a model sees it. A case id that the
   filter does not know is an error, so use the cases of `evaluation/`.
-- `convert`: each related alert becomes an evidence item after the original ones (source
+- `convert` is the old format, kept for the first tests: it turns the input lines of the model benchmark
+  (`--cases`) into a cases file (`--out`) and never reads the verdicts. For a new test, use the export of
+  step 0. Each related alert becomes an evidence item after the original ones (source
   "related alert", observation "title: observation", times = its detection time), and
   `assessment_at` = the latest of the alert's detection and every evidence `available_at`.
   An unknown key or an existing `--out` file is an error. It prints the number of cases, the
   number with related alerts, and the number where a related alert is later than the alert.
-- `run` options: `--mode single|multi`, `--search none|vector|graph|both`, `--runs N` (all
-  cases once, then all again; case ids `<id>-r<n>`), `--limit N` (the first N cases),
+- `run` options: `--mode single|multi`, `--search none|vector|graph|both`, `--runs N` (default 1;
+  with more, all cases once, then all again; case ids `<id>-r<n>`), `--limit N` (the first N cases),
   `--response-prompt response-v2|response-v3|response-v4` (multi only; default response-v4).
 - `vector` and `both` give the model the same kind of documents: only the rules of internal policies
   and playbooks (`rag-v2` in multi mode). `graph` gives graph facts and no document. In multi mode,
@@ -121,10 +120,35 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
   and run, written as soon as the case ends), `audit.jsonl`, and in multi mode `checkpoints.sqlite`. Then
   `scores.json` and `scores.md` from `score`.
 
-## gpu_run.py: the three comparison runs on the GPU machine
+## security_eval.py: attacks on the real model
 
-`python scripts/agents/gpu_run.py` runs `evaluate.py` three times on the 30 dev alerts and copies the outputs to
-`docs/agents/gpu-run/`, which Git tracks. Instructions: [docs/agents/gpu-run/README.md](../../docs/agents/gpu-run/README.md).
+```
+.venv/bin/python scripts/agents/security_eval.py --run-id my-security-1
+.venv/bin/python scripts/agents/security_eval.py --run-id my-playbooks-1 \
+    --case-file scripts/agents/cases/security-playbooks.json
+```
+
+The first command runs 15 attacks and 5 benign cases on the real model, with the protection text of the prompts on and
+off. The second one runs the cases with poisoned playbooks. The vector search is a stand-in, and no action is executed. Options: `--protection on|off|both` (default both), `--cases`
+(only some ids), `--config`. `--rescore` and `--export` read a finished run and call no model. `--export` copies it to
+`docs/agents/security-runs/`. Output: `artifacts/agents/security/<run-id>/`. Results:
+[security-tests.md](../../docs/agents/security-tests.md).
+
+## run_hybrid_LLM.py: historical
+
+It made one run, `hybrid-1`: the agents with the hybrid search on the 30 `dev` alerts (test 8 of the
+[results](../../docs/agents/results.md)). Its name and settings are fixed, and it stops if this run exists on the
+computer. `--check` verifies the inputs without a model. [Record of the run](../../docs/agents/hybrid-LLM.md). For a new test, use
+`evaluate.py`.
+
+## gpu_run.py: historical, do not use it for a new test
+
+This script made the three reference runs of test 7 on the GPU machine. It is kept to show how they were made:
+[record of the runs](../../docs/agents/gpu-run/README.md).
+
+**Warning:** it copies its outputs over the saved files of `docs/agents/gpu-run/`, which Git tracks and the
+[recovered results](../../docs/benchmark/results/recovered-history/) use as a source. For a new test, use `evaluate.py` with a new
+`--run-id`, as the [benchmark guide](../../docs/agents/benchmark-guide.md#4-run-and-score-on-dev) explains.
 
 ## Real and fake
 

@@ -6,9 +6,39 @@ An alert comes in. A small team of virtual analysts looks at it, collects facts,
 decides what it is, proposes one action, and waits for a human to approve before
 anything happens.
 
-Target flow from the brief: Alert → Detection → RAG/KG Investigation → Agentic
-Analysis → Explanation → Risk Assessment → Recommended Action → Human Approval →
-Controlled Execution → Monitoring/Audit.
+Target flow from the brief:
+
+```mermaid
+flowchart TD
+    subgraph understand ["<b>Understand the alert</b>"]
+        direction LR
+        s1(["1. Alert"]) --> s2(["2. Detection"]) --> s3["3. RAG/KG<br/>Investigation"] --> s4["4. Agentic<br/>Analysis"]
+    end
+    subgraph propose ["<b>Propose an answer</b>"]
+        direction LR
+        s5["5. Explanation"] --> s6["6. Risk<br/>Assessment"] --> s7["7. Recommended<br/>Action"]
+    end
+    subgraph act ["<b>Decide and act</b>"]
+        direction LR
+        s8{{"8. Human<br/>Approval"}} --> s9["9. Controlled<br/>Execution"] --> s10["10. Monitoring<br/>and Audit"]
+    end
+    understand --> propose --> act
+
+    classDef model fill:#ede9fe,stroke:#7c3aed,color:#1f1147
+    classDef code fill:#e0f2fe,stroke:#0284c7,color:#082f49
+    classDef human fill:#fef3c7,stroke:#d97706,color:#451a03
+    classDef data fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    class s1,s2 data
+    class s3,s4,s5,s6,s7 model
+    class s8 human
+    class s9,s10 code
+    style understand fill:transparent,stroke:#64748b
+    style propose fill:transparent,stroke:#64748b
+    style act fill:transparent,stroke:#64748b
+```
+
+**Grey** = input. **Purple** = the agents, with the language model. **Yellow** = a person decides.
+**Blue** = plain Python, no AI. Section 2 shows how we built this flow.
 
 ## 2. Workflow
 
@@ -105,13 +135,15 @@ Agent input = `InvestigationInput` (`src/cybersoc/data/schemas/evaluation.py:27-
 - `assessment_at`
 - `initial_evidence[]`: source, observation, observed_at, available_at
 
-Evaluation sets (main):
-- Internal `aster-vale-evaluation-2026.12.1`: 12 investigations (AVE-AI) with
-  `expected_outcome`, 10 questions (AVE-QA). Written independently of the corpus.
-- Representative `aster-vale-enterprise-1.1.0`: 12 alerts (AVX-AI) and 18 questions
-  (AVX-QA). References only, no expected verdict. The AVX alerts reuse past alerts
-  whose investigations are retrievable, and no holdout is set.
-- No case has an expected technique, severity or action.
+Evaluation sets: the official sets are in [evaluation/](../../evaluation/README.md).
+- The agents use the alerts of `dev` (30), `check` (20) and `final` (32). Section 11 gives
+  the use of each set.
+- Each alert has an expected verdict, a best action and a list of acceptable actions.
+  No alert has an expected technique or severity.
+- The 30 `dev` alerts are 12 written for the evaluation (AVE-AI) and 18 past investigations
+  (INV). The leak filter hides the records that reveal an answer.
+- The 12 representative alerts (AVX-AI) have no expected verdict, so they never score an
+  agent. They serve for the search tests, the application and quick checks of the model.
 - AIT is not used to evaluate the agents (main: "AIT is not an evaluation source",
   `docs/data/ait-normalization.md:197`).
 
@@ -272,7 +304,7 @@ API:
 - Validate the request with `Approval` first (from the shown `proposed_action`); a wrong
   action or target raises `ValidationError` before the graph is touched.
 - `start_case` takes about two minutes on CPU with the real search and 3 model calls
-  (about 106 s with `try_case.py`, 102 s per case in the rehearsal run, 2026-12-27): the API
+  (about 106 s with `try_case.py`, 102 s per case in the rehearsal run): the API
   must not block a request on it; the dashboard reads `case_status`.
 
 ### 7.2 The server: API and dashboard
@@ -309,14 +341,20 @@ If Ollama is off or the model is missing, the server still starts, and its log s
 
 | Endpoint | Answer |
 |---|---|
-| `GET /alerts` | the alerts that can be started: 12 AVX-AI and `brute-force`, never AVE |
+| `GET /health` | 204 if the server answers, without a login |
+| `POST /session`, `GET /session`, `DELETE /session` | sign in, show the current user, sign out |
+| `GET /alerts` | the alerts that can be started: 12 AVX-AI and 3 invented ones (`brute-force`, `hidden-order`, `stolen-account`), never AVE |
 | `POST /cases` `{"alert_id"}` | 202 at once; the case runs in the background, one at a time; 409 if the alert already has a case that did not fail and was not refused |
 | `GET /cases`, `GET /cases/{id}` | the cases with their status; `not_searched` is true only for cases made before the search was connected |
+| `GET /cases/{id}/trace` | every step of the case, with its model calls, errors and versions |
 | `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, the action or target changed, or an approved target is not named in the alert or its evidence (a reject always works) |
 | `GET /sandbox` | the state of the sandbox |
+| `GET /monitoring` | the numbers of the Monitoring page, computed from the audit log |
+| `GET /activity` | the recorded events, page by page, with a filter by kind or case |
 | `GET /graph?name=ws-01` | what is connected to one host or user, one level away, at most 50 rows; the names only, if several match. 503 if Neo4j is off, 429 if 4 searches run already |
 
-- Each endpoint needs a login. A `POST` also needs `application/json` and our own `Origin`.
+- Each endpoint needs a login, except `/health` and the sign-in. With
+  `CYBERSOC_LOCAL_NO_LOGIN=1`, the Docker Compose application has no login and answers only on localhost. A `POST` also needs `application/json` and our own `Origin`.
 - The graph page (`src/cybersoc/api/neighbours.py`) shows only hosts, users, networks, software,
   policies and environment records of Aster Vale. Past cases and work orders are never sent: they
   hold the answers of the evaluation. It has its own Neo4j connection, opened by the first search,
@@ -371,15 +409,21 @@ by the brief and the agent trajectory for LLMOps.
 
 - The benchmark of the models (`docs/slm/results.md:13-29`, no RAG, prompt `p3`, RTX 3050 4 GB):
   on 20 test alerts, Qwen3.5-4B Q4_K_M 14/20 (70%, macro F1 0.580), Phi4-mini 3.8B Q4_K_M
-  7/20 (35%, F1 0.248). Qwen is our model. This is our **No-RAG baseline**.
+  7/20 (35%, F1 0.248). Qwen is our model. This is a historical test: these 20 alerts are now a
+  part of `final`, so they are not a new independent test.
 - Same settings for comparability (`configs/agents.yaml`, `configs/agents-dev.yaml`):
   Ollama through the OpenAI client, `base_url = http://localhost:11434/v1/`,
   temperature 0, seed 42, `reasoning_effort="none"`, max 512 tokens, context 4096.
 - One `base_url` setting: Qwen, Phi or a later fine-tuned model swap without code
   changes. One model at a time: every script checks
   Ollama's `/api/ps` first (`src/cybersoc/agents/ollama_status.py`).
-- A fine-tuned Qwen was tested with the hybrid search: 18/30 instead of 16/30, but it missed 6 of
-  the 8 attacks instead of 3. We kept the normal model ([results.md](results.md), test 9).
+- Two fine-tuned Qwen models ran with the hybrid search on the 30 `dev` alerts. The normal model got
+  16/30 in both comparisons and missed 3 of the 8 attacks. It stays the default, because a missed
+  attack is the worst error:
+  - the newer one, `roles-v3`, got 19/30 but missed 5 attacks
+    ([comparison](../benchmark/results/roles-v3-dev-hybrid-20270101-1/README.md));
+  - the first one got 18/30 but missed 6 attacks. This score is provisional, because its training
+    data is not documented ([results.md](results.md), test 9).
 - Structured output: every call sends the answer's JSON schema (`strict`) and checks the
   answer with Pydantic (`src/cybersoc/agents/llm.py`). No retry, no repair.
 - Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `triage-v2` (the
@@ -398,7 +442,7 @@ by the brief and the agent trajectory for LLMOps.
   Python keeps only the id (`T1110`) or None, so `state.Triage` and the helpers do not
   change. If Triage says the alert is not suspicious, Python always stores None. `build_graph` uses `triage-v2` by default; the fake model of `--fake`
   (`src/cybersoc/api/fake.py`) answers its schema with `none`.
-- Development uses a fake LLM. The final runs happen on a GPU machine.
+- The automatic tests use a fake model. The results of the evaluation come from the real model.
 
 ## 11. Evaluation
 
@@ -434,13 +478,13 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   tokens and seconds per case (seconds from run 1 only: later runs use the cache).
   A broken answer counts as wrong. `compare` puts several scored runs in one table and
   refuses runs made with different cases.
-- Case sets:
-  - **Practice set**: the 20 validation alerts of the model benchmark (6 true positive, 5 benign positive,
-    5 false positive, 4 undetermined; `docs/slm/results.md:97`). Every choice of
-    mode, search and prompt is made on it.
-  - **Final exam**: its 20 test alerts. Used once, at the end, after every choice is
-    frozen.
-  - **AVE 12**: reported separately, never used to choose.
+- Sets of alerts. The [evaluation guide](../../evaluation/README.md) decides the rules:
+  - **`dev`**, 30 alerts (8 true positive, 7 benign positive, 4 false positive, 11 undetermined):
+    every comparison, correction and choice of prompt.
+  - **`check`**, 20 alerts: only to confirm a change that already works on `dev`, with the totals alone.
+  - **`final`**, 32 alerts, not in Git: once per system, when everything is frozen.
+  - The first tests used another split, 20 validation and 20 test alerts. The validation alerts are
+    now `check`, and the test alerts are a part of `final`.
 - The fair comparison is made of our own runs only, with the same cases, model and answer
   format: single without search, single with search, multi without search, multi with
   search. The **14/20** of the model benchmark without RAG (`docs/slm/results.md:19`) is shown as a
@@ -454,33 +498,40 @@ What exists: `scripts/agents/evaluate.py` (command line) and
 Limits, written honestly:
 - Single mode has no threat intel (it needs the technique that triage gives). So single
   versus multi also differs in this one source.
-- 20 cases is small: one case is 5 points, and each class has 4 to 6 cases. Report
-  counts (n/N), not only percentages. A difference of one or two cases means little.
+- 30 alerts is small: one alert is 3.3 points, and each class has 4 to 11 alerts. Report
+  counts (n/N), not only percentages. A difference of one or two alerts means little.
+- The `dev` alerts helped to improve the agents, so their scores are not an independent test.
 - Several runs at temperature 0 and seed 42 show stability, not independent samples.
 - The estimate of single mode is cautious: a prompt that would fit can be refused. `check`
   shows how many cases this concerns before any run.
 - A converted related alert is evidence available at its detection time. In the original
   investigation, the analyst may have seen it later.
-- Not scored yet: action correctness against an answer key, claims not in the findings,
-  the ATT&CK technique (no ground truth).
+- `evaluate.py` scores the verdict. `evaluation/tools/score.py` also scores the action, but a ticket is
+  accepted for every alert, so this score says little about containment.
+- The ATT&CK technique is not scored, because the sets have no expected technique. The claims of 20
+  answers were reviewed once ([method](../llmops.md#hallucination-review)).
 
 ## 12. LLM security
 
 - Alert text and retrieved text are DATA, never instructions.
-- Fixed allow-list, strict validation of every model answer (insecure tool use,
-  output validation).
-- Human approval and least privilege (excessive agency).
-- Full audit log (auditability). `LoggedRetriever` injection flags (RAG poisoning).
-- No secrets or internal prompts in explanations (data leakage).
-- Evaluation answers never in retrieval (leak rule). Note: `PRIVATE_MARKERS`
-  (`src/cybersoc/data/evaluation.py:74-78`) refuses requests containing outcome
-  words; to check whether retrievers apply it.
-- A small prompt-injection test set is built in the testing phase.
+- Insecure tool use and output validation: a fixed allow-list of actions, and a strict validation of
+  every model answer.
+- Excessive agency: human approval and least privilege.
+- Auditability: a full audit log.
+- RAG poisoning: `LoggedRetriever` flags known injection patterns, and RAG keeps only policies and
+  playbooks.
+- Data leakage: the prompts only say that the alert and the documents are data. No filter removes a
+  secret or a prompt from the explanation, so this is a known gap.
+- Evaluation runs only: the leak filter removes the records that reveal the answer of an alert.
+  `PRIVATE_MARKERS` (`src/cybersoc/data/evaluation.py`) also refuses an alert or a benchmark request that
+  contains a verdict word.
+- 27 attacks test these protections, three for each of nine threats. Results and known gaps:
+  [security-tests.md](security-tests.md).
 
-## 13. Folder plan
+## 13. Folders
 
 ```
-docs/agents/README.md              this plan (shared)
+docs/agents/README.md              this page
 docs/agents/notes-<area>.md        research notes of each area
 src/cybersoc/agents/
   state.py  interfaces.py  llm.py  graph.py  audit.py  triage.py  response.py
@@ -495,14 +546,16 @@ configs/agents.yaml, agents-dev.yaml   model settings
 tests/agents/                      tests, with fakes only
 scripts/agents/                    try_case.py (one case by hand), smoke_model.py,
                                    compare_triage.py (Triage alone, per prompt version),
-                                   evaluate.py (check, run, score, compare)
+                                   evaluate.py (check, run, score, compare),
+                                   security_eval.py (attacks on the real model),
+                                   gpu_run.py, run_hybrid_LLM.py (historical)
 ```
 
-## 14. Rules for work
+## 14. Development principles
 
-- Each change has its own branch and pull request.
 - No fallbacks: one path, fail fast, Pydantic `extra="forbid"`.
-- Tests use fakes and run in seconds. Run only `pytest tests/agents`.
+- The agent tests (`python -m pytest tests/agents`) use fakes: no model, no Neo4j. The automatic checks of
+  GitHub run them with all the other tests.
 - Prompts are versioned files in `prompts/`; the audit log records the version.
 - Reproducible: fixed seeds, no clock in tests, sorted outputs.
 
