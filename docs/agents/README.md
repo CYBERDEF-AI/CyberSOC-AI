@@ -1,7 +1,5 @@
 # CyberSOC-AI agents
 
-Team for this part: Soulaimane, Achraf, Anas.
-
 ## 1. Goal
 
 An alert comes in. A small team of virtual analysts looks at it, collects facts,
@@ -88,45 +86,21 @@ How it works:
   the SLM to write it. The two others write exact facts with Python, so they cannot invent.
 - One SLM serves every agent.
 
-## 3. Owners
+## 3. Components
 
-| Person | Area | Files | Branch |
-|---|---|---|---|
-| Soulaimane | orchestration and decision | `state.py`, `graph.py`, `llm.py`, `triage.py`, `response.py`, `audit.py`, `prompts/`, evaluation scripts | `agents/core` |
-| Achraf | evidence | `investigation.py`, `helpers/rag.py`, `helpers/kg.py`, `helpers/threat_intel.py`, opening the retrievers; merge `feature/w2-graph-level2` into main without losing the vector code | `agents/investigation` |
-| Anas | human, action, UI | `executor.py`, `sandbox.py`, `src/cybersoc/api/`, `frontend/` | `agents/api` |
+| Area | Content | Files |
+|---|---|---|
+| Orchestration and decision | the shared case, the LangGraph flow, the model connection, Triage, Response, the audit log, the prompts, the evaluation scripts | `state.py`, `graph.py`, `llm.py`, `triage.py`, `response.py`, `audit.py`, `prompts/`, `scripts/agents/` |
+| Evidence | the investigation and its three helpers, which open the retrievers once at the start | `investigation.py`, `helpers/rag.py`, `helpers/kg.py`, `helpers/threat_intel.py` |
+| Human, action and console | the approval checks, the sandbox, the API and the dashboard | `executor.py`, `sandbox.py`, `src/cybersoc/api/`, `frontend/` |
 
-Rule: each person edits only their own files. `state.py` is shared and frozen after
-the team agrees on it; any change is agreed by all three.
-
-### 3.1 Who does what (simple)
-
-| | Soulaimane | Achraf | Anas |
-|---|---|---|---|
-| Role in one line | The conductor: runs the flow and makes the decision | The detective: collects the facts | The bridge to the human: approval, action, screen |
-| Agents | Triage (suspicious? which technique? how urgent?)<br>Response (verdict, explanation, severity, ONE action) | Investigation + 3 helpers:<br>RAG (searches documents)<br>Knowledge graph (searches the Neo4j map)<br>Threat intel (is the technique a known threat?) | No AI agent: plain Python that acts only after approval |
-| Other parts | `state.py` shared case file<br>`graph.py` LangGraph flow<br>`llm.py` one model connection<br>`audit.py` log of every step<br>prompts of his agents | open the real retrievers once at start<br>build search requests (7-line format, time filter)<br>merge the graph branch into main without losing the vector code | pause and resume (approve/reject)<br>sandbox: fake Aster Vale state<br>safety checks before any action<br>FastAPI endpoints<br>dashboard (case list, case detail, buttons) |
-| Small search now (in his notes file) | LangGraph graph, pause/resume, checkpoint<br>forcing JSON answers with Ollama | confirm the helper plan<br>speed of each retriever<br>are outcome words blocked in searches? | resuming a paused workflow from the API<br>sandbox in SQLite<br>reading hosts, users, IPs from the data<br>minimum dashboard pages |
-| Gives to others | case file format, model connection, log function | `investigation.run(state)` → facts with sources | `executor.execute(...)` → action result; the API for the dashboard |
-| Receives from others | facts (Achraf), action result (Anas) | case file and model connection (Soulaimane) | proposed action (Soulaimane) |
-| Done when | full flow works + single vs multi results | real RAG and graph work inside the agents | a human clicks Approve and sees the sandbox change |
-| Branch | `agents/core` | `agents/investigation` | `agents/api` |
-
-### 3.2 How we work in parallel without blocking each other
-
-1. Each person edits only their own files.
-2. The meeting points (section 7) are agreed first and then not changed alone.
-3. While waiting for someone's real part, use a small fake of it that follows the
-   same function signature (for example a fake retriever that returns a fixed
-   `RetrievalResponse`, a fake LLM that returns a fixed JSON, a fake executor).
-4. When the real part is ready, swap the fake for it. Nothing else changes, because
-   both follow the same signature.
-5. Tests always use the fakes, so they run in seconds with no model, no Neo4j and no
-   Qdrant.
+The areas meet only at the functions of section 7. Each function has a small fake with the same signature
+(a fixed `RetrievalResponse`, a fixed JSON answer, a fake executor), so the tests run in seconds with no
+model, no Neo4j and no Qdrant.
 
 ## 4. Inputs and data
 
-Agent input = Ahmed's `InvestigationInput` (`src/cybersoc/data/schemas/evaluation.py:27-52`):
+Agent input = `InvestigationInput` (`src/cybersoc/data/schemas/evaluation.py:27-52`):
 - `alert`: title, category, host, source, observation, initial_severity, detected_at
 - `assessment_at`
 - `initial_evidence[]`: source, observation, observed_at, available_at
@@ -196,7 +170,7 @@ Helpers as built (`src/cybersoc/agents/helpers/`):
 ## 6. Shared contracts
 
 All in `src/cybersoc/agents/state.py`, the only place for the shared types. Pydantic models
-on Ahmed's `Frozen` (`extra="forbid"`, frozen). They reuse his `InvestigationInput`,
+on `Frozen` (`extra="forbid"`, frozen). They reuse `InvestigationInput`,
 `Classification`, `Severity`, `Confidence`, `NormalizedRef`, `Identifier` and `Text`.
 
 ```
@@ -243,17 +217,17 @@ The LangGraph state is `GraphState{case: str, seq: int}`: the case as JSON text
 (`write_case`, `read_case`) and the number of the last audit line. `update_case(case, **changes)`
 builds a new case and runs the rules.
 
-## 7. Meeting points between owners
+## 7. Meeting points between the components
 
-| Function | Owner | Called by |
+| Function | Component | Called by |
 |---|---|---|
-| `LLM.complete(system, user, schema) -> LLMResult` (`llm.py`) | Soulaimane | triage, response, helpers |
-| `AuditLog.record(case_id, seq, step, latency_ms, ...)` (`audit.py`) | Soulaimane | the graph only |
-| `Investigator.run(case) -> InvestigationOutput(findings, model_steps)` (`interfaces.py`) | Achraf | graph |
-| `Executor.execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | Anas | graph, after approval |
-| `build_graph(llm, investigator, executor, audit, checkpointer)` (optional `response_version="response-v4"`, `triage_version="triage-v2"`), `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | Soulaimane | API, scripts |
-| pause data: `{"case_id", "answer", "proposed_action": {action, target, reason}}` | Soulaimane | API shows it |
-| resume data: an `Approval` of the shown `proposed_action` | Anas | API sends it |
+| `LLM.complete(system, user, schema) -> LLMResult` (`llm.py`) | orchestration | triage, response, helpers |
+| `AuditLog.record(case_id, seq, step, latency_ms, ...)` (`audit.py`) | orchestration | the graph only |
+| `Investigator.run(case) -> InvestigationOutput(findings, model_steps)` (`interfaces.py`) | evidence | graph |
+| `Executor.execute(case_id, action: ProposedAction, approval: Approval) -> ExecutionResult` | API and approval | graph, after approval |
+| `build_graph(llm, investigator, executor, audit, checkpointer)` (optional `response_version="response-v4"`, `triage_version="triage-v2"`), `start_case(graph, case) -> Case`, `load_case(graph, case_id) -> Case`, `resume_case(graph, approval: Approval) -> Case` (`graph.py`) | orchestration | API, scripts |
+| pause data: `{"case_id", "answer", "proposed_action": {action, target, reason}}` | orchestration | API shows it |
+| resume data: an `Approval` of the shown `proposed_action` | API and approval | API sends it |
 
 Fakes for development: `FakeLLM`, `FakeInvestigator`, `FakeExecutor` (`fakes.py`).
 
@@ -264,7 +238,7 @@ Rules for callers of `resume_case`:
 - An approval for another action or target raises `ValidationError` and the case stays paused.
 - A case that failed at approval, or whose execution was refused, needs a new case id.
 
-### 7.1 How to connect your part
+### 7.1 How to connect a component
 
 Install (Python 3.11, from the repo root; the `agents` extra is also in `dev`):
 
@@ -272,7 +246,7 @@ Install (Python 3.11, from the repo root; the `agents` extra is also in `dev`):
 .venv/bin/python -m pip install --constraint requirements/dev.txt -e '.[dev]'
 ```
 
-Achraf (investigation):
+Investigation:
 - Write a class with `run(self, case: Case) -> InvestigationOutput` (`interfaces.py`).
   `InvestigationOutput(findings, model_steps)`: one `ModelStep(prompt_version, prompt, result)`
   per helper model call; the graph writes one audit line for each.
@@ -289,7 +263,7 @@ Achraf (investigation):
 - `scripts/agents/try_case.py` runs the whole flow with the findings of a case file
   (`scripts/agents/cases/`): write your findings there to see how Response uses them.
 
-Anas (API):
+API:
 - `open_checkpointer(path)`, `build_graph(llm, investigator, executor, audit, checkpointer)`,
   then `start_case(graph, case)`, `load_case(graph, case_id)`, `resume_case(graph, approval)`,
   `list_cases(graph) -> tuple[str, ...]` and `case_status(graph, case_id)`: running, waiting,
@@ -303,7 +277,7 @@ Anas (API):
 
 ### 7.2 The server: API and dashboard
 
-The search (Achraf's investigation) is connected: the real server opens it once, at its start.
+The search is connected: the real server opens it once, at its start.
 
 Install, once (uvicorn for the server, neo4j and the vector packages for the search):
 
@@ -395,8 +369,8 @@ by the brief and the agent trajectory for LLMOps.
 
 ## 10. Model
 
-- Oussama's benchmark (`docs/slm/results.md:13-29`, no RAG, prompt `p3`, RTX 3050 4 GB):
-  on his test 20, Qwen3.5-4B Q4_K_M 14/20 (70%, macro F1 0.580), Phi4-mini 3.8B Q4_K_M
+- The benchmark of the models (`docs/slm/results.md:13-29`, no RAG, prompt `p3`, RTX 3050 4 GB):
+  on 20 test alerts, Qwen3.5-4B Q4_K_M 14/20 (70%, macro F1 0.580), Phi4-mini 3.8B Q4_K_M
   7/20 (35%, F1 0.248). Qwen is our model. This is our **No-RAG baseline**.
 - Same settings for comparability (`configs/agents.yaml`, `configs/agents-dev.yaml`):
   Ollama through the OpenAI client, `base_url = http://localhost:11434/v1/`,
@@ -415,8 +389,8 @@ by the brief and the agent trajectory for LLMOps.
   `response-v2` (the explanation cites evidence `[E1]` and findings `[F2]`),
   `response-v3` (as v2, but the explanation is the first key), `response-v4` (the default: as v2, but it sees
   only the technique and priority of Triage; tested in [results.md](results.md)), `single-v1`.
-  `response-v1` stays for old logs. All Response and single prompts hold Oussama's `p3`
-  block word for word.
+  `response-v1` stays for old logs. All Response and single prompts hold the `p3`
+  block of this benchmark word for word.
 - Technique menu (`src/cybersoc/agents/techniques.py`): 22 entries "ID Name", each name
   taken from the ATT&CK records of the external release (a test checks every entry
   against `technique.jsonl`). In triage-v2 and v3 the model must answer one entry or
@@ -448,7 +422,7 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   is not in the corpus is reported as "not from the corpus". `check` also prints the
   estimated size of each case's single prompt and how many are above the limit.
 - The corpus is loaded once at a time: the own records of the selected cases are
-  computed, the corpus is freed, and only then Achraf's search opens (it loads its own).
+  computed, the corpus is freed, and only then the search opens (it loads its own).
 - Prompt size: if Ollama counts more than 3,584 prompt tokens in a model call (4,096 context
   − 512 answer), the case is a broken answer (`cut`) and the run goes on. Single mode also refuses before
   the call a prompt above 3,584 estimated tokens (3.5 characters per token: the lowest
@@ -461,17 +435,17 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   A broken answer counts as wrong. `compare` puts several scored runs in one table and
   refuses runs made with different cases.
 - Case sets:
-  - **Practice set**: Oussama's validation 20 (6 true positive, 5 benign positive,
+  - **Practice set**: the 20 validation alerts of the model benchmark (6 true positive, 5 benign positive,
     5 false positive, 4 undetermined; `docs/slm/results.md:97`). Every choice of
     mode, search and prompt is made on it.
-  - **Final exam**: Oussama's test 20. Used once, at the end, after every choice is
+  - **Final exam**: its 20 test alerts. Used once, at the end, after every choice is
     frozen.
   - **AVE 12**: reported separately, never used to choose.
 - The fair comparison is made of our own runs only, with the same cases, model and answer
   format: single without search, single with search, multi without search, multi with
-  search. Oussama's **14/20** without RAG (`docs/slm/results.md:19`) is shown as a
-  reference only: his prompt, output format and input differ from ours.
-- `evaluate.py convert` turns Oussama's input lines into our cases file. Rules:
+  search. The **14/20** of the model benchmark without RAG (`docs/slm/results.md:19`) is shown as a
+  reference only: its prompt, output format and input differ from ours.
+- `evaluate.py convert` turns the input lines of the model benchmark into our cases file. Rules:
   - each related alert becomes an evidence item after the original ones: source
     "related alert", observation "title: observation", both times = its detection time;
   - `assessment_at` = the latest of the alert's detection and every evidence
@@ -507,17 +481,18 @@ Limits, written honestly:
 
 ```
 docs/agents/README.md              this plan (shared)
-docs/agents/notes-<name>.md        each owner's research
+docs/agents/notes-<area>.md        research notes of each area
 src/cybersoc/agents/
   state.py  interfaces.py  llm.py  graph.py  audit.py  triage.py  response.py
   techniques.py  single.py  evaluation.py  fakes.py  ollama_status.py  prompts/
-                                                                           Soulaimane
-  investigation.py  helpers/rag.py  helpers/kg.py  helpers/threat_intel.py  Achraf
-  executor.py  sandbox.py                                                  Anas
-src/cybersoc/api/                  Anas
-frontend/                          Anas
+                                   orchestration and decision
+  investigation.py  helpers/rag.py  helpers/kg.py  helpers/threat_intel.py
+                                   evidence
+  executor.py  sandbox.py          approval checks and sandbox
+src/cybersoc/api/                  API
+frontend/                          dashboard
 configs/agents.yaml, agents-dev.yaml   model settings
-tests/agents/                      each owner tests their files
+tests/agents/                      tests, with fakes only
 scripts/agents/                    try_case.py (one case by hand), smoke_model.py,
                                    compare_triage.py (Triage alone, per prompt version),
                                    evaluate.py (check, run, score, compare)
@@ -525,10 +500,7 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 
 ## 14. Rules for work
 
-- Each person works on their own branch. Claude Code never runs git write commands;
-  the person runs them.
-- Edit only your own files. Changes to Ahmed's files (including `pyproject.toml`)
-  need his approval.
+- Each change has its own branch and pull request.
 - No fallbacks: one path, fail fast, Pydantic `extra="forbid"`.
 - Tests use fakes and run in seconds. Run only `pytest tests/agents`.
 - Prompts are versioned files in `prompts/`; the audit log records the version.
@@ -536,12 +508,11 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 
 ## 15. Decisions taken
 
-- Split of work as in section 3.
 - Six agents (3 main + 3 helpers), fixed LangGraph graph, no supervisor.
 - Retrieval only through the shared contract; investigation text in the 7-line format.
 - Agent input is `InvestigationInput`; vocabulary from `soc.py`.
 - AIT is not used to evaluate the agents.
-- Model settings follow Oussama's benchmark.
+- Model settings follow the model benchmark.
 - Four allowed actions, human approval, sandbox only.
 - A case that failed at approval, or whose execution was refused, needs a new case id.
 - One model at a time: never load or run Qwen and Phi together, and never use both in one task.
@@ -555,5 +526,5 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 - Vector RAG: `docs/vector_rag/reproduce.md`
 - Graph RAG: `src/cybersoc/retrieval/graph/README.md`
 - SLM benchmark: `docs/slm/results.md`
-- Benchmark guide for the agents (for Oussama): [benchmark-guide.md](benchmark-guide.md)
+- Benchmark guide for the agents: [benchmark-guide.md](benchmark-guide.md)
 - Results of the agents, every test: [results.md](results.md)

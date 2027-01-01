@@ -1,0 +1,142 @@
+{
+  "sources": {
+    "legacy:artifacts/slm/comparison-test-p3.json": {
+      "root": "legacy",
+      "relative_path": "artifacts/slm/comparison-test-p3.json",
+      "sha256": "98006a37c8cfc5d70f02b1a37d00cdf290f7542247e78f6174ce46a0d58f8132",
+      "purpose": "saved aggregate model comparison"
+    },
+    "legacy:artifacts/slm/rag/comparison.json": {
+      "root": "legacy",
+      "relative_path": "artifacts/slm/rag/comparison.json",
+      "sha256": "3b4af72730aee6e86cf88df88913811b357b777f51d8f74fb4277f8fea54e341",
+      "purpose": "saved historical aggregate RAG comparison"
+    },
+    "repo:evaluation/dev/answers.json": {
+      "root": "repo",
+      "relative_path": "evaluation/dev/answers.json",
+      "sha256": "36185ccb17e06902edee994791cbe01d6c86b0a01c0432982927417040569da8",
+      "purpose": "dev-only scoring reference; raw content not exported"
+    },
+    "repo:docs/agents/gpu-run/gpu-single-none/settings.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-single-none/settings.json",
+      "sha256": "eb0ef8dc83d626f4cadac66b28b48591d1434c4ec8e0daed459972eff18928d0",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-single-none/answers.jsonl",
+      "sha256": "0bc9572be265bc51bffaa5a2669ffbf3f2f8b1da02ab9fcf2d98a7e82fe4ae10",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/gpu-run/gpu-multi-none/settings.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-multi-none/settings.json",
+      "sha256": "8140fa3f418c2cefa91b923c4f30a8171cc4e3e02b50b2a884e5372c76557f40",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-multi-none/answers.jsonl",
+      "sha256": "0dda7bd0047d3dbd9b8cfccda031c169fc22aabf63a6eb7f9b4db31081963421",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/gpu-run/gpu-multi-both/settings.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-multi-both/settings.json",
+      "sha256": "982c0e7410eb7a2faba03617992d919a6f6475bbb9ad12e7106b351f8df25bb5",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl": {
+      "root": "repo",
+      "relative_path": "docs/agents/gpu-run/gpu-multi-both/answers.jsonl",
+      "sha256": "973010109341ee5f5cba34c79235eadc563e220636883ae0e9f1d8fdf9b3a760",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "base:artifacts/agents/eval/main-base-vector-1/settings.json": {
+      "root": "base",
+      "relative_path": "artifacts/agents/eval/main-base-vector-1/settings.json",
+      "sha256": "6ad5a264c114d9b60ac2881f9764b0b975a4cf3508d352f52fa3b85bd9b20619",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "base:artifacts/agents/eval/main-base-vector-1/answers.jsonl": {
+      "root": "base",
+      "relative_path": "artifacts/agents/eval/main-base-vector-1/answers.jsonl",
+      "sha256": "e009f68863689eb2e46d57d30db15ab9ea669eb535b7ec8c8e693bd0932510ac",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json",
+      "sha256": "a0264a180714cf81248ce37a0bba04977cc532568492ff0e8a29ae18f4b15a79",
+      "purpose": "published aggregate consistency check"
+    },
+    "base:artifacts/agents/eval/main-base-hybrid-1/settings.json": {
+      "root": "base",
+      "relative_path": "artifacts/agents/eval/main-base-hybrid-1/settings.json",
+      "sha256": "72ca04548a0f0dcb5947a48b23924d63b1fa98b60c61173995577c27a34a849e",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl": {
+      "root": "base",
+      "relative_path": "artifacts/agents/eval/main-base-hybrid-1/answers.jsonl",
+      "sha256": "fcea5a9889df156399387aa53c21d13ed45b1791f7f8a7c43e0ad13306d0a5a7",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json",
+      "sha256": "abc6b48cdfd630d82ff18411ccc041901e884509b9b6388848685f527315ee56",
+      "purpose": "published aggregate consistency check"
+    },
+    "agents:artifacts/agents/eval/hybrid-1/settings.json": {
+      "root": "agents",
+      "relative_path": "artifacts/agents/eval/hybrid-1/settings.json",
+      "sha256": "b3811e8bbbd7005dd9fe45ca8d5daa37911178268701299d25d187a7e475d72d",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "agents:artifacts/agents/eval/hybrid-1/answers.jsonl": {
+      "root": "agents",
+      "relative_path": "artifacts/agents/eval/hybrid-1/answers.jsonl",
+      "sha256": "1408a0faf268826c678c0e67aa852b9e3af40c77908f8459bff9f51fbbcb6a59",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/hybrid-results/hybrid-1/scores-aggregate.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/hybrid-results/hybrid-1/scores-aggregate.json",
+      "sha256": "400f489eabdaadd6ae140dfaea693d9cda4aa8d8d673151253aa86a5cc8729ab",
+      "purpose": "published aggregate consistency check"
+    },
+    "agents:artifacts/agents/eval/hybrid-ft-1/settings.json": {
+      "root": "agents",
+      "relative_path": "artifacts/agents/eval/hybrid-ft-1/settings.json",
+      "sha256": "1cefeca07df1712e6a4ef8bdf355766a179a7624bb3c77ba4041b891b212163d",
+      "purpose": "saved agent settings, sanitized fields only"
+    },
+    "agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl": {
+      "root": "agents",
+      "relative_path": "artifacts/agents/eval/hybrid-ft-1/answers.jsonl",
+      "sha256": "bc9337ab9c81cc9edbd46194a8f330142c7ebd425ec02278c8a63248af5b0677",
+      "purpose": "saved dev predictions; raw answers not exported"
+    },
+    "repo:docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json": {
+      "root": "repo",
+      "relative_path": "docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json",
+      "sha256": "ecceb8321d36b7281fc2ca9bf57b2fbdb50e1eb739aca6a27d4ad3a8133ef540",
+      "purpose": "published aggregate consistency check"
+    },
+    "repo:README.md": {
+      "root": "repo",
+      "relative_path": "README.md",
+      "sha256": "7099683cb603f6fcb0637c7ddfc32719fc4201758569e6978176fc5fcae8ed72",
+      "purpose": "published 52-request retrieval table; reported precision only"
+    },
+    "repo:docs/agents/hallucination-review/review-final.csv": {
+      "root": "repo",
+      "relative_path": "docs/agents/hallucination-review/review-final.csv",
+      "sha256": "a7db45d30b682d0bb58eb379779da1f37e81b3224b0b7450febeaaec1e64b2a4",
+      "purpose": "existing claim review; text not republished"
+    }
+  }
+}

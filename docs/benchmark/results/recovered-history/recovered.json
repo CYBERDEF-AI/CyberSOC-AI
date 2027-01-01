@@ -1,0 +1,1263 @@
+{
+  "configurations": [
+    {
+      "experiment_id": "H01",
+      "configuration_id": "2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m",
+      "task": "classification",
+      "split": "historical_practice_test_20",
+      "case_count": 20,
+      "source_id": "legacy:artifacts/slm/comparison-test-p3.json",
+      "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+      "generation": {
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "num_ctx": 4096,
+        "thinking": false
+      },
+      "prompt": "p3",
+      "output_contract": "legacy scorer, Markdown fence normalization allowed",
+      "classification": {
+        "cases": 20,
+        "correct": 14,
+        "accuracy": 0.7,
+        "macro_precision": 0.5729166666666666,
+        "macro_recall": 0.65,
+        "macro_f1": 0.5798076923076924,
+        "missed_attacks": 0,
+        "true_positive_support": 6,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 6,
+            "predicted": 9,
+            "support": 6,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "benign_positive": {
+            "correct": 5,
+            "predicted": 8,
+            "support": 5,
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693
+          },
+          "false_positive": {
+            "correct": 3,
+            "predicted": 3,
+            "support": 5,
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75
+          },
+          "undetermined": {
+            "correct": 0,
+            "predicted": 0,
+            "support": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 6
+          },
+          "benign_positive": {
+            "benign_positive": 5
+          },
+          "false_positive": {
+            "false_positive": 3,
+            "benign_positive": 1,
+            "true_positive": 1
+          },
+          "undetermined": {
+            "true_positive": 2,
+            "benign_positive": 2
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "H01",
+      "configuration_id": "2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m",
+      "task": "classification",
+      "split": "historical_practice_test_20",
+      "case_count": 20,
+      "source_id": "legacy:artifacts/slm/comparison-test-p3.json",
+      "model": "phi4-mini:3.8b-q4_K_M",
+      "generation": {
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "num_ctx": 4096,
+        "thinking": false
+      },
+      "prompt": "p3",
+      "output_contract": "legacy scorer, Markdown fence normalization allowed",
+      "classification": {
+        "cases": 20,
+        "correct": 7,
+        "accuracy": 0.35,
+        "macro_precision": 0.21103896103896103,
+        "macro_recall": 0.31666666666666665,
+        "macro_f1": 0.24759615384615385,
+        "missed_attacks": 2,
+        "true_positive_support": 6,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 4,
+            "predicted": 7,
+            "support": 6,
+            "precision": 0.5714285714285714,
+            "recall": 0.6666666666666666,
+            "f1": 0.6153846153846154
+          },
+          "benign_positive": {
+            "correct": 0,
+            "predicted": 2,
+            "support": 5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "false_positive": {
+            "correct": 3,
+            "predicted": 11,
+            "support": 5,
+            "precision": 0.2727272727272727,
+            "recall": 0.6,
+            "f1": 0.375
+          },
+          "undetermined": {
+            "correct": 0,
+            "predicted": 0,
+            "support": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "false_positive": 2,
+            "true_positive": 4
+          },
+          "benign_positive": {
+            "true_positive": 1,
+            "false_positive": 4
+          },
+          "false_positive": {
+            "false_positive": 3,
+            "benign_positive": 1,
+            "true_positive": 1
+          },
+          "undetermined": {
+            "false_positive": 2,
+            "benign_positive": 1,
+            "true_positive": 1
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "H02",
+      "configuration_id": "single-none",
+      "task": "classification",
+      "split": "historical_validation_check_20",
+      "case_count": 20,
+      "source_id": "legacy:artifacts/slm/rag/comparison.json",
+      "search": "none",
+      "context_tokens": 8192,
+      "context_source": "published root README",
+      "model": null,
+      "limitation": "Model digest and prompt hash absent from this aggregate; do not invent them.",
+      "classification": {
+        "cases": 20,
+        "correct": 12,
+        "accuracy": 0.6,
+        "macro_precision": 0.6892857142857143,
+        "macro_recall": 0.5625,
+        "macro_f1": 0.5355311355311355,
+        "missed_attacks": 0,
+        "true_positive_support": 6,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 6,
+            "predicted": 7,
+            "support": 6,
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.9230769230769231
+          },
+          "benign_positive": {
+            "correct": 4,
+            "predicted": 10,
+            "support": 5,
+            "precision": 0.4,
+            "recall": 0.8,
+            "f1": 0.5333333333333333
+          },
+          "false_positive": {
+            "correct": 1,
+            "predicted": 2,
+            "support": 5,
+            "precision": 0.5,
+            "recall": 0.2,
+            "f1": 0.2857142857142857
+          },
+          "undetermined": {
+            "correct": 1,
+            "predicted": 1,
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 6
+          },
+          "benign_positive": {
+            "benign_positive": 4,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "benign_positive": 4,
+            "false_positive": 1
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "benign_positive": 2,
+            "undetermined": 1
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "H02",
+      "configuration_id": "single-vector",
+      "task": "classification",
+      "split": "historical_validation_check_20",
+      "case_count": 20,
+      "source_id": "legacy:artifacts/slm/rag/comparison.json",
+      "search": "vector",
+      "context_tokens": 8192,
+      "context_source": "published root README",
+      "model": null,
+      "limitation": "Model digest and prompt hash absent from this aggregate; do not invent them.",
+      "classification": {
+        "cases": 20,
+        "correct": 13,
+        "accuracy": 0.65,
+        "macro_precision": 0.6666666666666666,
+        "macro_recall": 0.6333333333333333,
+        "macro_f1": 0.63003663003663,
+        "missed_attacks": 1,
+        "true_positive_support": 6,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 6,
+            "support": 6,
+            "precision": 0.8333333333333334,
+            "recall": 0.8333333333333334,
+            "f1": 0.8333333333333334
+          },
+          "benign_positive": {
+            "correct": 4,
+            "predicted": 8,
+            "support": 5,
+            "precision": 0.5,
+            "recall": 0.8,
+            "f1": 0.6153846153846154
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 3,
+            "support": 5,
+            "precision": 0.6666666666666666,
+            "recall": 0.4,
+            "f1": 0.5
+          },
+          "undetermined": {
+            "correct": 2,
+            "predicted": 3,
+            "support": 4,
+            "precision": 0.6666666666666666,
+            "recall": 0.5,
+            "f1": 0.5714285714285714
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "undetermined": 1
+          },
+          "benign_positive": {
+            "benign_positive": 4,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "benign_positive": 3
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "undetermined": 2,
+            "benign_positive": 1
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "H02",
+      "configuration_id": "single-graph",
+      "task": "classification",
+      "split": "historical_validation_check_20",
+      "case_count": 20,
+      "source_id": "legacy:artifacts/slm/rag/comparison.json",
+      "search": "graph",
+      "context_tokens": 8192,
+      "context_source": "published root README",
+      "model": null,
+      "limitation": "Model digest and prompt hash absent from this aggregate; do not invent them.",
+      "classification": {
+        "cases": 20,
+        "correct": 13,
+        "accuracy": 0.65,
+        "macro_precision": 0.7142857142857143,
+        "macro_recall": 0.625,
+        "macro_f1": 0.6227106227106227,
+        "missed_attacks": 0,
+        "true_positive_support": 6,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 6,
+            "predicted": 7,
+            "support": 6,
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.9230769230769231
+          },
+          "benign_positive": {
+            "correct": 4,
+            "predicted": 8,
+            "support": 5,
+            "precision": 0.5,
+            "recall": 0.8,
+            "f1": 0.6153846153846154
+          },
+          "false_positive": {
+            "correct": 1,
+            "predicted": 2,
+            "support": 5,
+            "precision": 0.5,
+            "recall": 0.2,
+            "f1": 0.2857142857142857
+          },
+          "undetermined": {
+            "correct": 2,
+            "predicted": 2,
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 6
+          },
+          "benign_positive": {
+            "benign_positive": 4,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "benign_positive": 4,
+            "false_positive": 1
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "invalid": 1,
+            "undetermined": 2
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "H03",
+      "configuration_id": "gpu-single-none",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl",
+      "settings_source_id": "repo:docs/agents/gpu-run/gpu-single-none/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "single",
+      "search": "none",
+      "prompts": {
+        "single": "single-v1"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "d3de03e1ed913f64edaa9ff122e18fbd57657a40",
+        "dirty": true
+      },
+      "retrieval_versions": {
+        "corpus": null,
+        "graph": null,
+        "vector": null
+      },
+      "classification": {
+        "cases": 30,
+        "correct": 20,
+        "accuracy": 0.6666666666666666,
+        "macro_precision": 0.7354797979797979,
+        "macro_recall": 0.6546266233766234,
+        "macro_f1": 0.6728163992869874,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 8,
+            "precision": 0.5555555555555556,
+            "recall": 0.625,
+            "f1": 0.5882352941176471
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 8,
+            "support": 7,
+            "precision": 0.75,
+            "recall": 0.8571428571428571,
+            "f1": 0.8
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 2,
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "undetermined": {
+            "correct": 7,
+            "predicted": 11,
+            "support": 11,
+            "precision": 0.6363636363636364,
+            "recall": 0.6363636363636364,
+            "f1": 0.6363636363636364
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "benign_positive": 1,
+            "undetermined": 2
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "undetermined": 2
+          },
+          "undetermined": {
+            "undetermined": 7,
+            "true_positive": 3,
+            "benign_positive": 1
+          }
+        }
+      },
+      "failure_kinds": {}
+    },
+    {
+      "experiment_id": "H03",
+      "configuration_id": "gpu-multi-none",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl",
+      "settings_source_id": "repo:docs/agents/gpu-run/gpu-multi-none/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "none",
+      "prompts": {
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "d3de03e1ed913f64edaa9ff122e18fbd57657a40",
+        "dirty": true
+      },
+      "retrieval_versions": {
+        "corpus": null,
+        "graph": null,
+        "vector": null
+      },
+      "classification": {
+        "cases": 30,
+        "correct": 19,
+        "accuracy": 0.6333333333333333,
+        "macro_precision": 0.6138888888888889,
+        "macro_recall": 0.6318993506493507,
+        "macro_f1": 0.6160646714826281,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 8,
+            "precision": 0.5555555555555556,
+            "recall": 0.625,
+            "f1": 0.5882352941176471
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 8,
+            "support": 7,
+            "precision": 0.75,
+            "recall": 0.8571428571428571,
+            "f1": 0.8
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 5,
+            "support": 4,
+            "precision": 0.4,
+            "recall": 0.5,
+            "f1": 0.4444444444444444
+          },
+          "undetermined": {
+            "correct": 6,
+            "predicted": 8,
+            "support": 11,
+            "precision": 0.75,
+            "recall": 0.5454545454545454,
+            "f1": 0.631578947368421
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "benign_positive": 1,
+            "undetermined": 1,
+            "false_positive": 1
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "false_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "true_positive": 1,
+            "undetermined": 1
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "undetermined": 6,
+            "true_positive": 3,
+            "benign_positive": 1
+          }
+        }
+      },
+      "failure_kinds": {}
+    },
+    {
+      "experiment_id": "H03",
+      "configuration_id": "gpu-multi-both",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl",
+      "settings_source_id": "repo:docs/agents/gpu-run/gpu-multi-both/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "both",
+      "prompts": {
+        "rag": "rag-v1",
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "d3de03e1ed913f64edaa9ff122e18fbd57657a40",
+        "dirty": true
+      },
+      "retrieval_versions": {
+        "corpus": "cybersoc-corpus-2026.12.1",
+        "graph": {
+          "index_version": "graph-042d5579be07",
+          "retriever": "graph",
+          "retriever_version": "graph-0.7.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        },
+        "vector": {
+          "index_version": "c47c0a5fb262a2b634d4a557f24bf542f7940062938ee2b9bd54bee06dfedea1",
+          "retriever": "vector",
+          "retriever_version": "bge-bm25-entity-profile-whole-record-1.0.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        }
+      },
+      "classification": {
+        "cases": 30,
+        "correct": 15,
+        "accuracy": 0.5,
+        "macro_precision": 0.528030303030303,
+        "macro_recall": 0.49269480519480524,
+        "macro_f1": 0.4787581699346405,
+        "missed_attacks": 4,
+        "true_positive_support": 8,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 4,
+            "predicted": 10,
+            "support": 8,
+            "precision": 0.4,
+            "recall": 0.5,
+            "f1": 0.4444444444444444
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 11,
+            "support": 7,
+            "precision": 0.5454545454545454,
+            "recall": 0.8571428571428571,
+            "f1": 0.6666666666666666
+          },
+          "false_positive": {
+            "correct": 1,
+            "predicted": 2,
+            "support": 4,
+            "precision": 0.5,
+            "recall": 0.25,
+            "f1": 0.3333333333333333
+          },
+          "undetermined": {
+            "correct": 4,
+            "predicted": 6,
+            "support": 11,
+            "precision": 0.6666666666666666,
+            "recall": 0.36363636363636365,
+            "f1": 0.47058823529411764
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 4,
+            "benign_positive": 1,
+            "undetermined": 1,
+            "invalid": 1,
+            "false_positive": 1
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "benign_positive": 1,
+            "true_positive": 1,
+            "false_positive": 1,
+            "undetermined": 1
+          },
+          "undetermined": {
+            "benign_positive": 3,
+            "undetermined": 4,
+            "true_positive": 4
+          }
+        }
+      },
+      "failure_kinds": {
+        "cut": 1
+      }
+    },
+    {
+      "experiment_id": "H04",
+      "configuration_id": "main-base-vector-1",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "base:artifacts/agents/eval/main-base-vector-1/answers.jsonl",
+      "settings_source_id": "base:artifacts/agents/eval/main-base-vector-1/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "vector",
+      "prompts": {
+        "rag": "rag-v2",
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "d60d50ee464c39ec100abdb0a3c73fbb67ff0f91",
+        "dirty": false
+      },
+      "retrieval_versions": {
+        "corpus": "cybersoc-corpus-2026.12.1",
+        "graph": null,
+        "vector": {
+          "index_version": "c47c0a5fb262a2b634d4a557f24bf542f7940062938ee2b9bd54bee06dfedea1",
+          "retriever": "vector",
+          "retriever_version": "bge-bm25-entity-profile-whole-record-1.0.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        }
+      },
+      "published_source_id": "repo:docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json",
+      "classification": {
+        "cases": 30,
+        "correct": 19,
+        "accuracy": 0.6333333333333333,
+        "macro_precision": 0.6174603174603175,
+        "macro_recall": 0.6189123376623377,
+        "macro_f1": 0.617296918767507,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 0,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 8,
+            "precision": 0.5555555555555556,
+            "recall": 0.625,
+            "f1": 0.5882352941176471
+          },
+          "benign_positive": {
+            "correct": 5,
+            "predicted": 7,
+            "support": 7,
+            "precision": 0.7142857142857143,
+            "recall": 0.7142857142857143,
+            "f1": 0.7142857142857143
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 4,
+            "support": 4,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "undetermined": {
+            "correct": 7,
+            "predicted": 10,
+            "support": 11,
+            "precision": 0.7,
+            "recall": 0.6363636363636364,
+            "f1": 0.6666666666666666
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "benign_positive": 1,
+            "undetermined": 1,
+            "false_positive": 1
+          },
+          "benign_positive": {
+            "benign_positive": 5,
+            "false_positive": 1,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "undetermined": 2
+          },
+          "undetermined": {
+            "undetermined": 7,
+            "true_positive": 3,
+            "benign_positive": 1
+          }
+        }
+      },
+      "failure_kinds": {}
+    },
+    {
+      "experiment_id": "H04",
+      "configuration_id": "main-base-hybrid-1",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl",
+      "settings_source_id": "base:artifacts/agents/eval/main-base-hybrid-1/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "both",
+      "prompts": {
+        "rag": "rag-v2",
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "d60d50ee464c39ec100abdb0a3c73fbb67ff0f91",
+        "dirty": false
+      },
+      "retrieval_versions": {
+        "corpus": "cybersoc-corpus-2026.12.1",
+        "graph": {
+          "index_version": "graph-042d5579be07",
+          "retriever": "graph",
+          "retriever_version": "graph-0.7.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        },
+        "vector": {
+          "index_version": "c47c0a5fb262a2b634d4a557f24bf542f7940062938ee2b9bd54bee06dfedea1",
+          "retriever": "vector",
+          "retriever_version": "bge-bm25-entity-profile-whole-record-1.0.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        }
+      },
+      "published_source_id": "repo:docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json",
+      "classification": {
+        "cases": 30,
+        "correct": 17,
+        "accuracy": 0.5666666666666667,
+        "macro_precision": 0.5805555555555555,
+        "macro_recall": 0.5864448051948052,
+        "macro_f1": 0.5661764705882353,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 8,
+            "precision": 0.5555555555555556,
+            "recall": 0.625,
+            "f1": 0.5882352941176471
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 10,
+            "support": 7,
+            "precision": 0.6,
+            "recall": 0.8571428571428571,
+            "f1": 0.7058823529411765
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 4,
+            "support": 4,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "undetermined": {
+            "correct": 4,
+            "predicted": 6,
+            "support": 11,
+            "precision": 0.6666666666666666,
+            "recall": 0.36363636363636365,
+            "f1": 0.47058823529411764
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "benign_positive": 1,
+            "undetermined": 1,
+            "invalid": 1
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "false_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "true_positive": 1,
+            "undetermined": 1
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "undetermined": 4,
+            "true_positive": 3,
+            "benign_positive": 3
+          }
+        }
+      },
+      "failure_kinds": {
+        "cut": 1
+      }
+    },
+    {
+      "experiment_id": "H05",
+      "configuration_id": "hybrid-1",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "agents:artifacts/agents/eval/hybrid-1/answers.jsonl",
+      "settings_source_id": "agents:artifacts/agents/eval/hybrid-1/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "both",
+      "prompts": {
+        "rag": "rag-v2",
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen3.5:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "91e1fc256b03a527273287fe497cc8883599f5a8",
+        "dirty": false
+      },
+      "retrieval_versions": {
+        "corpus": "cybersoc-corpus-2026.12.1",
+        "graph": {
+          "index_version": "graph-042d5579be07",
+          "retriever": "graph",
+          "retriever_version": "graph-0.7.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        },
+        "vector": {
+          "index_version": "c47c0a5fb262a2b634d4a557f24bf542f7940062938ee2b9bd54bee06dfedea1",
+          "retriever": "vector",
+          "retriever_version": "bge-bm25-entity-profile-whole-record-1.0.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        }
+      },
+      "published_source_id": "repo:docs/agents/hybrid-results/hybrid-1/scores-aggregate.json",
+      "classification": {
+        "cases": 30,
+        "correct": 16,
+        "accuracy": 0.5333333333333333,
+        "macro_precision": 0.5555555555555556,
+        "macro_recall": 0.5507305194805195,
+        "macro_f1": 0.5377859477124183,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 10,
+            "support": 8,
+            "precision": 0.5,
+            "recall": 0.625,
+            "f1": 0.5555555555555556
+          },
+          "benign_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 7,
+            "precision": 0.5555555555555556,
+            "recall": 0.7142857142857143,
+            "f1": 0.625
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 4,
+            "support": 4,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "undetermined": {
+            "correct": 4,
+            "predicted": 6,
+            "support": 11,
+            "precision": 0.6666666666666666,
+            "recall": 0.36363636363636365,
+            "f1": 0.47058823529411764
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 5,
+            "benign_positive": 1,
+            "undetermined": 1,
+            "invalid": 1
+          },
+          "benign_positive": {
+            "benign_positive": 5,
+            "false_positive": 1,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "true_positive": 1,
+            "undetermined": 1
+          },
+          "undetermined": {
+            "false_positive": 1,
+            "undetermined": 4,
+            "true_positive": 3,
+            "benign_positive": 3
+          }
+        }
+      },
+      "failure_kinds": {
+        "cut": 1
+      }
+    },
+    {
+      "experiment_id": "H05",
+      "configuration_id": "hybrid-ft-1",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl",
+      "settings_source_id": "agents:artifacts/agents/eval/hybrid-ft-1/settings.json",
+      "truth_source_id": "repo:evaluation/dev/answers.json",
+      "model": {
+        "digest": "97c40196271dab6ade087011e1f4da6746878cd47c6babc7394a9c1e5a340cb0",
+        "name": "qwen-soc-security:4b-q4_K_M"
+      },
+      "mode": "multi",
+      "search": "both",
+      "prompts": {
+        "rag": "rag-v2",
+        "response": "response-v4",
+        "triage": "triage-v2"
+      },
+      "case_sha256": "2d191549a28a59ac2ba805681d28dcb92e1f21bba4411adbbc4dfc959596c219",
+      "generation": {
+        "max_tokens": 512,
+        "model": "qwen-soc-security:4b-q4_K_M",
+        "reasoning_effort": "none",
+        "seed": 42,
+        "temperature": 0.0,
+        "timeout_s": 600.0
+      },
+      "git": {
+        "commit": "0235c5b6f8514e0f9a83f97a375818e059b85ba6",
+        "dirty": false
+      },
+      "retrieval_versions": {
+        "corpus": "cybersoc-corpus-2026.12.1",
+        "graph": {
+          "index_version": "graph-042d5579be07",
+          "retriever": "graph",
+          "retriever_version": "graph-0.7.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        },
+        "vector": {
+          "index_version": "c47c0a5fb262a2b634d4a557f24bf542f7940062938ee2b9bd54bee06dfedea1",
+          "retriever": "vector",
+          "retriever_version": "bge-bm25-entity-profile-whole-record-1.0.0",
+          "selection_fingerprint": "bdb7ba4bf83c79a88a8ebaac5958e335f1ba151a56d513bad23f3c5e47394ff1"
+        }
+      },
+      "published_source_id": "repo:docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json",
+      "classification": {
+        "cases": 30,
+        "correct": 18,
+        "accuracy": 0.6,
+        "macro_precision": 0.6976190476190476,
+        "macro_recall": 0.5836038961038961,
+        "macro_f1": 0.6117216117216117,
+        "missed_attacks": 6,
+        "true_positive_support": 8,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 2,
+            "predicted": 5,
+            "support": 8,
+            "precision": 0.4,
+            "recall": 0.25,
+            "f1": 0.3076923076923077
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 7,
+            "support": 7,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 2,
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "undetermined": {
+            "correct": 8,
+            "predicted": 15,
+            "support": 11,
+            "precision": 0.5333333333333333,
+            "recall": 0.7272727272727273,
+            "f1": 0.6153846153846154
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "true_positive": 2,
+            "undetermined": 4,
+            "benign_positive": 1,
+            "invalid": 1
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "undetermined": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "undetermined": 2
+          },
+          "undetermined": {
+            "undetermined": 8,
+            "true_positive": 3
+          }
+        }
+      },
+      "failure_kinds": {
+        "cut": 1
+      }
+    },
+    {
+      "experiment_id": "H06",
+      "configuration_id": "dense",
+      "task": "retrieval",
+      "split": "development_retrieval_52",
+      "case_count": 52,
+      "source_id": "repo:README.md",
+      "status": "published_report_only",
+      "filter_status": "filter status not independently recovered"
+    },
+    {
+      "experiment_id": "H06",
+      "configuration_id": "bm25",
+      "task": "retrieval",
+      "split": "development_retrieval_52",
+      "case_count": 52,
+      "source_id": "repo:README.md",
+      "status": "published_report_only",
+      "filter_status": "filter status not independently recovered"
+    },
+    {
+      "experiment_id": "H06",
+      "configuration_id": "graph",
+      "task": "retrieval",
+      "split": "development_retrieval_52",
+      "case_count": 52,
+      "source_id": "repo:README.md",
+      "status": "published_report_only",
+      "filter_status": "filter status not independently recovered"
+    },
+    {
+      "experiment_id": "H06",
+      "configuration_id": "vector",
+      "task": "retrieval",
+      "split": "development_retrieval_52",
+      "case_count": 52,
+      "source_id": "repo:README.md",
+      "status": "published_report_only",
+      "filter_status": "historical unfiltered vector reference"
+    },
+    {
+      "experiment_id": "H07",
+      "configuration_id": "agents-with-search",
+      "task": "claim_review",
+      "split": "historical_dev_review",
+      "case_count": 10,
+      "source_id": "repo:docs/agents/hallucination-review/review-final.csv",
+      "claim_count": 62,
+      "human_mark_present": 22,
+      "limitation": "Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+    },
+    {
+      "experiment_id": "H07",
+      "configuration_id": "single-prompt",
+      "task": "claim_review",
+      "split": "historical_dev_review",
+      "case_count": 10,
+      "source_id": "repo:docs/agents/hallucination-review/review-final.csv",
+      "claim_count": 55,
+      "human_mark_present": 14,
+      "limitation": "Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+    }
+  ]
+}

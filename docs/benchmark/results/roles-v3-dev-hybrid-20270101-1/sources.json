@@ -1,0 +1,52 @@
+{
+  "sources": {
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json",
+      "sha256": "a38c5931923a03acd4053618fd8e2b394db5fe43d4abf81e89805a454f4d0c75",
+      "purpose": "completed paired dev aggregate; no raw answers"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/settings.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/settings.json",
+      "sha256": "a49eaa124fb456e2b2de2a7cad41d83a211135362094e822dba95c274764ae4c",
+      "purpose": "private runtime settings; sanitized fields published"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/gpu.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/gpu.json",
+      "sha256": "0809af08c516e87a5147660cb99719678e69f3e707bcfd0aa9b02e7ce5ef6663",
+      "purpose": "observed context and model allocation; not peak memory"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/answers.jsonl": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/answers.jsonl",
+      "sha256": "139c41c3ccbbd60b52fccf6dfad6606a7ff100e898e3dd40a2518d514e20acbb",
+      "purpose": "private predictions; only failure categories extracted"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json",
+      "sha256": "4abbca7dfd8ba7bd5c35d1b4299022523c348a0c0683784c584292ac56d5a513",
+      "purpose": "completed paired dev aggregate; no raw answers"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/settings.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/settings.json",
+      "sha256": "3df7fd9b81230cd2868684ca0b998678fa1bc7fb7db7a863a00d9cff63429336",
+      "purpose": "private runtime settings; sanitized fields published"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/gpu.json": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/gpu.json",
+      "sha256": "2b678b8d4517427da47b43e46c09b795cae96461eacabaac2df5dfd24603de20",
+      "purpose": "observed context and model allocation; not peak memory"
+    },
+    "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/answers.jsonl": {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/answers.jsonl",
+      "sha256": "6f8071937b7aaf06a14adf1eb218abcb81d4a91fb516c9322393baf3e8f43d15",
+      "purpose": "private predictions; only failure categories extracted"
+    }
+  }
+}

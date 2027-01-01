@@ -1,13 +1,13 @@
-# Agents research notes: Anas
+# Research notes: approval, sandbox and API
 
-Owner: Anas. Plan: [README](README.md).
+Design: [README](README.md).
 
-## My scope
+## Scope
 
 - `src/cybersoc/agents/executor.py` and `sandbox.py`: written, tests in `tests/agents/`.
 - `src/cybersoc/api/` and `frontend/`: not started.
 
-## Questions I research
+## Research questions
 
 1. How do we make sure that only the exact action a human approved can run?
 2. What happens if the same case is executed twice?
@@ -67,15 +67,12 @@ The first two are already written in README sections 6 and 7. The team still has
 - Resume data: `case_id`, `action`, `target`, `decision`, `decided_by`, and an optional `comment`.
 - `Executor(sandbox, inventory).execute(case_id, action, approval)` takes the full approval, not
   only the decision.
-- Soulaimane writes the pause node in `graph.py`. I write the API call that resumes it.
+- The pause node is in `graph.py`. The API call resumes it.
 - Store plain dicts in the graph state.
 
 ## Open questions
 
-- Soulaimane: do you agree with the resume data, and that you write the pause node? README section
-  3.1 gives me "pause and resume", but `graph.py` is your file.
-- Ahmed: can we add `fastapi` and `uvicorn` to `pyproject.toml`?
-- Team: how do we know who approved? `decided_by` is only text until the API has a login.
+- How do we know who approved? `decided_by` is only text until the API has a login.
 - Known gap: a broken Unicode character (a lone surrogate) in the text raises an error instead of
   `refused`. Nothing is executed, but nothing is recorded.
 - Known gap: an approval from a refused attempt still works later for the exact action it names.

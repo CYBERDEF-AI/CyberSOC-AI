@@ -1,7 +1,7 @@
 # GPU run of the agents
 
-For: Oussama. This test runs our agents with search on your PC, because it has a GPU and Soulaimane's
-laptop does not. You only run it and push the outputs. Soulaimane does the scoring.
+This test runs our agents with search on a computer with a GPU. The run only produces the outputs. The scoring is
+a separate step.
 
 **What runs:** the 30 `dev` alerts, three times, with the same Qwen. We need all three from the same PC, because
 another machine can give slightly different answers.
@@ -62,7 +62,7 @@ git commit -m "test(agents): add outputs of the GPU run"
 git push origin agents/improve
 ```
 
-Then tell Soulaimane. Please do not open a pull request yet, and do not change a prompt, a setting or the code.
+Do not change a prompt, a setting or the code between the runs.
 
 ## If it stops with an error
 

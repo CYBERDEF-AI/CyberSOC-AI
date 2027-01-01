@@ -1,0 +1,70 @@
+{
+  "scope": "D01 follow-up diagnostic; does not change benchmark scores",
+  "rag_inputs_identical_between_models": {
+    "count": 30,
+    "total": 30
+  },
+  "rag_no_rules_selected": {
+    "base": {
+      "count": 1,
+      "total": 30
+    },
+    "roles-v3": {
+      "count": 26,
+      "total": 30
+    }
+  },
+  "selected_errors": {
+    "count": 4,
+    "selection": "official true_positive, roles-v3 valid undetermined response",
+    "triage_suspicious": 4,
+    "rag_no_rules_selected": 3,
+    "response_receives_triage_fields": [
+      "technique",
+      "priority"
+    ]
+  },
+  "response_replay": {
+    "calls": 8,
+    "same_model_digest_and_ollama_version": true,
+    "context_tokens": 4096,
+    "original_replay": {
+      "undetermined": 4
+    },
+    "base_rag_finding": {
+      "undetermined": 3,
+      "invalid": 1
+    },
+    "valid_true_positive_recoveries": 0,
+    "selection_biased": true
+  },
+  "training_snapshot": {
+    "rag_examples": 346,
+    "same_rag_system_prompt": true,
+    "same_top_level_input_keys": true,
+    "passages_per_packet": {
+      "3": 39,
+      "2": 265,
+      "4": 4,
+      "1": 38
+    },
+    "empty_used_targets": 60,
+    "response_classes": {
+      "benign_positive": 92,
+      "undetermined": 85,
+      "false_positive": 96,
+      "true_positive": 105
+    }
+  },
+  "dev_rag_packet_sizes": {
+    "5": 27,
+    "3": 1,
+    "4": 2
+  },
+  "limits": [
+    "Four selected dev errors, not an unbiased quality estimate.",
+    "Empty used is abstention, not automatically an error for every packet.",
+    "Observational training/production distribution difference is not proof of a training or export cause.",
+    "Swapped base summaries are model outputs, not expert-certified ideal guidance."
+  ]
+}

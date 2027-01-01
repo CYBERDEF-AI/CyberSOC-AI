@@ -1,0 +1,33 @@
+{
+  "same_30_dev_cases_and_order": true,
+  "same_code_machine_prompts_indexes_and_effective_generation": true,
+  "code_commit": "529be0f7837f6498f674c527295355dc99a76323",
+  "observed_context_tokens": 4096,
+  "gpu_allocation_confirmed": true,
+  "hidden_audit_references": {
+    "base": 0,
+    "roles-v3": 0
+  },
+  "official_and_detailed_f1_agree": true,
+  "metric_rows": 50,
+  "source_hashes_verified": 8,
+  "reproduced_aggregate_files_and_figure_identical": true,
+  "public_export_contains_no_raw_case_ids_answers_prompts_or_access_configuration": true,
+  "application_code_configuration_and_reserved_splits_unchanged": true,
+  "targeted_tests_passed": 97,
+  "application_package_versions": {
+    "openai": "3.76.1",
+    "langgraph": "1.3.6",
+    "neo4j": "6.4.1",
+    "numpy": "2.4.2",
+    "fastembed": "0.7.4",
+    "onnxruntime": "1.23.2",
+    "tokenizers": "0.23.3",
+    "pydantic": "2.12.5"
+  },
+  "limits": [
+    "One run per model on dev; no check/final assessment.",
+    "Deployed templates/export packaging differ; not a training-only causal comparison.",
+    "No new TTFT/decode/peak-RAM/faithfulness measurement."
+  ]
+}

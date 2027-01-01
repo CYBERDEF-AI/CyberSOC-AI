@@ -1,6 +1,6 @@
 # Collect and verify public sources
 
-Use the [Python 3.11 setup](../../README.md#setup) from the repository root.
+Use the [Python 3.11 setup](../getting-started.md#python-environment) from the repository root.
 A clean checkout includes the internal release and public manifests. For each
 absent source run its download command once. Existing targets are protected.
 The downloads total approximately 158 MB and expand to about 3 GiB.
@@ -44,8 +44,8 @@ The upstream repository requests citation of Landauer, Skopik and Wurzenberger
 Proceedings of the 17th Cyber Security Experimentation and Test Workshop.
 [Upstream citation](https://github.com/ait-aecid/alert-data-set#ait-alert-data-set-ait-ads)
 
-ElrhAhmed produced the simulated Aster Vale releases. soulaimane-22 contributed
-the AIT and public knowledge pipelines. The [collector](../../src/cybersoc/data/collectors/external.py)
+The project team produced the simulated Aster Vale releases and the pipelines for AIT
+and public knowledge. The [collector](../../src/cybersoc/data/collectors/external.py)
 pins each external file and checksum. The following notices are retained from
 the original contribution.
 

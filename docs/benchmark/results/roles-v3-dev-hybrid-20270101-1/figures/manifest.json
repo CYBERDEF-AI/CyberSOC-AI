@@ -1,0 +1,50 @@
+{
+  "input_sha256": "61e60cd83b7ae8899219193c406875851cad225fceae96fc7435023f7ab014d1",
+  "generator_sha256": "51138d1b55b3d02ff5f381ab2a495ba9759c21813f806a52721fca9370ed5033",
+  "renderer_sha256": "04a626c5c8887a4c6cf90e7cce3a81a05dbcfa730fbfa24f569ccc9e2eacfc70",
+  "matplotlib": "3.10.8",
+  "numpy": "2.4.6",
+  "figures": [
+    {
+      "id": "d01-classification",
+      "title": "D01 \u00b7 Paired base versus roles-v3 \u00b7 30 identical dev alerts",
+      "note": "Same hybrid agents, role prompts, indexes, generation settings and hardware. One run each.\nDeployed checkpoints differ in template / export packaging. Not a training-only causal comparison.",
+      "metrics": [
+        {
+          "experiment_id": "D01",
+          "configuration_id": "base",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "D01",
+          "configuration_id": "base",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "D01",
+          "configuration_id": "base",
+          "metric": "missed_attacks"
+        },
+        {
+          "experiment_id": "D01",
+          "configuration_id": "roles-v3",
+          "metric": "accuracy"
+        },
+        {
+          "experiment_id": "D01",
+          "configuration_id": "roles-v3",
+          "metric": "macro_f1"
+        },
+        {
+          "experiment_id": "D01",
+          "configuration_id": "roles-v3",
+          "metric": "missed_attacks"
+        }
+      ]
+    }
+  ],
+  "outputs": {
+    "d01-classification.png": "09d6d40dd41718b972df6fa789851071c69a4f13d3f8f45ec36ac6df907f6b16",
+    "d01-classification.svg": "91674070f0c92a2cf4a581b0908803a1537a8b27bdc946a2e5899e6579dc8984"
+  }
+}

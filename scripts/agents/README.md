@@ -19,7 +19,7 @@ After a run, unload the model: `ollama stop qwen3.5:4b-q4_K_M`.
 Options: `--case` (default `scripts/agents/cases/brute-force.json`), `--config` (default
 `configs/agents-dev.yaml`), `--model` (replaces the model of the config), `--real-search`.
 
-`--real-search` uses Achraf's real search instead of the findings of the case file: only the
+`--real-search` uses the real search instead of the findings of the case file: only the
 `input` of the file is used, and the script says so. It opens the search once and prints the time
 (about 2 to 3 minutes), and closes it at the end. It needs the same files, Neo4j and packages as
 the real server (`docs/agents/README.md`, section 7.2).
@@ -29,7 +29,7 @@ prints its size and time. Then it prints one line per step, the proposed answer,
 action and its target (for `open_ticket` the target is the case id), the evidence with its ids
 (E1, E2, ... as the Response model saw them) and the findings, and asks
 `Type approve or reject:`. Your decision becomes an `Approval` of exactly the shown action and
-target; your OS user name is `decided_by`. Both decisions go to Anas's real executor: it checks
+target; your OS user name is `decided_by`. Both decisions go to the real executor: it checks
 the target against the inventory and writes to a sandbox database (nothing real is changed).
 The script prints the sandbox state before and after, and the execution result
 (`executed`, `rejected` or `refused`). Each run gets a new case id `<file name>-<UTC time>` and
@@ -68,12 +68,12 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 `src/cybersoc/agents/evaluation.py`; the plan is `docs/agents/README.md`, section 11.
 
 ```
-# 0a. Ahmed's set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
+# 0a. The official set (evaluation/README.md) to our cases file and verdicts file. Use dev every day.
 .venv/bin/python evaluation/tools/export.py dev agents artifacts/agents/cases/dev.jsonl
 .venv/bin/python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json \
     --out artifacts/agents/cases/dev.verdicts.jsonl
 
-# 0b. Oussama's input lines to our cases file (never reads the verdicts).
+# 0b. The input lines of the model benchmark to our cases file (never reads the verdicts).
 .venv/bin/python scripts/agents/evaluate.py convert \
     --cases artifacts/slm/practice/validation.inputs.jsonl --out CASES.jsonl
 
@@ -95,7 +95,7 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 
 - A cases line: `{"case_id": "...", "input": <InvestigationInput>}`. A verdicts line:
   `{"case_id": "...", "classification": "..."}`.
-- `check` and `run` pass every search result through Ahmed's leak filter
+- `check` and `run` pass every search result through the leak filter
   (`evaluation/tools/leak_filter.py`) before a helper or a model sees it. A case id that the
   filter does not know is an error, so use the cases of `evaluation/`.
 - `convert`: each related alert becomes an evidence item after the original ones (source
@@ -109,7 +109,7 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 - `vector` and `both` give the model the same kind of documents: only the rules of internal policies
   and playbooks (`rag-v2` in multi mode). `graph` gives graph facts and no document. In multi mode,
   `graph` and `both` also have threat intelligence.
-- `none` needs no Neo4j and no vector files. The other options and `check` open Achraf's search
+- `none` needs no Neo4j and no vector files. The other options and `check` open the search
   (Neo4j, `artifacts/graph/all/`, the vector files; about 2 to 3 minutes) and the corpus.
 - `multi` runs the real graph until the approval pause; the executor is never called. `single`
   makes one model call per case and has no threat intel.
@@ -133,7 +133,7 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
 | Triage and Response models | real (Ollama) | real (Ollama) |
 | Graph, checkpoints, audit log | real | real |
 | Investigator (RAG, KG, threat intel) | fake: the findings of the case file; real with `--real-search` | fake: 2 fixed findings, or none |
-| Executor | real (Anas's Executor and Sandbox, a new sandbox file per run) | fake, never reached |
+| Executor | real (Executor and Sandbox, a new sandbox file per run) | fake, never reached |
 | Alert | invented case file | AVX-AI input |
 
 ## A new case file

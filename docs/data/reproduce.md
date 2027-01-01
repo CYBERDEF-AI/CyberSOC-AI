@@ -141,5 +141,5 @@ With the raw files present, the test suite also runs the 8 tests that CI skips.
 | A publish script refuses to write | It never replaces published data. Use `--output` with a new temporary folder. |
 | Out of memory while loading | Close other programs. Loading needs about 1.2 GB. |
 
-To change the data itself, read [CONTRIBUTING.md](../../CONTRIBUTING.md) first. A change always needs
-a new release version.
+To change the data itself, publish a new release version. Keep the bytes, manifests, publication inputs
+and revision IDs of a published release unchanged, and use a temporary output folder for reproduction checks.

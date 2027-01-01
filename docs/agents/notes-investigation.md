@@ -1,8 +1,8 @@
-# Agents research notes: Achraf
+# Research notes: investigation and hybrid search
 
-Owner: Achraf. Plan: [README](README.md).
+Design: [README](README.md).
 
-## My scope
+## Scope
 - `investigation.py`: opens the retrievers once, calls the 3 helpers, returns the findings.
 - `helpers/rag.py` combines vector search with the shared internal graph results.
 - `helpers/kg.py` selects graph facts about the hosts and people in the alert evidence.
@@ -10,7 +10,7 @@ Owner: Achraf. Plan: [README](README.md).
 - `helpers/common.py`: alert text, time check, sentences about the inventory.
 - `prompts/rag-v2.txt` guides the agent and hybrid multi evaluation.
 - `single.py` budgets the single prompt. `evaluation.py` supports isolated retrieval.
-- My tests in `tests/agents/`, with fakes only.
+- Tests in `tests/agents/`, with fakes only.
 
 ## Hybrid RAG in the investigation agent
 
@@ -286,7 +286,7 @@ and decision quality against the reported baseline of 15/30. Confirm that the
 baseline used the same alerts and model settings before comparing scores. The
 simulation checked phase ordering without loading or unloading a real model.
 
-## Questions I research
+## Research questions
 - Does the helper plan (README section 5) work with the real code?
 - Does `effective_at` hide later alerts and conclusions?
 - Can a helper return the answer of the same alert?
@@ -323,49 +323,46 @@ Retrievers
 - VERIFIED: T1562 is not retrievable in our ATT&CK release, so a common ID can be unknown here.
 - VERIFIED: without Neo4j, `connect()` still succeeds (`src/cybersoc/retrieval/graph/load.py:67`). In a test workspace, the first query failed after 62 s of retries, and `verify_connectivity()` failed at once.
 
-Technique search (test asked by Soulaimane, real retrievers, 3 AVX alerts)
+Technique search (real retrievers, 3 AVX alerts)
 - VERIFIED: searching ATT&CK with the title and observation is not reliable. Graph found "Business Tempo" for logins before business hours, and vector found "Office Add-ins" for denied sign-ins. We keep the technique ID of Triage and check it.
 
 Real model (Qwen3.5 4B, 3 alerts)
-- VERIFIED: with the whole alert in the prompt, the model retold it and made a wrong claim about who did the action. My prompt now holds only the title, the category and the passages.
+- VERIFIED: with the whole alert in the prompt, the model retold it and made a wrong claim about who did the action. The prompt now holds only the title, the category and the passages.
 - VERIFIED: some AVX alerts found their own record in the corpus and cited it as a second proof. RAG now drops past cases from the time of the alert.
 
-Speed, memory, context (measured on my PC, WSL with 7.6 GB, no GPU)
+Speed, memory, context (measured on a PC, WSL with 7.6 GB, no GPU)
 - VERIFIED: opening everything takes 132 to 153 s, once per program.
 - VERIFIED: one alert takes 8 to 21 s without the model, and 40 to 83 s with it.
 - VERIFIED: Python uses 2.3 GB and Neo4j 872 MiB. The model ran next to them.
 - VERIFIED: the longest RAG prompt of the 3 alerts has 1,807 tokens. The limit is 3,584 (4,096 minus 512 for the answer).
 
 ## Proposals for the shared contracts
-Agreed with Soulaimane and done
+Done
 - `RetrievalInvestigator.run(case) -> InvestigationOutput`, with findings F1 rag, F2 kg, F3 threat_intel.
 - `status` and `flags` in each finding. An unknown ID or no useful document is `nothing_found`.
 - Python writes the KG and threat intel summaries. The model summarises only RAG. Reason: two fewer model calls per alert, and no invented relation.
 - Any error of a helper stops the case.
 
-Helper plan, README section 5 (Soulaimane to update)
+Helpers, README section 5
 - RAG row: confirmed. RAG then skips inventory records, because KG gives them.
 - KG uses `case_same_domain=True` and filters the shared graph response by subject and time.
 - Threat intel uses the public graph for a technique on suspicious alerts (`k = 100`) and for up to three named CVEs on any alert (`k = 5` each).
 
-Section 5 text (Soulaimane to update)
-- `effective_at` selects the right policy and inventory version. It does not hide later cases. My helpers remove them in Python after the search:
+Time rules, README section 5
+- `effective_at` selects the right policy and inventory version. It does not hide later cases. The helpers remove them in Python after the search:
   - alert, observation, evidence, investigation, conclusion, review: keep only if `available_at <= assessment_at`;
   - KG keeps work orders on matching hosts when execution covered detection and ended by assessment.
   - other records: `effective_at` is enough.
 - graph-0.7.0 is merged.
 
 ## Open questions
-- Ahmed: may agents import `investigation_query` from `benchmark/cases.py`? My code does it now.
-- Ahmed: do you agree that AVX needs the time check before any result is reported?
 - Should KG also consider earlier observations explicitly linked to the same host? The current rule uses detection time.
-- Soulaimane and Anas: who writes the program that opens `open_investigator` and gives it to the graph and the API?
-- Oussama: record whether the GPU run uses isolation. If it does, verify that Qwen
+- Record whether the GPU run uses isolation. If it does, verify that Qwen
   is unloaded before the search engines open.
 
 ---
 
-## Appendix: architecture of my part
+## Appendix: architecture of the investigation
 For later reading, not needed for the 5-minute review.
 
 ### Diagram 1: the full flow
@@ -383,7 +380,7 @@ flowchart TD
     end
 
     subgraph CASE["For each alert"]
-        TR["Triage (Soulaimane)"] --> S["Alert, suspicion flag and optional technique"]
+        TR["Triage"] --> S["Alert, suspicion flag and optional technique"]
         S --> RUN["run(case)"]
         RUN --> A["1. RAG helper"]
         RUN --> B["2. KG helper"]
@@ -391,7 +388,7 @@ flowchart TD
         A --> F["3 findings"]
         B --> F
         D --> F
-        F --> RE["Response (Soulaimane)"]
+        F --> RE["Response"]
     end
 
     T --> RUN
@@ -400,7 +397,7 @@ flowchart TD
 How to read it:
 - Top part: loading is slow, so the corpus and both retrievers are opened once and kept in `RetrievalInvestigator`.
 - Bottom part: for each alert, `run` receives the case and calls the 3 helpers in order.
-- The result is always 3 findings in the same order. Response reads them and gives the verdict. I never do.
+- The result is always 3 findings in the same order. Response reads them and gives the verdict. The investigation never does.
 
 ### Diagram 2: the steps of each helper
 ```mermaid
