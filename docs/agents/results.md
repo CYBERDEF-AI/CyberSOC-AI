@@ -6,13 +6,27 @@ ones before it. How to run a test: [scripts/agents/README.md](../../scripts/agen
 **Development results, N=30 `dev` alerts** ([evaluation/README.md](../../evaluation/README.md)). One alert is
 worth 3.3 points, so a difference of one or two alerts proves nothing. `check` and `final` were not used.
 
-## The reference: compare with this run
+## Newer results
 
-**`gpu-multi-both`: the agents with the current search, run on a GPU on 2026-12-30.** It uses the
-default settings of the agents (`triage-v2`, `response-v4`). Any new search is compared with it. The first one, the hybrid
-search, got 16/30: see [test 8](#test-8-the-agents-with-the-hybrid-search-2026-12-30).
+The tests below end with the first fine-tuned model. Two later experiments on the same 30 alerts have their own pages.
+Each setup ran once. Compare only the two rows of one experiment, because the code and the use of the GPU differ.
 
-| Metric | Reference | What a new search should reach |
+| Experiment | Setup | Correct | Macro F1 | Missed attacks | Seconds per alert |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Vector or hybrid search](benchmark-results/main-base-d60d50e/README.md), same document filter | Vector | 19/30 | 0.617 | 3/8 | 52.0 |
+| | Hybrid | 17/30 | 0.566 | 3/8 | 32.4 |
+| [Normal or new fine-tuned model](../benchmark/results/roles-v3-dev-hybrid-20270101-1/README.md), hybrid search | Normal Qwen | 16/30 | 0.538 | 3/8 | 29.8 |
+| | Fine-tuned Qwen (`roles-v3`) | 19/30 | 0.657 | 5/8 | 18.0 |
+
+The normal model stays the default, because it misses fewer attacks.
+
+## The historical reference: the first search
+
+**`gpu-multi-both`: the agents with the first version of the search, run on a GPU.** It uses the default prompts
+`triage-v2` and `response-v4`. The hybrid search was first compared with this run, and got 16/30: see
+[test 8](#test-8-the-agents-with-the-hybrid-search). The application now uses the hybrid search.
+
+| Metric | Reference | Goal set for the next search |
 | --- | ---: | --- |
 | Accuracy | **15/30 (50%)** | first 19/30 (the agents without search), then more than 20/30 (one prompt) |
 | Macro F1 | **0.479** | first 0.616, then more than 0.673 |
@@ -30,13 +44,13 @@ The 15 wrong alerts of the reference:
 | `false_positive` | `AVE-AI-002` (benign), `AVE-AI-006` (true), `INV-0067` (undetermined) |
 | `undetermined` | `AVE-AI-003` (benign), `INV-0023` (true), `INV-0047` (true), `INV-0086` (true), `INV-0191` (benign), `INV-0207` (true), `INV-0220` (benign) |
 
-**The four to repair first** are `AVE-AI-002`, `INV-0086`, `INV-0137` and `INV-0207`: the agents are right on them
-without search. The causes are in [test 7](#test-7-the-agents-with-the-current-search-on-two-pcs-2026-12-30).
+**The first search caused four of these errors:** `AVE-AI-002`, `INV-0086`, `INV-0137` and `INV-0207`. The agents are
+right on them without search. The causes are in [test 7](#test-7-the-agents-with-the-first-search-on-two-pcs).
 
-Two rules to compare a new search, with the same model, prompts and settings:
+Two rules to compare a new run with this reference, with the same model, prompts and settings:
 
 1. **Run it on the same GPU computer.** Another PC gives other answers (13/30 on the laptop).
-2. **Run it once.** To be sure, run it a second time (`hybrid-2`): the answers with search are not fully stable.
+2. **Run it once.** To be sure, run it a second time: the answers with search are not fully stable.
 
 Do not run `gpu_run.py` again: it would replace the reference files.
 
@@ -48,18 +62,18 @@ python scripts/agents/evaluate.py verdicts --answers evaluation/dev/answers.json
 
 # 2. The new search (a new name for each run)
 python scripts/agents/evaluate.py run --cases artifacts/agents/cases/dev.jsonl --mode multi \
-    --search both --config configs/agents-dev.yaml --run-id hybrid-1
+    --search both --config configs/agents-dev.yaml --run-id my-run-1
 
 # 3. The score of both, side by side
 mkdir -p artifacts/agents/eval/gpu-multi-both
 cp docs/agents/gpu-run/gpu-multi-both/* artifacts/agents/eval/gpu-multi-both/
-for R in gpu-multi-both hybrid-1; do
+for R in gpu-multi-both my-run-1; do
   python scripts/agents/evaluate.py score --run-id $R --verdicts artifacts/agents/cases/dev.verdicts.jsonl
 done
-python scripts/agents/evaluate.py compare --run-ids gpu-multi-both hybrid-1
+python scripts/agents/evaluate.py compare --run-ids gpu-multi-both my-run-1
 ```
 
-## Test 1: baseline, 2026-12-29
+## Test 1: baseline
 
 The agents as they are on `main` (`be1cce4`), with the real Qwen. No agent code or prompt was changed.
 
@@ -109,8 +123,8 @@ Rows are correct verdicts, columns are answers.
 
 ### What went wrong, agents with search
 
-One main cause per wrong answer, found by reading the audit log of all three runs. One reviewer (Claude) did
-this, so check a sample before relying on it.
+One main cause per wrong answer, found by reading the audit log of all three runs. An AI assistant did
+this review alone, so check a sample before relying on it.
 
 | Main cause | Alerts | Which |
 | --- | ---: | --- |
@@ -166,7 +180,7 @@ Every search result passes through the leak filter before a model sees it. On th
 changes (the leak filter). Raw files, ignored by Git: `artifacts/agents/eval/base-single-none`, `base-multi-none`
 and `base-multi-both-joined`.
 
-## Test 2: Response no longer sees the opinion of Triage, 2026-12-29
+## Test 2: Response no longer sees the opinion of Triage
 
 **One change:** the prompt `response-v4` shows Response only the technique and the priority of Triage, not its
 `suspicious` answer or its reasoning. It also says that the triage suggestion is not evidence. The decision rules
@@ -202,7 +216,7 @@ still behind the single prompt.
 
 Raw files: `artifacts/agents/eval/a1-multi-none`. The default of the agents is still `response-v2`.
 
-## Test 3: new Triage prompt, 2026-12-29
+## Test 3: new Triage prompt
 
 **One change:** the prompt `triage-v4` rewrites three rules of `triage-v2`: when to say `suspicious`, when to give no
 technique, and no verdict words in the reasoning. Only Triage ran, not the full agents, on the same 30 alerts, model
@@ -232,7 +246,7 @@ technique.
 `triage-v4` was removed from the code. Raw file: `artifacts/agents/triage/dev-v4/results.jsonl`. The default of the
 agents is still `triage-v2`.
 
-## Test 4: Response explains first, 2026-12-29
+## Test 4: Response explains first
 
 **Two changes, tested together** against test 2:
 
@@ -272,7 +286,7 @@ its own effect is not known yet.
 
 Raw files: `artifacts/agents/eval/b-multi-none`. The default of the agents is still `response-v2`.
 
-## Test 5: the technique rule alone, 2026-12-29
+## Test 5: the technique rule alone
 
 **One change** against test 2: the Python rule of test 4 (not suspicious means no technique), with `response-v4`.
 
@@ -292,7 +306,7 @@ same words, so that the security tests find their protection sentence. The new l
 
 Raw files: `artifacts/agents/eval/a1-rule-multi-none`.
 
-## Test 6: an invalid target no longer loses the verdict, 2026-12-29
+## Test 6: an invalid target no longer loses the verdict
 
 **One change** against test 5, in Python (`ResponseAnswer` in `src/cybersoc/agents/state.py`). When the model answers
 `true_positive` with a target that its action cannot take, the verdict is kept, the action becomes `open_ticket`, and a
@@ -320,12 +334,13 @@ The single prompt lost `AVE-AI-001` for the same reason, so the rule is used for
 
 Raw files: `artifacts/agents/eval/target-multi-none` and `target-single-none-first1`.
 
-## Test 7: the agents with the current search, on two PCs, 2026-12-30
+## Test 7: the agents with the first search, on two PCs
 
-The defaults after test 6 (`triage-v2`, `response-v4`, the two Python rules), with RAG, graph and threat intelligence as
-they are on `main`. The three setups ran on a PC with a GPU, and the search setup ran again on a laptop (CPU). Same model file, prompts, alerts and search versions: the `settings.json` files were compared.
+The defaults after test 6 (`triage-v2`, `response-v4`, the two Python rules), with the first version of RAG, graph and
+threat intelligence. The three setups ran on a PC with a GPU, and the search setup ran again on a laptop (CPU). The model
+file, prompts, alerts and search versions are the same: the `settings.json` files were compared.
 
-**The current search makes the agents worse.** They go from 19/30 to 15/30 on the GPU, and to 13/30 on the CPU. The
+**The first search makes the agents worse.** They go from 19/30 to 15/30 on the GPU, and to 13/30 on the CPU. The
 single prompt stays the best, with 20/30.
 
 | Metric | Single prompt, GPU | Agents, no search, GPU | Agents with search, GPU | Agents with search, CPU |
@@ -358,22 +373,22 @@ single prompt stays the best, with 20/30.
   not improve the verdicts.
 - **Memory:** no crash. The cache of Ollama is limited to 1 GB (`LLAMA_ARG_CACHE_RAM=1024`).
 
-**This is the score to beat for the hybrid RAG: 15/30 on the GPU, 13/30 on the CPU.** One run per setup, so a small
+**This was the score to beat for the hybrid search: 15/30 on the GPU, 13/30 on the CPU.** One run per setup, so a small
 difference proves nothing. Compare runs from the same PC.
 
 Raw files: `docs/agents/gpu-run/` (GPU) and `artifacts/agents/eval/v4-multi-both` (CPU).
 
-## Test 8: the agents with the hybrid search, 2026-12-30
+## Test 8: the agents with the hybrid search
 
 The same agents (`triage-v2`, `response-v4`) with the new hybrid search. Three helpers changed together: RAG joins the vector
 and graph results and keeps only the rules of policies and playbooks (`rag-v2`), the graph keeps only facts about the
 hosts and people of the alert, and threat intelligence searches less often. Details: [notes-investigation.md](notes-investigation.md).
 It ran once (`hybrid-1`, commit `91e1fc2`) on the same GPU PC, with the same model file, alerts and context as the reference.
 
-**The new search is one alert better than the old one, 16/30 against 15/30. This is too small to prove an improvement.** The
+**The hybrid search is one alert better than the first one, 16/30 against 15/30. This is too small to prove an improvement.** The
 agents are still better without search (19/30), and the single prompt stays the best (20/30).
 
-| Metric | Old search (reference) | Hybrid search | Agents, no search | Single prompt |
+| Metric | First search (reference) | Hybrid search | Agents, no search | Single prompt |
 | --- | ---: | ---: | ---: | ---: |
 | Accuracy | 15/30 (50%) | 16/30 (53%) | 19/30 (63%) | **20/30 (67%)** |
 | Macro F1 | 0.479 | 0.538 | 0.616 | **0.673** |
@@ -392,19 +407,20 @@ own scorer on the three earlier runs.
 | Macro F1: first 0.616, then more than 0.673 | not reached (0.538) |
 | Missed attacks: 3/8 or less | reached (3/8) |
 | Usable final answers: 30/30 | not reached (29/30, one answer has the error `cut`) |
-| Wrong answers with high confidence: 9 or less | not known yet |
+| Wrong answers with high confidence: 9 or less | not published |
 
 - **No leak:** no hidden record was found in the references of the audit log.
-- **Not known yet:** which alerts were repaired or lost, which alert was cut, the recall of each verdict, and which of the
-  three helpers still hurts. Only the totals were shared. The detailed files (`answers.jsonl`, `audit.jsonl`) are on
-  the GPU computer.
+- **Correct answers per verdict:** `true_positive` 5/8, `benign_positive` 5/7, `false_positive` 2/4 and `undetermined`
+  4/11 ([recovered results](../benchmark/results/recovered-history/README.md), experiment H05).
+- **Not published:** the answers of each alert. So this page cannot say which alerts were repaired or lost, or which of
+  the three helpers still hurts.
 
 One run only, so a second run could give a slightly different score.
 
 Raw files: `docs/agents/hybrid-results/hybrid-1/` (`summary.json` and `scores-aggregate.json`). How the run was made:
 [hybrid-LLM.md](hybrid-LLM.md).
 
-## Test 9: the hybrid search with a fine-tuned Qwen, 2026-12-30
+## Test 9: the hybrid search with a fine-tuned Qwen
 
 The same test as test 8, with another model: `qwen-soc-security:4b-q4_K_M` (digest `97c40196271d`) in place of the normal
 `qwen3.5:4b-q4_K_M`. It ran once (`hybrid-ft-1`, commit `0235c5b`). Same number of alerts, prompt versions, context and scorer.
@@ -424,12 +440,14 @@ The same test as test 8, with another model: `qwen-soc-security:4b-q4_K_M` (dige
 | Usable final answers | 29/30 | 29/30 | **30/30** | **30/30** |
 | Seconds per alert | 30.9 | 21.4 | 15.4 | **9.2** |
 
-- **What changed:** 5 more correct verdicts on the alerts that are not attacks, 3 fewer on the attacks. The model seems to
-  call an alert an attack less often. The detailed answers are needed to confirm it.
+- **What changed:** 5 more correct verdicts on the alerts that are not attacks, 3 fewer on the attacks. The biggest
+  gain is on `undetermined`, 8/11 against 4/11 ([recovered results](../benchmark/results/recovered-history/README.md),
+  experiment H05).
 - **The good action scores are not a proof of quality.** `score.py` warns that always answering `open_ticket` scores high on
   "acceptable action" and "best action". On the only alert where containment is the best action, every run fails (0/1).
-- **The training data is not documented.** If the model was trained on cases of `dev`, this score is not valid. Only the 88
-  `training` cases of [evaluation/](../../evaluation/README.md) are allowed.
+- **This score is provisional.** The training data of this first model is not documented. If it holds `dev` alerts, the
+  score is not valid: only the 88 `training` cases of [evaluation/](../../evaluation/README.md) are allowed. The newer
+  model `roles-v3` was checked, and no `dev` alert is a source of its training examples.
 - **Not tested:** the fine-tuned model without search and with a single prompt. So we cannot tell how much comes from the
   model alone.
 
