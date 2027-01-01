@@ -2,8 +2,12 @@
 
 Nothing here touches a real machine. The state lives in one SQLite file, next to a record of every
 attempt. `executor.Executor` decides whether an action may run. This module only stores.
+
+With `controls`, the state is also written to one JSON file. The employee portal (`cybersoc.portal`)
+reads that file and applies it to real requests.
 """
 
+import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
@@ -71,14 +75,23 @@ def load_inventory(root: Path) -> Inventory:
     )
 
 
+def _read(db: sqlite3.Connection) -> dict[str, list[str]]:
+    rows = db.execute("SELECT kind, target FROM state ORDER BY kind, target").fetchall()
+    return {kind: [t for k, t in rows if k == kind] for kind in ACTIONS.values()}
+
+
 class Sandbox:
     def __init__(
-        self, path: Path, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+        self,
+        path: Path,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        controls: Path | None = None,
     ) -> None:
-        self.path, self.clock = path, clock
+        self.path, self.clock, self.controls = path, clock, controls
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db:
             db.executescript(SCHEMA)
+            self._publish(db)  # the file can be older than the database, or missing
 
     def apply(
         self, case_id: str, action: ProposedAction, approval: Approval, target: str
@@ -91,6 +104,7 @@ class Sandbox:
                     "INSERT OR IGNORE INTO state (kind, target, case_id) VALUES (?, ?, ?)",
                     (ACTIONS[action.action], target, case_id),
                 )
+                self._publish(db)  # before the commit: what cannot be published is not executed
             return self._final(db, case_id, action, approval, "executed")
 
     def reject(self, case_id: str, action: ProposedAction, approval: Approval) -> ExecutionResult:
@@ -132,8 +146,15 @@ class Sandbox:
     def state(self) -> dict[str, list[str]]:
         """The sorted targets of each kind, such as `blocked_ips`."""
         with closing(sqlite3.connect(self.path)) as db:
-            rows = db.execute("SELECT kind, target FROM state ORDER BY kind, target").fetchall()
-        return {kind: [t for k, t in rows if k == kind] for kind in ACTIONS.values()}
+            return _read(db)
+
+    def _publish(self, db: sqlite3.Connection) -> None:
+        """Replace the whole file at once, so that a reader never sees half of it."""
+        if self.controls is None:
+            return
+        draft = self.controls.with_suffix(".tmp")
+        draft.write_text(json.dumps(_read(db)), encoding="utf-8")
+        draft.replace(self.controls)
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:

@@ -26,10 +26,18 @@ USER cybersoc:cybersoc
 
 CMD ["python", "-c", "from cybersoc.data.schemas import DatasetManifest, EvaluationRecord, KnowledgeRecord"]
 
+FROM base AS portal
+RUN python -m pip install --no-cache-dir --constraint requirements/dev.txt '.[api]' \
+    && install -d -o cybersoc -g cybersoc artifacts/controls
+USER cybersoc:cybersoc
+
+CMD ["python", "-m", "cybersoc.portal"]
+
 FROM base AS app
 RUN python -m pip install --no-cache-dir --constraint requirements/dev.txt '.[api,agents,graph,embedding]' \
     && python -m pip check \
-    && install -d -m 0700 -o cybersoc -g cybersoc artifacts/agents artifacts/graph
+    && install -d -m 0700 -o cybersoc -g cybersoc artifacts/agents artifacts/graph \
+    && install -d -o cybersoc -g cybersoc artifacts/controls
 COPY configs/ configs/
 COPY scripts/agents/cases/brute-force.json scripts/agents/cases/brute-force.json
 COPY --from=dashboard /build/dist/ frontend/dist/

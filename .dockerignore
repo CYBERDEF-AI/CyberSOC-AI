@@ -8,6 +8,8 @@
 !src/**/
 !src/**/*.py
 !src/cybersoc/agents/prompts/*.txt
+!src/cybersoc/portal/portal.css
+!src/cybersoc/portal/monitor.js
 !configs/
 !configs/data.yaml
 !configs/agents-dev.yaml
