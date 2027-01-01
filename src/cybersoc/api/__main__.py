@@ -6,6 +6,7 @@ python -m cybersoc.api --fake           the same with invented alerts and answer
 """
 
 import argparse
+import os
 import socket
 import sys
 from contextlib import ExitStack, contextmanager, nullcontext
@@ -20,7 +21,7 @@ USERS = Path("artifacts/agents/users.json")
 CASES = Path("artifacts/agents/api")
 CONFIG = Path("configs/agents-dev.yaml")
 DASHBOARD = Path("frontend/dist")
-HOST, PORT = "127.0.0.1", 8000
+HOST, PORT = os.getenv("CYBERSOC_HOST", "127.0.0.1"), 8000
 
 
 def main(arguments: list[str]) -> None:
@@ -62,7 +63,7 @@ def serve(users: dict[str, str], fake: bool, config: Path) -> None:
         fake_cases() if fake else real_cases(config) as workflow,
         nullcontext(fake_lookup()) if fake else neo4j_lookup(Path(".")) as graph,
     ):
-        origins = [f"http://{HOST}:{PORT}", f"http://localhost:{PORT}"]
+        origins = [f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"]
         app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD, graph)
         print(f"Open http://{HOST}:{PORT}", "with FAKE DATA" if fake else "", flush=True)
         try:
@@ -89,7 +90,7 @@ def fake_cases():
 
 @contextmanager
 def real_cases(config: Path):
-    from cybersoc.agents.llm import OllamaLLM, load_settings
+    from cybersoc.agents.llm import OllamaLLM
     from cybersoc.api.alerts import load_alerts
     from cybersoc.api.graph import open_workflow
     from cybersoc.api.investigation import SearchNotReady, open_investigator
@@ -97,7 +98,7 @@ def real_cases(config: Path):
     from cybersoc.api.trace import code_version
 
     code = code_version(Path("."))  # first: the files can change while the search opens
-    settings = load_settings(config)
+    settings = model_settings(config)
     try:
         check_model(settings)
     except ModelNotReady as problem:
@@ -121,6 +122,15 @@ def real_cases(config: Path):
             )
         )
         yield workflow
+
+
+def model_settings(config: Path):
+    from cybersoc.agents.llm import load_settings
+
+    settings = load_settings(config)
+    if url := os.getenv("CYBERSOC_OLLAMA_URL"):
+        settings = settings.model_copy(update={"base_url": url})
+    return settings
 
 
 if __name__ == "__main__":

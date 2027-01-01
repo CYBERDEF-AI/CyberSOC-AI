@@ -103,6 +103,16 @@ jobs:
       - name: Build and smoke-test the container
         run: |
           docker compose config --quiet
-          docker compose build
+          docker compose build app data
+          docker run --rm cybersoc-ai:app python -c '
+          import os
+          from pathlib import Path
+          import fastembed
+          import neo4j
+          from cybersoc.agents.llm import load_prompt
+          from cybersoc.api.app import create_app
+          assert os.geteuid() != 0
+          assert Path("frontend/dist/index.html").is_file()
+          assert load_prompt("triage-v2")'
           docker compose run --rm data
           docker compose run --rm data python -c 'import os; assert os.geteuid() != 0'

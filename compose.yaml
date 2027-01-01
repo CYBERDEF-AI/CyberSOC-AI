@@ -1,12 +1,110 @@
 services:
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        APP_UID: ${CYBERSOC_UID:-1000}
+        APP_GID: ${CYBERSOC_GID:-1000}
+    image: cybersoc-ai:app
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CYBERSOC_HOST: "0.0.0.0"
+      CYBERSOC_OLLAMA_URL: "http://ollama:11434/v1/"
+      CYBERSOC_NEO4J_URI: "bolt://neo4j:7687"
+      CYBERSOC_NEO4J_AUTH_FILE: /run/secrets/neo4j_auth
+    secrets: [neo4j_auth]
+    volumes:
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./artifacts/vector
+        target: /app/artifacts/vector
+        read_only: true
+        bind:
+          create_host_path: false
+      - app-state:/app/artifacts/agents
+      - graph-artifacts:/app/artifacts/graph
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      ollama-model:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5m
+      retries: 8
+
+  neo4j:
+    image: neo4j:5.26.32@sha256:42ef3ebfd671ebd01fdebb6dcbe80cf7b45eef2aa3d346ef4132f7ef31e67d2f
+    environment:
+      NEO4J_AUTH_FILE: /run/secrets/neo4j_auth
+    secrets: [neo4j_auth]
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          auth=$$(cat /run/secrets/neo4j_auth) &&
+          NEO4J_USERNAME="$${auth%%/*}" NEO4J_PASSWORD="$${auth#*/}"
+          cypher-shell -a bolt://127.0.0.1:7687 -d neo4j 'RETURN 1' >/dev/null
+      interval: 10s
+      timeout: 8s
+      start_period: 30s
+      retries: 12
+
+  ollama:
+    image: &ollama_image ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_NUM_PARALLEL: "1"
+      LLAMA_ARG_CACHE_RAM: "1024"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  ollama-model:
+    image: *ollama_image
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'ollama show qwen3.5:4b-q4_K_M >/dev/null 2>&1 || exec ollama pull qwen3.5:4b-q4_K_M'
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   data:
-    build: .
-    image: cybersoc-ai:local
+    profiles: [tools]
+    build:
+      context: .
+      target: data
+    image: cybersoc-ai:data
 
   # The vector database, for this computer only. Put QDRANT_API_KEY in .env, then:
   #   docker compose up -d qdrant
   # Dashboard: http://127.0.0.1:6333/dashboard
   qdrant:
+    profiles: [tools]
     image: qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23
     # Without a key Qdrant would accept everyone, so it must not start. The check is here because
     # Compose would otherwise ask for the key in every command, even for the other service.
@@ -27,4 +125,12 @@ services:
     restart: "no"
 
 volumes:
+  app-state:
+  graph-artifacts:
+  neo4j-data:
+  ollama-models:
   qdrant-storage:
+
+secrets:
+  neo4j_auth:
+    file: ./artifacts/container-secrets/neo4j_auth

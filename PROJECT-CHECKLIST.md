@@ -579,16 +579,8 @@ The other screenshots of this part are S27 to S29, in section 13.
 and approval of the response. **State: ✅** The knowledge graph page shows the relations as a table. The drawing is in the
 Neo4j browser (S11 to S13).
 
-- [ ] Build and start it. The first start needs a user: choose a password of 12 characters or more.
-
-```sh
-npm --prefix frontend ci && npm --prefix frontend run build
-.venv/bin/python -m cybersoc.api add-user NAME
-.venv/bin/python -m cybersoc.api
-```
-
-Then open <http://127.0.0.1:8000>. The start takes 2 to 3 minutes. With `--fake` it is immediate, but the answers are
-invented. **Use the real mode for the screenshots.** On fake data, the page shows a label.
+- [ ] Follow the [Docker Compose quick start](README.md#quick-start), then open
+  <http://127.0.0.1:8000> and sign in. The first start downloads the model and loads the knowledge graph.
 
 - [ ] Run the tests of the dashboard: `npm --prefix frontend test`
 
