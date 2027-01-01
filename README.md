@@ -631,12 +631,40 @@ the unsaved informal trials are not published here. [Evidence inventory](docs/be
 <!-- OWNER: OUSSAMA | 9.4 Base or fine-tuned model
 TO DO
 [ ] Preserve the original adapter identity and controls when reusing the historical table.
-[ ] Add a selected candidate only after an authorized recorded evaluation; do not publish deleted trial numbers.
+[x] Recorded D01 roles-v3 comparison added after authorization; deleted trial numbers remain excluded.
 -->
 
 <a id="93-base-or-fine-tuned-model"></a>
 
 ### 9.4 Base or fine-tuned model
+
+The current recorded comparison is **D01**: base Qwen versus `qwen-soc-roles-v3:4b-q4_K_M`,
+using the same 30 `dev` alerts, order, agent code, role prompts, retrieval indexes and generation
+settings. Both use Q4_K_M; each ran once on the same machine with isolated retrieval.
+
+| Metric | Base Qwen | Roles-v3 Qwen |
+| --- | ---: | ---: |
+| Correct | 16/30 | 19/30 |
+| Macro precision | 0.556 | 0.821 |
+| Macro recall | 0.551 | 0.615 |
+| Macro F1 | 0.538 | 0.657 |
+| Missed true positives | 3/8 | 5/8 |
+| Failed answers | 1 | 2 |
+| Mean active seconds/alert | 29.84 | 18.05 |
+
+Roles-v3 recognized more uncertain cases, but detected only 3/8 true positives against base's 5/8.
+Four true positives were answered `undetermined` by roles-v3. Each model had one input-budget failure;
+roles-v3 also had one classification/severity validation failure on an `undetermined` reference case.
+These results do not support replacing the base default automatically. Check/final remain unused
+by this experiment. Model templates/export packaging and GPU allocation differ, so the faster
+observed active time does not isolate a training effect. TTFT and new faithfulness grading were not measured.
+
+![Paired base and roles-v3 comparison on identical dev alerts](docs/benchmark/results/roles-v3-dev-hybrid-20270101-1/figures/d01-classification.svg)
+
+[Full paired report, metrics and settings](docs/benchmark/results/roles-v3-dev-hybrid-20270101-1/README.md).
+
+<details>
+<summary>Historical first-adapter comparison (H05)</summary>
 
 The following completed experiment concerns the first adapter, `qwen-soc-security:4b-q4_K_M`, not roles-v3.
 We specialized Qwen3.5 4B for alert assessment. Both models use the same 4-bit weight format and ran agents with hybrid search on the 30 `dev`
@@ -654,6 +682,8 @@ Accuracy alone would favour the fine-tuned model. Recorded active time was lower
 loses on the real ones: it misses twice as many. In a SOC, that is the wrong trade, so we kept the base model. [Test 9](docs/agents/results.md#test-9-the-hybrid-search-with-a-fine-tuned-qwen-2026-12-30)
 
 ![Historical first adapter versus base; attack recall declined](docs/benchmark/results/recovered-history/figures/h05-classification.svg)
+
+</details>
 
 <!-- OWNER: ACHRAF | 9.5 No RAG, vector, graph or hybrid RAG
 TO DO

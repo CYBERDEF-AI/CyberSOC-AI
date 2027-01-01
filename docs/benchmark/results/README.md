@@ -4,7 +4,10 @@ The [recovered history](recovered-history/README.md) contains derived aggregate 
 source hashes from existing runs. No new inference was performed. Original historical files
 remain at the locations in the [inventory](../inventory.md); raw files were not duplicated or moved.
 
-For a later authorized recorded experiment:
+The [D01 paired dev report](roles-v3-dev-hybrid-20270101-1/README.md) is a new recorded
+base/roles-v3 experiment, separate from the recovered historical tables.
+
+For another authorized recorded experiment:
 
 ```text
 docs/benchmark/results/<experiment-id>/

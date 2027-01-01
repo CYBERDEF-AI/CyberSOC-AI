@@ -26,8 +26,8 @@ Definitions and split rules are in [methodology.md](methodology.md).
 - [x] Report sections distinguish training setup from measured adapter evaluation.
 - [x] Recoverable H04 base settings and retrieval fingerprints are pinned in [reference-settings.json](reference-settings.json), without new inference or raw case publication.
 - [x] Deleted informal v3 trials are excluded from registered report results.
-- [x] No model run or reserved final/check inspection is part of this change.
-  Additional metrics and figures are derived offline from existing aggregate results.
+- [x] Historical recovery/figures used no new inference. D01 is a separate recorded dev
+  model run; reserved check/final inputs and answers remain unopened.
 
 ## Stage 2: required before selecting a new run
 
@@ -36,11 +36,12 @@ Definitions and split rules are in [methodology.md](methodology.md).
 - [x] Recover available TTFT, throughput and classification metrics in the
   [historical tables](results/recovered-history/README.md). Historical TTFT is summary-only;
   per-request null coverage was not re-audited and remains a qualification.
-- [ ] Record the exact candidate identity, adapter/base lineage and tokenizer/template hash.
-- [ ] Freeze cases/order/hash, prompt hashes, retrieval versions, output validation and decoding
-  settings in a copy of the settings template. Do not leave template values in measured output.
-- [ ] Choose task-specific controls from the matrix; document any mismatch rather than rerun
-  all earlier systems automatically.
+- [x] Record roles-v3 identity, adapter/base lineage, export hash and deployed template hashes
+  in [D01 settings](results/roles-v3-dev-hybrid-20270101-1/settings.json).
+- [x] Freeze D01 cases/order/hash, prompt hashes, retrieval versions, validation and decoding
+  settings in its actual recorded settings. Future experiments need their own frozen settings.
+- [x] Choose a fresh paired hybrid control for D01; document template/export differences.
+  Other matrix questions remain separate.
 
 ## Stage 3: instrumentation gaps to address separately
 
@@ -63,9 +64,10 @@ benchmarks. New model execution requires a separate decision about scope and rec
 The [eight historical figures](results/recovered-history/figures/README.md) are complete.
 They reuse saved measurements and do not fill missing experimental cells.
 
-1. Verify the selected roles-v3 export and current agent/retrieval settings against the saved
-   base controls. Then prepare the recorded **dev** comparison; rerun a base control only if
-   its settings no longer match. This remains a local Q4_K_M evaluation, not another training job.
+1. **Completed for hybrid: [D01](results/roles-v3-dev-hybrid-20270101-1/README.md).**
+   Export/training hashes were checked and both models ran on the same 30 dev alerts and
+   frozen pipeline. The fresh base run provides the paired reference under isolated retrieval.
+   Review the true-positive recall loss before choosing a candidate; no default was switched.
 2. Identify any missing same-setup Graph-RAG or single-agent comparison needed for the final
    report. Review available saved outputs for response, evidence and action quality.
 3. Before controlled **FP16 / INT8 / INT4** measurement, check hardware capacity and prepare

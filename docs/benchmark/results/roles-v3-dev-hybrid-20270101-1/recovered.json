@@ -1,0 +1,162 @@
+{
+  "configurations": [
+    {
+      "experiment_id": "D01",
+      "configuration_id": "base",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/summary.json",
+      "model": {
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "name": "qwen3.5:4b-q4_K_M"
+      },
+      "classification": {
+        "cases": 30,
+        "correct": 16,
+        "accuracy": 0.5333333333333333,
+        "macro_precision": 0.5555555555555556,
+        "macro_recall": 0.5507305194805195,
+        "macro_f1": 0.5377859477124183,
+        "missed_attacks": 3,
+        "true_positive_support": 8,
+        "failed_answers": 1,
+        "per_class": {
+          "true_positive": {
+            "correct": 5,
+            "predicted": 10,
+            "support": 8,
+            "precision": 0.5,
+            "recall": 0.625,
+            "f1": 0.5555555555555556
+          },
+          "benign_positive": {
+            "correct": 5,
+            "predicted": 9,
+            "support": 7,
+            "precision": 0.5555555555555556,
+            "recall": 0.7142857142857143,
+            "f1": 0.625
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 4,
+            "support": 4,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "undetermined": {
+            "correct": 4,
+            "predicted": 6,
+            "support": 11,
+            "precision": 0.6666666666666666,
+            "recall": 0.36363636363636365,
+            "f1": 0.47058823529411764
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "benign_positive": 1,
+            "invalid": 1,
+            "true_positive": 5,
+            "undetermined": 1
+          },
+          "benign_positive": {
+            "benign_positive": 5,
+            "false_positive": 1,
+            "true_positive": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "true_positive": 1,
+            "undetermined": 1
+          },
+          "undetermined": {
+            "benign_positive": 3,
+            "false_positive": 1,
+            "true_positive": 3,
+            "undetermined": 4
+          }
+        }
+      }
+    },
+    {
+      "experiment_id": "D01",
+      "configuration_id": "roles-v3",
+      "task": "classification",
+      "split": "dev_30",
+      "case_count": 30,
+      "source_id": "repo:artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/summary.json",
+      "model": {
+        "digest": "bd3f4fcc7c8ad3d46f2d7c78dd46040c8ee157e1ac5f43058b6f0391c32d0b3a",
+        "name": "qwen-soc-roles-v3:4b-q4_K_M"
+      },
+      "classification": {
+        "cases": 30,
+        "correct": 19,
+        "accuracy": 0.6333333333333333,
+        "macro_precision": 0.8208333333333333,
+        "macro_recall": 0.6148538961038961,
+        "macro_f1": 0.6568764568764569,
+        "missed_attacks": 5,
+        "true_positive_support": 8,
+        "failed_answers": 2,
+        "per_class": {
+          "true_positive": {
+            "correct": 3,
+            "predicted": 3,
+            "support": 8,
+            "precision": 1.0,
+            "recall": 0.375,
+            "f1": 0.5454545454545454
+          },
+          "benign_positive": {
+            "correct": 6,
+            "predicted": 8,
+            "support": 7,
+            "precision": 0.75,
+            "recall": 0.8571428571428571,
+            "f1": 0.8
+          },
+          "false_positive": {
+            "correct": 2,
+            "predicted": 2,
+            "support": 4,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "undetermined": {
+            "correct": 8,
+            "predicted": 15,
+            "support": 11,
+            "precision": 0.5333333333333333,
+            "recall": 0.7272727272727273,
+            "f1": 0.6153846153846154
+          }
+        },
+        "confusion": {
+          "true_positive": {
+            "invalid": 1,
+            "true_positive": 3,
+            "undetermined": 4
+          },
+          "benign_positive": {
+            "benign_positive": 6,
+            "undetermined": 1
+          },
+          "false_positive": {
+            "false_positive": 2,
+            "undetermined": 2
+          },
+          "undetermined": {
+            "benign_positive": 2,
+            "invalid": 1,
+            "undetermined": 8
+          }
+        }
+      }
+    }
+  ]
+}

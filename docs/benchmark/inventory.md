@@ -42,15 +42,25 @@ clean/injected pairs. Those are not Ahmed's official `check` or `final` splits a
 36 independent SOC incidents. Training examples also include correlated role/context variants.
 
 The informal local v3 trials were explicitly not retained for publication. Their numbers are
-not transcribed into this report or reused as a fully recorded experiment. A later authorized
-recorded run of a selected candidate is different from repeating every earlier experiment.
+not transcribed into this report or reused as a fully recorded experiment. The subsequently authorized
+D01 paired run is a new experiment; it does not reconstruct those deleted trials.
+
+## Recorded current comparison
+
+**D01:** [Base versus roles-v3, hybrid agents](results/roles-v3-dev-hybrid-20270101-1/README.md).
+Both models were freshly run on the identical 30 dev alerts, on the same machine and frozen
+pipeline (`529be0f`), using isolated retrieval. A fresh base run was used because the new
+scheduling/runtime record could not be treated as a matched timing control for the older run.
+Each model ran once. Accuracy/F1 improved with roles-v3, but true-positive recall fell.
+This covers the hybrid cell only; it does not fill missing no/vector/graph candidate cells,
+precision/cache ablations, fresh faithfulness grading or check/final evaluation.
 
 ## Remaining comparison matrix
 
 | ID | Question | Fixed comparison | First action; permission to run is not implied |
 | --- | --- | --- | --- |
 | P01 | Complete H01/H03/H04 metrics | Their original cases, predictions and runtime | Recover TTFT/throughput where saved; calculate classification metrics from predictions. Do not infer absent timing/RAM from latency or installed RAM. |
-| P02 | Final candidate versus base | Same official dev alerts, prompts, retrieval evidence policy, Q4_K_M, context and generation settings | Audit reusable base H04 and candidate provenance. Only record selected candidate configurations later if needed; rerun base only if an inference-affecting setting/version differs or no valid reference exists. |
+| P02 | Final candidate versus base | Same official dev alerts, prompts, retrieval evidence policy, Q4_K_M, context and generation settings | Hybrid pair completed in D01 after provenance checks, with a fresh base reference for the new isolated schedule/runtime record. Other candidate configurations remain unmeasured; do not repeat every historical run. |
 | P03 | Agent Graph-RAG alone on the same 30 dev alerts | Same selected model and multi-agent settings as the relevant no/vector/hybrid references | Check for a saved compatible run first. Earlier 20-alert graph runs are useful history but do not fill this 30-alert cell. Run only this uncovered cell if the comparison requires it. |
 | P04 | FP16 versus INT8/INT4 | One selected checkpoint, backend, prompt, input set, hardware and context; change only weight representation | Prepare instrumentation and hardware capacity. Existing Ollama Q4_K_M numbers are historical context, not an automatic control for a new Transformers FP16/INT8/NF4 run. |
 | P05 | KV cache disabled versus enabled | Same model, weight representation, backend, hardware, inputs and output budget | Verify real backend support for cache disabling. A prefix/prompt-cache setting is not a substitute. Record unsupported modes rather than label them measured. |

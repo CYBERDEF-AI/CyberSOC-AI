@@ -4,9 +4,10 @@ This directory connects the experiments already performed with the remaining mea
 The root [report](../../README.md#9-experiments) presents the main findings. Existing reports
 stay at their original paths. A derived aggregate table links back to those sources.
 
-Preparation baseline: main at `18ffcc9`. This documentation change runs no model, retrieval
-benchmark, security evaluation or final test. Existing results are reused with their original
-scope and limitations. The unsaved v3 trials are excluded from published results.
+Preparation baseline: main at `18ffcc9`. Historical recovery and figure rendering used no
+new inference. D01 is the subsequently authorized paired dev run, with its own frozen code
+and settings. No check/final evaluation or new security suite was run. Deleted informal
+v3 trials remain excluded from published results.
 
 ## Read in this order
 
@@ -16,9 +17,11 @@ scope and limitations. The unsaved v3 trials are excluded from published results
 3. [Measurement checklist](measurements.md): current instrumentation and preparation work.
 4. [Recovered historical metrics](results/recovered-history/README.md): 18 configurations and
    301 metric rows recovered offline, including precision/recall and saved model timings.
-5. [Historical figure gallery](results/recovered-history/figures/README.md): eight charts,
+5. [Recorded base versus roles-v3 dev comparison](results/roles-v3-dev-hybrid-20270101-1/README.md):
+   D01, same 30 alerts and current pipeline, with failures included.
+6. [Historical figure gallery](results/recovered-history/figures/README.md): eight charts,
    with source metrics, version limits and exportable SVG/PNG files.
-6. [Result conventions](results/README.md): how to store future authorized experiments.
+7. [Result conventions](results/README.md): how to store future authorized experiments.
 
 ## Reuse before rerunning
 
@@ -38,7 +41,8 @@ configurations simply to produce a new report layout.
 
 The roles-v3 training/export artifacts exist locally. Its Kaggle role holdout, the official
 30-alert agent evaluation and the deleted informal trials are different evidence sources.
-No numeric v3 trial results are registered by this preparation.
+Deleted informal v3 trials remain excluded. The separately authorized, recorded D01 run
+provides fresh roles-v3 measurements; it does not reconstruct the deleted trials.
 
 ## Proposed presentation
 
