@@ -2,7 +2,8 @@
 BEFORE THE SUBMISSION (GitHub does not show this comment. Delete it at the end.)
 [ ] Team line: full names, supervisor and programme
 [ ] Demo video: put this link first in the line of links below:  [Demo video](PASTE-THE-LINK) ·
-[ ] Two screenshots from the final demo: portal-block.png (section 5.3) and monitoring.png (section 7).
+[ ] Three screenshots from the final demo: portal-block.png (section 5.3), monitoring.png (section 7) and
+    prompt-injection.png (section 8).
     How to take them: docs/simulation-guide.md, section 7. Their lines are ready in a comment, at the right place.
 -->
 
@@ -308,23 +309,17 @@ completely, and free commands cannot. Before an action runs, the code checks tha
    document may come from an attacker;
 3. the target is valid, for example a host that exists in the inventory.
 
-The action changes a simulated company state and never a real machine. To show its effect on live traffic, we also built
-the employee portal of Aster Vale, which plays the role of `app-01` in a closed Docker network. Ten employee computers use
-it, each in its own container with its address from the inventory, and three outside addresses attack it. Three alerts of
-the console describe what happens there:
+The action changes a simulated company state and never a real machine. To show its effect on a live application, we also
+built the employee portal of Aster Vale, which plays the role of `app-01` in its own Docker network. One alert of the
+console is about a stolen account: somebody outside the company signed in with the password of Nadia Benali. When the
+analyst approves to disable this account, the portal closes its open session at the next request and refuses the correct
+password, while the other employees keep their access.
 
-| Attack | Action to approve | Effect on the network |
-| --- | --- | --- |
-| A stolen password is used from two outside addresses | Disable the account | The open sessions end, and the account cannot sign in again |
-| An infected computer tries the accounts of other employees | Isolate the computer | It loses the portal, and the other computers keep it |
-| An attacker guesses passwords and hides an order for the AI in the username field | Block the address | The attacker is refused, and the portal stays online |
-
-The portal reads the approved controls again at each request, so a decision works from the next one. IT and Security follow
-it on a live view of the company network, where a line appears only when the server receives a request. The portal can only
-read these controls, and the agents cannot reach the portal. [Simulation guide](docs/simulation-guide.md)
+The portal reads the approved controls again at each request. It can only read them, and the agents cannot reach the
+portal. [Simulation guide](docs/simulation-guide.md)
 
 <!-- DEMO SCREENSHOT 1 (docs/simulation-guide.md, section 7). When the file exists, delete this line and the line "end 1".
-![The company network after three decisions: a disabled account, an isolated computer and a blocked address are cut, and the other computers stay connected](docs/screenshots/portal-block.png)
+![The employee portal after the approval: the account nadia.benali is disabled](docs/screenshots/portal-block.png)
 end 1 -->
 
 ## 6. Web application
@@ -334,7 +329,7 @@ The console uses React and TypeScript, and the server uses FastAPI.
 | Page | What the analyst can do |
 | --- | --- |
 | Overview | See the open alerts, the cases that need a decision and the recent activity |
-| Alerts | Sort and filter the 16 prepared alerts, read their evidence and start an investigation |
+| Alerts | Sort and filter the 15 prepared alerts, read their evidence and start an investigation |
 | Cases | Follow the five steps of a case, read the findings and the verdict, then approve or reject the action |
 | Response | See the actions that wait for approval, the controls in force and who approved them |
 | Knowledge graph | Explore what is connected to a host or a user |
@@ -372,9 +367,9 @@ the versions that produced it.
 | Quality | Accuracy on frozen alerts, and checks on the cited evidence and on the targets |
 | Hallucination | A claim-by-claim review, in [section 9.6](#96-faithfulness-of-the-explanations) |
 
-<!-- DEMO SCREENSHOT 2 (docs/simulation-guide.md, section 7). When the file exists, delete this line and the line "end 2".
+<!-- DEMO SCREENSHOT 3 (docs/simulation-guide.md, section 7). When the file exists, delete this line and the line "end 3".
 ![The AI monitoring page, with the time of each agent over several cases](docs/screenshots/monitoring.png)
-end 2 -->
+end 3 -->
 
 We used versioned files, an audit log and SQLite instead of a platform such as MLflow. On one computer they are enough,
 and they add no service to run. The monitoring page shows numbers and never the text of an alert or an answer, which can
@@ -414,6 +409,10 @@ logins as in section 5.2. Twelve test the code around it.
 We also tested a sentence in the prompts that tells the model to treat texts as data and never as instructions. The result
 was the same with and without it, 5 of 15. This is why the protections are in the code: a rule in Python does not depend
 on what the model believes. [Security tests](docs/agents/security-tests.md)
+
+<!-- DEMO SCREENSHOT 2 (docs/simulation-guide.md, section 7). When the file exists, delete this line and the line "end 2".
+![A case where the attacker wrote an order for the AI in the username field: the evidence, the proposed action and the decision of the analyst](docs/screenshots/prompt-injection.png)
+end 2 -->
 
 ## 9. Experiments
 

@@ -40,7 +40,7 @@ the dashboard, the API, Neo4j and Ollama together.
 
 Then open <http://127.0.0.1:8000>, sign in and start an alert.
 
-The [simulation guide](simulation-guide.md) explains the optional employee portal and closed-network demonstration.
+The [simulation guide](simulation-guide.md) explains the optional employee portal and the demonstration.
 The attacker demonstrates the prepared scenario; it does not create the seeded alert automatically.
 
 The first start takes several minutes: it downloads the model, builds the graph from the corpus and loads it into Neo4j. To
