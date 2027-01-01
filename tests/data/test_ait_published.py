@@ -32,6 +32,8 @@ from cybersoc.data.validators.ait_release import (
 )
 from cybersoc.data.validators.normalized import canonical_bytes, project_verified_records
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 NEEDS_RAW = pytest.mark.skipif(
     not (ROOT / "data/raw/ait/ait_ads").is_dir(),
