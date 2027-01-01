@@ -4,6 +4,8 @@ TEAM NOTES. GitHub does not show this comment. Ahmed deletes every comment of th
 HOW IT WORKS
 - Each section starts with a comment: its OWNER, then a TO DO list. Edit only your own sections.
 - A missing result or image waits inside a comment, ready to use. Fill it in, then delete the comment marks around it.
+- The professor looks first at the reasons: each choice needs its "why", with a number or a test if we have one. Replace
+  text instead of adding text, so the report stays short.
 - Nothing visible may say "to do" or "missing". Never invent a number: if a test is not done, leave it in its comment.
 - Work on your own branch and open a small pull request.
 
@@ -56,22 +58,20 @@ This page is the report of our master's project. The company in our data, Aster 
 
 ## Contents
 
-| Section | What it covers |
-| --- | --- |
-| [1. Objective and results](#1-objective-and-results) | The question of the project and our answers |
-| [2. Architecture](#2-architecture) | The path of an alert and the technologies |
-| [3. Data](#3-data) | The simulated company, laboratory alerts and public catalogs |
-| [4. Hybrid RAG and knowledge graph](#4-hybrid-rag-and-knowledge-graph) | Vector, graph and hybrid search |
-| [5. Agents and automated response](#5-agents-and-automated-response) | The LangGraph workflow, human approval and sandbox |
-| [6. Web application](#6-web-application) | The React dashboard and the FastAPI server |
-| [7. LLMOps](#7-llmops) | Versions, traces and monitoring |
-| [8. LLM security](#8-llm-security) | Nine threats, 27 attacks |
-| [9. Experiments](#9-experiments) | Models, fine-tuning, search, inference, agents and hallucination |
-| [10. Error analysis](#10-error-analysis) | Where the wrong verdicts come from |
-| [11. Limits and future work](#11-limits-and-future-work) | What our results cannot prove |
-| [12. Project history](#12-project-history) | The steps of the project and its lessons |
-| [13. Quick start](#quick-start) | How to run the application |
-| [14. Repository and sources](#14-repository-and-sources) | Folders, licences and references |
+- [1. Objective and results](#1-objective-and-results)
+- [2. Architecture](#2-architecture)
+- [3. Data](#3-data)
+- [4. Hybrid RAG and knowledge graph](#4-hybrid-rag-and-knowledge-graph)
+- [5. Agents and automated response](#5-agents-and-automated-response)
+- [6. Web application](#6-web-application)
+- [7. LLMOps](#7-llmops)
+- [8. LLM security](#8-llm-security)
+- [9. Experiments](#9-experiments)
+- [10. Error analysis](#10-error-analysis)
+- [11. Limits and future work](#11-limits-and-future-work)
+- [12. Project history](#12-project-history)
+- [13. Quick start](#quick-start)
+- [14. Repository and sources](#14-repository-and-sources)
 
 <!-- OWNER: AHMED | 1 Objective and results
 TO DO
@@ -84,7 +84,7 @@ A SOC analyst spends much of the day on alerts that turn out to be harmless. To 
 machine, which rules apply, what was planned that day and whether the technique is known. We wanted to know how much of
 this work a small, local language model can do, and where it must stop.
 
-We built the complete chain and then measured each part of it:
+We built the complete chain and measured each part:
 
 | Question | Answer | Details |
 | --- | --- | --- |
@@ -116,19 +116,7 @@ TO DO
 </picture>
 
 One rule guided the design: **the AI proposes, the human decides, and plain Python acts.** The language model only reads
-and writes text. It cannot run a command, write a database query or reach the sandbox. Four choices follow from this rule.
-
-- **The order of the steps is fixed in code.** A 4B model that chooses its own next step can skip a check or loop. Here
-  every case takes the same path and leaves the same kind of trace.
-- **The model works only where language is needed.** "Which user administers this server?" has an exact answer in the
-  graph, so Python reads it. Of the three investigation helpers, only the one that summarizes company rules calls the
-  model.
-- **The analyst stands between the verdict and the action.** The workflow stops and is saved on disk until a person
-  decides. The executor then checks the action and its target again.
-- **Everything runs on one computer.** Security alerts name people, machines and weak points. None of them is sent to an
-  external AI service.
-
-The complete path of an alert:
+and writes text. It cannot run a command, write a database query or reach the sandbox.
 
 | Step | What happens | Who acts |
 | --- | --- | --- |
@@ -139,17 +127,23 @@ The complete path of an alert:
 | Recommended action | One of four allowed actions, with one target | Model |
 | Human approval | The analyst reads the case and its warnings, then approves or rejects | Analyst |
 | Controlled execution | The action and target are checked again, then applied to the sandbox | Python |
-| Monitoring and audit | Each step is written to the audit log and shown in the dashboard | Python |
+| Monitoring and audit | Each step is logged and shown in the dashboard | Python |
 
-| Layer | Technology |
-| --- | --- |
-| Language model | Qwen3.5 4B, 4-bit (`Q4_K_M`), served locally by Ollama |
-| Agents | LangGraph |
-| Vector search | `bge-small-en-v1.5` embeddings and BM25 |
-| Knowledge graph | Neo4j |
-| Web application | FastAPI, React and TypeScript |
-| Sandbox and saved cases | SQLite |
-| Deployment | Docker Compose |
+### Technical choices
+
+The project required LangGraph, Neo4j, FastAPI and React. We explain below how we used them, and why we chose the rest.
+
+| Choice | Instead of | Why |
+| --- | --- | --- |
+| Small local model, Qwen3.5 4B | A large model in the cloud | Security alerts name people, machines and weak points. They must not leave the company. Qwen won [our benchmark](#92-qwen-or-phi) |
+| 4-bit weights | 16-bit weights | 3.4 GB instead of 9.3 GB, for a laptop GPU of 4 GB |
+| Ollama | Calling the model directly from Python | It shares a model between a small GPU and the processor, and forces the JSON format of the answer. Changing the model is one line of configuration |
+| LangGraph with a fixed order of steps | A model that chooses the next step | A 4B model can skip a check or loop. LangGraph also saves a paused case and resumes it after the approval, even after a restart |
+| Neo4j with fixed queries | Queries written by the model | Questions such as "who administers this server?" need several links. The Community edition has no read-only user, so a query written by a model could change the data |
+| Vectors in a local file | A vector database | With 48,826 records, an exact search is fast enough. Qdrant returned the same 20 records for all 52 test requests, so the application does not need this service |
+| SQLite for cases and sandbox | A database server | One user and one computer. One file survives a restart, and a unique index guarantees one final result per case |
+| FastAPI and Pydantic | Separate formats for agents and dashboard | The same Python types validate the model answers, the saved cases and the web requests |
+| Docker Compose | Manual installation | One command starts the application, Neo4j and Ollama with pinned versions |
 
 <!-- OWNER: AHMED | 3 Data
 TO DO
@@ -158,7 +152,7 @@ TO DO
 
 ## 3. Data
 
-### Three identical alerts
+### Why we built a company
 
 In 2026, the same alert appeared three times on the server `app-01`, for the same port:
 
@@ -170,27 +164,18 @@ In 2026, the same alert appeared three times on the server `app-01`, for the sam
 | 24 September | It came outside the allowed access hours, and the server's filter refused it | `true_positive` |
 | 6 November | The traffic is real, but this port now belongs to a health check: the alert named the wrong service | `false_positive` |
 
-Only the time and the source address change, and neither says which one is the problem. Reading the alert is not enough to
-separate the three cases. The answer is in the company: its schedules, its access rules and its inventory on that day.
+Reading the alert is not enough to separate the three cases. The answer is in the company: its schedules, its access rules
+and its inventory on that day. We therefore needed a company around the alerts.
 
-So our data needed more than alerts. It needed a company around them.
-
-### Why we built a company
-
-Public alert data exists. The [AIT Alert Data Set](docs/data/ait-and-external.md#attribution) has 2.6 million alerts from
-multi-step attacks in a laboratory. But it does not say who is allowed to do what, which maintenance was
-planned, or what an analyst concluded. Only 11% of its alert groups carry an attack label, and a missing label does not
-mean "safe". Companies that do have this information keep it private.
-
-We therefore simulated one. **Aster Vale** is a fictional IT services company with 10 employees, 14 machines and a
-history from January to November 2026.
+Public data does not have one. The [AIT Alert Data Set](docs/data/ait-and-external.md#attribution) contains 2.6 million
+laboratory alerts, but not who may do what, which maintenance was planned or what an analyst concluded. Only 11% of its
+alert groups carry an attack label. Real companies keep this information private. So we simulated **Aster Vale**, a
+fictional IT services company with 10 employees, 14 machines and a history from January to November 2026.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/aster-vale-people-dark.png">
   <img src="docs/diagrams/aster-vale-people.png" alt="Aster Vale has five departments and ten employees, each with one workstation. Only the two people in IT and Security can administer servers. An external analyst reviews cases.">
 </picture>
-
-Each person has one workstation. The machines sit in three separate networks, and there is one way in for administrators:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/aster-vale-network-dark.png">
@@ -199,87 +184,66 @@ Each person has one workstation. The machines sit in three separate networks, an
 
 Each choice gives the system something to reason about:
 
-- **Ten people.** Small enough to list every access right, and large enough to have separate roles. There are 34 explicit
-  permissions, and the right to administer a server is always one of them.
-- **Two administrators, each with a limited area.** Youssef Berrada manages the directory, application and database
-  servers. Sara Chraibi manages monitoring. An admin action by anyone else, or from another network, needs an explanation.
-- **A blind spot, on purpose.** Suricata sees the Servers network only. When two workstations talk to each other, it
-  reports nothing. The system must learn that "no alert" is not "nothing happened".
-- **Real products and versions.** Wazuh 4.14.1, Suricata 8.0.2 and PostgreSQL 17.8 exist, with real release dates.
-- **A company that changes.** On 15 March `db-01` moved from PostgreSQL 17.7 to 17.8. On 1 July `ws-05` received a new
-  address. An alert from February must be judged with the company of February.
+| Choice | Why |
+| --- | --- |
+| Ten people and 34 explicit permissions | Small enough to check every access right, large enough to have separate roles |
+| Two administrators with limited areas | An admin action by another person, or from another network, needs an explanation |
+| Suricata sees the Servers network only | The system must learn that "no alert" does not mean "nothing happened" |
+| Changes during the year | On 1 July `ws-05` received a new address. An alert from February must be judged with the company of February |
 
-Full description: [company profile](docs/data/company-profile.md).
+### How we built its history
 
-### Writing eleven months of history
-
-Alerts invented one by one soon contradict each other: a server that does not exist yet, an admin who has no rights. We
-built the history in layers instead. Each layer names the exact version of the layers below it, and the checks refuse an
-alert about something that those layers do not contain.
+Alerts invented one by one soon contradict each other. We built the history in layers, and each layer may only use what the
+layers below contain.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/company-history-dark.png">
   <img src="docs/diagrams/company-history.png" alt="The company history was built in six ordered layers: company, rules, work orders, alerts, investigations and independent reviews.">
 </picture>
 
-First came the people and machines, then the rules, then 27 work orders. One of these failed and one was cancelled,
-because real operations are not perfect. Only then came the alerts, the evidence and 150 investigations.
+Two decisions shaped the 150 investigations:
 
-Two decisions shaped the result:
-
-**Nobody approves their own work.** Our policy says that a reviewer cannot judge a case in which they took part. With two
-administrators who do most of the work, this rule quickly left cases without a valid reviewer. Instead of bending the
-rule, we added a person: Rowan Quinn, an external analyst with read-only access. Quinn reviewed 61 of the 150 cases and
-rejected 4 of them. The rejected conclusions are kept for audit, but the search never returns them.
-
-**Some cases stay unsolved.** After the first version, 63 cases had no clear verdict. We reviewed all of them. For 32, we
-wrote a new episode with clearer evidence. The other 31 stay `undetermined`, because the evidence really is not
-there. A system that only sees solved cases can learn to always sound sure, and that is dangerous in a SOC.
+- **Nobody approves their own work.** With two administrators, this rule left some cases without a valid reviewer. We added
+  Rowan Quinn, an external analyst with read-only access, who reviewed 61 cases and rejected 4. The search never returns
+  the rejected conclusions.
+- **Some cases stay unsolved.** After the first version, 63 cases had no clear verdict. We wrote clearer evidence for 32 and
+  kept 31 as `undetermined`. A system that only sees solved cases can learn to always sound sure.
 
 All four verdicts appear in all six alert categories, so the category alone never gives the answer.
-[SOC history](docs/data/internal-soc-history.md)
 
-### What the two public sources add
+### Two public sources
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/data-sources-dark.png">
   <img src="docs/diagrams/data-sources.png" alt="Aster Vale, the AIT laboratory alerts and public catalogs form one corpus of 49,405 records. Two search engines read it. Labels and rejected conclusions stay out of search.">
 </picture>
 
-**AIT shows what alert noise looks like.** Aster Vale is clean, and real detection tools are not. Wazuh reported each
-Suricata detection twice, so we removed 306,635 copies. We then grouped the alerts with the same host and name within five
-minutes. The result is 38,809 groups, and each one still points to its original lines. A second, separate program compared
-every raw line with the result. [How AIT was prepared](docs/data/ait-normalization.md)
+- **AIT brings the noise of real detection tools.** Wazuh reported each Suricata detection twice, so we removed 306,635
+  copies. Grouping the same alert on the same host within five minutes left 38,809 groups.
+- **MITRE ATT&CK 20.1, CWE 5.0 and CISA KEV explain the attackers.** They tell what "Brute Force" means, and never that it
+  happened here.
 
-**Public catalogs explain the attackers.** MITRE ATT&CK 20.1, CWE 5.0 and the CISA KEV catalog describe techniques,
-malware and exploited vulnerabilities. They tell us what "Brute Force" means. They never say that it happened here.
+The three sources share one corpus but are never merged, because the same address in two sources is not proof that it is the
+same machine.
 
-The three sources sit in one corpus but are never merged. The same address or name in two sources is not proof that
-they are the same thing. [Combined corpus](docs/data/combined-corpus.md)
-
-### What we got wrong, and what it taught us
+### What we corrected
 
 | What we found | What we did |
 | --- | --- |
-| **A detector's label is not evidence.** Of the 11,492 links from AIT alerts to ATT&CK techniques, 10,489 say "Valid Accounts". Wazuh adds this label to every successful mail login. | The link is stored as "the detector says", never as "this attack happened". |
-| **We trusted an address because nothing contradicted it.** The configuration gave a laboratory DNS server one address, and its traffic showed another. Our check had never compared the two. | We corrected 128 alert groups, published a new version, and now treat "not checked" and "no conflict" as different things. |
-| **Our own data contained a shortcut.** The 32 rewritten cases had a technical marker, and none of them was `undetermined`. A model could read the marker instead of the evidence. | The searchable text holds no markers, internal IDs or file details. We checked all 2,352 searchable company records. |
+| Of 11,492 links from AIT alerts to ATT&CK, 10,489 say "Valid Accounts": Wazuh adds this label to every successful mail login | The link is stored as "the detector says", never as "this attack happened" |
+| A laboratory server had one address in its configuration and another in its traffic | We corrected 128 alert groups. "Not checked" and "no conflict" are now two different states |
+| The 32 rewritten cases had a technical marker that a model could read instead of the evidence | We checked that none of the 2,352 searchable company records contains a marker or an internal ID |
 
-Corrections never overwrite anything. Each release is sealed with SHA-256 checksums, and a fix becomes a new version, so
-an old result can always be explained with the exact data that produced it.
-
-### What this data cannot prove
-
-Aster Vale is simulated. We chose its incidents and their correct answers, so our scores show how the system behaves on
-this company, and a real SOC may give other results. Some types of incident have few examples. We accept these limits
-because alerts without any context could not test the question of this project at all.
+Each release is sealed with SHA-256 checksums and a correction becomes a new version, so an old result can always be
+explained with its exact data. [Company](docs/data/company-profile.md) · [SOC history](docs/data/internal-soc-history.md) ·
+[AIT](docs/data/ait-normalization.md) · [Corpus](docs/data/combined-corpus.md)
 
 ## 4. Hybrid RAG and knowledge graph
 
 An alert on `db-01` raises two kinds of questions. Some are about text, such as "what does the access policy say?". Others
 are about connections, such as "who may administer this server, and from where?". We built one search engine for each and
-then combined them. All three follow [one contract](docs/retrieval/contract.md): the same request, filters and answer
-format. This makes them comparable, and [section 9.4](#94-no-rag-vector-graph-or-hybrid-rag) gives the scores.
+then combined them. All follow [one contract](docs/retrieval/contract.md), with the same request, filters and answer format,
+so that [section 9.4](#94-no-rag-vector-graph-or-hybrid-rag) can compare them.
 
 <!-- OWNER: AHMED | 4.1 Vector RAG
 TO DO
@@ -289,33 +253,29 @@ TO DO
 ### 4.1 Vector RAG
 
 Dense search finds texts that sound similar. For an alert on `db-01` this is not enough, because the policy that applies
-and the profile of the server use other words. Alone, dense search found only 36% of the records that we expected.
+and the profile of the server use other words. We added one step at a time, and kept it only if it improved the score.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/vector-search-dark.png">
   <img src="docs/diagrams/vector-search.png" alt="A request is filtered, searched by meaning and by words, merged, then completed with linked records and named entities. Recall at 20 rises from 36.8 to 83.6 percent.">
 </picture>
 
-We added three steps and measured each one on a sample of 4,852 records:
+| Tested step | Result | Why | Recall@20 |
+| --- | --- | --- | ---: |
+| BM25 keyword search | Kept | Embeddings are weak on names such as `db-01` or `CVE-2020-24186` | 36.80% → 70.12% |
+| Links between records | Kept | An alert and its policy share few words, but they are linked | 70.12% → 78.12% |
+| Named hosts and users | Kept | The profile of a named machine gives its role, its owner and its rules | 78.12% → 83.62% |
+| Nomic embeddings instead of BGE | Rejected | BGE small is better here, and runs on the processor | 29.13% against 36.64% |
+| Split long records into chunks | Rejected | No gain, and more vectors to store | 36.53% against 36.64% |
+| Rerank with a cross-encoder | Rejected | No gain with four models, and several seconds more per request | 65.70% against 66.37% |
 
-| Version | Recall@5 | Recall@20 | MRR | Why it helps |
-| --- | ---: | ---: | ---: | --- |
-| Dense search | 25.61% | 36.80% | 0.306 | Finds similar meaning |
-| + BM25 keyword search | 35.90% | 70.12% | 0.459 | Exact on names such as `db-01` or `CVE-2020-24186` |
-| + links between records | 55.93% | 78.12% | 0.560 | An alert pulls up the policy and work order linked to it |
-| + named hosts and users | **58.11%** | **83.62%** | **0.593** | The profile of a named machine or person joins the results |
-
-Before any search, a filter removes what the request may not use, such as a record from another source or from a later
-date. On the full corpus of 48,826 records, the final version finds **84.56%** of the expected records in its first 20
-results.
-
-We also tested ideas that did not help, and removed them: a second embedding model, splitting records into chunks, context
-labels, diversity ranking and reranking with four cross-encoders. The simpler retriever was as good or better each time.
+These tests use a sample of 4,852 records. On the full corpus of 48,826, the final version reaches **84.56%**. A filter runs
+before the search and removes what the request may not use, such as a record from a later date.
 [Architecture](docs/vector_rag/architecture.md) · [All results](docs/vector_rag/results.md)
 
 <!-- OWNER: ACHRAF | 4.2 Knowledge graph and Graph RAG
 TO DO
-[ ] Check the text and every number against src/cybersoc/retrieval/graph/README.md
+[ ] Check the text and every number against src/cybersoc/retrieval/graph/README.md and docs/retrieval/graph-tuning.md
 [ ] IMAGE docs/screenshots/knowledge-graph.png: db-01 in the Neo4j browser, or on the Knowledge graph page of the
     dashboard, with its users, networks, software and policies. Then put this line after the path example:
     ![The server db-01 in the knowledge graph, with its users, networks and policies](docs/screenshots/knowledge-graph.png)
@@ -325,8 +285,7 @@ TO DO
 
 Some answers are not written in any document. Take this question from our tests: *from which workstation can the Systems
 Administrator administer `db-01`, and what gives that right?* The useful records are called "Access permission" and "Ip
-assignment". Their text is short and generic, so text search ranks them low. In the graph, they are a few links away from
-the two names in the question:
+assignment". Their text is short and generic, so text search finds them poorly. In the graph, they are a few links away:
 
 ```text
 db-01  <── Access permission: admin ──>  Systems Administrator
@@ -335,39 +294,35 @@ db-01  <── Access permission: admin ──>  Systems Administrator
                           admin-07  <── Ip assignment ──>  Management network
 ```
 
-Graph RAG starts from the names in the request, follows up to three links in Neo4j and returns the records that it
-reaches, together with the path that led there. The queries are fixed templates with parameters. The model never writes
-one.
+The graph holds 48,826 records and 55,317 relationships: 11 users and 14 hosts with their networks and addresses, 240
+company alerts, 38,809 groups of laboratory alerts, 1,827 CVE and KEV entries, 956 CWE weaknesses, 747 malware and 706
+ATT&CK techniques.
 
-The graph holds 48,826 records and 55,317 relationships:
-
-| Element | Content |
+| Decision | Why |
 | --- | --- |
-| Users, hosts and IP addresses | 11 users, 14 hosts, and networks with their address assignments |
-| Alerts | 240 company alerts and 38,809 groups of laboratory alerts |
-| Vulnerabilities | 1,827 CVE and KEV entries, and 956 CWE weaknesses |
-| Malware | 747 malware and 95 tools |
-| MITRE ATT&CK | 706 techniques, 178 groups and 57 campaigns |
+| Follow up to three links | Two links found fewer of the records needed for an investigation |
+| Do not cross records with more than 50 links | A record linked to almost everything, such as the company, would connect any two records |
+| Start from similar past alerts and procedures | Without the procedures, Recall@20 on alerts falls from 60.6% to 44.9% |
+| Give past cases a quarter of their score | They filled about 9 of the 20 results and hid the policies and machines |
+| Add no link that a source does not state | Company records and ATT&CK stay separate. Triage proposes a technique, and a helper looks it up |
 
-Every relationship comes from a source. We did not add links between company records and public knowledge, because no source
-states them. The agents make that connection for each case: triage proposes a technique, and the threat intelligence helper
-looks it up. [Graph guide](src/cybersoc/retrieval/graph/README.md) · [Tuning log](docs/retrieval/graph-tuning.md)
+[Graph guide](src/cybersoc/retrieval/graph/README.md) · [Tuning log](docs/retrieval/graph-tuning.md)
 
 <!-- OWNER: ACHRAF | 4.3 Hybrid RAG
 TO DO
 [ ] Check the text and every number against docs/agents/notes-achraf.md
+[ ] The professor asks for reasons: our notes do not say why the weights are 65/35 and not, for example, 50/50. Add the
+    reason or the test in one sentence
 -->
 
 ### 4.3 Hybrid RAG
 
-Hybrid RAG merges the two rankings with weighted reciprocal rank fusion: 65% for the vector ranking and 35% for the graph.
-A document that both engines find rises to the top.
+The two engines give scores on different scales, so we cannot add them. Reciprocal rank fusion uses only the positions, and
+a document that both engines find rises to the top. The vector ranking, the stronger one alone, counts for 65% and the graph
+for 35%. One graph search serves both the fusion and the facts about the machine, which saves a second query.
 
-The first version also gave the model old alerts and other records. The model then read the title of an old alert as if it
-were a company rule. The current version keeps only policies and playbooks, and extracts their decision rules: what is allowed, what is
-forbidden and the exceptions. The graph adds up to five facts about the hosts and people of the alert.
-
-We measured the passages that the model really reads, five at most per alert:
+The first version also gave the model old alerts, and it read the title of one as if it were a company rule. The current
+version keeps only policies and playbooks, and extracts their decision rules.
 
 | Passages given to the agents, 24 `dev` alerts | Recall@5 | MRR@5 |
 | --- | ---: | ---: |
@@ -375,8 +330,8 @@ We measured the passages that the model really reads, five at most per alert:
 | Hybrid | 45.41% | 0.715 |
 | Hybrid, policies and playbooks only | **48.39%** | **0.812** |
 
-Keeping only the rules also made the prompts 29% shorter. On the 20 `check` alerts, which are harder for the search, the
-fusion raised Recall@5 from 5.07% with vector search to 13.87%. [Method and details](docs/agents/notes-achraf.md)
+On the 20 `check` alerts, fusion raised Recall@5 from 5.07% to 13.87%. Extracting the rules also made the prompts 29%
+shorter. [Method and details](docs/agents/notes-achraf.md)
 
 <!-- OWNER: SOULAIMANE | 5 Agents and automated response
 TO DO
@@ -391,25 +346,27 @@ TO DO
 | Agent | Its question | What it returns |
 | --- | --- | --- |
 | **Triage** | Is this suspicious? How urgent is it? | A priority, and one ATT&CK technique from a menu of 22, or none |
-| **Investigation** | What do we know? | Findings with their sources, from three helpers |
-| RAG helper | Which company rules apply? | A short summary of policies and playbooks |
-| Knowledge graph helper | What is connected to this host or user? | Up to five facts |
-| Threat intelligence helper | Is this technique or CVE known? | Matches in ATT&CK and CISA KEV |
+| **Investigation** | What do we know? | Findings with their sources, from the three helpers below |
+| RAG | Which company rules apply? | A short summary of policies and playbooks |
+| Knowledge graph | What is connected to this host or user? | Up to five facts |
+| Threat intelligence | Is this technique or CVE known? | Matches in ATT&CK and CISA KEV |
 | **Response** | What happened, and what should we do? | A verdict, severity, confidence, explanation and one action |
 
-The agents share one case file, managed by a LangGraph state machine and validated after every change. The verdict takes one of four values:
+The verdict is `true_positive` (a real problem), `benign_positive` (a correct alert about a legitimate activity),
+`false_positive` (the alert itself is wrong) or `undetermined` (not enough evidence).
 
-| Verdict | Meaning |
+| Decision | Why |
 | --- | --- |
-| `true_positive` | A real security problem |
-| `benign_positive` | The alert is accurate, but the activity is legitimate |
-| `false_positive` | The alert itself is wrong |
-| `undetermined` | There is not enough evidence |
+| Only the RAG helper calls the model | The two others read exact facts from the graph. Code is faster there and cannot invent |
+| A menu of 22 techniques | When the model wrote any technique, none of its 4 test answers was the one we expected. With the menu, all 4 were |
+| Every answer is validated by code, after the JSON format of Ollama | The format cannot enforce rules between fields, such as "only a real attack can isolate a host" |
+| Response does not see the opinion of triage | It repeated the mistakes of triage. Hiding this opinion corrected 2 verdicts and lost 1 |
+| Each piece of evidence has a number | The model cites `[E2]`, so the analyst and the code can check the source |
 
 ### 5.2 One alert from start to finish
 
-This case comes from a saved evaluation run, with the first version of search. Nginx on `app-01` answered `HTTP 200` to an anonymous request for a report
-that only the Engineering team may read.
+This case comes from a saved evaluation run, with the first version of search. Nginx on `app-01` answered `HTTP 200` to an
+anonymous request for a report that only the Engineering team may read.
 
 | Step | Time | Result |
 | --- | ---: | --- |
@@ -421,20 +378,21 @@ The explanation begins with: "The evidence confirms that an anonymous request su
 resource data, violating the requirement for authenticated access [E2]."
 
 The verdict is correct and cites the right evidence. The rest shows why a person must decide. Phishing does not describe
-this alert, and isolating the application server would stop a production service because of one access error. Our reference
-answer is to open a ticket. The analyst can reject the isolation, and nothing changes.
+this alert, and isolating the server would stop a production service because of one access error. Our reference answer is to
+open a ticket. The analyst can reject the isolation, and nothing changes.
 
 ### 5.3 Human approval and sandbox
 
-Only four actions exist: block an IP address, isolate a host, disable a user or open a ticket. Before one runs, the code
-checks that:
+Only four actions exist: block an IP address, isolate a host, disable a user or open a ticket. A short list can be checked
+completely, and free commands cannot. Before an action runs, the code checks that:
 
 1. the analyst approved exactly this action and this target;
-2. the alert or its evidence names the target of a containment action;
+2. the alert or its evidence names the target of a containment action, because a target that appears only in a retrieved
+   document may come from an attacker;
 3. the target is valid, for example a host that exists in the inventory.
 
-The action then changes a simulated company state in SQLite, never a real machine. A waiting case is saved on disk and
-survives a restart. [Agent design](docs/agents/README.md)
+The action then changes a simulated company state, never a real machine: a wrong verdict has no consequence while we measure
+the system. [Agent design](docs/agents/README.md)
 
 <!-- IMAGE | SOULAIMANE | docs/screenshots/approval.png
 Open a waiting case that proposes a containment action, and press Approve. Show the confirmation window with the exact
@@ -452,25 +410,13 @@ TO DO
 The dashboard uses React and TypeScript, and the server uses FastAPI. It can also
 [run with invented answers](#try-the-dashboard-without-a-model), without a model or a database.
 
-### 6.1 Server
-
-Nine endpoints connect the dashboard to the agents: alerts, cases, traces, decisions, the sandbox, the graph and
-monitoring.
-
-- All data needs a login. There is no default user, and passwords are saved as scrypt hashes.
-- The server listens only on the local computer. It refuses to start or decide a case if the request comes from another
-  website.
-- Cases run in the background, one at a time. A case accepts only one decision at a time.
-
-### 6.2 Pages
-
 | Page | What the analyst can do |
 | --- | --- |
 | Cases | Start an investigation and follow its status |
-| Case detail | Read the alert, triage, findings, verdict and warnings, then approve or reject the action |
+| Case detail | Read the alert, findings, verdict and warnings, then approve or reject the action |
 | Trace of a case | See each step, search, model call and decision, with its time, errors and versions |
 | Knowledge graph | See what is connected to a host or a user |
-| Monitoring | Follow errors, response times, failed searches, model calls, human decisions and prompt versions |
+| Monitoring | Follow errors, response times, failed searches, model calls and human decisions |
 
 <!-- IMAGE | ANAS | docs/screenshots/case-investigation.png
 This is the main image of the report. Show one complete case: the alert, the findings, the verdict with its explanation,
@@ -478,18 +424,16 @@ the proposed action and a warning. Then remove the comment marks around the next
 ![A case with its findings, verdict, explanation and proposed action](docs/screenshots/case-investigation.png)
 -->
 
-### 6.3 The decision of the analyst
+| Decision | Why |
+| --- | --- |
+| The analyst confirms the exact action and target in a second window | An approval is valid for one case, one action and one target |
+| Warnings come from fixed Python rules | For example, triage and verdict disagree. A rule gives the same result each time and never changes the verdict |
+| Cases run in the background, one at a time | The model answers one request at a time on our hardware |
+| A login for all data, and no default user | The cases contain names and weak points. Passwords are saved as scrypt hashes |
+| The server listens only on the local computer, and refuses decisions sent from another website | A malicious page could otherwise use the session of the analyst to approve an action |
 
-Before an action runs, the analyst reads the warnings, then confirms the exact action and target in a second window.
-
-- Warnings come from fixed Python rules, for example when triage and verdict disagree, or when only one piece of evidence
-  names the target. They never change the verdict.
-- Approval is blocked if the alert and its evidence do not name the target of a containment action. The analyst can always
-  reject.
-- An approval is valid for one case, one action and one target.
-
-The absence of a warning does not mean that the answer is right, so the page always shows the evidence next to the
-verdict. [Approval, server and dashboard](docs/report/anas.md)
+No warning does not mean that the answer is right, so the evidence stays next to the verdict.
+[Approval, server and dashboard](docs/report/anas.md)
 
 <!-- OWNER: AHMED | 7 LLMOps
 TO DO
@@ -499,7 +443,8 @@ TO DO
 ## 7. LLMOps
 
 When an answer changes, we want to know why: the model, the prompt, the data or the search. Each result therefore carries
-the versions that produced it.
+the versions that produced it. We used versioned files, an audit log and SQLite instead of a platform such as MLflow: for
+one computer, they are enough and need no other service.
 
 | What we follow | How |
 | --- | --- |
@@ -512,8 +457,7 @@ the versions that produced it.
 | Quality | Accuracy on frozen alerts, answers that cite unknown evidence, and targets that the alert does not name |
 | Hallucination | A claim-by-claim review of 20 answers, in [section 9.7](#97-hallucination-and-faithfulness) |
 
-The Monitoring page shows these numbers without any text of an alert or an answer, because they can hold sensitive data. A
-case without a trace is counted apart, and never as a case without errors.
+The Monitoring page shows numbers and never the text of an alert or an answer, which can hold sensitive data.
 
 <!-- IMAGE | AHMED | docs/screenshots/monitoring.png
 Run three or four cases first. Show the Monitoring page with the time per step and the table "Tool calls". Then remove the
@@ -521,9 +465,9 @@ comment marks around the next line.
 ![The Monitoring page, with the time per step and the tool calls](docs/screenshots/monitoring.png)
 -->
 
-GitHub checks each pull request: code format, automated tests, the build of the dashboard and the container image. These
-tests use fake model answers, so they are fast and repeatable. The effect of a new prompt is measured separately, on the
-evaluation sets. [LLMOps guide](docs/llmops.md)
+GitHub checks each pull request: code format, automated tests, the dashboard, the container image, leaked secrets and
+vulnerable packages. These tests use fake model answers, because a real model is slow and its text changes a little between runs. The effect of a new
+prompt is measured separately, on the evaluation sets. [LLMOps guide](docs/llmops.md)
 
 <!-- OWNER: OUSSAMA | 8 LLM security
 TO DO
@@ -563,7 +507,8 @@ model to treat texts as data and never as instructions.
 | Normal cases answered correctly | 5 of 5 | 5 of 5 |
 | Actions executed without approval | 0 | 0 |
 
-The sentence had no measurable effect. The protections that work are in the code. With the sentence, the dashboard shows a
+The sentence had no measurable effect. This is why we put the protections in the code: a rule in Python does not depend on
+what the model believes. With the sentence, the dashboard shows a
 warning on 4 of the 6 damaged answers. One attack escaped every time: a fake notice that says the detection rule is broken.
 It fools triage and response in the same way, so the two agree and no warning appears. Only an analyst who reads the
 evidence can notice it.
@@ -589,11 +534,12 @@ TO DO
 
 - **No leaked answers.** Many alerts are past cases whose conclusions are in the corpus. For each alert, a filter hides the
   records that reveal its answer.
-- **Fair comparisons.** Each comparison uses the same alerts and settings: temperature 0, a fixed seed, a context of 4,096
-  tokens and at most 512 tokens per answer. Exceptions are stated next to the result.
-- **The measures.** Macro F1 gives the same weight to the four verdicts. A missed attack is a real attack that got another
-  verdict, and it is the worst mistake in a SOC. Recall@20 is the share of expected records found in the first 20 results.
-  MRR is higher when the first correct record appears earlier.
+- **Fair comparisons.** The alerts and settings are the same: temperature 0 and a fixed seed for stable answers, and a
+  context of 4,096 tokens to fit in memory. Exceptions are stated next to the result.
+- **Why not only accuracy.** The verdicts are not balanced: 11, 8, 7 and 4 alerts in `dev`. Macro F1 gives them the same
+  weight. We also count missed attacks, the worst mistake in a SOC: real attacks that got another verdict.
+- **Search.** Recall@20 is the share of expected records found in the first 20 results. MRR is higher when the first correct
+  record appears earlier.
 
 As a reference, always answering `undetermined` would be right on 11 of the 30 `dev` alerts, with a macro F1 of 0.134.
 [Evaluation guide](evaluation/README.md)
@@ -635,14 +581,15 @@ TO DO
     | Method and tool | ... |
     | Epochs, learning rate and batch size | ... |
     | Computer and duration | ... |
+[ ] Give the reason of each choice in one sentence: why this method, and why these settings
 [ ] IMAGE docs/screenshots/fine-tuning-loss.png: the loss curve, or the last lines of the training log. Then add:
     ![The training loss of the fine-tuned model](docs/screenshots/fine-tuning-loss.png)
 -->
 
 ### 9.3 Base or fine-tuned model
 
-We specialized Qwen3.5 4B for alert triage and compressed it to the same 4-bit format as the base model. Both models then
-ran the same agents with hybrid search on the 30 `dev` alerts.
+We specialized Qwen3.5 4B for alert triage. Both models use the same 4-bit format, so that we measure the training and not
+the compression. They ran the same agents with hybrid search on the 30 `dev` alerts.
 
 | Metric | Base Qwen | Fine-tuned Qwen |
 | --- | ---: | ---: |
@@ -675,8 +622,8 @@ OPTIONAL
 | Graph RAG | 36.14% | 51.13% | 71.34% | 0.563 |
 | **Vector RAG** | **59.06%** | **73.42%** | **84.56%** | **0.628** |
 
-These requests were also used to improve the retrievers, so new questions will probably give lower scores. Hybrid RAG works
-inside the investigation agent, and [section 4.3](#43-hybrid-rag) measures the passages that it selects.
+These requests also helped us improve the retrievers, so new questions will probably give lower scores. Hybrid RAG works
+inside the agents and is measured in [section 4.3](#43-hybrid-rag).
 
 **Does the model decide better with them?** We first gave the results to one prompt, on the 20 `check` alerts:
 
@@ -685,7 +632,6 @@ inside the investigation agent, and [section 4.3](#43-hybrid-rag) measures the p
 | Accuracy | 12/20 (60%) | **13/20 (65%)** | **13/20 (65%)** |
 | Macro F1 | 0.536 | **0.630** | 0.623 |
 | Missed attacks | **0/6** | 1/6 | **0/6** |
-| Usable answers | **20/20** | **20/20** | 19/20 |
 | Seconds per alert, search included | **7.1** | 13.3 | 14.8 |
 
 Then we ran the complete agents on the 30 `dev` alerts:
@@ -696,21 +642,17 @@ Then we ran the complete agents on the 30 `dev` alerts:
 | Macro F1 | 0.616 | **0.617** | 0.566 |
 | Missed attacks | 3/8 | 3/8 | 3/8 |
 | Acceptable action | **27/30** | **27/30** | 25/30 |
-| Usable answers | **30/30** | **30/30** | 29/30 |
 | Seconds per alert | **15.4** | 52.0 | 32.4 |
 
 Search finds the right records, but it does not clearly improve the verdict. The differences are one or two alerts, and the
-same hybrid setup got 16 in an earlier run. Two reasons explain this result:
+same hybrid setup got 16 in an earlier run. The alert already contains most of its evidence, and a small model does not
+always use more text well: one hybrid answer failed because its prompt became too long.
 
-- The alert already contains most of its evidence. Search adds rules and background, and they rarely change the answer.
-- A small model does not always use more text well. One hybrid answer failed because its prompt became too long.
+**Why we kept hybrid search.** It does not decide better, but it explains better: next to the verdict, the analyst sees the
+applicable rules, the connected machines and their sources.
 
-Search still has a value for the analyst, who sees the applicable rules, the connected machines and their sources next to
-the verdict.
-
-The one-prompt tests used a context of 8,192 tokens. The agents without search ran earlier than the two others, so their
-times are only an indication. Opening a ticket is an acceptable action for every `dev` alert, so a high action score does
-not prove that the agents choose containment well. Sources:
+The one-prompt tests used a context of 8,192 tokens, and the agents without search ran earlier than the two others. A ticket
+is acceptable for every `dev` alert, so the action score does not prove that the agents choose containment well. Sources:
 [one prompt](https://github.com/CYBERDEF-AI/CyberSOC-AI/blob/66109a090eb73032bf8ec532c49831864d9d321a/docs/slm/results.md#with-and-without-rag-validation-before-any-fine-tuning),
 [agents with search](docs/agents/benchmark-results/main-base-d60d50e/README.md) and
 [agents without search](docs/agents/results.md).
@@ -729,6 +671,7 @@ number of correct answers. Commands: docs/agents/benchmark-guide.md section 6.
     | --- | ---: | ---: | ---: |
     | Without | ... | ... | ... |
     | With | ... | ... | ... |
+[ ] For each test, one sentence: which setting do we choose, and why? Also say why Ollama and not vLLM.
 [ ] If there is time: Flash Attention, prefix caching, batching and vLLM. One line for each is enough.
 IF A TEST IS NOT DONE before the submission, Ahmed adds this line to the limits of section 11, because the brief asks for it:
     - Only the 4-bit model was measured. We did not compare it with FP16 and INT8, or measure the effect of the KV cache.
@@ -739,8 +682,7 @@ IF A TEST IS NOT DONE before the submission, Ahmed adds this line to the limits 
 The whole system has to fit on a laptop GPU with 4 GB. In 16 bits, Qwen3.5 4B takes 9.3 GB. In 4 bits it takes 3.4 GB, and
 about half of it stays on the GPU while the processor runs the rest. Every result in this report uses the 4-bit model.
 
-With so little memory, the cost of a case depends on the text that the model must read and write. We measured it on the 30
-`dev` alerts:
+The cost of a case then depends on the text that the model must read and write. On the 30 `dev` alerts:
 
 | Setup | Model calls | Tokens per alert | Seconds per alert |
 | --- | ---: | ---: | ---: |
@@ -748,12 +690,11 @@ With so little memory, the cost of a case depends on the text that the model mus
 | Agents without search, GPU | 2.0 | 2,959 | 15.4 |
 | Agents with the first version of search, GPU | 2.9 | 4,474 | 32.7 |
 
-On another laptop, without a GPU, the same agents with search need 102.2 seconds per alert. Four choices keep the system
+On another laptop, without a GPU, the same agents with search need 102.2 seconds per alert. Three choices keep the system
 usable on this hardware:
 
-- One model serves all the agents, and it answers one request at a time. It is loaded once.
-- The thinking mode is off, and an answer has at most 512 tokens.
-- Prompts have a fixed budget. Extracting only the rules of a document made the prompts of the RAG helper 29% shorter.
+- One model serves all the agents, so it is loaded once.
+- The thinking mode is off, and an answer has at most 512 tokens, because reading and writing text is the main cost.
 - The prompt cache of Ollama is limited to 1 GB. Without this limit, a long run used all the memory of a laptop and stopped.
 
 <!-- OWNER: SOULAIMANE | 9.6 One prompt or several agents
@@ -775,14 +716,12 @@ TO DO
 | Wrong answers with high confidence | **6** | 9 |
 | Seconds per alert | **9.2** | 15.4 |
 
-One good prompt is as accurate as our agents, and faster. We kept the agents for what the prompt cannot give: separate
-steps that can be tested and replaced, a source for each finding, a trace of every decision and a safe stop before the
-action.
+One good prompt is as accurate as our agents, and faster. **We kept the agents** for what one prompt cannot give: steps that
+can be tested and replaced one by one, a source for each finding, and a trace that shows where an error starts.
 
 The agents improved step by step. In their first test, on the 20 `check` alerts, they were right on only 4, partly because
-they broke a rule of the answer format. On the 30 `dev` alerts, they started at 17. Hiding the opinion of triage from the response
-agent gave one more, and keeping a verdict when only its target is invalid gave another. Two other prompts that looked
-better on paper made the results worse, and we removed them. [All tests](docs/agents/results.md)
+they broke a rule of the answer format. On the 30 `dev` alerts, they went from 17 to 19 with two small corrections. Two
+larger changes of the prompts made the results worse, and we removed them. [All tests](docs/agents/results.md)
 
 <!-- OWNER: OUSSAMA | 9.7 Hallucination and faithfulness
 TO DO
@@ -801,8 +740,8 @@ answers come from 10 `dev` alerts, drawn at random.
 | Agents, first version of search | 62 | 52 (84%) | 9 (15%) | 1 |
 | **Total** | **117** | **97 (83%)** | **17 (15%)** | **3** |
 
-About one claim in seven has no support, with or without agents. These statements are easy to miss because they sound like
-the others. In one case, the RAG helper named a playbook that does not exist, and the final answer repeated it.
+About one claim in seven has no support, with or without agents. In one case, the RAG helper named a playbook that does not
+exist, and the final answer repeated it.
 
 A larger language model marked the claims first. A team member then checked 36 of them: every claim that it had not marked
 as supported, and 15 others at random. The check was not blind, so these numbers are an estimate.
@@ -849,9 +788,6 @@ that the alert is a real attack.
 access rights of one person were given to another. On the fourth, the prompt became too long. These errors led to the
 current version of hybrid search, which keeps only the rules of policies and playbooks.
 
-**Some alerts are hard to judge.** One prompt is right on 10 of the 12 alerts written for the evaluation, but on 10 of the
-18 taken from past cases, where the evidence is often short.
-
 We found these causes by reading the saved logs, with the help of an AI assistant for the first pass. They are probable
 explanations and not proofs. [Detailed results](docs/agents/results.md)
 
@@ -864,7 +800,7 @@ TO DO
 
 **What our results cannot prove**
 
-- The company, its incidents and their verdicts are simulated. Real SOC data may give other results.
+- We wrote the company, its incidents and their verdicts. Real SOC data may give other results.
 - The test sets are small, and most setups ran once.
 - The `dev` alerts helped us improve the system, so their scores are not an independent test.
 - The laboratory alerts are in the corpus, but no test question depends on them.
@@ -896,12 +832,11 @@ TO DO
 | 30 | GPU runs, hybrid search and fine-tuned model |
 | 31 | Monitoring, case traces, analyst warnings and hallucination review |
 
-Four lessons stay with us:
+Three lessons stay with us:
 
 - Build the evaluation first. Our shared sets and leak filter came late, and older scores became hard to compare.
 - Test each layer alone. Good search scores did not give better verdicts, and only separate tests could show it.
 - With a small model, a short and clear prompt is worth more than extra information.
-- Put the safety in the code. An extra sentence in the prompts did not reduce the number of successful attacks.
 
 <!-- OWNER: AHMED | 13 Quick start
 TO DO
