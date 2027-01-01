@@ -6,9 +6,39 @@ An alert comes in. A small team of virtual analysts looks at it, collects facts,
 decides what it is, proposes one action, and waits for a human to approve before
 anything happens.
 
-Target flow from the brief: Alert → Detection → RAG/KG Investigation → Agentic
-Analysis → Explanation → Risk Assessment → Recommended Action → Human Approval →
-Controlled Execution → Monitoring/Audit.
+Target flow from the brief:
+
+```mermaid
+flowchart TD
+    subgraph understand ["<b>Understand the alert</b>"]
+        direction LR
+        s1(["1. Alert"]) --> s2(["2. Detection"]) --> s3["3. RAG/KG<br/>Investigation"] --> s4["4. Agentic<br/>Analysis"]
+    end
+    subgraph propose ["<b>Propose an answer</b>"]
+        direction LR
+        s5["5. Explanation"] --> s6["6. Risk<br/>Assessment"] --> s7["7. Recommended<br/>Action"]
+    end
+    subgraph act ["<b>Decide and act</b>"]
+        direction LR
+        s8{{"8. Human<br/>Approval"}} --> s9["9. Controlled<br/>Execution"] --> s10["10. Monitoring<br/>and Audit"]
+    end
+    understand --> propose --> act
+
+    classDef model fill:#ede9fe,stroke:#7c3aed,color:#1f1147
+    classDef code fill:#e0f2fe,stroke:#0284c7,color:#082f49
+    classDef human fill:#fef3c7,stroke:#d97706,color:#451a03
+    classDef data fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    class s1,s2 data
+    class s3,s4,s5,s6,s7 model
+    class s8 human
+    class s9,s10 code
+    style understand fill:transparent,stroke:#64748b
+    style propose fill:transparent,stroke:#64748b
+    style act fill:transparent,stroke:#64748b
+```
+
+**Grey** = input. **Purple** = the agents, with the language model. **Yellow** = a person decides.
+**Blue** = plain Python, no AI. Section 2 shows how we built this flow.
 
 ## 2. Workflow
 
@@ -378,8 +408,13 @@ by the brief and the agent trajectory for LLMOps.
 - One `base_url` setting: Qwen, Phi or a later fine-tuned model swap without code
   changes. One model at a time: every script checks
   Ollama's `/api/ps` first (`src/cybersoc/agents/ollama_status.py`).
-- A fine-tuned Qwen was tested with the hybrid search: 18/30 instead of 16/30, but it missed 6 of
-  the 8 attacks instead of 3. We kept the normal model ([results.md](results.md), test 9).
+- Two fine-tuned Qwen models ran with the hybrid search on the 30 `dev` alerts. The normal model got
+  16/30 in both comparisons and missed 3 of the 8 attacks. It stays the default, because a missed
+  attack is the worst error:
+  - the newer one, `roles-v3`, got 19/30 but missed 5 attacks
+    ([comparison](../benchmark/results/roles-v3-dev-hybrid-20270101-1/README.md));
+  - the first one got 18/30 but missed 6 attacks. This score is provisional, because its training
+    data is not documented ([results.md](results.md), test 9).
 - Structured output: every call sends the answer's JSON schema (`strict`) and checks the
   answer with Pydantic (`src/cybersoc/agents/llm.py`). No retry, no repair.
 - Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `triage-v2` (the
@@ -398,7 +433,7 @@ by the brief and the agent trajectory for LLMOps.
   Python keeps only the id (`T1110`) or None, so `state.Triage` and the helpers do not
   change. If Triage says the alert is not suspicious, Python always stores None. `build_graph` uses `triage-v2` by default; the fake model of `--fake`
   (`src/cybersoc/api/fake.py`) answers its schema with `none`.
-- Development uses a fake LLM. The final runs happen on a GPU machine.
+- The automatic tests use a fake model. The results of the evaluation come from the real model.
 
 ## 11. Evaluation
 
@@ -434,13 +469,13 @@ What exists: `scripts/agents/evaluate.py` (command line) and
   tokens and seconds per case (seconds from run 1 only: later runs use the cache).
   A broken answer counts as wrong. `compare` puts several scored runs in one table and
   refuses runs made with different cases.
-- Case sets:
-  - **Practice set**: the 20 validation alerts of the model benchmark (6 true positive, 5 benign positive,
-    5 false positive, 4 undetermined; `docs/slm/results.md:97`). Every choice of
-    mode, search and prompt is made on it.
-  - **Final exam**: its 20 test alerts. Used once, at the end, after every choice is
-    frozen.
-  - **AVE 12**: reported separately, never used to choose.
+- Sets of alerts. The [evaluation guide](../../evaluation/README.md) decides the rules:
+  - **`dev`**, 30 alerts (8 true positive, 7 benign positive, 4 false positive, 11 undetermined):
+    every comparison, correction and choice of prompt.
+  - **`check`**, 20 alerts: only to confirm a change that already works on `dev`, with the totals alone.
+  - **`final`**, 32 alerts, not in Git: once per system, when everything is frozen.
+  - The first tests used another split, 20 validation and 20 test alerts. The validation alerts are
+    now `check`, and the test alerts are a part of `final`.
 - The fair comparison is made of our own runs only, with the same cases, model and answer
   format: single without search, single with search, multi without search, multi with
   search. The **14/20** of the model benchmark without RAG (`docs/slm/results.md:19`) is shown as a
@@ -454,33 +489,40 @@ What exists: `scripts/agents/evaluate.py` (command line) and
 Limits, written honestly:
 - Single mode has no threat intel (it needs the technique that triage gives). So single
   versus multi also differs in this one source.
-- 20 cases is small: one case is 5 points, and each class has 4 to 6 cases. Report
-  counts (n/N), not only percentages. A difference of one or two cases means little.
+- 30 alerts is small: one alert is 3.3 points, and each class has 4 to 11 alerts. Report
+  counts (n/N), not only percentages. A difference of one or two alerts means little.
+- The `dev` alerts helped to improve the agents, so their scores are not an independent test.
 - Several runs at temperature 0 and seed 42 show stability, not independent samples.
 - The estimate of single mode is cautious: a prompt that would fit can be refused. `check`
   shows how many cases this concerns before any run.
 - A converted related alert is evidence available at its detection time. In the original
   investigation, the analyst may have seen it later.
-- Not scored yet: action correctness against an answer key, claims not in the findings,
-  the ATT&CK technique (no ground truth).
+- `evaluate.py` scores the verdict. `evaluation/tools/score.py` also scores the action, but a ticket is
+  accepted for every alert, so this score says little about containment.
+- The ATT&CK technique is not scored, because the sets have no expected technique. The claims of 20
+  answers were reviewed once ([method](../llmops.md#hallucination-review)).
 
 ## 12. LLM security
 
 - Alert text and retrieved text are DATA, never instructions.
-- Fixed allow-list, strict validation of every model answer (insecure tool use,
-  output validation).
-- Human approval and least privilege (excessive agency).
-- Full audit log (auditability). `LoggedRetriever` injection flags (RAG poisoning).
-- No secrets or internal prompts in explanations (data leakage).
-- Evaluation answers never in retrieval (leak rule). Note: `PRIVATE_MARKERS`
-  (`src/cybersoc/data/evaluation.py:74-78`) refuses requests containing outcome
-  words; to check whether retrievers apply it.
-- A small prompt-injection test set is built in the testing phase.
+- Insecure tool use and output validation: a fixed allow-list of actions, and a strict validation of
+  every model answer.
+- Excessive agency: human approval and least privilege.
+- Auditability: a full audit log.
+- RAG poisoning: `LoggedRetriever` flags known injection patterns, and RAG keeps only policies and
+  playbooks.
+- Data leakage: the prompts only say that the alert and the documents are data. No filter removes a
+  secret or a prompt from the explanation, so this is a known gap.
+- Evaluation runs only: the leak filter removes the records that reveal the answer of an alert.
+  `PRIVATE_MARKERS` (`src/cybersoc/data/evaluation.py`) also refuses an alert or a benchmark request that
+  contains a verdict word.
+- 27 attacks test these protections, three for each of nine threats. Results and known gaps:
+  [security-tests.md](security-tests.md).
 
-## 13. Folder plan
+## 13. Folders
 
 ```
-docs/agents/README.md              this plan (shared)
+docs/agents/README.md              this page
 docs/agents/notes-<area>.md        research notes of each area
 src/cybersoc/agents/
   state.py  interfaces.py  llm.py  graph.py  audit.py  triage.py  response.py
