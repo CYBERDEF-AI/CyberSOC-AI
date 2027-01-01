@@ -182,6 +182,7 @@ class GraphWorkflow:
             [self._summary(saved) for saved in reversed(cases)],
             [check_answer(saved.case) for saved in cases if saved.case and saved.case.answer],
             self.path.parent / AUDIT,
+            self.events.totals(saved.case_id for saved in cases),
         )
 
     def start(self, alert_id: str) -> CaseSummary | None:
