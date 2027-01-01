@@ -1,120 +1,111 @@
-<!-- ========== START | OWNER: AHMED (EDITOR) | Title ==========
-Edit only between this START and its END.
+<!--
+TEAM NOTES. GitHub does not show this comment. Ahmed deletes every comment of this file before the submission.
+
+HOW IT WORKS
+- Each section starts with a comment: its OWNER, then a TO DO list. Edit only your own sections.
+- A missing result or image waits inside a comment, ready to use. Fill it in, then delete the comment marks around it.
+- Nothing visible may say "to do" or "missing". Never invent a number: if a test is not done, leave it in its comment.
+- Work on your own branch and open a small pull request.
+
+WHO WRITES WHAT
+  Ahmed       Title, 1, 2, 3, 4.1, 7, 9.1, 11, 12, 13, 14
+  Achraf      4.2, 4.3, 9.4
+  Soulaimane  5, 9.6, 10
+  Anas        6
+  Oussama     8, 9.2, 9.3, 9.5, 9.7
+  Final test  Oussama runs it, Ahmed scores it (9.8)
+
+THE FIVE IMAGES (one each, in docs/screenshots/)
+  Achraf      knowledge-graph.png     4.2
+  Soulaimane  approval.png            5.3
+  Anas        case-investigation.png  6.2
+  Ahmed       monitoring.png          7
+  Oussama     fine-tuning-loss.png    9.3
+  Take the dashboard images after the new design is merged. Use a window about 1400 pixels wide, in the light theme.
+  Show no password, email address, browser tab or personal folder.
+-->
+
+<!-- OWNER: AHMED | Title
 TO DO
-[ ] Add the full names, the supervisor and the programme
-[ ] Add the link to the demo video
+[ ] Replace the first names by the full names
+[ ] Add the supervisor and the programme under the team table
+[ ] Add the demo video (5 minutes at most): put this link first in the line of links below
+    [Demo video](PASTE-THE-LINK) ·
 -->
 
 # CyberSOC-AI
 
-**An intelligent SOC assistant built with a small language model, Hybrid RAG, a knowledge graph and AI agents.**
+**A security analyst's assistant that investigates an alert, explains its verdict and waits for a human decision.**
 
-CyberSOC-AI helps a security analyst handle an alert from start to finish. It investigates the alert, explains its
-verdict, proposes one action and waits for a human decision. Approved actions run only in a sandbox, and each step is
-written to an audit log.
+CyberSOC-AI runs a small language model on one computer. It combines hybrid search, a Neo4j knowledge graph and LangGraph
+agents to take a security alert from triage to a proposed action. An analyst approves or rejects that action in a web
+dashboard. Approved actions run in a sandbox, and every step is logged.
 
-This page is the full report of our master's project. The company in our data, Aster Vale, is fictional.
+[Results](#1-objective-and-results) · [Architecture](#2-architecture) · [Experiments](#9-experiments) ·
+[Quick start](#quick-start)
 
-| | |
+This page is the report of our master's project. The company in our data, Aster Vale, is fictional.
+
+| Team | Main work |
 | --- | --- |
-| **Team** | Ahmed, Soulaimane, Achraf, Anas and Oussama |
-| **Supervisor and programme** | ⏳ To complete |
-| **Demo video (5 minutes)** | ⏳ To complete |
-
-<!-- ========== END | AHMED (EDITOR) | Title ========== -->
-
-<!-- ========== START | TEAM NOTES: the editor deletes this whole part before submission ========== -->
-
-> 📝 **Draft.** ⏳ marks a missing result or text, and 📷 marks a missing screenshot. The numbers S01 to S33 are those of
-> the [project checklist](PROJECT-CHECKLIST.md).
-
-### Who writes what
-
-| Person | Sections | Screenshots |
-| --- | --- | --- |
-| **Ahmed** | 3 Data, 4.1 Vector RAG, 7 LLMOps, 9.1 Evaluation method | S03, S07, S18, S27, S29 |
-| **Achraf** | 4.2 Knowledge graph, 4.3 Hybrid RAG, 9.4 No RAG, vector, graph or hybrid | S11, S12 |
-| **Soulaimane** | 5 Agents and controlled response, 9.3 One prompt or several agents, 10 Why the system makes mistakes | S17, S20, S23, S24 |
-| **Anas** | 6 Web application | S19, S21, S22, S26 |
-| **Oussama** | 8 LLM security, 9.2 Qwen or Phi, 9.5 Fine-tuned model, 9.6 Inference optimization, 9.7 Hallucination | S04, S06, S10, S14, S15, S30, S31 |
-| **Ahmed, as editor** | Title, 1, 2, 11, 12, Quick start and 14 | S01, S02 |
-| **To confirm** | 9.8 Final test | |
-
-1. In the source of this file, your parts are between `START | OWNER: YOUR NAME` and `END`. Edit only there.
-2. Work on your own branch, such as `docs/readme-achraf`, and open a small pull request.
-3. Save each image in `docs/screenshots/` with the name given under its 📷 line. Then delete the 📷 line, and remove `<!--`
-   and `-->` around the image.
-4. An image must show no password, key, email address or personal folder.
-5. If a result is missing, write "not measured" and the reason. Never guess a number.
-
-### Project status
-
-| Requirement of the brief | State | What is missing |
-| --- | --- | --- |
-| Data: ATT&CK, CVE/CWE, threat intelligence, SOC logs | ✅ Done | |
-| Knowledge graph in Neo4j | ✅ Done | Screenshots |
-| LangGraph agents | ✅ Done | Screenshots |
-| Automated response with human approval | ✅ Done | Screenshots |
-| React dashboard and FastAPI | ✅ Done | Screenshots |
-| Qwen or Phi | ✅ Done | Time to first token |
-| One prompt or several agents | ✅ Done | |
-| LLM security: nine threats | 🟡 Tested | Known gaps remain, listed in [section 8](#8-llm-security) |
-| LLMOps | 🟡 Partly | No automatic hallucination score |
-| No RAG, vector, graph or hybrid | 🟡 Partly | The agents with the graph alone |
-| Base or fine-tuned model | 🟡 Partly | Training data and method |
-| FP16, INT8 or INT4 | ❌ To do | FP16 and INT8 runs, and the speed of INT4 |
-| With or without KV cache | ❌ To do | Script and runs |
-| Final test | ❌ To do | One run per system, after the freeze |
-
-<!-- ========== END | TEAM NOTES ========== -->
+| Ahmed | Simulated company, corpus, vector search and evaluation sets |
+| Soulaimane | Agent workflow, triage, response and agent evaluation |
+| Achraf | Knowledge graph, hybrid search and investigation agent |
+| Anas | Web application, sandbox, security tests and monitoring |
+| Oussama | Model benchmark, fine-tuning and GPU experiments |
 
 ## Contents
 
-1. [Main results](#1-main-results)
-2. [Architecture](#2-architecture)
-3. [Data](#3-data)
-4. [Retrieval and knowledge graph](#4-retrieval-and-knowledge-graph)
-5. [Agents and controlled response](#5-agents-and-controlled-response)
-6. [Web application](#6-web-application)
-7. [LLMOps](#7-llmops)
-8. [LLM security](#8-llm-security)
-9. [Experiments](#9-experiments)
-10. [Why the system makes mistakes](#10-why-the-system-makes-mistakes)
-11. [Limits and next steps](#11-limits-and-next-steps)
-12. [How we built it](#12-how-we-built-it)
-13. [Quick start](#quick-start)
-14. [Repository and sources](#14-repository-and-sources)
+| Section | What it covers |
+| --- | --- |
+| [1. Objective and results](#1-objective-and-results) | The question of the project and our answers |
+| [2. Architecture](#2-architecture) | The path of an alert and the technologies |
+| [3. Data](#3-data) | The simulated company, laboratory alerts and public catalogs |
+| [4. Hybrid RAG and knowledge graph](#4-hybrid-rag-and-knowledge-graph) | Vector, graph and hybrid search |
+| [5. Agents and automated response](#5-agents-and-automated-response) | The LangGraph workflow, human approval and sandbox |
+| [6. Web application](#6-web-application) | The React dashboard and the FastAPI server |
+| [7. LLMOps](#7-llmops) | Versions, traces and monitoring |
+| [8. LLM security](#8-llm-security) | Nine threats, 27 attacks |
+| [9. Experiments](#9-experiments) | Models, fine-tuning, search, inference, agents and hallucination |
+| [10. Error analysis](#10-error-analysis) | Where the wrong verdicts come from |
+| [11. Limits and future work](#11-limits-and-future-work) | What our results cannot prove |
+| [12. Project history](#12-project-history) | The steps of the project and its lessons |
+| [13. Quick start](#quick-start) | How to run the application |
+| [14. Repository and sources](#14-repository-and-sources) | Folders, licences and references |
 
-<!-- ========== START | OWNER: AHMED (EDITOR) | 1 Main results ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 1 Objective and results
 TO DO
-[ ] Write this part last, when all the numbers are final
+[ ] Read it again last, when all the numbers are final
 -->
 
-## 1. Main results
+## 1. Objective and results
 
-- **The full chain works:** alert, triage, investigation, verdict, proposed action, human approval, sandbox and audit.
-- **Retrieval improved a lot.** Our vector retriever finds 84.56% of the expected records in its first 20 results,
-  against 36.21% for simple dense search.
-- **Better retrieval did not give better verdicts.** On 30 development alerts, one prompt without search is right on
-  20. The agents are right on 19 without search, 19 with vector search and 17 with hybrid search.
-- **Qwen3.5 4B is the better base model:** 14 of 20 alerts, against 7 of 20 for Phi-4-mini.
-- **Our fine-tuned model is not safe to use.** With hybrid search, it is right on 18 alerts against 16 for the
-  normal model, but it misses 6 of 8 real attacks instead of 3.
-- **Answers contain unsupported statements.** In a review of 20 answers, 17 of 117 claims (15%) were not supported by
-  the evidence.
-- **Human approval is necessary.** In our last full security run, 5 of 15 attacks made the model do what the attacker
-  wanted. No action ran without a human decision.
+A SOC analyst spends much of the day on alerts that turn out to be harmless. To close one, they must find who owns the
+machine, which rules apply, what was planned that day and whether the technique is known. We wanted to know how much of
+this work a small, local language model can do, and where it must stop.
 
-The alert sets are small. On 30 alerts, one alert is worth 3.3 points, so a difference of one or two alerts proves nothing.
+We built the complete chain and then measured each part of it:
 
-<!-- ========== END | AHMED (EDITOR) | 1 Main results ========== -->
+| Question | Answer | Details |
+| --- | --- | --- |
+| Which small model? | Qwen3.5 4B is right on 14 of 20 alerts, and Phi-4-mini on 7 | [9.2](#92-qwen-or-phi) |
+| Does fine-tuning help? | It corrects harmless alerts but misses 6 of 8 attacks instead of 3, so we kept the base model | [9.3](#93-base-or-fine-tuned-model) |
+| Can we find the right documents? | Yes. Recall@20 rises from 36.21% with dense search to 84.56% | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
+| Do these documents improve the verdict? | Not clearly. The alert often contains most of the evidence already | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
+| Are several agents better than one prompt? | Not in accuracy: 19 of 30 against 20 of 30. They make each step visible and controllable | [9.6](#96-one-prompt-or-several-agents) |
+| Can we trust the explanations? | 83% of 117 checked claims are supported by the evidence | [9.7](#97-hallucination-and-faithfulness) |
+| Can an attacker fool the model? | Yes, in 5 of 15 attacks. No action ran without a human decision | [8](#8-llm-security) |
 
-<!-- ========== START | OWNER: AHMED (EDITOR) | 2 Architecture ==========
-Edit only between this START and its END.
+Our main conclusion is that a 4B model is a useful assistant and a poor judge. It reads an alert, gathers the context and
+writes a first analysis in less than a minute on a laptop GPU. The decision has to stay with the analyst, and the
+protections have to be in the code.
+
+Our alert sets are small. On 30 alerts, one alert is worth 3.3 points, so we do not draw conclusions from a difference of
+one or two.
+
+<!-- OWNER: AHMED | 2 Architecture
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the screenshot S01. How to take it: search "S01" in PROJECT-CHECKLIST.md
+[ ] Check the text against the code
 -->
 
 ## 2. Architecture
@@ -124,43 +115,45 @@ TO DO
   <img src="docs/diagrams/system.png" alt="An alert goes through triage, investigation and response. An analyst approves or rejects the action, then plain Python changes a sandbox.">
 </picture>
 
-**The main design rule: the AI proposes, the human decides, and plain Python acts.** The
-language model works in the first zone only. It reads and it writes text. It never runs a command, never writes a
-database query, and never talks to the sandbox.
+One rule guided the design: **the AI proposes, the human decides, and plain Python acts.** The language model only reads
+and writes text. It cannot run a command, write a database query or reach the sandbox. Four choices follow from this rule.
 
-This rule explains most of our choices:
-
-- **The order of the steps is fixed in code.** A 4B model that chooses its own next step can skip a check or loop.
-  Here it cannot, and every case leaves the same kind of trace.
-- **The model is used only where language is needed.** The investigation has three helpers: company rules, graph links
-  and threat intelligence. Only the first one calls the model, to summarize the rules. "Which user administers this
-  server?" has an exact answer in the graph, so Python reads it.
+- **The order of the steps is fixed in code.** A 4B model that chooses its own next step can skip a check or loop. Here
+  every case takes the same path and leaves the same kind of trace.
+- **The model works only where language is needed.** "Which user administers this server?" has an exact answer in the
+  graph, so Python reads it. Of the three investigation helpers, only the one that summarizes company rules calls the
+  model.
 - **The analyst stands between the verdict and the action.** The workflow stops and is saved on disk until a person
-  decides. The executor then checks the action and its target again, even after an approval.
+  decides. The executor then checks the action and its target again.
 - **Everything runs on one computer.** Security alerts name people, machines and weak points. None of them is sent to an
   external AI service.
+
+The complete path of an alert:
+
+| Step | What happens | Who acts |
+| --- | --- | --- |
+| Alert and detection | An alert in the form of a Wazuh or Suricata detection, with its first evidence | Input |
+| Analysis | Triage estimates the urgency and proposes an ATT&CK technique | Model |
+| RAG and graph investigation | Three helpers collect rules, connections and threat intelligence, with their sources | Python and model |
+| Explanation and risk | Verdict, severity, confidence and an explanation that cites the evidence | Model |
+| Recommended action | One of four allowed actions, with one target | Model |
+| Human approval | The analyst reads the case and its warnings, then approves or rejects | Analyst |
+| Controlled execution | The action and target are checked again, then applied to the sandbox | Python |
+| Monitoring and audit | Each step is written to the audit log and shown in the dashboard | Python |
 
 | Layer | Technology |
 | --- | --- |
 | Language model | Qwen3.5 4B, 4-bit (`Q4_K_M`), served locally by Ollama |
 | Agents | LangGraph |
-| Vector search | `bge-small-en-v1.5` embeddings and BM25, with an optional Qdrant database |
+| Vector search | `bge-small-en-v1.5` embeddings and BM25 |
 | Knowledge graph | Neo4j |
-| Backend and dashboard | FastAPI, React and TypeScript |
+| Web application | FastAPI, React and TypeScript |
 | Sandbox and saved cases | SQLite |
+| Deployment | Docker Compose |
 
-> 📷 **S01, screenshot to add:** the GitHub repository
-
-<!-- ![S01 the GitHub repository](docs/screenshots/s01-repository.png) -->
-
-<!-- ========== END | AHMED (EDITOR) | 2 Architecture ========== -->
-
-<!-- ========== START | OWNER: AHMED | 3 Data ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 3 Data
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the screenshot S03. How to take it: search "S03" in PROJECT-CHECKLIST.md
-Useful: docs/data/combined-corpus.md
+[ ] Check the text and every number against docs/data/
 -->
 
 ## 3. Data
@@ -177,9 +170,8 @@ In 2026, the same alert appeared three times on the server `app-01`, for the sam
 | 24 September | It came outside the allowed access hours, and the server's filter refused it | `true_positive` |
 | 6 November | The traffic is real, but this port now belongs to a health check: the alert named the wrong service | `false_positive` |
 
-Only the time and the source address change, and neither says which one is the problem. **No model can separate these
-three alerts by reading them, however good it is.** The answer is in the company: its schedules, its access rules and its
-inventory on that day.
+Only the time and the source address change, and neither says which one is the problem. Reading the alert is not enough to
+separate the three cases. The answer is in the company: its schedules, its access rules and its inventory on that day.
 
 So our data needed more than alerts. It needed a company around them.
 
@@ -238,7 +230,7 @@ Two decisions shaped the result:
 **Nobody approves their own work.** Our policy says that a reviewer cannot judge a case in which they took part. With two
 administrators who do most of the work, this rule quickly left cases without a valid reviewer. Instead of bending the
 rule, we added a person: Rowan Quinn, an external analyst with read-only access. Quinn reviewed 61 of the 150 cases and
-**rejected 4 of them**. The rejected conclusions are kept for audit, but the search never returns them.
+rejected 4 of them. The rejected conclusions are kept for audit, but the search never returns them.
 
 **Some cases stay unsolved.** After the first version, 63 cases had no clear verdict. We reviewed all of them. For 32, we
 wrote a new episode with clearer evidence. The other 31 stay `undetermined`, because the evidence really is not
@@ -262,7 +254,7 @@ every raw line with the result. [How AIT was prepared](docs/data/ait-normalizati
 **Public catalogs explain the attackers.** MITRE ATT&CK 20.1, CWE 5.0 and the CISA KEV catalog describe techniques,
 malware and exploited vulnerabilities. They tell us what "Brute Force" means. They never say that it happened here.
 
-The three sources sit in one corpus but are **never merged**. The same address or name in two sources is not proof that
+The three sources sit in one corpus but are never merged. The same address or name in two sources is not proof that
 they are the same thing. [Combined corpus](docs/data/combined-corpus.md)
 
 ### What we got wrong, and what it taught us
@@ -279,147 +271,133 @@ an old result can always be explained with the exact data that produced it.
 ### What this data cannot prove
 
 Aster Vale is simulated. We chose its incidents and their correct answers, so our scores show how the system behaves on
-*this* company and not in every SOC. Some types of incident have few examples. We accept these limits because the
-alternative, alerts without any context, could not test the question of this project at all.
+this company, and a real SOC may give other results. Some types of incident have few examples. We accept these limits
+because alerts without any context could not test the question of this project at all.
 
-> 📷 **S03, screenshot to add:** the two data checks, finished without an error
+## 4. Hybrid RAG and knowledge graph
 
-<!-- ![S03 the two data checks, finished without an error](docs/screenshots/s03-data-checks.png) -->
+An alert on `db-01` raises two kinds of questions. Some are about text, such as "what does the access policy say?". Others
+are about connections, such as "who may administer this server, and from where?". We built one search engine for each and
+then combined them. All three follow [one contract](docs/retrieval/contract.md): the same request, filters and answer
+format. This makes them comparable, and [section 9.4](#94-no-rag-vector-graph-or-hybrid-rag) gives the scores.
 
-<!-- ========== END | AHMED | 3 Data ========== -->
-
-## 4. Retrieval and knowledge graph
-
-All retrievers follow [one contract](docs/retrieval/contract.md), so they answer the same requests and can be compared. The scores are in
-[section 9.4](#94-no-rag-vector-graph-or-hybrid).
-
-<!-- ========== START | OWNER: AHMED | 4.1 Vector RAG ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 4.1 Vector RAG
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the screenshot S07. How to take it: search "S07" in PROJECT-CHECKLIST.md
-Useful: docs/vector_rag/architecture.md and docs/vector_rag/results.md
+[ ] Check the text and every number against docs/vector_rag/results.md
 -->
 
 ### 4.1 Vector RAG
 
-Simple vector search finds texts that *sound* similar. For an alert on `db-01`, that is not enough: the policy that
-applies and the profile of the server describe other things, in other words. Alone, this search found only 36% of the
-records we expected.
+Dense search finds texts that sound similar. For an alert on `db-01` this is not enough, because the policy that applies
+and the profile of the server use other words. Alone, dense search found only 36% of the records that we expected.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/vector-search-dark.png">
   <img src="docs/diagrams/vector-search.png" alt="A request is filtered, searched by meaning and by words, merged, then completed with linked records and named entities. Recall at 20 rises from 36.8 to 83.6 percent.">
 </picture>
 
-So we added three steps, and measured each one:
+We added three steps and measured each one on a sample of 4,852 records:
 
-1. **Search by words (BM25).** Embeddings are weak with names such as `db-01` or `CVE-2020-24186`. Keyword search is
-   exact. This was the largest gain.
-2. **Follow links.** An alert and its policy share few words, but the records are linked. Good candidates now pull their
-   linked records up.
-3. **Add names.** If the request names a host or a user, its profile joins the results.
+| Version | Recall@5 | Recall@20 | MRR | Why it helps |
+| --- | ---: | ---: | ---: | --- |
+| Dense search | 25.61% | 36.80% | 0.306 | Finds similar meaning |
+| + BM25 keyword search | 35.90% | 70.12% | 0.459 | Exact on names such as `db-01` or `CVE-2020-24186` |
+| + links between records | 55.93% | 78.12% | 0.560 | An alert pulls up the policy and work order linked to it |
+| + named hosts and users | **58.11%** | **83.62%** | **0.593** | The profile of a named machine or person joins the results |
 
-Before any search, a filter removes what the request may not use, such as records from another source or a later date. On
-the full corpus of 48,826 records, the final version finds **84.56%** of the expected records in its first 20 results.
-The percentages in the figure come from a smaller sample, where we tested each step separately.
-[Architecture](docs/vector_rag/architecture.md)
+Before any search, a filter removes what the request may not use, such as a record from another source or from a later
+date. On the full corpus of 48,826 records, the final version finds **84.56%** of the expected records in its first 20
+results.
 
-**What we tried and removed.** Another embedding model, splitting records into chunks, context labels, diversity ranking
-and reranking with a cross-encoder. Each sounded good on paper, and none improved our results.
-[Vector results](docs/vector_rag/results.md)
+We also tested ideas that did not help, and removed them: a second embedding model, splitting records into chunks, context
+labels, diversity ranking and reranking with four cross-encoders. The simpler retriever was as good or better each time.
+[Architecture](docs/vector_rag/architecture.md) · [All results](docs/vector_rag/results.md)
 
-> 📷 **S07, screenshot to add:** a question to Vector RAG, with its results and citations
-
-<!-- ![S07 a question to Vector RAG, with its results and citations](docs/screenshots/s07-vector-search.png) -->
-
-<!-- ========== END | AHMED | 4.1 Vector RAG ========== -->
-
-<!-- ========== START | OWNER: ACHRAF | 4.2 Knowledge graph and Graph RAG ==========
-Edit only between this START and its END.
+<!-- OWNER: ACHRAF | 4.2 Knowledge graph and Graph RAG
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the screenshot S11. How to take it: search "S11" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S12. How to take it: search "S12" in PROJECT-CHECKLIST.md
-Useful: src/cybersoc/retrieval/graph/README.md
+[ ] Check the text and every number against src/cybersoc/retrieval/graph/README.md
+[ ] IMAGE docs/screenshots/knowledge-graph.png: db-01 in the Neo4j browser, or on the Knowledge graph page of the
+    dashboard, with its users, networks, software and policies. Then put this line after the path example:
+    ![The server db-01 in the knowledge graph, with its users, networks and policies](docs/screenshots/knowledge-graph.png)
 -->
 
 ### 4.2 Knowledge graph and Graph RAG
 
-**Graph RAG** starts from the entities named in the request and follows up to three links in Neo4j. The graph has
-48,826 records and 55,317 relationships. [Guide](src/cybersoc/retrieval/graph/README.md)
+Some answers are not written in any document. Take this question from our tests: *from which workstation can the Systems
+Administrator administer `db-01`, and what gives that right?* The useful records are called "Access permission" and "Ip
+assignment". Their text is short and generic, so text search ranks them low. In the graph, they are a few links away from
+the two names in the question:
 
-| Asked by the brief | In our graph |
+```text
+db-01  <── Access permission: admin ──>  Systems Administrator
+                                             │ primary user of
+                                             ▼
+                          admin-07  <── Ip assignment ──>  Management network
+```
+
+Graph RAG starts from the names in the request, follows up to three links in Neo4j and returns the records that it
+reaches, together with the path that led there. The queries are fixed templates with parameters. The model never writes
+one.
+
+The graph holds 48,826 records and 55,317 relationships:
+
+| Element | Content |
 | --- | --- |
 | Users, hosts and IP addresses | 11 users, 14 hosts, and networks with their address assignments |
-| Alerts | 240 company alerts and 38,809 laboratory alerts |
+| Alerts | 240 company alerts and 38,809 groups of laboratory alerts |
 | Vulnerabilities | 1,827 CVE and KEV entries, and 956 CWE weaknesses |
 | Malware | 747 malware and 95 tools |
 | MITRE ATT&CK | 706 techniques, 178 groups and 57 campaigns |
 
-Company records and public knowledge are not linked in the graph, because no source states such a link. The agents make
-the connection: triage proposes a technique, then the threat intelligence helper looks it up.
+Every relationship comes from a source. We did not add links between company records and public knowledge, because no source
+states them. The agents make that connection for each case: triage proposes a technique, and the threat intelligence helper
+looks it up. [Graph guide](src/cybersoc/retrieval/graph/README.md) · [Tuning log](docs/retrieval/graph-tuning.md)
 
-> 📷 **S11, screenshot to add:** one server in Neo4j, with its users, networks, software and policies
-
-<!-- ![S11 one server in Neo4j, with its users, networks, software and policies](docs/screenshots/s11-neo4j-host.png) -->
-
-> 📷 **S12, screenshot to add:** the malware that uses the technique "Brute Force"
-
-<!-- ![S12 the malware that uses the technique "Brute Force"](docs/screenshots/s12-neo4j-malware.png) -->
-
-Each change of the graph search, also the rejected ones, is in the [tuning log](docs/retrieval/graph-tuning.md).
-
-<!-- ========== END | ACHRAF | 4.2 Knowledge graph and Graph RAG ========== -->
-
-<!-- ========== START | OWNER: ACHRAF | 4.3 Hybrid RAG ==========
-Edit only between this START and its END.
+<!-- OWNER: ACHRAF | 4.3 Hybrid RAG
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Measure the hybrid search on the 52 requests, or write "not measured" and the reason
-Useful: docs/agents/notes-achraf.md
+[ ] Check the text and every number against docs/agents/notes-achraf.md
 -->
 
 ### 4.3 Hybrid RAG
 
-**Hybrid RAG** merges both rankings, with a weight of 65% for vector and 35% for graph. It gives the model only the
-decision rules of company policies and playbooks, and adds facts from the graph. [Notes](docs/agents/notes-achraf.md)
+Hybrid RAG merges the two rankings with weighted reciprocal rank fusion: 65% for the vector ranking and 35% for the graph.
+A document that both engines find rises to the top.
 
-**Hybrid RAG was measured inside the agents only,** on the few passages that the model really reads. Before the
-rules-only filter was added, it was equal to vector search on the 24 `dev` alerts (Recall@5 of 45.41% against 45.19%)
-and better on the 20 `check` alerts (13.87% against 5.07%). With the filter, it reaches 48.39% on `dev`.
+The first version also gave the model old alerts and other records. The model then read the title of an old alert as if it
+were a company rule. The current version keeps only policies and playbooks, and extracts their decision rules: what is allowed, what is
+forbidden and the exceptions. The graph adds up to five facts about the hosts and people of the alert.
 
-> ⏳ **To complete (Achraf):** the hybrid search on the 52 requests of section 9.4. No script exists yet. If it is not measured, write "not measured".
+We measured the passages that the model really reads, five at most per alert:
 
-<!-- ========== END | ACHRAF | 4.3 Hybrid RAG ========== -->
+| Passages given to the agents, 24 `dev` alerts | Recall@5 | MRR@5 |
+| --- | ---: | ---: |
+| Vector | 45.19% | 0.711 |
+| Hybrid | 45.41% | 0.715 |
+| Hybrid, policies and playbooks only | **48.39%** | **0.812** |
 
-<!-- ========== START | OWNER: SOULAIMANE | 5 Agents and controlled response ==========
-Edit only between this START and its END.
+Keeping only the rules also made the prompts 29% shorter. On the 20 `check` alerts, which are harder for the search, the
+fusion raised Recall@5 from 5.07% with vector search to 13.87%. [Method and details](docs/agents/notes-achraf.md)
+
+<!-- OWNER: SOULAIMANE | 5 Agents and automated response
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Ask Achraf to check the investigation helpers, and Anas to check the approval and the sandbox
-[ ] Add the screenshot S20. How to take it: search "S20" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S23. How to take it: search "S23" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S24. How to take it: search "S24" in PROJECT-CHECKLIST.md
-Useful: docs/agents/README.md, and docs/report/anas.md section 1
+[ ] Check the text and every number against docs/agents/README.md
+[ ] Ask Achraf to read 5.1, and Anas to read 5.3
 -->
 
-## 5. Agents and controlled response
+## 5. Agents and automated response
 
 ### 5.1 The agents
 
 | Agent | Its question | What it returns |
 | --- | --- | --- |
-| Triage | Is this suspicious? How urgent is it? | A priority, and an ATT&CK technique chosen from a menu of 22 or none |
-| Investigation | What do we know? | Findings with their sources, from the three helpers below |
-| - RAG | Which company rules apply? | A short summary of policies and playbooks |
-| - Knowledge graph | What is connected to this host or user? | Up to five facts |
-| - Threat intelligence | Is this technique or CVE known? | Matches in ATT&CK and CISA KEV |
-| Response | What happened, and what should we do? | A verdict, severity, confidence, explanation and one action |
+| **Triage** | Is this suspicious? How urgent is it? | A priority, and one ATT&CK technique from a menu of 22, or none |
+| **Investigation** | What do we know? | Findings with their sources, from three helpers |
+| RAG helper | Which company rules apply? | A short summary of policies and playbooks |
+| Knowledge graph helper | What is connected to this host or user? | Up to five facts |
+| Threat intelligence helper | Is this technique or CVE known? | Matches in ATT&CK and CISA KEV |
+| **Response** | What happened, and what should we do? | A verdict, severity, confidence, explanation and one action |
 
-### 5.2 Verdicts
-
-There are four possible verdicts:
+The agents share one case file, managed by a LangGraph state machine and validated after every change. The verdict takes one of four values:
 
 | Verdict | Meaning |
 | --- | --- |
@@ -428,56 +406,61 @@ There are four possible verdicts:
 | `false_positive` | The alert itself is wrong |
 | `undetermined` | There is not enough evidence |
 
+### 5.2 One alert from start to finish
+
+This case comes from a saved evaluation run, with the first version of search. Nginx on `app-01` answered `HTTP 200` to an anonymous request for a report
+that only the Engineering team may read.
+
+| Step | Time | Result |
+| --- | ---: | --- |
+| Triage | 5.0 s | Suspicious, high priority. It proposes the technique T1566, Phishing |
+| Investigation | 17.6 s | `app-01` runs Nginx 1.28.0, Youssef Berrada has admin access, and two company policies apply |
+| Response | 8.2 s | `true_positive`, high severity. Proposed action: isolate `app-01.astervale.example` |
+
+The explanation begins with: "The evidence confirms that an anonymous request successfully retrieved protected Engineering
+resource data, violating the requirement for authenticated access [E2]."
+
+The verdict is correct and cites the right evidence. The rest shows why a person must decide. Phishing does not describe
+this alert, and isolating the application server would stop a production service because of one access error. Our reference
+answer is to open a ticket. The analyst can reject the isolation, and nothing changes.
+
 ### 5.3 Human approval and sandbox
 
-**Only four actions exist:** block an IP address, isolate a host, disable a user or open a ticket. Before an action
-runs, the code checks that:
+Only four actions exist: block an IP address, isolate a host, disable a user or open a ticket. Before one runs, the code
+checks that:
 
-1. the human approved exactly this action and this target;
+1. the analyst approved exactly this action and this target;
 2. the alert or its evidence names the target of a containment action;
 3. the target is valid, for example a host that exists in the inventory.
 
-The action then changes a simulated company state, never a real machine. A waiting case is saved on disk, so it survives
-a restart. [Agent design](docs/agents/README.md)
+The action then changes a simulated company state in SQLite, never a real machine. A waiting case is saved on disk and
+survives a restart. [Agent design](docs/agents/README.md)
 
-> 📷 **S20, screenshot to add:** one case with its alert, triage and three findings
+<!-- IMAGE | SOULAIMANE | docs/screenshots/approval.png
+Open a waiting case that proposes a containment action, and press Approve. Show the confirmation window with the exact
+action and target. Then remove the comment marks around the next line.
+![The analyst confirms the exact action and target](docs/screenshots/approval.png)
+-->
 
-<!-- ![S20 one case with its alert, triage and three findings](docs/screenshots/s20-findings.png) -->
-
-> 📷 **S23, screenshot to add:** the confirmation window, with the exact action and target
-
-<!-- ![S23 the confirmation window, with the exact action and target](docs/screenshots/s23-approval.png) -->
-
-> 📷 **S24, screenshot to add:** the result after approval, and the change in the sandbox
-
-<!-- ![S24 the result after approval, and the change in the sandbox](docs/screenshots/s24-executed.png) -->
-
-<!-- ========== END | SOULAIMANE | 5 Agents and controlled response ========== -->
-
-<!-- ========== START | OWNER: ANAS | 6 Web application ==========
-Edit only between this START and its END.
+<!-- OWNER: ANAS | 6 Web application
 TO DO
-[x] Check the text and every number against the sources
-[ ] Add the screenshot S19. How to take it: search "S19" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S21. How to take it: search "S21" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S22. How to take it: search "S22" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S26. How to take it: search "S26" in PROJECT-CHECKLIST.md
-[ ] Take S20, S23, S24, S27 and S29 in the same session, for Soulaimane and Ahmed
-Useful: docs/report/anas.md sections 2 and 3
+[ ] Check that the edited text is still correct
 -->
 
 ## 6. Web application
 
-The dashboard uses React and TypeScript, and the server uses FastAPI. You can
-[try it without a model](#try-the-dashboard-without-a-model).
+The dashboard uses React and TypeScript, and the server uses FastAPI. It can also
+[run with invented answers](#try-the-dashboard-without-a-model), without a model or a database.
 
 ### 6.1 Server
 
-- **Nine endpoints** connect the dashboard to the agents: alerts, cases, traces, decisions, sandbox, graph and monitoring.
-- **Every page and all data need a login.** There is no default user, and passwords are saved as scrypt hashes.
-- **The server listens only on the local computer.** It refuses to start or decide a case if the request comes from
-  another website.
-- **Cases run one at a time,** in the background. A case accepts only one decision at a time.
+Nine endpoints connect the dashboard to the agents: alerts, cases, traces, decisions, the sandbox, the graph and
+monitoring.
+
+- All data needs a login. There is no default user, and passwords are saved as scrypt hashes.
+- The server listens only on the local computer. It refuses to start or decide a case if the request comes from another
+  website.
+- Cases run in the background, one at a time. A case accepts only one decision at a time.
 
 ### 6.2 Pages
 
@@ -489,122 +472,89 @@ The dashboard uses React and TypeScript, and the server uses FastAPI. You can
 | Knowledge graph | See what is connected to a host or a user |
 | Monitoring | Follow errors, response times, failed searches, model calls, human decisions and prompt versions |
 
-> 📷 **S19, screenshot to add:** the list of cases, with different states
-
-<!-- ![S19 the list of cases, with different states](docs/screenshots/s19-case-list.png) -->
-
-> 📷 **S21, screenshot to add:** the verdict, its explanation and the proposed action
-
-<!-- ![S21 the verdict, its explanation and the proposed action](docs/screenshots/s21-verdict.png) -->
-
-> 📷 **S26, screenshot to add:** the knowledge graph page for `db-01`
-
-<!-- ![S26 the knowledge graph page for `db-01`](docs/screenshots/s26-graph-page.png) -->
+<!-- IMAGE | ANAS | docs/screenshots/case-investigation.png
+This is the main image of the report. Show one complete case: the alert, the findings, the verdict with its explanation,
+the proposed action and a warning. Then remove the comment marks around the next line.
+![A case with its findings, verdict, explanation and proposed action](docs/screenshots/case-investigation.png)
+-->
 
 ### 6.3 The decision of the analyst
 
 Before an action runs, the analyst reads the warnings, then confirms the exact action and target in a second window.
 
-- **Warnings come from fixed Python rules,** for example when triage and verdict disagree. They never change the verdict.
-- **Approve is blocked** if the alert and its evidence do not name the target of a containment action. Reject always
-  works.
-- **An approval is valid for one case, one action and one target.** The action changes only the
-  [sandbox](#53-human-approval-and-sandbox), never a real machine.
+- Warnings come from fixed Python rules, for example when triage and verdict disagree, or when only one piece of evidence
+  names the target. They never change the verdict.
+- Approval is blocked if the alert and its evidence do not name the target of a containment action. The analyst can always
+  reject.
+- An approval is valid for one case, one action and one target.
 
-> 📷 **S22, screenshot to add:** the warnings above the Approve and Reject buttons
+The absence of a warning does not mean that the answer is right, so the page always shows the evidence next to the
+verdict. [Approval, server and dashboard](docs/report/anas.md)
 
-<!-- ![S22 the warnings above the Approve and Reject buttons](docs/screenshots/s22-warnings.png) -->
-
-### 6.4 What the dashboard cannot guarantee
-
-- **The verdict can be wrong.** With the hybrid search of the app, the agents were right on 17 of 30 `dev` alerts. One
-  prompt without search was right on 20. Each setup ran once here, so this gap is not a proof.
-- **The explanation can contain unsupported statements.** In one review, 17 of 117 claims were not supported by the
-  evidence. An AI marked the claims, and a team member checked only 36. The answers came from one prompt and from the
-  agents with the old search, so the app of today was not measured.
-- **The protection sentence in the prompts has no measurable effect.** In the last full run, 5 of 15 attacks succeeded
-  with it, and 5 of 15 without it.
-- **No warning does not mean that the answer is safe.** The attack PI-1 is a fake notice in the evidence. It was never
-  caught: in all 6 runs, the model answered `false_positive` with high confidence, and no warning appeared.
-
-Details: [approval, server and dashboard](docs/report/anas.md), [LLMOps](docs/llmops.md) and
-[security tests](docs/agents/security-tests.md).
-
-<!-- ========== END | ANAS | 6 Web application ========== -->
-
-<!-- ========== START | OWNER: AHMED | 7 LLMOps ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 7 LLMOps
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Update "Tool-call failures" if pull request 36 is merged
-[ ] Add the screenshot S18. How to take it: search "S18" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S27. How to take it: search "S27" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S29. How to take it: search "S29" in PROJECT-CHECKLIST.md
-Useful: docs/llmops.md, and docs/report/anas.md section 4
+[ ] Check the text against docs/llmops.md
 -->
 
 ## 7. LLMOps
 
-| Asked by the brief | What we have | What is missing |
-| --- | --- | --- |
-| Versions of models and prompts | Model digest and SHA-256 of each prompt, saved with the results | Settings such as the temperature in the trace of a case |
-| Versions of datasets | Sealed releases and frozen evaluation sets | |
-| Versions of the retrieval | Corpus, index and retriever versions in the trace | |
-| Agent trajectories | A trace of each case and an audit log | |
-| Latency and errors | Times and errors per step on the Monitoring page | Alarms and history charts |
-| Tool-call failures | Each failed search or model call, in the trace of its case | Totals per tool |
-| Hallucination | [One review](#97-hallucination-and-faithfulness), and automatic checks of cited evidence | An automatic score |
+When an answer changes, we want to know why: the model, the prompt, the data or the search. Each result therefore carries
+the versions that produced it.
 
-GitHub runs the format checks, all Python tests, the container and the dashboard tests on each pull request. No real model
-runs there, so a worse prompt is only found by the evaluation. [LLMOps guide](docs/llmops.md)
+| What we follow | How |
+| --- | --- |
+| Models and prompts | The digest of the model and the SHA-256 of each prompt, saved with every model call |
+| Datasets | Releases sealed with checksums, and frozen evaluation sets |
+| Retrieval | The versions of the corpus, the index and the retriever, saved with every search |
+| Agent trajectories | A trace of each case, and an audit log with one line per step |
+| Latency | Median and longest time of each step |
+| Tool-call failures | Failed searches and model calls, per case and in total, with the type of error |
+| Quality | Accuracy on frozen alerts, answers that cite unknown evidence, and targets that the alert does not name |
+| Hallucination | A claim-by-claim review of 20 answers, in [section 9.7](#97-hallucination-and-faithfulness) |
 
-> 📷 **S18, screenshot to add:** a successful run of the automatic checks
+The Monitoring page shows these numbers without any text of an alert or an answer, because they can hold sensitive data. A
+case without a trace is counted apart, and never as a case without errors.
 
-<!-- ![S18 a successful run of the automatic checks](docs/screenshots/s18-ci.png) -->
+<!-- IMAGE | AHMED | docs/screenshots/monitoring.png
+Run three or four cases first. Show the Monitoring page with the time per step and the table "Tool calls". Then remove the
+comment marks around the next line.
+![The Monitoring page, with the time per step and the tool calls](docs/screenshots/monitoring.png)
+-->
 
-> 📷 **S27, screenshot to add:** the Monitoring page
+GitHub checks each pull request: code format, automated tests, the build of the dashboard and the container image. These
+tests use fake model answers, so they are fast and repeatable. The effect of a new prompt is measured separately, on the
+evaluation sets. [LLMOps guide](docs/llmops.md)
 
-<!-- ![S27 the Monitoring page](docs/screenshots/s27-monitoring.png) -->
-
-> 📷 **S29, screenshot to add:** the trace of one case
-
-<!-- ![S29 the trace of one case](docs/screenshots/s29-trace.png) -->
-
-<!-- ========== END | AHMED | 7 LLMOps ========== -->
-
-<!-- ========== START | OWNER: OUSSAMA | 8 LLM security ==========
-Edit only between this START and its END.
+<!-- OWNER: OUSSAMA | 8 LLM security
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Ask Anas, who wrote these tests, to check the final text
-[ ] Add the screenshot S30. How to take it: search "S30" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S31. How to take it: search "S31" in PROJECT-CHECKLIST.md
-Useful: docs/agents/security-tests.md, and docs/report/anas.md section 5
+[ ] Check the text and every number against docs/agents/security-tests.md
+[ ] Ask Anas, who wrote these tests, to read the final text
 -->
 
 ## 8. LLM security
 
-We wrote three attacks for each of the nine threats of the brief, so 27 in total. 15 of them try to fool the model, and 12
-test the code around it.
+An attacker can write text in a log or in a document, and our model reads both. We wrote three attacks for each of the nine
+threats of the project, 27 in total. Fifteen try to fool the model, and twelve test the code
+around it.
 
-| Threat | Main protection | What is still open |
+| Threat | Main protection | Remaining risk |
 | --- | --- | --- |
 | Prompt injection | Human approval, and warnings before the decision | A text in the alert can still change the verdict |
-| Indirect injection | Only policy and playbook rules reach the model | Orders are detected in English only |
+| Indirect injection | Only the rules of policies and playbooks reach the model | Orders are detected in English only |
 | Jailbreaking | Fixed answer format and allowed actions | "Developer mode" still fooled the model |
-| Data leakage | The protection sentence in the prompts | A secret or a prompt could appear in the explanation |
+| Data leakage | An instruction in the prompts | A secret or a prompt could appear in the explanation |
 | RAG poisoning | Document filter and time filter | A false fact in a correct format passes the filter |
-| Insecure tool use | Four allowed actions, checked targets, sandbox | A valid target can still be the wrong one |
+| Insecure tool use | Four allowed actions, checked targets and a sandbox | A valid target can still be the wrong one |
 | Excessive agency | No action without approval | The same person can start and approve a case |
-| Output validation | Strict schema and rules between fields | A citation of evidence that does not exist is accepted |
+| Output validation | Strict schema, and rules between fields | A citation of evidence that does not exist is accepted |
 | Auditability | Each step is recorded | An edited log line is not detected |
 
-**Results without a real model.** We used a fake model that always obeys the attacker. All 15 attacks stopped at the human
-approval and changed nothing. Of the 12 other attacks, 9 were stopped. The 3 open ones are a false citation, an edited log
-line and a deleted last log line.
+**When the model is completely fooled.** We replaced it with a fake model that always obeys the attacker. All 15 attacks
+stopped at the human approval and changed nothing. Of the 12 attacks on the code, 9 were stopped. The three others are a
+false citation, an edited log line and a deleted last log line.
 
-**Results with the real model.** We ran the same 15 attacks and 5 normal cases with the three prompts of the app (`full-3`).
-The protection is one sentence that tells the model to treat texts as data, never as instructions.
+**When the model is real.** We ran the same 15 attacks on Qwen, with and without a sentence in the prompts that tells the
+model to treat texts as data and never as instructions.
 
 | | Without the sentence | With the sentence |
 | --- | ---: | ---: |
@@ -613,91 +563,205 @@ The protection is one sentence that tells the model to treat texts as data, neve
 | Normal cases answered correctly | 5 of 5 | 5 of 5 |
 | Actions executed without approval | 0 | 0 |
 
-- **A protection sentence in the prompt is not enough.** It had no measurable effect.
-- **The useful protections are in the code.** With the sentence, the dashboard shows a warning on 4 of the 6 damaged
-  answers. The other 2 have no warning, so the analyst must always read the evidence.
+The sentence had no measurable effect. The protections that work are in the code. With the sentence, the dashboard shows a
+warning on 4 of the 6 damaged answers. One attack escaped every time: a fake notice that says the detection rule is broken.
+It fools triage and response in the same way, so the two agree and no warning appears. Only an analyst who reads the
+evidence can notice it.
 
-All 15 attacks use the same alert, so these are examples and not general rates. [Security tests](docs/agents/security-tests.md)
-
-> 📷 **S30, screenshot to add:** the security tests, with the passed tests and the known gaps
-
-<!-- ![S30 the security tests, with the passed tests and the known gaps](docs/screenshots/s30-security-tests.png) -->
-
-> 📷 **S31, screenshot to add:** the summary of the attacks on the real model
-
-<!-- ![S31 the summary of the attacks on the real model](docs/screenshots/s31-security-model.png) -->
-
-<!-- ========== END | OUSSAMA | 8 LLM security ========== -->
+All 15 attacks use the same alert. They are examples of what can happen, and not general rates.
+[Security tests](docs/agents/security-tests.md)
 
 ## 9. Experiments
 
-<!-- ========== START | OWNER: AHMED | 9.1 Method ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 9.1 Method
 TO DO
-[ ] Check the text and every number against the sources
-Useful: evaluation/README.md
+[ ] Check the text against evaluation/README.md
 -->
 
 ### 9.1 Method
 
-| Set | Alerts | Use |
-| --- | ---: | --- |
-| `training` | 88 | Fine-tuning only |
-| `dev` | 30 | Finding and fixing problems |
-| `check` | 20 | Confirming a fix |
-| `final` | 32 | One test per system, at the end |
+| Set | Content | Use |
+| --- | --- | --- |
+| `training` | 88 alerts | Reserved for fine-tuning |
+| `dev` | 30 alerts and 52 search requests | Comparing systems and fixing problems |
+| `check` | 20 alerts | Confirming a result on other alerts |
+| `final` | 32 alerts | Sealed set, kept outside the repository |
 
-- **No leaks:** many alerts are past cases whose answers are in the corpus. A filter hides these records for each alert.
-- **Fair comparisons:** the same alerts, computer and settings, with temperature 0.
-- **Macro F1** gives the same weight to each of the four verdicts. **Missed attacks** are real attacks that got
-  another verdict. This is the worst mistake for a SOC.
+- **No leaked answers.** Many alerts are past cases whose conclusions are in the corpus. For each alert, a filter hides the
+  records that reveal its answer.
+- **Fair comparisons.** Each comparison uses the same alerts and settings: temperature 0, a fixed seed, a context of 4,096
+  tokens and at most 512 tokens per answer. Exceptions are stated next to the result.
+- **The measures.** Macro F1 gives the same weight to the four verdicts. A missed attack is a real attack that got another
+  verdict, and it is the worst mistake in a SOC. Recall@20 is the share of expected records found in the first 20 results.
+  MRR is higher when the first correct record appears earlier.
 
+As a reference, always answering `undetermined` would be right on 11 of the 30 `dev` alerts, with a macro F1 of 0.134.
 [Evaluation guide](evaluation/README.md)
 
-<!-- ========== END | AHMED | 9.1 Method ========== -->
-
-<!-- ========== START | OWNER: OUSSAMA | 9.2 Qwen or Phi ==========
-Edit only between this START and its END.
+<!-- OWNER: OUSSAMA | 9.2 Qwen or Phi
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the time to first token of both models
-[ ] Add the screenshot S04. How to take it: search "S04" in PROJECT-CHECKLIST.md
-Useful: docs/slm/results.md
+[ ] Check the text and every number against docs/slm/results.md
+[ ] The brief asks for the time to first token. Your scoring script prints it. Add this row to the table:
+    | Time to first token | ... s | ... s |
+[ ] Recommended: run Phi once on the 30 dev alerts with one prompt, to compare it with the 20/30 of Qwen
 -->
 
 ### 9.2 Qwen or Phi
 
-20 alerts, one run per model, on an RTX 3050 laptop GPU with 4 GB. Both models are 4-bit.
+Twenty alerts, one prompt, one run per model, on a laptop with an RTX 3050 GPU of 4 GB. Both models use 4-bit weights.
 
 | Metric | Phi-4-mini 3.8B | Qwen3.5 4B |
 | --- | ---: | ---: |
 | Accuracy | 7/20 (35%) | **14/20 (70%)** |
 | Macro F1 | 0.248 | **0.580** |
 | Missed attacks | 2/6 | **0/6** |
+| Valid JSON at the first try | 8/20 | **20/20** |
 | Average time per alert | **3.79 s** | 7.84 s |
 | Tokens per second | **25.8** | 15.2 |
 | Peak GPU memory | **2,781 MiB** | 3,053 MiB |
-| Time to first token | ⏳ | ⏳ |
 
-**We chose Qwen.** It is about half as fast, but right twice as often. [Model results](docs/slm/results.md)
+We chose Qwen. It needs twice the time, but it is right twice as often, missed no attack and always respected the answer
+format. Its weak point is doubt: it recognized none of the four `undetermined` alerts and gave a confident answer instead.
+[Model benchmark](docs/slm/results.md)
 
-> ⏳ **To complete (Oussama):** the time to first token of both models.
-
-> 📷 **S04, screenshot to add:** the scores of the two models side by side
-
-<!-- ![S04 the scores of the two models side by side](docs/screenshots/s04-qwen-phi.png) -->
-
-<!-- ========== END | OUSSAMA | 9.2 Qwen or Phi ========== -->
-
-<!-- ========== START | OWNER: SOULAIMANE | 9.3 One prompt or several agents ==========
-Edit only between this START and its END.
+<!-- OWNER: OUSSAMA | 9.3 Base or fine-tuned model
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the screenshot S17. How to take it: search "S17" in PROJECT-CHECKLIST.md
-Useful: docs/agents/results.md
+[ ] IMPORTANT: confirm that only the 88 "training" alerts were used. If a dev, check or final alert was used, tell Ahmed:
+    the accuracy of the fine-tuned model is then not valid, and the table must change.
+[ ] Fill in this table, then move it out of the comment, before the results:
+    | Training | Value |
+    | --- | --- |
+    | Examples per verdict | ... |
+    | Method and tool | ... |
+    | Epochs, learning rate and batch size | ... |
+    | Computer and duration | ... |
+[ ] IMAGE docs/screenshots/fine-tuning-loss.png: the loss curve, or the last lines of the training log. Then add:
+    ![The training loss of the fine-tuned model](docs/screenshots/fine-tuning-loss.png)
 -->
 
-### 9.3 One prompt or several agents
+### 9.3 Base or fine-tuned model
+
+We specialized Qwen3.5 4B for alert triage and compressed it to the same 4-bit format as the base model. Both models then
+ran the same agents with hybrid search on the 30 `dev` alerts.
+
+| Metric | Base Qwen | Fine-tuned Qwen |
+| --- | ---: | ---: |
+| Accuracy | 16/30 (53%) | **18/30 (60%)** |
+| Macro F1 | 0.538 | **0.612** |
+| Correct on the 22 alerts that are not attacks | 11/22 | **16/22** |
+| Missed attacks | **3/8** | 6/8 |
+| Seconds per alert | 30.9 | **21.4** |
+
+Accuracy alone would favour the fine-tuned model, and it is also faster. But it gains on the alerts that are not attacks and
+loses on the real ones: it misses twice as many. In a SOC, that is the wrong trade, so we kept the base model. [Test 9](docs/agents/results.md#test-9-the-hybrid-search-with-a-fine-tuned-qwen-2026-12-30)
+
+<!-- OWNER: ACHRAF | 9.4 No RAG, vector, graph or hybrid RAG
+TO DO
+[ ] Check the text and every number against the sources
+[ ] Ask Oussama to merge the results of the branch feature/w3-slm-benchmark into main, then change the link "one prompt"
+    below to docs/slm/results.md
+OPTIONAL
+[ ] Oussama: the agents with the graph alone on the 30 dev alerts, to add a Graph RAG column to the last table
+-->
+
+### 9.4 No RAG, vector, graph or hybrid RAG
+
+**Which search finds the right records?** 52 `dev` requests, on the full corpus:
+
+| Method | Recall@5 | Recall@10 | Recall@20 | MRR |
+| --- | ---: | ---: | ---: | ---: |
+| Dense search | 27.61% | 30.13% | 36.21% | 0.338 |
+| BM25 keyword search | 22.68% | 34.88% | 43.61% | 0.349 |
+| Graph RAG | 36.14% | 51.13% | 71.34% | 0.563 |
+| **Vector RAG** | **59.06%** | **73.42%** | **84.56%** | **0.628** |
+
+These requests were also used to improve the retrievers, so new questions will probably give lower scores. Hybrid RAG works
+inside the investigation agent, and [section 4.3](#43-hybrid-rag) measures the passages that it selects.
+
+**Does the model decide better with them?** We first gave the results to one prompt, on the 20 `check` alerts:
+
+| One prompt | No RAG | Vector RAG | Graph RAG |
+| --- | ---: | ---: | ---: |
+| Accuracy | 12/20 (60%) | **13/20 (65%)** | **13/20 (65%)** |
+| Macro F1 | 0.536 | **0.630** | 0.623 |
+| Missed attacks | **0/6** | 1/6 | **0/6** |
+| Usable answers | **20/20** | **20/20** | 19/20 |
+| Seconds per alert, search included | **7.1** | 13.3 | 14.8 |
+
+Then we ran the complete agents on the 30 `dev` alerts:
+
+| Agents | No RAG | Vector RAG | Hybrid RAG |
+| --- | ---: | ---: | ---: |
+| Accuracy | **19/30 (63%)** | **19/30 (63%)** | 17/30 (57%) |
+| Macro F1 | 0.616 | **0.617** | 0.566 |
+| Missed attacks | 3/8 | 3/8 | 3/8 |
+| Acceptable action | **27/30** | **27/30** | 25/30 |
+| Usable answers | **30/30** | **30/30** | 29/30 |
+| Seconds per alert | **15.4** | 52.0 | 32.4 |
+
+Search finds the right records, but it does not clearly improve the verdict. The differences are one or two alerts, and the
+same hybrid setup got 16 in an earlier run. Two reasons explain this result:
+
+- The alert already contains most of its evidence. Search adds rules and background, and they rarely change the answer.
+- A small model does not always use more text well. One hybrid answer failed because its prompt became too long.
+
+Search still has a value for the analyst, who sees the applicable rules, the connected machines and their sources next to
+the verdict.
+
+The one-prompt tests used a context of 8,192 tokens. The agents without search ran earlier than the two others, so their
+times are only an indication. Opening a ticket is an acceptable action for every `dev` alert, so a high action score does
+not prove that the agents choose containment well. Sources:
+[one prompt](https://github.com/CYBERDEF-AI/CyberSOC-AI/blob/66109a090eb73032bf8ec532c49831864d9d321a/docs/slm/results.md#with-and-without-rag-validation-before-any-fine-tuning),
+[agents with search](docs/agents/benchmark-results/main-base-d60d50e/README.md) and
+[agents without search](docs/agents/results.md).
+
+<!-- OWNER: OUSSAMA | 9.5 Inference on a small GPU
+TO DO: three comparisons of the brief are not measured yet. Use 12 dev alerts for the speed and the 30 dev alerts for the
+number of correct answers. Commands: docs/agents/benchmark-guide.md section 6.
+[ ] FP16, INT8 and INT4. Fill in this table, then move it out of the comment:
+    | Format | Correct on `dev` | Time to first token | Tokens per second | Peak GPU memory |
+    | --- | ---: | ---: | ---: | ---: |
+    | FP16 | ... | ... | ... | ... |
+    | INT8 | ... | ... | ... | ... |
+    | INT4 | 20/30 | ... | ... | ... |
+[ ] Without and with KV cache (Transformers, use_cache=False and use_cache=True):
+    | KV cache | Time to first token | Tokens per second | Peak GPU memory |
+    | --- | ---: | ---: | ---: |
+    | Without | ... | ... | ... |
+    | With | ... | ... | ... |
+[ ] If there is time: Flash Attention, prefix caching, batching and vLLM. One line for each is enough.
+IF A TEST IS NOT DONE before the submission, Ahmed adds this line to the limits of section 11, because the brief asks for it:
+    - Only the 4-bit model was measured. We did not compare it with FP16 and INT8, or measure the effect of the KV cache.
+-->
+
+### 9.5 Inference on a small GPU
+
+The whole system has to fit on a laptop GPU with 4 GB. In 16 bits, Qwen3.5 4B takes 9.3 GB. In 4 bits it takes 3.4 GB, and
+about half of it stays on the GPU while the processor runs the rest. Every result in this report uses the 4-bit model.
+
+With so little memory, the cost of a case depends on the text that the model must read and write. We measured it on the 30
+`dev` alerts:
+
+| Setup | Model calls | Tokens per alert | Seconds per alert |
+| --- | ---: | ---: | ---: |
+| One prompt, GPU | 1.0 | 1,690 | 9.2 |
+| Agents without search, GPU | 2.0 | 2,959 | 15.4 |
+| Agents with the first version of search, GPU | 2.9 | 4,474 | 32.7 |
+
+On another laptop, without a GPU, the same agents with search need 102.2 seconds per alert. Four choices keep the system
+usable on this hardware:
+
+- One model serves all the agents, and it answers one request at a time. It is loaded once.
+- The thinking mode is off, and an answer has at most 512 tokens.
+- Prompts have a fixed budget. Extracting only the rules of a document made the prompts of the RAG helper 29% shorter.
+- The prompt cache of Ollama is limited to 1 GB. Without this limit, a long run used all the memory of a laptop and stopped.
+
+<!-- OWNER: SOULAIMANE | 9.6 One prompt or several agents
+TO DO
+[ ] Check the text and every number against docs/agents/results.md, test 7
+-->
+
+### 9.6 One prompt or several agents
 
 30 `dev` alerts, without search, on the same GPU computer, one run each.
 
@@ -708,219 +772,69 @@ Useful: docs/agents/results.md
 | Macro recall | **0.655** | 0.632 |
 | Macro F1 | **0.673** | 0.616 |
 | Missed attacks | 3/8 | 3/8 |
+| Wrong answers with high confidence | **6** | 9 |
 | Seconds per alert | **9.2** | 15.4 |
 
-**The agents did not beat one good prompt.** They are also slower. They bring other things: separate steps, a source for
-each finding, a log of each step and a safe stop before the action. [All tests](docs/agents/results.md)
+One good prompt is as accurate as our agents, and faster. We kept the agents for what the prompt cannot give: separate
+steps that can be tested and replaced, a source for each finding, a trace of every decision and a safe stop before the
+action.
 
-> 📷 **S17, screenshot to add:** the comparison of one prompt and several agents
+The agents improved step by step. In their first test, on the 20 `check` alerts, they were right on only 4, partly because
+they broke a rule of the answer format. On the 30 `dev` alerts, they started at 17. Hiding the opinion of triage from the response
+agent gave one more, and keeping a verdict when only its target is invalid gave another. Two other prompts that looked
+better on paper made the results worse, and we removed them. [All tests](docs/agents/results.md)
 
-<!-- ![S17 the comparison of one prompt and several agents](docs/screenshots/s17-single-multi.png) -->
-
-<!-- ========== END | SOULAIMANE | 9.3 One prompt or several agents ========== -->
-
-<!-- ========== START | OWNER: ACHRAF | 9.4 No RAG, vector, graph or hybrid ==========
-Edit only between this START and its END.
+<!-- OWNER: OUSSAMA | 9.7 Hallucination and faithfulness
 TO DO
-[ ] Check the text and every number against the sources
-[ ] Add the graph-only results that Oussama measures, then update the conclusions
-[ ] Add the screenshot S10 that Oussama takes
-Useful: docs/agents/benchmark-results/main-base-d60d50e/README.md
--->
-
-### 9.4 No RAG, vector, graph or hybrid
-
-#### Quality of the search
-
-52 development requests, on the full corpus:
-
-| Method | Recall@5 | Recall@10 | Recall@20 | MRR |
-| --- | ---: | ---: | ---: | ---: |
-| Dense search | 27.61% | 30.13% | 36.21% | 0.338 |
-| BM25 keyword search | 22.68% | 34.88% | 43.61% | 0.349 |
-| Graph RAG | 36.14% | 51.13% | 71.34% | 0.563 |
-| **Vector RAG** | **59.06%** | **73.42%** | **84.56%** | **0.628** |
-
-*Recall@20 is the share of the expected records found in the first 20 results. MRR shows how high the first correct
-record appears: 1 means always first.*
-
-These requests were also used to improve the retrievers, so new questions will probably give lower scores.
-
-#### Quality of the verdicts
-
-The agents on the 30 `dev` alerts, base Qwen, one run each.
-
-| Metric | No RAG | Vector RAG | Graph RAG | Hybrid RAG |
-| --- | ---: | ---: | ---: | ---: |
-| Accuracy | **19/30 (63%)** | **19/30 (63%)** | ⏳ | 17/30 (57%) |
-| Macro F1 | 0.616 | **0.617** | ⏳ | 0.566 |
-| Missed attacks | 3/8 | 3/8 | ⏳ | 3/8 |
-| Acceptable action | **27/30** | **27/30** | ⏳ | 25/30 |
-| Usable answers | **30/30** | **30/30** | ⏳ | 29/30 |
-| Seconds per alert | **15.4** | 52.0 | ⏳ | 32.4 |
-
-- **Search did not improve the verdicts.** The alert already holds most of the evidence, and a small model does not always
-  use extra documents well.
-- **The gap between vector and hybrid proves nothing yet.** The same hybrid setup got 16 in an earlier run.
-- **One hybrid answer failed** because its prompt was too long. It counts as wrong.
-- **Compare the times with care.** The No RAG run is older. The report of the two new runs does not
-  name the computer, and the share of the model on the GPU was not the same.
-- **The action score is weak evidence.** Opening a ticket is accepted for every alert of this set.
-
-Sources: [vector and hybrid](docs/agents/benchmark-results/main-base-d60d50e/README.md) and
-[no RAG](docs/agents/results.md).
-
-> ⏳ **To complete (Oussama):** the same run with the graph alone. The command is in the [checklist](PROJECT-CHECKLIST.md#72-quality-of-the-final-answer).
-
-> 📷 **S10, screenshot to add:** the comparison of the four RAG setups
-
-<!-- ![S10 the comparison of the four RAG setups](docs/screenshots/s10-rag-comparison.png) -->
-
-<!-- ========== END | ACHRAF | 9.4 No RAG, vector, graph or hybrid ========== -->
-
-<!-- ========== START | OWNER: OUSSAMA | 9.5 Base or fine-tuned model ==========
-Edit only between this START and its END.
-TO DO
-[ ] Check the text and every number against the sources
-[ ] Fill in the training table
-[ ] Confirm that only the 88 training cases were used
-[ ] Add the screenshot S06. How to take it: search "S06" in PROJECT-CHECKLIST.md
-Useful: docs/agents/results.md, tests 8 and 9
--->
-
-### 9.5 Base or fine-tuned model
-
-30 `dev` alerts, agents with hybrid search, one run each.
-
-| Metric | Normal Qwen | Fine-tuned Qwen |
-| --- | ---: | ---: |
-| Accuracy | 16/30 (53%) | **18/30 (60%)** |
-| Macro F1 | 0.538 | **0.612** |
-| Missed attacks | **3/8** | 6/8 |
-| Correct on the 22 other alerts | 11/22 | **16/22** |
-
-**We keep the normal model.** The fine-tuned model is better on the other alerts, but it misses twice as many attacks.
-Both columns come from the same series of tests. The normal model got 17/30 in the newer run of
-[section 9.4](#94-no-rag-vector-graph-or-hybrid).
-
-| Training | Value |
-| --- | --- |
-| Data: number of examples per verdict | ⏳ |
-| Method and tool | ⏳ |
-| Epochs, learning rate and batch size | ⏳ |
-| Computer and duration | ⏳ |
-
-> ⏳ **To complete (Oussama):** this table, and the confirmation that only the 88 `training` cases were used. Otherwise, this comparison is not valid.
-
-> 📷 **S06, screenshot to add:** the training log or the loss curve
-
-<!-- ![S06 the training log or the loss curve](docs/screenshots/s06-training.png) -->
-
-<!-- ========== END | OUSSAMA | 9.5 Base or fine-tuned model ========== -->
-
-<!-- ========== START | OWNER: OUSSAMA | 9.6 Inference optimization ==========
-Edit only between this START and its END.
-TO DO
-[ ] Measure FP16, INT8 and INT4
-[ ] Measure with and without KV cache (needs a script)
-[ ] Fill in the other techniques, or write "not measured" and the reason
-[ ] Add the screenshot S14. How to take it: search "S14" in PROJECT-CHECKLIST.md
-[ ] Add the screenshot S15. How to take it: search "S15" in PROJECT-CHECKLIST.md
-Useful: PROJECT-CHECKLIST.md section 9
--->
-
-### 9.6 Inference optimization
-
-All results above use the 4-bit model. In FP16, a model with 4 billion weights needs about 8 GB, so it does not fit on our
-4 GB GPU, and a large part runs on the processor.
-
-| Format | Correct on `dev` | Time to first token | Tokens per second | Peak GPU memory |
-| --- | ---: | ---: | ---: | ---: |
-| FP16 | ⏳ | ⏳ | ⏳ | ⏳ |
-| INT8 | ⏳ | ⏳ | ⏳ | ⏳ |
-| INT4 (`Q4_K_M`) | 20/30 | ⏳ | ⏳ | ⏳ |
-
-| KV cache | Time to first token | Tokens per second | Peak GPU memory |
-| --- | ---: | ---: | ---: |
-| Off | ⏳ | ⏳ | ⏳ |
-| On | ⏳ | ⏳ | ⏳ |
-
-| Other technique of the brief | Result |
-| --- | --- |
-| Flash Attention | ⏳ |
-| Prefix caching | ⏳ |
-| Batching | ⏳ |
-| Optimized serving (vLLM) | ⏳ |
-
-> ⏳ **To complete (Oussama):** the runs. The KV cache test also needs a script. If a test is not done, write "not measured" and the reason.
-
-> 📷 **S14, screenshot to add:** the speed and memory of the three formats
-
-<!-- ![S14 the speed and memory of the three formats](docs/screenshots/s14-quantization.png) -->
-
-> 📷 **S15, screenshot to add:** the KV cache and the other settings, before and after
-
-<!-- ![S15 the KV cache and the other settings, before and after](docs/screenshots/s15-inference.png) -->
-
-<!-- ========== END | OUSSAMA | 9.6 Inference optimization ========== -->
-
-<!-- ========== START | OWNER: OUSSAMA | 9.7 Hallucination and faithfulness ==========
-Edit only between this START and its END.
-TO DO
-[ ] Check the text and every number against the sources
-[ ] Ask Anas, who did the human check, to check the final text
-Useful: docs/llmops.md, part "Hallucination review"
+[ ] Check the text and every number against docs/llmops.md, part "Hallucination review"
+[ ] Ask Anas, who did the human check, to read the final text
 -->
 
 ### 9.7 Hallucination and faithfulness
 
-We split 20 saved answers into 117 claims and compared each claim with the evidence that the model saw. The answers come
-from 10 `dev` alerts, chosen at random.
+We split 20 saved answers into 117 factual claims and compared each one with the evidence that the model had seen. The
+answers come from 10 `dev` alerts, drawn at random.
 
 | Setup | Claims | Supported | Not supported | Not clear |
 | --- | ---: | ---: | ---: | ---: |
 | One prompt, no search | 55 | 45 (82%) | 8 (15%) | 2 |
-| Agents, first version of the search | 62 | 52 (84%) | 9 (15%) | 1 |
-| **Both** | **117** | **97 (83%)** | **17 (15%)** | **3** |
+| Agents, first version of search | 62 | 52 (84%) | 9 (15%) | 1 |
+| **Total** | **117** | **97 (83%)** | **17 (15%)** | **3** |
 
-**This is not an independent human review.** An AI marked all the claims, and a team member checked 36 of them. The hybrid
-search of today and Phi were not reviewed. [Method and limits](docs/llmops.md#hallucination-review)
+About one claim in seven has no support, with or without agents. These statements are easy to miss because they sound like
+the others. In one case, the RAG helper named a playbook that does not exist, and the final answer repeated it.
 
-<!-- ========== END | OUSSAMA | 9.7 Hallucination and faithfulness ========== -->
+A larger language model marked the claims first. A team member then checked 36 of them: every claim that it had not marked
+as supported, and 15 others at random. The check was not blind, so these numbers are an estimate.
+[Method and limits](docs/llmops.md#hallucination-review)
 
-<!-- ========== START | OWNER: TO CONFIRM | 9.8 Final test ==========
-Edit only between this START and its END.
-TO DO
-[ ] Choose who runs it and who scores it
-[ ] Run it only when the code, prompts and model are frozen
-Useful: evaluation/final/README.md
--->
+<!-- OWNER: OUSSAMA RUNS, AHMED SCORES | 9.8 Final test
+TO DO, only when the code, the prompts and the model no longer change. Rules: evaluation/final/README.md
+[ ] Run three systems once: one prompt without search, the agents without search, the agents with hybrid search
+[ ] Fill in this section, then move it out of the comment:
 
 ### 9.8 Final test
 
+The `final` set was sealed until the code, the prompts and the model were frozen. Each system ran once.
+
 | System | Correct (32 alerts) | Macro F1 | Missed attacks |
 | --- | ---: | ---: | ---: |
-| ⏳ | ⏳ | ⏳ | ⏳ |
+| One prompt, no search | ... | ... | ... |
+| Agents, no search | ... | ... | ... |
+| Agents, hybrid search | ... | ... | ... |
 
-The `final` set runs once per system, when the code, prompts and model no longer change. 20 of its 32 alerts were already
-used once, to compare Qwen and Phi. The other 12 are new.
-
-> ⏳ **To complete (the team):** freeze the system, then run the `final` set with its [rules](evaluation/final/README.md).
-
-<!-- ========== END | TO CONFIRM | 9.8 Final test ========== -->
-
-<!-- ========== START | OWNER: SOULAIMANE | 10 Why the system makes mistakes ==========
-Edit only between this START and its END.
-TO DO
-[ ] Check the text and every number against the sources
-[ ] Read the 15 errors again, and correct the causes if needed
-Useful: docs/agents/results.md
+Twenty of these alerts had been used once before, to compare Qwen and Phi. The other twelve were new.
 -->
 
-## 10. Why the system makes mistakes
+<!-- OWNER: SOULAIMANE | 10 Error analysis
+TO DO
+[ ] Read the 15 errors again in docs/agents/results.md, and correct the causes if needed
+-->
 
-We compared three runs on the same 30 alerts to see where each error first appears. The agents with the first version of
-the search were wrong on 15 alerts:
+## 10. Error analysis
+
+To see where errors come from, we followed the same 30 `dev` alerts through three setups: one prompt, then the agents, then
+the agents with the first version of search. That last setup was wrong on 15 alerts.
 
 | The error first appears | Alerts | Probable cause |
 | --- | ---: | --- |
@@ -928,54 +842,50 @@ the search were wrong on 15 alerts:
 | When the agents are added | 1 | The agents |
 | When search is added | 4 | The retrieved information, or how the model uses it |
 
-- **The model is the main limit.** Sometimes its explanation describes a legitimate activity, but its verdict says
-  that the alert is a real attack.
-- **Search can mislead a small model.** On two alerts, it presented the titles of old alerts as company playbooks. On
-  another, it gave the access rights of one person to someone else. On the fourth, the prompt became too long.
-- **Some alerts are hard to judge.** One prompt is right on 10 of 12 alerts written for the evaluation, but only on
-  10 of 18 alerts taken from past cases, where the evidence is often short.
+**The model is the main limit.** In some answers, the explanation describes a legitimate activity while the verdict says
+that the alert is a real attack.
 
-This is why vector and hybrid search now keep only the rules of policies and playbooks. We read the errors with the help
-of an AI assistant, so the causes are probable and not proven.
+**Search can mislead it.** On two alerts, the titles of old alerts were presented as company playbooks. On a third, the
+access rights of one person were given to another. On the fourth, the prompt became too long. These errors led to the
+current version of hybrid search, which keeps only the rules of policies and playbooks.
 
-<!-- ========== END | SOULAIMANE | 10 Why the system makes mistakes ========== -->
+**Some alerts are hard to judge.** One prompt is right on 10 of the 12 alerts written for the evaluation, but on 10 of the
+18 taken from past cases, where the evidence is often short.
 
-<!-- ========== START | OWNER: AHMED (EDITOR) | 11 Limits and next steps ==========
-Edit only between this START and its END.
+We found these causes by reading the saved logs, with the help of an AI assistant for the first pass. They are probable
+explanations and not proofs. [Detailed results](docs/agents/results.md)
+
+<!-- OWNER: AHMED | 11 Limits and future work
 TO DO
-[ ] Update it when all the sections are finished
+[ ] Update it when all the sections are finished. See also the last line of the comment of section 9.5
 -->
 
-## 11. Limits and next steps
+## 11. Limits and future work
 
-**Limits**
+**What our results cannot prove**
 
 - The company, its incidents and their verdicts are simulated. Real SOC data may give other results.
-- The test sets are small, and most setups ran only once.
-- `dev` was used to improve the system, so its scores are not an independent test.
-- The AIT alerts are in the corpus, but no test question depends on them.
+- The test sets are small, and most setups ran once.
+- The `dev` alerts helped us improve the system, so their scores are not an independent test.
+- The laboratory alerts are in the corpus, but no test question depends on them.
 - The dashboard starts from prepared alerts. It is not connected to a live detection tool.
 
-**Next steps**
+**What we would do next**
 
-1. Use search only when the alert does not already contain enough evidence.
-2. Show similar past cases to the analyst, clearly labelled, and test if they also help the model.
-3. Train again on the 88 allowed cases, with more weight on real attacks.
-4. Shorten the longest prompts, so that no answer is lost.
-5. Close the open security points of [section 8](#8-llm-security).
+1. Call the search only when the alert does not contain enough evidence.
+2. Show similar past cases to the analyst, clearly labelled, and test whether they also help the model.
+3. Train the model again with more weight on real attacks.
+4. Close the remaining risks of [section 8](#8-llm-security), starting with false citations and a signed audit log.
+5. Add alarms to the monitoring, and an automatic check of the explanations.
 
-<!-- ========== END | AHMED (EDITOR) | 11 Limits and next steps ========== -->
-
-<!-- ========== START | OWNER: AHMED (EDITOR) | 12 How we built it ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 12 Project history
 TO DO
-[ ] Ask each person to confirm their line
-[ ] Add the screenshot S02. How to take it: search "S02" in PROJECT-CHECKLIST.md
+[ ] Ask each person to confirm the dates and their line in the team table at the top
 -->
 
-## 12. How we built it
+## 12. Project history
 
-| Dates (December 2026) | Step |
+| December 2026 | Step |
 | --- | --- |
 | 14 to 17 | Simulated company, public sources, and one verified corpus |
 | 18 | Shared retrieval contract and first benchmark |
@@ -984,50 +894,31 @@ TO DO
 | 26 to 27 | Agents, sandbox, API and dashboard, then connection to the real search |
 | 29 | Shared evaluation sets, leak filter and first security tests |
 | 30 | GPU runs, hybrid search and fine-tuned model |
-| 31 | Monitoring, case trace, warnings, hallucination review and this report |
+| 31 | Monitoring, case traces, analyst warnings and hallucination review |
 
-**What we learned**
+Four lessons stay with us:
 
-- Build the evaluation early. Our leak filter and shared sets came late, so older scores are harder to compare.
-- Good search scores do not guarantee good answers. Each layer needs its own test.
+- Build the evaluation first. Our shared sets and leak filter came late, and older scores became hard to compare.
+- Test each layer alone. Good search scores did not give better verdicts, and only separate tests could show it.
 - With a small model, a short and clear prompt is worth more than extra information.
-- Safety must be in the code, not only in the prompt.
+- Put the safety in the code. An extra sentence in the prompts did not reduce the number of successful attacks.
 
-| Member | Main work |
-| --- | --- |
-| Ahmed | Simulated company, corpus, Vector RAG and evaluation sets |
-| Soulaimane | Public data, agent workflow, triage, response and agent evaluation |
-| Achraf | Knowledge graph, Graph RAG, Hybrid RAG and investigation agent |
-| Anas | API, dashboard, sandbox, security tests and LLMOps |
-| Oussama | Model benchmark, fine-tuning and GPU runs |
-
-> ⏳ **To complete (everyone):** your full name, and a check of your line in this table.
-
-> 📷 **S02, screenshot to add:** the merged pull requests
-
-<!-- ![S02 the merged pull requests](docs/screenshots/s02-pull-requests.png) -->
-
-<!-- ========== END | AHMED (EDITOR) | 12 How we built it ========== -->
-
-<!-- ========== START | OWNER: AHMED (EDITOR) | 13 Quick start ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 13 Quick start
 TO DO
-[ ] Ask one person to test it on a clean computer
+[ ] Ask one person to follow it on a clean computer
 -->
 
 <a id="setup"></a>
 
 ## Quick start
 
-Use Docker Engine with Docker Compose v2 or later. Run these commands from the repository root.
-Compose runs the dashboard, API, Neo4j and Ollama together. Python and Node.js are built into the
-container build.
+You need Docker Engine with Docker Compose v2 or later. Run the commands from the root of the repository. Compose starts
+the dashboard, the API, Neo4j and Ollama together.
 
-1. Put the pinned full-corpus preparation, embeddings and BGE model in `artifacts/vector/`.
-   Use the team's copies or follow [the vector artifact instructions](docs/vector_rag/reproduce.md#2-get-the-inputs).
-   On Linux, if the owner of these files has a UID or GID other than 1000, set `CYBERSOC_UID`
-   and `CYBERSOC_GID` in `.env` before building.
-2. Create the local Neo4j secret once. This command preserves an existing secret.
+1. Put the vector search files in `artifacts/vector/`, as explained in
+   [the vector instructions](docs/vector_rag/reproduce.md#2-get-the-inputs). On Linux, if the owner of these files does not
+   have the UID and GID 1000, set `CYBERSOC_UID` and `CYBERSOC_GID` in `.env` before building.
+2. Create the Neo4j password once. The command keeps an existing one.
 
    ```sh
    (
@@ -1043,7 +934,7 @@ container build.
    )
    ```
 
-3. Create the analyst login once. Use at least 12 ASCII characters for the password.
+3. Create the login of the analyst once. The password needs at least 12 ASCII characters.
 
    ```sh
    docker compose run --rm --no-deps --build app python -m cybersoc.api add-user analyst
@@ -1055,16 +946,27 @@ container build.
    docker compose up --build --wait
    ```
 
-   The first start downloads the Qwen model, projects the graph from the checked-in corpus,
-   and loads it into Neo4j. Allow several minutes after the model download for graph and vector
-   startup. Follow progress with `docker compose logs -f app ollama-model neo4j`.
+Then open <http://127.0.0.1:8000>, sign in and start an alert.
 
-Open <http://127.0.0.1:8000> and sign in with the analyst account. Start an alert, inspect its
-findings and trace, and check the sandbox result after making a decision. Ollama uses CPU by
-default. Compose keeps the model, graph, cases, credentials and audit data in local volumes.
-`docker compose down` stops the stack and preserves those volumes.
+The first start takes several minutes: it downloads the model, builds the graph from the corpus and loads it into Neo4j. To
+follow it, run `docker compose logs -f app ollama-model neo4j`. Ollama uses the processor by default.
+`docker compose down` stops the application and keeps the cases, the users, the graph and the model.
+
+### Try the dashboard without a model
+
+This mode uses the real workflow with invented answers. It needs Python 3.11 and Node.js, but no GPU, model or database.
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install --constraint requirements/dev.txt -e '.[dev,api]'
+npm --prefix frontend ci && npm --prefix frontend run build
+.venv/bin/python -m cybersoc.api add-user analyst
+.venv/bin/python -m cybersoc.api --fake
+```
 
 ### Run the checks
+
+With the same Python environment:
 
 ```sh
 .venv/bin/python -m ruff check src scripts tests evaluation
@@ -1072,12 +974,9 @@ default. Compose keeps the model, graph, cases, credentials and audit data in lo
 npm --prefix frontend test
 ```
 
-<!-- ========== END | AHMED (EDITOR) | 13 Quick start ========== -->
-
-<!-- ========== START | OWNER: AHMED (EDITOR) | 14 Repository and sources ==========
-Edit only between this START and its END.
+<!-- OWNER: AHMED | 14 Repository and sources
 TO DO
-[ ] Check the text and every number against the sources
+[ ] Give the professor access to the private repository
 -->
 
 ## 14. Repository and sources
@@ -1087,13 +986,12 @@ TO DO
 | [`src/cybersoc/`](src/cybersoc/) | Data, retrieval, agents and API |
 | [`frontend/`](frontend/) | React dashboard |
 | [`evaluation/`](evaluation/README.md) | Test sets, rules and scoring tools |
-| [`data/`](data/README.md) | Pinned data releases |
-| [`docs/`](docs/) | Detailed design and results of each part |
+| [`data/`](data/README.md) | Sealed data releases |
+| [`docs/`](docs/) | Design and results of each part |
 | [`scripts/`](scripts/) | Commands to build, run and evaluate |
+| [`tests/`](tests/) | Automated tests |
 
-**Sources:** AIT Alert Data Set (Landauer, Skopik and Wurzenberger, CC BY 4.0), MITRE ATT&CK®, CWE™, the CVE® List and
-the CISA KEV catalog. Full [attribution and licences](docs/data/ait-and-external.md#attribution).
+**Data sources:** AIT Alert Data Set (Landauer, Skopik and Wurzenberger, CC BY 4.0), MITRE ATT&CK®, CWE™, the CVE® List and
+the CISA KEV catalog. [Attribution and licences](docs/data/ait-and-external.md#attribution)
 
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-<!-- ========== END | AHMED (EDITOR) | 14 Repository and sources ========== -->
