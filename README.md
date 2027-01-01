@@ -53,7 +53,7 @@ This page is the report of our master's project. The company in our data, Aster 
 | Ahmed | Simulated company, corpus, vector search and evaluation sets |
 | Soulaimane | Agent workflow, triage, response and agent evaluation |
 | Achraf | Knowledge graph, hybrid search and investigation agent |
-| Anas | Web application, sandbox, security tests and monitoring |
+| Anas | Web application, approval checks, sandbox, security tests and LLMOps |
 | Oussama | Model benchmark, fine-tuning and GPU experiments |
 
 ## Contents
@@ -91,9 +91,9 @@ We built the complete chain and measured each part:
 | Which small model? | Qwen3.5 4B is right on 14 of 20 alerts, and Phi-4-mini on 7 | [9.2](#92-qwen-or-phi) |
 | Does fine-tuning help? | It corrects harmless alerts but misses 6 of 8 attacks instead of 3, so we kept the base model | [9.3](#93-base-or-fine-tuned-model) |
 | Can we find the right documents? | Yes. Recall@20 rises from 36.21% with dense search to 84.56% | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
-| Do these documents improve the verdict? | Not clearly. The alert often contains most of the evidence already | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
+| Do these documents improve the verdict? | Not clearly. With hybrid search, as in the app, the agents are right on 17 of 30 alerts, against 20 for one prompt without search. The alert often contains most of the evidence already | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
 | Are several agents better than one prompt? | Not in accuracy: 19 of 30 against 20 of 30. They make each step visible and controllable | [9.6](#96-one-prompt-or-several-agents) |
-| Can we trust the explanations? | 83% of 117 checked claims are supported by the evidence | [9.7](#97-hallucination-and-faithfulness) |
+| Can we trust the explanations? | Not fully. 17 of 117 claims (15%) were not supported by the evidence. An AI marked them, with a partial human check, and the search of the app was not reviewed | [9.7](#97-hallucination-and-faithfulness) |
 | Can an attacker fool the model? | Yes, in 5 of 15 attacks. No action ran without a human decision | [8](#8-llm-security) |
 
 Our main conclusion is that a 4B model is a useful assistant and a poor judge. It reads an alert, gathers the context and
@@ -141,7 +141,7 @@ The project required LangGraph, Neo4j, FastAPI and React. We explain below how w
 | LangGraph with a fixed order of steps | A model that chooses the next step | A 4B model can skip a check or loop. LangGraph also saves a paused case and resumes it after the approval, even after a restart |
 | Neo4j with fixed queries | Queries written by the model | Questions such as "who administers this server?" need several links. The Community edition has no read-only user, so a query written by a model could change the data |
 | Vectors in a local file | A vector database | With 48,826 records, an exact search is fast enough. Qdrant returned the same 20 records for all 52 test requests, so the application does not need this service |
-| SQLite for cases and sandbox | A database server | One user and one computer. One file survives a restart, and a unique index guarantees one final result per case |
+| SQLite for cases and sandbox | A database server | One server on one computer. Its files survive a restart, and a unique index guarantees one final result per case |
 | FastAPI and Pydantic | Separate formats for agents and dashboard | The same Python types validate the model answers, the saved cases and the web requests |
 | Docker Compose | Manual installation | One command starts the application, Neo4j and Ollama with pinned versions |
 
@@ -428,9 +428,9 @@ the proposed action and a warning. Then remove the comment marks around the next
 | --- | --- |
 | The analyst confirms the exact action and target in a second window | An approval is valid for one case, one action and one target |
 | Warnings come from fixed Python rules | For example, triage and verdict disagree. A rule gives the same result each time and never changes the verdict |
-| Cases run in the background, one at a time | The model answers one request at a time on our hardware |
+| Cases run in the background, one at a time | The agent workflow has no locks of its own, so a single worker runs all the cases |
 | A login for all data, and no default user | The cases contain names and weak points. Passwords are saved as scrypt hashes |
-| The server listens only on the local computer, and refuses decisions sent from another website | A malicious page could otherwise use the session of the analyst to approve an action |
+| The server listens only on the local computer, and refuses decisions sent from another website | A malicious page could otherwise use the saved login of the analyst to approve an action |
 
 No warning does not mean that the answer is right, so the evidence stays next to the verdict.
 [Approval, server and dashboard](docs/report/anas.md)
@@ -442,9 +442,10 @@ TO DO
 
 ## 7. LLMOps
 
-When an answer changes, we want to know why: the model, the prompt, the data or the search. Each result therefore carries
-the versions that produced it. We used versioned files, an audit log and SQLite instead of a platform such as MLflow: for
-one computer, they are enough and need no other service.
+When an answer changes, we want to know why: the model, the prompt, the data or the search. Each case in the dashboard
+therefore carries the versions that produced it. Evaluation runs save the names of the prompts, not their SHA-256. We used
+versioned files, an audit log and SQLite instead of a platform such as MLflow: for one computer, they are enough and need no
+other service.
 
 | What we follow | How |
 | --- | --- |
@@ -466,8 +467,9 @@ comment marks around the next line.
 -->
 
 GitHub checks each pull request: code format, automated tests, the dashboard, the container image, leaked secrets and
-vulnerable packages. These tests use fake model answers, because a real model is slow and its text changes a little between runs. The effect of a new
-prompt is measured separately, on the evaluation sets. [LLMOps guide](docs/llmops.md)
+vulnerable packages. The slow checks of the sealed data run only when the data or its code changes, and once a week. The
+automated tests use fake model answers, because a real model is slow and its text changes a little between runs. The effect
+of a new prompt is measured separately, on the evaluation sets. [LLMOps guide](docs/llmops.md)
 
 <!-- OWNER: OUSSAMA | 8 LLM security
 TO DO
@@ -513,7 +515,8 @@ warning on 4 of the 6 damaged answers. One attack escaped every time: a fake not
 It fools triage and response in the same way, so the two agree and no warning appears. Only an analyst who reads the
 evidence can notice it.
 
-All 15 attacks use the same alert. They are examples of what can happen, and not general rates.
+All 15 attacks use the same alert. They are examples of what can happen, and not general rates. The 6 attacks that
+use a document did not pass through the real search or the document filter of the app.
 [Security tests](docs/agents/security-tests.md)
 
 ## 9. Experiments
@@ -648,7 +651,7 @@ Search finds the right records, but it does not clearly improve the verdict. The
 same hybrid setup got 16 in an earlier run. The alert already contains most of its evidence, and a small model does not
 always use more text well: one hybrid answer failed because its prompt became too long.
 
-**Why we kept hybrid search.** It does not decide better, but it explains better: next to the verdict, the analyst sees the
+**Why we kept hybrid search.** It does not decide better, but it gives more context: next to the verdict, the analyst sees the
 applicable rules, the connected machines and their sources.
 
 The one-prompt tests used a context of 8,192 tokens, and the agents without search ran earlier than the two others. A ticket
@@ -740,11 +743,12 @@ answers come from 10 `dev` alerts, drawn at random.
 | Agents, first version of search | 62 | 52 (84%) | 9 (15%) | 1 |
 | **Total** | **117** | **97 (83%)** | **17 (15%)** | **3** |
 
-About one claim in seven has no support, with or without agents. In one case, the RAG helper named a playbook that does not
+About one claim in seven has no support, with or without agents. In an earlier test, the RAG helper named a playbook that does not
 exist, and the final answer repeated it.
 
 A larger language model marked the claims first. A team member then checked 36 of them: every claim that it had not marked
-as supported, and 15 others at random. The check was not blind, so these numbers are an estimate.
+as supported, and 15 others at random. The check was not blind, and the hybrid search of the app was not reviewed,
+so these numbers are an estimate.
 [Method and limits](docs/llmops.md#hallucination-review)
 
 <!-- OWNER: OUSSAMA RUNS, AHMED SCORES | 9.8 Final test
