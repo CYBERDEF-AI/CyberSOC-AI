@@ -1,8 +1,14 @@
 # W0.2 retrieval benchmark protocol
 
-This protocol measures Vector, Graph and Hybrid RAG retrieval on the 22 cases of
-`aster-vale-evaluation-2026.12.1`. It uses the [W0.1 contract](contract.md). The code is in
-[`src/cybersoc/benchmark/`](../../src/cybersoc/benchmark/).
+The original W0.2 protocol defines how to evaluate Vector, Graph and Hybrid RAG
+retrieval on the 22 cases of `aster-vale-evaluation-2026.12.1`. It uses the
+[W0.1 contract](contract.md) and the [benchmark harness](../../src/cybersoc/benchmark/).
+
+The later [H06 comparison](../benchmark/results/recovered-history/README.md#retrieval-and-claim-review)
+covered 52 development requests (24 investigations and 28 questions). It combined
+the original 22 cases with 30 additions. H06 reports dense, BM25, vector and graph
+rankings. The [hybrid agent results](../agents/notes-investigation.md#development-results-with-decision-rules)
+measure selected passages on the investigation subset. Keep these results separate.
 
 > **Every result is development performance.** The 22 cases are the shared development benchmark
 > and are used for tuning. A result on them is never independent test performance, which needs a
@@ -26,9 +32,10 @@ never imports the benchmark.
 report = run_benchmark(retriever, corpus, Path.cwd(), cutoffs=PROPOSED_CUTOFFS, selections=[manifest])
 ```
 
-`PROPOSED_CUTOFFS` is `(5, 10, 20)`, in `cybersoc.benchmark.scoring`. It is a proposal, pending
-approval by both retrieval owners, so `cutoffs` stays a required parameter. See
-[Decisions](#decisions-left-to-the-team).
+`run_benchmark` requires explicit `cutoffs`. The example passes `PROPOSED_CUTOFFS`
+from `cybersoc.benchmark.scoring`. The published H06 results use the same depths
+(5, 10 and 20). Adopting them as shared defaults still requires agreement from both
+retrieval owners. See [Decisions](#decisions-left-to-the-team).
 
 **Release integrity.** Step 0 rejects the run before any retrieval if `manifest.json` differs from
 its published pin (`MANIFEST_SHA256`) or if any input or ground-truth file differs from the checksum
@@ -70,11 +77,12 @@ from reading them. The [reporting rules](#reporting-rules) forbid it.
   - A record reached only through a graph path, without a passage, is not retrieved evidence.
 - **Context budget.** Model-facing text is passage titles, texts, added `context` and path
   descriptions. Citations do not count. Each case reports `context_chars` for its whole response.
-  - The budget itself is deferred: it will be set in tokens once W3 chooses the model.
-  - Every architecture will get the same budget, filled in rank order and cut at passage
-    boundaries.
-  - Until then, compare `context_chars` beside each result. A retriever that wins only by
-    returning much more text has not won.
+  - Compare `context_chars` alongside retrieval scores to see how much text each
+    retriever returns. W0.2 measures characters across the full response and leaves
+    the token budget for cross-architecture comparisons open.
+  - The [agent evaluation](../agents/notes-investigation.md#single-prompt-budget)
+    applies a separate limit to the complete model input. With a 4,096-token context
+    and 512 tokens reserved for the answer, the prompt can use up to 3,584 tokens.
 
 ## Validity
 
@@ -148,11 +156,15 @@ Pipelines may prepare different records. Pass the manifests of the run being sco
 
 ## Decisions left to the team
 
-No thresholds are set here. Both retrieval owners must agree:
-- the cutoffs, and so `k`. Proposed: 5, 10 and 20 (`PROPOSED_CUTOFFS`), so `k` = 20. Pending
-  approval by both retrieval owners. Until then, state the cutoffs used in every report;
-- the context budget in tokens, deferred until W3 selects the model;
-- any minimum scores.
+Both retrieval owners should agree on any changes to the shared protocol.
+
+- **Retrieval depth.** Report the cutoffs and `k` for each run. With the proposed
+  cutoffs of 5, 10 and 20, the request uses `k = 20`.
+- **Context budget.** For a comparison with a common token limit, specify the
+  tokenizer and budget for all architectures. The original proposal fills the
+  budget in rank order and stops at passage boundaries.
+- **Acceptance criteria.** W0.2 sets no minimum score. Report the observed metrics
+  and the development set used.
 
 ## Tests
 
