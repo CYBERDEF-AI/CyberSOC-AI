@@ -1,9 +1,6 @@
 # CyberSOC-AI agents
 
-Status: plan, 2026-12-27. Deadline of the project: 2027-01-01.
 Team for this part: Soulaimane, Achraf, Anas.
-Lines marked **PROPOSAL** need team agreement. Everything else is a fact found in
-the repo (main) or a decision already taken.
 
 ## 1. Goal
 
@@ -93,7 +90,7 @@ How it works:
 
 ## 3. Owners
 
-| Person | Area | Files | Branch (PROPOSAL) |
+| Person | Area | Files | Branch |
 |---|---|---|---|
 | Soulaimane | orchestration and decision | `state.py`, `graph.py`, `llm.py`, `triage.py`, `response.py`, `audit.py`, `prompts/`, evaluation scripts | `agents/core` |
 | Achraf | evidence | `investigation.py`, `helpers/rag.py`, `helpers/kg.py`, `helpers/threat_intel.py`, opening the retrievers; merge `feature/w2-graph-level2` into main without losing the vector code | `agents/investigation` |
@@ -113,11 +110,7 @@ the team agrees on it; any change is agreed by all three.
 | Gives to others | case file format, model connection, log function | `investigation.run(state)` → facts with sources | `executor.execute(...)` → action result; the API for the dashboard |
 | Receives from others | facts (Achraf), action result (Anas) | case file and model connection (Soulaimane) | proposed action (Soulaimane) |
 | Done when | full flow works + single vs multi results | real RAG and graph work inside the agents | a human clicks Approve and sees the sandbox change |
-| Branch (PROPOSAL) | `agents/core` | `agents/investigation` | `agents/api` |
-
-Together: agree on sections 6 and 7 (Phase 0); connect all parts on one Aster Vale
-case (Phase 2); write the action answer key, run the experiments, prepare the demo
-(Phase 3).
+| Branch | `agents/core` | `agents/investigation` | `agents/api` |
 
 ### 3.2 How we work in parallel without blocking each other
 
@@ -541,16 +534,7 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 - Prompts are versioned files in `prompts/`; the audit log records the version.
 - Reproducible: fixed seeds, no clock in tests, sorted outputs.
 
-## 15. Phases
-
-- Phase 0: this skeleton and plan; each owner fills their notes; the team agrees on
-  sections 6 and 7.
-- Phase 1: each owner builds on their branch with fakes.
-- Phase 2: real retrievers and real SLM; one Aster Vale case end to end.
-- Phase 3: single vs multi experiments, security tests, demo case.
-- Phase 4: results into the final README report, 5-minute demo.
-
-## 16. Decisions taken
+## 15. Decisions taken
 
 - Split of work as in section 3.
 - Six agents (3 main + 3 helpers), fixed LangGraph graph, no supervisor.
@@ -562,19 +546,7 @@ scripts/agents/                    try_case.py (one case by hand), smoke_model.p
 - A case that failed at approval, or whose execution was refused, needs a new case id.
 - One model at a time: never load or run Qwen and Phi together, and never use both in one task.
 
-## 17. Open questions
-
-- Ahmed: AVX reuses past alerts whose investigations are retrievable, with no
-  holdout. Known? Approval for the new dependencies? Can he share the vector files
-  (about 200 MB)?
-- Achraf: Neo4j setup files (shared privately)? Does any retriever apply
-  `PRIVATE_MARKERS`?
-- Oussama: can final runs use his GPU laptop? His practice cases come from past
-  investigations in the corpus (`docs/slm/results.md:89-90`), so the leak check of
-  section 11 applies. Share `artifacts/slm/`.
-- Team: dashboard scope (minimum: case list, case detail, approve/reject).
-
-## 18. Links
+## 16. Links
 
 - LangGraph human-in-the-loop: https://docs.langchain.com/oss/python/langgraph/add-human-in-the-loop
 - LangGraph checkpointers: https://docs.langchain.com/oss/python/langgraph/checkpointers
