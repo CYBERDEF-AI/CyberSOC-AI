@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/base/audit.jsonl",
+      "sha256": "0d95bfb5725c72f800bb591d522f5f79c3ea5ea93f1528c532a5e19a45620b7f",
+      "purpose": "base role traces and RAG input comparison"
+    },
+    {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/audit.jsonl",
+      "sha256": "553d634adebc50287e07d1637f1f176fb859324bf3e348488bfac301925b6fa1",
+      "purpose": "fine-tuned role traces and RAG input comparison"
+    },
+    {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-dev-hybrid-20270101-1/roles-v3/answers.jsonl",
+      "sha256": "6f8071937b7aaf06a14adf1eb218abcb81d4a91fb516c9322393baf3e8f43d15",
+      "purpose": "selection of official-label false negatives"
+    },
+    {
+      "root": "repo",
+      "relative_path": "artifacts/benchmark/roles-v3-rag-finding-diagnostic-1/answers.jsonl",
+      "sha256": "5e4328158e6f27636f2f219e64b9782cb5cefe1a0c768b9d08493203793d7ccc",
+      "purpose": "eight diagnostic response calls; raw content not published"
+    },
+    {
+      "root": "repo",
+      "relative_path": "evaluation/dev/answers.json",
+      "sha256": "36185ccb17e06902edee994791cbe01d6c86b0a01c0432982927417040569da8",
+      "purpose": "official dev labels only"
+    },
+    {
+      "root": "training",
+      "relative_path": "train.jsonl",
+      "sha256": "c2bdea3f5b208203aedfb609a58445e02db760429a5f8ff17b02f780432b70e9",
+      "purpose": "training input/target distributions"
+    },
+    {
+      "root": "training",
+      "relative_path": "train.provenance.jsonl",
+      "sha256": "0af256e7df5b38b52337bc0ad3e564fd09625c3cb6ee454145c8a4f4439130d0",
+      "purpose": "role alignment for training rows"
+    }
+  ]
+}

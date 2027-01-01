@@ -55,7 +55,8 @@ allowed (4096 context minus 512 answer reserve). Roles-v3 also violated the clas
 severity consistency rule on an `undetermined` reference case. No repair or retry was applied.
 
 These development results do not support replacing the base default automatically.
-Review the true-positive cases answered `undetermined` before choosing the next candidate;
+The [follow-up diagnostic review](diagnostic-review.md) examines these cases and eight
+controlled response replays. Review those findings before choosing the next candidate;
 a higher overall accuracy alone does not settle that choice. Faster observed active time
 is useful operational evidence, with the allocation/export and single-run limits below.
 No default model, prompt or application configuration was changed.

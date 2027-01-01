@@ -67,7 +67,8 @@ They reuse saved measurements and do not fill missing experimental cells.
 1. **Completed for hybrid: [D01](results/roles-v3-dev-hybrid-20270101-1/README.md).**
    Export/training hashes were checked and both models ran on the same 30 dev alerts and
    frozen pipeline. The fresh base run provides the paired reference under isolated retrieval.
-   Review the true-positive recall loss before choosing a candidate; no default was switched.
+   The [role-level diagnostic review](results/roles-v3-dev-hybrid-20270101-1/diagnostic-review.md)
+   is complete: summarizer abstention and final uncertainty need attention. No default was switched.
 2. Identify any missing same-setup Graph-RAG or single-agent comparison needed for the final
    report. Review available saved outputs for response, evidence and action quality.
 3. Before controlled **FP16 / INT8 / INT4** measurement, check hardware capacity and prepare
