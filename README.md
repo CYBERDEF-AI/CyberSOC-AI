@@ -13,7 +13,7 @@ Approved actions run in a sandbox. The model proposes actions; Python validates 
 
 *A prepared demonstration alert investigated by the base model. Actions execute in the project sandbox.*
 
-## How it works
+## Architecture and workflow
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,12 @@ flowchart LR
     S --> L[Execution record and audit trail]
 ```
 
-The console includes an overview, alert queue, case investigations, response history, knowledge-graph search,
+## Analyst console and simulation
+
+The FastAPI backend serves the React console with an overview, alert queue, case investigations, response history, knowledge-graph search,
 AI monitoring and activity logs. The application starts from prepared alerts; it is not a live SIEM connector.
 The optional [simulation guide](docs/simulation-guide.md) adds an employee portal and a controlled attack demonstration.
+[Web application details](docs/report/README.md#6-web-application).
 
 ## Why the data includes a company
 
@@ -45,7 +48,43 @@ Training examples, retrieval documents and evaluation cases have different purpo
 Read [the data overview](docs/data/README.md) for the choices, counts, provenance and split rules, or
 [the company story](docs/report/README.md#3-data) for the illustrated explanation.
 
-## What we measured
+## Retrieval and knowledge graph
+
+Vector retrieval combines embeddings, keywords and entity-aware ranking. Graph retrieval follows explicit relationships
+between people, hosts, permissions and policies in Neo4j. Hybrid RAG combines their results, with source, date and
+leakage filters. Threat-intelligence lookup provides technical references without treating them as proof of an incident.
+[Retrieval design](docs/report/README.md#4-hybrid-rag-and-knowledge-graph) · [Shared contract](docs/retrieval/contract.md).
+
+## Models and fine-tuning
+
+We compared Qwen and Phi, then fine-tuned Qwen with completion-only LoRA on Kaggle. The roles-v3 bundle contains
+993 training examples for Triage, RAG selection and Response, plus 104 role-holdout examples. Related variants reuse
+underlying cases; these are not 993 independent incidents. Local serving uses Ollama with Q4_K_M weights.
+[Training setup](docs/report/README.md#93-fine-tuning-setup) · [Data lineage](docs/data/README.md).
+
+## Agents and controlled response
+
+LangGraph runs Triage, Investigation and Response in a fixed order. Investigation combines retrieved guidance,
+company relationships and threat intelligence. The final answer proposes a verdict and one of four actions:
+open a ticket, block an IP, isolate a host or disable a user. An analyst reviews the proposal before validated
+Python code changes the sandbox state. [Agent and approval details](docs/agents/README.md).
+
+## LLM security
+
+Security covers prompt and indirect injection, jailbreaks, data leakage, RAG poisoning, tool misuse, excessive agency,
+output validation and auditability. Implemented controls include structured-output checks, constrained tools,
+retrieval filters, analyst warnings, human approval and sandbox execution. Targeted tests also exposed remaining
+model and enforcement weaknesses; these controls do not establish complete protection.
+[Protections and remaining risks](docs/report/README.md#8-llm-security) · [Security tests](docs/agents/security-tests.md).
+
+## LLMOps and deployment
+
+Saved cases, traces and audit records connect decisions to model, prompt and retrieval versions. Monitoring shows
+step timings, model calls, failures and answer checks. Dataset seals and experiment manifests support reproducibility;
+CI checks code, tests, builds and dependencies. Compose packages the application, Neo4j and Ollama for local deployment.
+[LLMOps details](docs/llmops.md) · [Installation](docs/getting-started.md).
+
+## Evaluation and results
 
 | Comparison | Recorded finding | Scope |
 | --- | --- | --- |
@@ -54,7 +93,9 @@ Read [the data overview](docs/data/README.md) for the choices, counts, provenanc
 | Retrieval ranking | Filtered Vector Recall@20: 84.56%; MRR: 0.628 | 52 official development search requests |
 
 **Base Qwen remains the default.** Roles-v3 improved overall classification in D01 while detecting fewer true positives.
-These are small development comparisons; experiment versions and denominators matter.
+Evaluation covers verdict accuracy, precision, recall and F1, retrieval ranking, recorded latency/throughput/memory,
+action scoring and historical claim-support review. Each metric retains its experiment scope; these are small development
+comparisons, and experiment versions and denominators matter.
 The [benchmark overview](docs/benchmark/README.md) connects the graphs, metrics, settings and interpretation.
 
 <a id="setup"></a>
