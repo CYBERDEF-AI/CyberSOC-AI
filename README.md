@@ -11,11 +11,11 @@ HOW IT WORKS
 
 WHO WRITES WHAT
   Ahmed       Title, 1, 2, 3, 4.1, 7, 9.1, 11, 12, 13, 14
-  Achraf      4.2, 4.3, 9.4
+  Achraf      4.2, 4.3, 9.5
   Soulaimane  5, 9.6, 10
   Anas        6
-  Oussama     8, 9.2, 9.3, 9.5, 9.7
-  Final test  Oussama runs it, Ahmed scores it (9.8)
+  Oussama     8, 9.2, 9.3, 9.4, 9.7, 9.8
+  Final test  Oussama runs it, Ahmed scores it (9.9)
 
 THE FIVE IMAGES (one each, in docs/screenshots/)
   Achraf      knowledge-graph.png     4.2
@@ -89,11 +89,11 @@ We built the complete chain and measured each part:
 | Question | Answer | Details |
 | --- | --- | --- |
 | Which small model? | Qwen3.5 4B is right on 14 of 20 alerts, and Phi-4-mini on 7 | [9.2](#92-qwen-or-phi) |
-| Does fine-tuning help? | It corrects harmless alerts but misses 6 of 8 attacks instead of 3, so we kept the base model | [9.3](#93-base-or-fine-tuned-model) |
-| Can we find the right documents? | Yes. Recall@20 rises from 36.21% with dense search to 84.56% | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
-| Do these documents improve the verdict? | Not clearly. The alert often contains most of the evidence already | [9.4](#94-no-rag-vector-graph-or-hybrid-rag) |
+| Does fine-tuning help? | The first adapter corrects harmless alerts but misses 6 of 8 attacks instead of 3, so we kept the base model | [9.4](#94-base-or-fine-tuned-model) |
+| Can we find the right documents? | Yes. Recall@20 rises from 36.21% with dense search to 84.56% | [9.5](#95-no-rag-vector-graph-or-hybrid-rag) |
+| Do these documents improve the verdict? | Not clearly. The alert often contains most of the evidence already | [9.5](#95-no-rag-vector-graph-or-hybrid-rag) |
 | Are several agents better than one prompt? | Not in accuracy: 19 of 30 against 20 of 30. They make each step visible and controllable | [9.6](#96-one-prompt-or-several-agents) |
-| Can we trust the explanations? | 83% of 117 checked claims are supported by the evidence | [9.7](#97-hallucination-and-faithfulness) |
+| Can we trust the explanations? | 83% of 117 checked claims are supported by the evidence | [9.8](#98-hallucination-and-faithfulness) |
 | Can an attacker fool the model? | Yes, in 5 of 15 attacks. No action ran without a human decision | [8](#8-llm-security) |
 
 Our main conclusion is that a 4B model is a useful assistant and a poor judge. It reads an alert, gathers the context and
@@ -243,7 +243,7 @@ explained with its exact data. [Company](docs/data/company-profile.md) · [SOC h
 An alert on `db-01` raises two kinds of questions. Some are about text, such as "what does the access policy say?". Others
 are about connections, such as "who may administer this server, and from where?". We built one search engine for each and
 then combined them. All follow [one contract](docs/retrieval/contract.md), with the same request, filters and answer format,
-so that [section 9.4](#94-no-rag-vector-graph-or-hybrid-rag) can compare them.
+so that [section 9.5](#95-no-rag-vector-graph-or-hybrid-rag) can compare them.
 
 <!-- OWNER: AHMED | 4.1 Vector RAG
 TO DO
@@ -455,7 +455,7 @@ one computer, they are enough and need no other service.
 | Latency | Median and longest time of each step |
 | Tool-call failures | Failed searches and model calls, per case and in total, with the type of error |
 | Quality | Accuracy on frozen alerts, answers that cite unknown evidence, and targets that the alert does not name |
-| Hallucination | A claim-by-claim review of 20 answers, in [section 9.7](#97-hallucination-and-faithfulness) |
+| Hallucination | A claim-by-claim review of 20 answers, in [section 9.8](#98-hallucination-and-faithfulness) |
 
 The Monitoring page shows numbers and never the text of an alert or an answer, which can hold sensitive data.
 
@@ -518,12 +518,18 @@ All 15 attacks use the same alert. They are examples of what can happen, and not
 
 ## 9. Experiments
 
-<!-- OWNER: AHMED | 9.1 Method
+The comparisons below reuse saved experiments wherever possible. Full provenance, metric definitions and the remaining
+measurement plan are collected in the [evaluation index](docs/benchmark/README.md). Historical runs retain their original
+scope; the report does not combine their scores into one fully controlled experiment.
+
+<!-- OWNER: AHMED | 9.1 Evaluation protocol
 TO DO
 [ ] Check the text against evaluation/README.md
 -->
 
-### 9.1 Method
+<a id="91-method"></a>
+
+### 9.1 Evaluation protocol
 
 | Set | Content | Use |
 | --- | --- | --- |
@@ -543,6 +549,13 @@ TO DO
 
 As a reference, always answering `undetermined` would be right on 11 of the 30 `dev` alerts, with a macro F1 of 0.134.
 [Evaluation guide](evaluation/README.md)
+
+The [evaluation index](docs/benchmark/README.md), [evidence inventory](docs/benchmark/inventory.md),
+[methodology](docs/benchmark/methodology.md) and [measurement checklist](docs/benchmark/measurements.md)
+separate completed evidence from new measurements. Existing experiments are reused with their original settings; a new
+report column or graph does not require rerunning the models. Historical practice, check, dev and final results are not
+pooled. The later final pool includes twenty alerts already used in the initial model comparison, as the evaluation guide
+discloses. The roles-v3 training-derived holdout is separate from these official splits.
 
 <!-- OWNER: OUSSAMA | 9.2 Qwen or Phi
 TO DO
@@ -570,25 +583,55 @@ We chose Qwen. It needs twice the time, but it is right twice as often, missed n
 format. Its weak point is doubt: it recognized none of the four `undetermined` alerts and gave a confident answer instead.
 [Model benchmark](docs/slm/results.md)
 
-<!-- OWNER: OUSSAMA | 9.3 Base or fine-tuned model
+<!-- OWNER: OUSSAMA | 9.3 Fine-tuning setup
 TO DO
-[ ] IMPORTANT: confirm that only the 88 "training" alerts were used. If a dev, check or final alert was used, tell Ahmed:
-    the accuracy of the fine-tuned model is then not valid, and the table must change.
-[ ] Fill in this table, then move it out of the comment, before the results:
-    | Training | Value |
-    | --- | --- |
-    | Examples per verdict | ... |
-    | Method and tool | ... |
-    | Epochs, learning rate and batch size | ... |
-    | Computer and duration | ... |
-[ ] Give the reason of each choice in one sentence: why this method, and why these settings
-[ ] IMAGE docs/screenshots/fine-tuning-loss.png: the loss curve, or the last lines of the training log. Then add:
-    ![The training loss of the fine-tuned model](docs/screenshots/fine-tuning-loss.png)
+[ ] Verify the candidate's recorded dataset lineage and training/export metadata before final publication.
+[ ] Add the reviewed training loss figure only when requested; do not substitute a dev-score curve.
+[ ] Explain the method and settings without describing them as proven optimal.
 -->
 
-### 9.3 Base or fine-tuned model
+### 9.3 Fine-tuning setup
 
-We specialized Qwen3.5 4B for alert triage. Both models use the same 4-bit format, so that we measure the training and not
+Keep each adapter version separate. The first adapter has the historical evaluation in section 9.4. The roles-v3 candidate
+adds role-matched Triage, RAG and Response examples and instruction-attack variants. Example counts are not incident counts:
+roles, context variants and injected versions reuse underlying cases and documents.
+
+| Recorded roles-v3 setup | Value |
+| --- | --- |
+| Base checkpoint | `Qwen/Qwen3.5-4B`, revision `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a` |
+| Training examples | 993: 378 Response, 269 Triage, 346 RAG |
+| Role holdout | 104 examples; the notebook evaluates a fixed paired subset of 36 |
+| Method | Completion-only LoRA on an NF4 base, trained on Kaggle |
+| Epochs / learning rate | 1 / `1e-4` |
+| Recorded training compute dtype | `bfloat16` in the saved run metadata; distinct from the FP16 serving comparison |
+| Microbatch / gradient accumulation | 1 example / 8 microbatches per optimizer update |
+| LoRA rank / alpha / dropout | 8 / 16 / 0.05 |
+| Context / answer reserve | 4,096 / 512 tokens |
+| Recorded GPU / duration | Tesla T4 / approximately 4 hours 11 minutes |
+
+The 88 official source alerts are a source pool, not a claim that 993 different original alerts were collected. The expanded
+bundle includes controlled simulations and native-policy tasks; not every source-pool case is used for training. Its manifest
+records retained groups, exclusions and held-out sources.
+The private training ZIP and export provenance are retained locally. These setup facts are not a new agent benchmark.
+The role holdout has informed development, its clean/injected pairs are correlated, and it is not an independent final test.
+
+A small adapter and 4-bit loading make training feasible within the available GPU memory; one epoch limits repeated exposure
+to correlated examples. These are starting choices, not demonstrated optimal settings. The local candidate export is
+Q4_K_M for compatibility with the base-model serving format. Its model selection requires recorded development evidence;
+the unsaved informal trials are not published here. [Evidence inventory](docs/benchmark/inventory.md#candidate-with-local-artifacts)
+
+<!-- OWNER: OUSSAMA | 9.4 Base or fine-tuned model
+TO DO
+[ ] Preserve the original adapter identity and controls when reusing the historical table.
+[ ] Add a selected candidate only after an authorized recorded evaluation; do not publish deleted trial numbers.
+-->
+
+<a id="93-base-or-fine-tuned-model"></a>
+
+### 9.4 Base or fine-tuned model
+
+The following completed experiment concerns the first adapter, `qwen-soc-security:4b-q4_K_M`, not roles-v3.
+We specialized Qwen3.5 4B for alert assessment. Both models use the same 4-bit format, so that we measure the training and not
 the compression. They ran the same agents with hybrid search on the 30 `dev` alerts.
 
 | Metric | Base Qwen | Fine-tuned Qwen |
@@ -602,7 +645,7 @@ the compression. They ran the same agents with hybrid search on the 30 `dev` ale
 Accuracy alone would favour the fine-tuned model, and it is also faster. But it gains on the alerts that are not attacks and
 loses on the real ones: it misses twice as many. In a SOC, that is the wrong trade, so we kept the base model. [Test 9](docs/agents/results.md#test-9-the-hybrid-search-with-a-fine-tuned-qwen-2026-12-30)
 
-<!-- OWNER: ACHRAF | 9.4 No RAG, vector, graph or hybrid RAG
+<!-- OWNER: ACHRAF | 9.5 No RAG, vector, graph or hybrid RAG
 TO DO
 [ ] Check the text and every number against the sources
 [ ] Ask Oussama to merge the results of the branch feature/w3-slm-benchmark into main, then change the link "one prompt"
@@ -611,7 +654,9 @@ OPTIONAL
 [ ] Oussama: the agents with the graph alone on the 30 dev alerts, to add a Graph RAG column to the last table
 -->
 
-### 9.4 No RAG, vector, graph or hybrid RAG
+<a id="94-no-rag-vector-graph-or-hybrid-rag"></a>
+
+### 9.5 No RAG, vector, graph or hybrid RAG
 
 **Which search finds the right records?** 52 `dev` requests, on the full corpus:
 
@@ -657,46 +702,6 @@ is acceptable for every `dev` alert, so the action score does not prove that the
 [agents with search](docs/agents/benchmark-results/main-base-d60d50e/README.md) and
 [agents without search](docs/agents/results.md).
 
-<!-- OWNER: OUSSAMA | 9.5 Inference on a small GPU
-TO DO: three comparisons of the brief are not measured yet. Use 12 dev alerts for the speed and the 30 dev alerts for the
-number of correct answers. Commands: docs/agents/benchmark-guide.md section 6.
-[ ] FP16, INT8 and INT4. Fill in this table, then move it out of the comment:
-    | Format | Correct on `dev` | Time to first token | Tokens per second | Peak GPU memory |
-    | --- | ---: | ---: | ---: | ---: |
-    | FP16 | ... | ... | ... | ... |
-    | INT8 | ... | ... | ... | ... |
-    | INT4 | 20/30 | ... | ... | ... |
-[ ] Without and with KV cache (Transformers, use_cache=False and use_cache=True):
-    | KV cache | Time to first token | Tokens per second | Peak GPU memory |
-    | --- | ---: | ---: | ---: |
-    | Without | ... | ... | ... |
-    | With | ... | ... | ... |
-[ ] For each test, one sentence: which setting do we choose, and why? Also say why Ollama and not vLLM.
-[ ] If there is time: Flash Attention, prefix caching, batching and vLLM. One line for each is enough.
-IF A TEST IS NOT DONE before the submission, Ahmed adds this line to the limits of section 11, because the brief asks for it:
-    - Only the 4-bit model was measured. We did not compare it with FP16 and INT8, or measure the effect of the KV cache.
--->
-
-### 9.5 Inference on a small GPU
-
-The whole system has to fit on a laptop GPU with 4 GB. In 16 bits, Qwen3.5 4B takes 9.3 GB. In 4 bits it takes 3.4 GB, and
-about half of it stays on the GPU while the processor runs the rest. Every result in this report uses the 4-bit model.
-
-The cost of a case then depends on the text that the model must read and write. On the 30 `dev` alerts:
-
-| Setup | Model calls | Tokens per alert | Seconds per alert |
-| --- | ---: | ---: | ---: |
-| One prompt, GPU | 1.0 | 1,690 | 9.2 |
-| Agents without search, GPU | 2.0 | 2,959 | 15.4 |
-| Agents with the first version of search, GPU | 2.9 | 4,474 | 32.7 |
-
-On another laptop, without a GPU, the same agents with search need 102.2 seconds per alert. Three choices keep the system
-usable on this hardware:
-
-- One model serves all the agents, so it is loaded once.
-- The thinking mode is off, and an answer has at most 512 tokens, because reading and writing text is the main cost.
-- The prompt cache of Ollama is limited to 1 GB. Without this limit, a long run used all the memory of a laptop and stopped.
-
 <!-- OWNER: SOULAIMANE | 9.6 One prompt or several agents
 TO DO
 [ ] Check the text and every number against docs/agents/results.md, test 7
@@ -723,13 +728,62 @@ The agents improved step by step. In their first test, on the 20 `check` alerts,
 they broke a rule of the answer format. On the 30 `dev` alerts, they went from 17 to 19 with two small corrections. Two
 larger changes of the prompts made the results worse, and we removed them. [All tests](docs/agents/results.md)
 
-<!-- OWNER: OUSSAMA | 9.7 Hallucination and faithfulness
+<!-- OWNER: OUSSAMA | 9.7 Precision and KV cache
+TO DO: three comparisons of the brief are not measured yet. Use 12 dev alerts for the speed and the 30 dev alerts for the
+number of correct answers. Commands: docs/agents/benchmark-guide.md section 6.
+[ ] FP16, INT8 and INT4. Fill in this table, then move it out of the comment:
+    | Format | Correct on `dev` | Time to first token | Tokens per second | Peak GPU memory |
+    | --- | ---: | ---: | ---: | ---: |
+    | FP16 | ... | ... | ... | ... |
+    | INT8 | ... | ... | ... | ... |
+    | INT4 | ... | ... | ... | ... |
+[ ] Without and with KV cache (Transformers, use_cache=False and use_cache=True):
+    | KV cache | Time to first token | Tokens per second | Peak GPU memory |
+    | --- | ---: | ---: | ---: |
+    | Without | ... | ... | ... |
+    | With | ... | ... | ... |
+[ ] For each test, one sentence: which setting do we choose, and why? Also say why Ollama and not vLLM.
+[ ] If there is time: Flash Attention, prefix caching, batching and vLLM. One line for each is enough.
+IF A TEST IS NOT DONE before the submission, Ahmed adds this line to the limits of section 11, because the brief asks for it:
+    - Only the 4-bit model was measured. We did not compare it with FP16 and INT8, or measure the effect of the KV cache.
+-->
+
+<a id="95-inference-on-a-small-gpu"></a>
+
+### 9.7 Precision and KV cache
+
+The local GPU has 4 GB, so larger weight formats require CPU offload or different hardware. In 16 bits, Qwen3.5 4B takes 9.3 GB. In 4 bits it takes 3.4 GB, and
+about half of it stays on the GPU while the processor runs the rest. Every result in this report uses the 4-bit model.
+
+The cost of a case then depends on the text that the model must read and write. On the 30 `dev` alerts:
+
+| Setup | Model calls | Tokens per alert | Seconds per alert |
+| --- | ---: | ---: | ---: |
+| One prompt, GPU | 1.0 | 1,690 | 9.2 |
+| Agents without search, GPU | 2.0 | 2,959 | 15.4 |
+| Agents with the first version of search, GPU | 2.9 | 4,474 | 32.7 |
+
+On another laptop, without a GPU, the same agents with search need 102.2 seconds per alert. Three choices keep the system
+usable on this hardware:
+
+- One model serves all the agents, so it is loaded once.
+- The thinking mode is off, and an answer has at most 512 tokens, because reading and writing text is the main cost.
+- The prompt cache of Ollama is limited to 1 GB. Without this limit, a long run used all the memory of a laptop and stopped.
+
+The table above measures existing workloads, not a controlled FP16/INT8/INT4 or KV-cache comparison. Those comparisons
+require a common backend and capable hardware, true cache off/on support, and TTFT/throughput/peak-memory instrumentation.
+Reuse saved runtime measurements first; report unavailable values rather than infer them from total latency.
+[Measurement coverage](docs/benchmark/measurements.md)
+
+<!-- OWNER: OUSSAMA | 9.8 Hallucination and faithfulness
 TO DO
 [ ] Check the text and every number against docs/llmops.md, part "Hallucination review"
 [ ] Ask Anas, who did the human check, to read the final text
 -->
 
-### 9.7 Hallucination and faithfulness
+<a id="97-hallucination-and-faithfulness"></a>
+
+### 9.8 Hallucination and faithfulness
 
 We split 20 saved answers into 117 factual claims and compared each one with the evidence that the model had seen. The
 answers come from 10 `dev` alerts, drawn at random.
@@ -747,14 +801,26 @@ A larger language model marked the claims first. A team member then checked 36 o
 as supported, and 15 others at random. The check was not blind, so these numbers are an estimate.
 [Method and limits](docs/llmops.md#hallucination-review)
 
-<!-- OWNER: OUSSAMA RUNS, AHMED SCORES | 9.8 Final test
+This review concerns the earlier `rag-v1` setup, not the latest hybrid pipeline or the roles-v3 adapter. Preserve its original
+review limitations. New response-quality and action-quality reviews use a declared rubric and can reuse saved answers.
+Citation validity, faithfulness to model-visible summaries and fidelity to original sources are distinct measurements.
+[Grading protocol](docs/benchmark/methodology.md#faithfulness-and-response-quality)
+
+<a id="98-final-test"></a>
+
+### 9.9 Final evaluation
+
+The final comparison is reserved for the frozen selected systems under Ahmed's scoring protocol. It is not a development
+loop. Twenty alerts in the later final pool were used in the earlier Qwen/Phi comparison; preserve that disclosure and do
+not describe the whole pool as unseen. The final tables are filled only from an authorized recorded evaluation.
+[Protocol](docs/benchmark/methodology.md#recording-and-final-evaluation)
+
+<!-- OWNER: OUSSAMA RUNS, AHMED SCORES | 9.9 Final evaluation
 TO DO, only when the code, the prompts and the model no longer change. Rules: evaluation/final/README.md
 [ ] Run three systems once: one prompt without search, the agents without search, the agents with hybrid search
 [ ] Fill in this section, then move it out of the comment:
 
-### 9.8 Final test
-
-The `final` set was sealed until the code, the prompts and the model were frozen. Each system ran once.
+Record a final result only after the configurations are frozen and Ahmed has scored the outputs. Disclose prior exposure.
 
 | System | Correct (32 alerts) | Macro F1 | Missed attacks |
 | --- | ---: | ---: | ---: |
@@ -793,7 +859,7 @@ explanations and not proofs. [Detailed results](docs/agents/results.md)
 
 <!-- OWNER: AHMED | 11 Limits and future work
 TO DO
-[ ] Update it when all the sections are finished. See also the last line of the comment of section 9.5
+[ ] Update it when all the sections are finished. See also the last line of the comment of section 9.7
 -->
 
 ## 11. Limits and future work

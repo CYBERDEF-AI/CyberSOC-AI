@@ -1,0 +1,15 @@
+{
+  "schema_version": "evaluation-plan-1",
+  "status": "template_not_a_measured_run",
+  "experiment_id": null,
+  "question": null,
+  "reused_reference_ids": [],
+  "code": {"commit": null, "dirty": null, "inference_diff": null},
+  "data": {"task": null, "split": null, "version": null, "case_ids": [], "case_count": null, "inputs_sha256": null, "leak_filter_sha256": null},
+  "model": {"name": null, "base_revision": null, "digest": null, "adapter_sha256": null, "tokenizer_sha256": null, "template_sha256": null, "weight_format": null, "compute_dtype": null},
+  "pipeline": {"agent_mode": null, "retrieval_mode": null, "prompt_versions": {}, "prompt_sha256": {}, "corpus_version": null, "index_versions": {}, "retriever_versions": {}, "rrf_k": null, "fusion_weights": null, "output_contract": null},
+  "generation": {"context_tokens": 4096, "answer_limit": 512, "temperature": 0, "seed": 42, "thinking": false, "other_decoding_parameters": {}, "kv_cache": null, "prefix_cache": null, "concurrency": 1},
+  "runtime": {"backend": null, "version": null, "packages": {}, "hardware": null, "cpu_offload": null, "gpu_allocation_fraction": null},
+  "measurement": {"repetitions": null, "speed_case_ids": [], "warmup_policy": null, "cold_or_warm": null, "ttft_definition": null, "throughput_definition": null, "memory_processes": [], "memory_sampler": null, "sampling_interval_ms": null, "rubric_version": null, "review_method": null, "blinding": null},
+  "evidence": {"private_artifact_id": null, "sanitized_sources": [], "unavailable_metrics": [], "comparison_limitations": []}
+}
