@@ -304,7 +304,7 @@ API:
 - Validate the request with `Approval` first (from the shown `proposed_action`); a wrong
   action or target raises `ValidationError` before the graph is touched.
 - `start_case` takes about two minutes on CPU with the real search and 3 model calls
-  (about 106 s with `try_case.py`, 102 s per case in the rehearsal run, 2026-12-27): the API
+  (about 106 s with `try_case.py`, 102 s per case in the rehearsal run): the API
   must not block a request on it; the dashboard reads `case_status`.
 
 ### 7.2 The server: API and dashboard
@@ -341,14 +341,20 @@ If Ollama is off or the model is missing, the server still starts, and its log s
 
 | Endpoint | Answer |
 |---|---|
-| `GET /alerts` | the alerts that can be started: 12 AVX-AI and `brute-force`, never AVE |
+| `GET /health` | 204 if the server answers, without a login |
+| `POST /session`, `GET /session`, `DELETE /session` | sign in, show the current user, sign out |
+| `GET /alerts` | the alerts that can be started: 12 AVX-AI and 3 invented ones (`brute-force`, `hidden-order`, `stolen-account`), never AVE |
 | `POST /cases` `{"alert_id"}` | 202 at once; the case runs in the background, one at a time; 409 if the alert already has a case that did not fail and was not refused |
 | `GET /cases`, `GET /cases/{id}` | the cases with their status; `not_searched` is true only for cases made before the search was connected |
+| `GET /cases/{id}/trace` | every step of the case, with its model calls, errors and versions |
 | `POST /cases/{id}/decision` | the `ExecutionResult`; 409 if the case is not waiting, another decision is in progress, the action or target changed, or an approved target is not named in the alert or its evidence (a reject always works) |
 | `GET /sandbox` | the state of the sandbox |
+| `GET /monitoring` | the numbers of the Monitoring page, computed from the audit log |
+| `GET /activity` | the recorded events, page by page, with a filter by kind or case |
 | `GET /graph?name=ws-01` | what is connected to one host or user, one level away, at most 50 rows; the names only, if several match. 503 if Neo4j is off, 429 if 4 searches run already |
 
-- Each endpoint needs a login. A `POST` also needs `application/json` and our own `Origin`.
+- Each endpoint needs a login, except `/health` and the sign-in. With
+  `CYBERSOC_LOCAL_NO_LOGIN=1`, the Docker Compose application has no login and answers only on localhost. A `POST` also needs `application/json` and our own `Origin`.
 - The graph page (`src/cybersoc/api/neighbours.py`) shows only hosts, users, networks, software,
   policies and environment records of Aster Vale. Past cases and work orders are never sent: they
   hold the answers of the evaluation. It has its own Neo4j connection, opened by the first search,
@@ -403,7 +409,8 @@ by the brief and the agent trajectory for LLMOps.
 
 - The benchmark of the models (`docs/slm/results.md:13-29`, no RAG, prompt `p3`, RTX 3050 4 GB):
   on 20 test alerts, Qwen3.5-4B Q4_K_M 14/20 (70%, macro F1 0.580), Phi4-mini 3.8B Q4_K_M
-  7/20 (35%, F1 0.248). Qwen is our model. This is our **No-RAG baseline**.
+  7/20 (35%, F1 0.248). Qwen is our model. This is a historical test: these 20 alerts are now a
+  part of `final`, so they are not a new independent test.
 - Same settings for comparability (`configs/agents.yaml`, `configs/agents-dev.yaml`):
   Ollama through the OpenAI client, `base_url = http://localhost:11434/v1/`,
   temperature 0, seed 42, `reasoning_effort="none"`, max 512 tokens, context 4096.
@@ -539,14 +546,16 @@ configs/agents.yaml, agents-dev.yaml   model settings
 tests/agents/                      tests, with fakes only
 scripts/agents/                    try_case.py (one case by hand), smoke_model.py,
                                    compare_triage.py (Triage alone, per prompt version),
-                                   evaluate.py (check, run, score, compare)
+                                   evaluate.py (check, run, score, compare),
+                                   security_eval.py (attacks on the real model),
+                                   gpu_run.py, run_hybrid_LLM.py (historical)
 ```
 
-## 14. Rules for work
+## 14. Development principles
 
-- Each change has its own branch and pull request.
 - No fallbacks: one path, fail fast, Pydantic `extra="forbid"`.
-- Tests use fakes and run in seconds. Run only `pytest tests/agents`.
+- The agent tests (`python -m pytest tests/agents`) use fakes: no model, no Neo4j. The automatic checks of
+  GitHub run them with all the other tests.
 - Prompts are versioned files in `prompts/`; the audit log records the version.
 - Reproducible: fixed seeds, no clock in tests, sorted outputs.
 

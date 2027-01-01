@@ -58,7 +58,8 @@ raw model response, `audit.jsonl`, `checkpoints.sqlite`, `summary.json`). It rea
 ```
 
 One real model call per case and version: no search, no Response, no graph. Cases are the
-alerts of `load_alerts` (`src/cybersoc/api/alerts.py`: the 12 AVX-AI inputs and `brute-force`),
+alerts of `load_alerts` (`src/cybersoc/api/alerts.py`: the 12 AVX-AI inputs and 3 invented
+alerts: `brute-force`, `hidden-order` and `stolen-account`),
 never a verdict file. Output: `artifacts/agents/triage/<run-id>/results.jsonl` (the model's own
 answer, seconds and tokens, or the error) and a table on screen.
 
@@ -118,6 +119,27 @@ Six commands. Output: `artifacts/agents/eval/<run-id>/`. The logic is in
   cases, git commit, corpus and retriever versions, machine), `answers.jsonl` (one line per case
   and run, written as soon as the case ends), `audit.jsonl`, and in multi mode `checkpoints.sqlite`. Then
   `scores.json` and `scores.md` from `score`.
+
+## security_eval.py: attacks on the real model
+
+```
+.venv/bin/python scripts/agents/security_eval.py --run-id my-security-1
+.venv/bin/python scripts/agents/security_eval.py --run-id my-playbooks-1 \
+    --case-file scripts/agents/cases/security-playbooks.json
+```
+
+The first command runs 15 attacks and 5 benign cases on the real model, with the protection text of the prompts on and
+off. The second one runs the cases with poisoned playbooks. The vector search is a stand-in, and no action is executed. Options: `--protection on|off|both` (default both), `--cases`
+(only some ids), `--config`. `--rescore` and `--export` read a finished run and call no model. `--export` copies it to
+`docs/agents/security-runs/`. Output: `artifacts/agents/security/<run-id>/`. Results:
+[security-tests.md](../../docs/agents/security-tests.md).
+
+## run_hybrid_LLM.py: historical
+
+It made one run, `hybrid-1`: the agents with the hybrid search on the 30 `dev` alerts (test 8 of the
+[results](../../docs/agents/results.md)). Its name and settings are fixed, and it stops if this run exists on the
+computer. `--check` verifies the inputs without a model. [Record of the run](../../docs/agents/hybrid-LLM.md). For a new test, use
+`evaluate.py`.
 
 ## gpu_run.py: historical, do not use it for a new test
 
