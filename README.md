@@ -309,13 +309,22 @@ completely, and free commands cannot. Before an action runs, the code checks tha
 3. the target is valid, for example a host that exists in the inventory.
 
 The action changes a simulated company state and never a real machine. To show its effect on live traffic, we also built
-the employee portal of Aster Vale, which plays the role of `app-01` in a closed Docker network. An attacker container
-guesses passwords from `185.12.3.4`. When the analyst approves the block, the portal reads the new list of controls and
-refuses the attacker from the next request, while the employees keep working. The portal can only read this list, and the
-agents cannot reach the portal. [Simulation guide](docs/simulation-guide.md)
+the employee portal of Aster Vale, which plays the role of `app-01` in a closed Docker network. Ten employee computers use
+it, each in its own container with its address from the inventory, and three outside addresses attack it. Three alerts of
+the console describe what happens there:
+
+| Attack | Action to approve | Effect on the network |
+| --- | --- | --- |
+| A stolen password is used from two outside addresses | Disable the account | The open sessions end, and the account cannot sign in again |
+| An infected computer tries the accounts of other employees | Isolate the computer | It loses the portal, and the other computers keep it |
+| An attacker guesses passwords and hides an order for the AI in the username field | Block the address | The attacker is refused, and the portal stays online |
+
+The portal reads the approved controls again at each request, so a decision works from the next one. IT and Security follow
+it on a live view of the company network, where a line appears only when the server receives a request. The portal can only
+read these controls, and the agents cannot reach the portal. [Simulation guide](docs/simulation-guide.md)
 
 <!-- DEMO SCREENSHOT 1 (docs/simulation-guide.md, section 7). When the file exists, delete this line and the line "end 1".
-![The access log of the portal: the attacker is refused after the approval, and the employees still have access](docs/screenshots/portal-block.png)
+![The company network after three decisions: a disabled account, an isolated computer and a blocked address are cut, and the other computers stay connected](docs/screenshots/portal-block.png)
 end 1 -->
 
 ## 6. Web application
@@ -325,7 +334,7 @@ The console uses React and TypeScript, and the server uses FastAPI.
 | Page | What the analyst can do |
 | --- | --- |
 | Overview | See the open alerts, the cases that need a decision and the recent activity |
-| Alerts | Sort and filter the 13 prepared alerts, read their evidence and start an investigation |
+| Alerts | Sort and filter the 16 prepared alerts, read their evidence and start an investigation |
 | Cases | Follow the five steps of a case, read the findings and the verdict, then approve or reject the action |
 | Response | See the actions that wait for approval, the controls in force and who approved them |
 | Knowledge graph | Explore what is connected to a host or a user |

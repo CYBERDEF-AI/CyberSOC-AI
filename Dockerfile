@@ -39,7 +39,9 @@ RUN python -m pip install --no-cache-dir --constraint requirements/dev.txt '.[ap
     && install -d -m 0700 -o cybersoc -g cybersoc artifacts/agents artifacts/graph \
     && install -d -o cybersoc -g cybersoc artifacts/controls
 COPY configs/ configs/
-COPY scripts/agents/cases/brute-force.json scripts/agents/cases/brute-force.json
+COPY scripts/agents/cases/brute-force.json scripts/agents/cases/hidden-order.json \
+    scripts/agents/cases/infected-computer.json scripts/agents/cases/stolen-account.json \
+    scripts/agents/cases/
 COPY --from=dashboard /build/dist/ frontend/dist/
 USER cybersoc:cybersoc
 

@@ -349,8 +349,8 @@ If Ollama is off or the model is missing, the server still starts, and its log s
 - Employee portal (`src/cybersoc/portal/`) = the web server `app-01` of Aster Vale, in its own
   container. The sandbox writes the approved controls to one JSON file (`CYBERSOC_CONTROLS`)
   before it commits an action: what cannot be published is not executed. The portal can only
-  read this file, and refuses blocked addresses, disabled accounts, or everyone when `app-01`
-  is isolated. Agents never reach the portal. To see it work: [simulation guide](../simulation-guide.md).
+  read this file, and refuses blocked addresses, disabled accounts, isolated computers, or
+  everyone when `app-01` is isolated. IT and Security see the result on `/monitor`. Agents never reach the portal. To see it work: [simulation guide](../simulation-guide.md).
 - Inventory: `load_inventory(root)` reads the current hosts, users and networks of the
   internal release (about 5 s); load it once.
 - Pause and resume: LangGraph `interrupt()` + `SqliteSaver` checkpointer,
