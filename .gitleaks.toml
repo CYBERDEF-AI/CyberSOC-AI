@@ -1,0 +1,16 @@
+# Secret scan of the CI: https://github.com/gitleaks/gitleaks
+title = "CyberSOC-AI"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Sealed data releases, full of checksums"
+paths = ['^data/']
+
+[[allowlists]]
+description = "File checksums of the embedding model, and an invented password in a test"
+paths = [
+  '^src/cybersoc/vector_rag/embedding/encoder\.py$',
+  '^tests/retrieval/graph/test_graph_password\.py$',
+]

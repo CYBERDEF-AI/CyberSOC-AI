@@ -24,6 +24,8 @@ from cybersoc.data.evaluation import (
 )
 from cybersoc.data.validators.internal_release import RELEASE_PATH as INTERNAL_RELEASE_PATH
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE = ROOT / RELEASE_PATH
 PREVIOUS = RELEASE.with_name("aster-vale-evaluation-2026.12")

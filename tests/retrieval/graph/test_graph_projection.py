@@ -2,9 +2,13 @@
 
 import json
 
+import pytest
+
 from cybersoc.retrieval.checks import check_selection
 from cybersoc.retrieval.graph.project import manifest_selection, project, ref_id
 from cybersoc.retrieval.graph.selection import build_selection, read_selection, write_selection
+
+pytestmark = pytest.mark.release
 
 NODE_KEYS = {
     "ref",

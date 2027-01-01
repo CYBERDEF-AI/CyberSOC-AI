@@ -6,6 +6,8 @@ These tests load the corpus once per session (one to two minutes, about 1.2 GB) 
 
 from pathlib import Path
 
+import pytest
+
 from cybersoc.benchmark.cases import build_cases
 from cybersoc.benchmark.harness import run_benchmark
 from cybersoc.benchmark.scoring import load_truth
@@ -17,6 +19,8 @@ from cybersoc.retrieval.contracts import (
     RetrievedEvidence,
     RetrieverRun,
 )
+
+pytestmark = pytest.mark.release
 
 ROOT = Path(__file__).resolve().parents[2]
 

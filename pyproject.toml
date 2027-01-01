@@ -38,7 +38,7 @@ dev = [
     "langgraph==1.3.6",
     "langgraph-checkpoint-sqlite==3.2.0",
     "openai==3.76.1",
-    "pytest==9.0.2",
+    "pytest==9.0.3",
     "ruff==0.15.0",
     "zstandard==0.26.0",
 ]
@@ -56,6 +56,7 @@ namespaces = false
 minversion = "9.0"
 testpaths = ["tests", "evaluation/tests"]
 addopts = "--strict-config --strict-markers"
+markers = ["release: checks the sealed data releases, about 19 minutes on GitHub"]
 
 [tool.ruff]
 target-version = "py311"
