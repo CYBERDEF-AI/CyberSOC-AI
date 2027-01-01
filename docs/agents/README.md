@@ -17,25 +17,67 @@ Controlled Execution → Monitoring/Audit.
 
 ## 2. Workflow
 
+```mermaid
+flowchart TD
+    alert(["Alert with its first evidence"])
+    triage["<b>1. Triage</b><br/>Is it suspicious?<br/>How urgent?"]
+
+    subgraph box [" "]
+        investigation["<b>2. Investigation</b><br/>What do we know?"]
+        vector[("Vector index")]
+        neo4j[("Neo4j graph")]
+        rag["<b>RAG</b><br/>rules of policies<br/>and playbooks"]
+        kg["<b>Knowledge graph</b><br/>facts about the<br/>host and the users"]
+        intel["<b>Threat intelligence</b><br/>ATT&CK technique,<br/>exploited CVE"]
+        investigation --> vector
+        investigation --> neo4j
+        vector -- "65%" --> rag
+        neo4j -- "35%" --> rag
+        neo4j --> kg
+        neo4j --> intel
+    end
+
+    response["<b>3. Response</b><br/>Verdict, explanation,<br/>one proposed action"]
+    approval{{"<b>4. Human approval</b><br/>The workflow pauses"}}
+    executor["<b>5. Executor</b><br/>Checks the decision,<br/>the action and the target"]
+    executed(["Executed<br/>in the sandbox"])
+    rejected(["Rejected<br/>nothing changes"])
+    refused(["Refused<br/>nothing changes"])
+
+    alert --> triage --> investigation
+    rag --> response
+    kg --> response
+    intel --> response
+    response --> approval
+    approval -- "approve or reject" --> executor
+    executor -- "approved and valid" --> executed
+    executor -- "rejected by the analyst" --> rejected
+    executor -- "a check failed" --> refused
+
+    classDef model fill:#ede9fe,stroke:#7c3aed,color:#1f1147
+    classDef code fill:#e0f2fe,stroke:#0284c7,color:#082f49
+    classDef human fill:#fef3c7,stroke:#d97706,color:#451a03
+    classDef data fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    style box fill:transparent,stroke:#64748b
+    class triage,rag,response model
+    class investigation,kg,intel,executor code
+    class approval human
+    class alert,vector,neo4j,executed,rejected,refused data
 ```
-Alert (InvestigationInput)
-  -> Triage agent
-  -> Investigation agent --calls--> RAG helper
-                         --calls--> Knowledge graph helper
-                         --calls--> Threat intel helper
-  -> Response agent
-  -> Human approval (workflow pauses)
-  -> Sandbox executor (plain Python, no AI)
-  -> Audit log (records every step)
-```
+
+**Purple** = the language model answers. **Blue** = plain Python, no AI. **Yellow** = a person decides.
+**Grey** = data and results.
+
+Each step writes its result, or its error, to the audit log. An error in any step stops the case, and its status
+becomes `failed`.
 
 | Agent | Question | Receives | Uses | Gives back |
 |---|---|---|---|---|
 | Triage | Is it suspicious? How urgent? | the alert | SLM | suspicious yes/no, technique id from a menu of 22 or none, priority |
 | Investigation | What do we know? | alert + triage | the 3 helpers | findings with their references |
-| RAG helper | What do documents say? | the alert | vector retriever | short summary + refs |
-| KG helper | What is connected? | the alert | graph retriever (Neo4j) | short summary + refs |
-| Threat intel helper | Is it a known threat? | technique id | retriever, external domain | known or not, related malware, KEV |
+| RAG helper | Which company rules apply? | the alert | vector and graph retrievers, SLM | short summary of policies and playbooks + refs |
+| KG helper | What is connected? | the alert | graph retriever (Neo4j), no SLM | up to 5 facts + refs |
+| Threat intel helper | Is it a known threat? | technique id of a suspicious alert, CVE ids of the alert | graph retriever, external domain, no SLM | found or not in ATT&CK and CISA KEV |
 | Response | What is it, what do we do? | the whole case | SLM + allowed actions | verdict, explanation, severity, ONE action |
 
 How it works:
@@ -45,7 +87,8 @@ How it works:
 - A fixed LangGraph `StateGraph`. No LLM supervisor.
 - Investigation always calls all three helpers (fixed calls). Letting the SLM choose
   is an optional later test.
-- Each helper: prepare the request → search → summarise with the SLM.
+- Each helper prepares a request, searches, and returns a short summary. Only the RAG helper asks
+  the SLM to write it. The two others write exact facts with Python, so they cannot invent.
 - One SLM serves every agent.
 
 ## 3. Owners
@@ -153,9 +196,9 @@ Helpers as built (`src/cybersoc/agents/helpers/`):
 
 | Helper | Retriever | task | query | filters |
 |---|---|---|---|---|
-| RAG | vector | investigation | 7-line text | effective_at (`rag.py:51-54`) |
-| KG | graph | investigation | 7-line text | domains=internal, effective_at (`kg.py:56-59`) |
-| Threat intel | graph | question | the technique id, or a CVE id of the alert | domains=external, scopes=public (`threat_intel.py:63-70`) |
+| RAG | vector, joined with the results of the KG search (ranks weighted 65% and 35%) | investigation | 7-line text | effective_at; then only policies and playbooks are kept (`rag.py`, `search`) |
+| KG | graph | investigation | 7-line text | domains=internal, effective_at (`kg.py`, `retrieve`) |
+| Threat intel | graph | question | the technique id, or a CVE id of the alert | domains=external, scopes=public (`threat_intel.py`, `_ask`) |
 
 ## 6. Shared contracts
 
@@ -366,13 +409,16 @@ by the brief and the agent trajectory for LLMOps.
   Ollama through the OpenAI client, `base_url = http://localhost:11434/v1/`,
   temperature 0, seed 42, `reasoning_effort="none"`, max 512 tokens, context 4096.
 - One `base_url` setting: Qwen, Phi or a later fine-tuned model swap without code
-  changes. No fine-tuned model exists yet. One model at a time: every script checks
+  changes. One model at a time: every script checks
   Ollama's `/api/ps` first (`src/cybersoc/agents/ollama_status.py`).
+- A fine-tuned Qwen was tested with the hybrid search: 18/30 instead of 16/30, but it missed 6 of
+  the 8 attacks instead of 3. We kept the normal model ([results.md](results.md), test 9).
 - Structured output: every call sends the answer's JSON schema (`strict`) and checks the
   answer with Pydantic (`src/cybersoc/agents/llm.py`). No retry, no repair.
 - Prompt versions (`src/cybersoc/agents/prompts/`): `triage-v1`, `triage-v2` (the
   default of `run_triage` and of evaluation runs: the technique comes from a menu, see
-  below), `triage-v3` (as v2, but reasoning is the first key), `rag-v1` (Achraf),
+  below), `triage-v3` (as v2, but reasoning is the first key), `rag-v1` (the first
+  version of search), `rag-v2` (the default: it extracts the rules of policies and playbooks),
   `response-v2` (the explanation cites evidence `[E1]` and findings `[F2]`),
   `response-v3` (as v2, but the explanation is the first key), `response-v4` (the default: as v2, but it sees
   only the technique and priority of Triage; tested in [results.md](results.md)), `single-v1`.
@@ -401,8 +447,8 @@ What exists: `scripts/agents/evaluate.py` (command line) and
     helper, then the KG lines. No triage, no RAG summary, no threat intel.
 - Search options: `none` (no Neo4j, no vector files), `vector` (RAG), `graph` (KG, and
   threat intel in multi mode), `both`. The four options of the brief are the multi runs:
-  No-RAG = `none`, Vector = `vector`, Graph = `graph`, Hybrid = `both` (the agents combine
-  the two searches; it is not one hybrid search engine).
+  No-RAG = `none`, Vector = `vector`, Graph = `graph`, Hybrid = `both` (the RAG helper
+  joins the vector and graph rankings, and the KG helper uses the same graph search).
 - Leak check, before every Response or single call: no RAG passage and no KG or threat
   intel reference may be the case's own investigation, its conclusion or its human
   review. A leak stops the run. `check` runs the same check with no model; a case that
