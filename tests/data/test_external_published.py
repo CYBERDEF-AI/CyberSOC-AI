@@ -29,6 +29,8 @@ from cybersoc.data.validators.normalized import (
 from cybersoc.data.validators.soc import REVIEW_CUTOFF
 from cybersoc.data.validators.source_authority import SourceAuthority
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = datetime(2026, 12, 15, tzinfo=UTC)
 NEEDS_RAW = pytest.mark.skipif(

@@ -22,6 +22,8 @@ from cybersoc.data.corpus import (
 from cybersoc.data.schemas.normalized import AITAlertPayload
 from cybersoc.data.validators.cross_domain import check_cited_rows
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 SUPERSEDED = {
     "ait-ads-normalized-2026.12",

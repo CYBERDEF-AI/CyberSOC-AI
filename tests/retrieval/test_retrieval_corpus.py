@@ -24,6 +24,8 @@ from cybersoc.retrieval.contracts import (
     SelectionManifest,
 )
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = sorted((ROOT / "docs/retrieval/examples").glob("*.json"))
 
