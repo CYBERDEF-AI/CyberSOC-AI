@@ -984,30 +984,50 @@ TO DO
 
 ## Quick start
 
-You need Python 3.11 and Node.js. Run the commands from the root of the repository.
+Use Docker Engine with Docker Compose v2 or later. Run these commands from the repository root.
+Compose runs the dashboard, API, Neo4j and Ollama together. Python and Node.js are built into the
+container build.
 
-### Try the dashboard without a model
+1. Put the pinned full-corpus preparation, embeddings and BGE model in `artifacts/vector/`.
+   Use the team's copies or follow [the vector artifact instructions](docs/vector_rag/reproduce.md#2-get-the-inputs).
+   On Linux, if the owner of these files has a UID or GID other than 1000, set `CYBERSOC_UID`
+   and `CYBERSOC_GID` in `.env` before building.
+2. Create the local Neo4j secret once. This command preserves an existing secret.
 
-This mode uses the real workflow with invented answers. It needs no GPU, model or database.
+   ```sh
+   (
+     set -euC
+     umask 077
+     mkdir -p artifacts/container-secrets
+     chmod 700 artifacts/container-secrets
+     if [ ! -e artifacts/container-secrets/neo4j_auth ]; then
+       neo4j_password=$(openssl rand -hex 24)
+       printf 'neo4j/%s\n' "$neo4j_password" > artifacts/container-secrets/neo4j_auth
+       chmod 444 artifacts/container-secrets/neo4j_auth
+     fi
+   )
+   ```
 
-```sh
-python3.11 -m venv .venv
-.venv/bin/python -m pip install --constraint requirements/dev.txt -e '.[dev,api]'
-npm --prefix frontend ci && npm --prefix frontend run build
-.venv/bin/python -m cybersoc.api add-user NAME
-.venv/bin/python -m cybersoc.api --fake
-```
+3. Create the analyst login once. Use at least 12 ASCII characters for the password.
 
-Then open <http://127.0.0.1:8000> and log in with the name and password that you chose. The password needs at least
-12 characters.
+   ```sh
+   docker compose run --rm --no-deps --build app python -m cybersoc.api add-user analyst
+   ```
 
-### Run the real system
+4. Start the application.
 
-It also needs Ollama with `qwen3.5:4b-q4_K_M`, Neo4j with the graph, and the vector files. Follow these guides:
+   ```sh
+   docker compose up --build --wait
+   ```
 
-1. [Vector search files](docs/vector_rag/reproduce.md)
-2. [Knowledge graph](src/cybersoc/retrieval/graph/README.md)
-3. [Server and model](docs/agents/README.md#72-the-server-api-and-dashboard)
+   The first start downloads the Qwen model, projects the graph from the checked-in corpus,
+   and loads it into Neo4j. Allow several minutes after the model download for graph and vector
+   startup. Follow progress with `docker compose logs -f app ollama-model neo4j`.
+
+Open <http://127.0.0.1:8000> and sign in with the analyst account. Start an alert, inspect its
+findings and trace, and check the sandbox result after making a decision. Ollama uses CPU by
+default. Compose keeps the model, graph, cases, credentials and audit data in local volumes.
+`docker compose down` stops the stack and preserves those volumes.
 
 ### Run the checks
 

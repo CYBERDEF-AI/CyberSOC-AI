@@ -102,6 +102,10 @@ def create_app(
     # The documentation pages would answer without a login.
     app = FastAPI(title="CyberSOC-AI", docs_url=None, redoc_url=None, openapi_url=None)
 
+    @app.get("/health", status_code=204)
+    def health() -> Response:
+        return Response(status_code=204)
+
     @app.get("/alerts")
     def list_alerts(user: User) -> list[AlertSummary]:
         with _unavailable():
