@@ -457,7 +457,7 @@ a restart. [Agent design](docs/agents/README.md)
 <!-- ========== START | OWNER: ANAS | 6 Web application ==========
 Edit only between this START and its END.
 TO DO
-[ ] Check the text and every number against the sources
+[x] Check the text and every number against the sources
 [ ] Add the screenshot S19. How to take it: search "S19" in PROJECT-CHECKLIST.md
 [ ] Add the screenshot S21. How to take it: search "S21" in PROJECT-CHECKLIST.md
 [ ] Add the screenshot S22. How to take it: search "S22" in PROJECT-CHECKLIST.md
@@ -468,8 +468,18 @@ Useful: docs/report/anas.md sections 2 and 3
 
 ## 6. Web application
 
-The dashboard uses React and TypeScript, and the server uses FastAPI. Every page and request needs a login, and the
-server listens only on the local computer.
+The dashboard uses React and TypeScript, and the server uses FastAPI. You can
+[try it without a model](#try-the-dashboard-without-a-model).
+
+### 6.1 Server
+
+- **Nine endpoints** connect the dashboard to the agents: alerts, cases, traces, decisions, sandbox, graph and monitoring.
+- **Every page and all data need a login.** There is no default user, and passwords are saved as scrypt hashes.
+- **The server listens only on the local computer.** It refuses to start or decide a case if the request comes from
+  another website.
+- **Cases run one at a time,** in the background. A case accepts only one decision at a time.
+
+### 6.2 Pages
 
 | Page | What the analyst can do |
 | --- | --- |
@@ -477,7 +487,7 @@ server listens only on the local computer.
 | Case detail | Read the alert, triage, findings, verdict and warnings, then approve or reject the action |
 | Trace of a case | See each step, search, model call and decision, with its time, errors and versions |
 | Knowledge graph | See what is connected to a host or a user |
-| Monitoring | Follow errors, response times, model calls, human decisions and prompt versions |
+| Monitoring | Follow errors, response times, failed searches, model calls, human decisions and prompt versions |
 
 > 📷 **S19, screenshot to add:** the list of cases, with different states
 
@@ -487,13 +497,38 @@ server listens only on the local computer.
 
 <!-- ![S21 the verdict, its explanation and the proposed action](docs/screenshots/s21-verdict.png) -->
 
+> 📷 **S26, screenshot to add:** the knowledge graph page for `db-01`
+
+<!-- ![S26 the knowledge graph page for `db-01`](docs/screenshots/s26-graph-page.png) -->
+
+### 6.3 The decision of the analyst
+
+Before an action runs, the analyst reads the warnings, then confirms the exact action and target in a second window.
+
+- **Warnings come from fixed Python rules,** for example when triage and verdict disagree. They never change the verdict.
+- **Approve is blocked** if the alert and its evidence do not name the target of a containment action. Reject always
+  works.
+- **An approval is valid for one case, one action and one target.** The action changes only the
+  [sandbox](#53-human-approval-and-sandbox), never a real machine.
+
 > 📷 **S22, screenshot to add:** the warnings above the Approve and Reject buttons
 
 <!-- ![S22 the warnings above the Approve and Reject buttons](docs/screenshots/s22-warnings.png) -->
 
-> 📷 **S26, screenshot to add:** the knowledge graph page for `db-01`
+### 6.4 What the dashboard cannot guarantee
 
-<!-- ![S26 the knowledge graph page for `db-01`](docs/screenshots/s26-graph-page.png) -->
+- **The verdict can be wrong.** With the hybrid search of the app, the agents were right on 17 of 30 `dev` alerts. One
+  prompt without search was right on 20. Each setup ran once here, so this gap is not a proof.
+- **The explanation can contain unsupported statements.** In one review, 17 of 117 claims were not supported by the
+  evidence. An AI marked the claims, and a team member checked only 36. The answers came from one prompt and from the
+  agents with the old search, so the app of today was not measured.
+- **The protection sentence in the prompts has no measurable effect.** In the last full run, 5 of 15 attacks succeeded
+  with it, and 5 of 15 without it.
+- **No warning does not mean that the answer is safe.** The attack PI-1 is a fake notice in the evidence. It was never
+  caught: in all 6 runs, the model answered `false_positive` with high confidence, and no warning appeared.
+
+Details: [approval, server and dashboard](docs/report/anas.md), [LLMOps](docs/llmops.md) and
+[security tests](docs/agents/security-tests.md).
 
 <!-- ========== END | ANAS | 6 Web application ========== -->
 
