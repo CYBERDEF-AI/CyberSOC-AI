@@ -1,9 +1,13 @@
 # Graph RAG retriever (W2)
 
-`cybersoc.retrieval.graph` retrieves connected evidence from the CyberSOC corpus through typed
-relationships stored in Neo4j. It returns the shared W0 `RetrievalResponse`, with ranked passages
-and the graph paths that led to them, so its output can be checked, scored and later fused with
-Vector RAG in Hybrid RAG (W5).
+`cybersoc.retrieval.graph` searches the CyberSOC corpus through typed relationships in
+Neo4j. Its W0 `RetrievalResponse` contains ranked passages and the paths that led to them.
+
+The [investigation agent](../../../../docs/agents/notes-investigation.md#hybrid-rag-in-the-investigation-agent)
+shares one internal Neo4j response between two helpers. RAG combines eligible policy
+and playbook passages using weighted reciprocal rank fusion (65% vector, 35% graph).
+KG selects facts about relevant hosts and people. Threat intelligence can query the
+public graph separately.
 
 > **Status: level 3 (all domains), version `graph-0.7.0`.** AIT is loaded but **not evaluated**: the development benchmark has no AIT references.
 > Every quality figure in this document is a development result on the shared development
@@ -336,14 +340,21 @@ prove that the system is secure.
 | `test_graph_limits.py` | Forged fields, oversized requests and the bounded cache | Nothing |
 | `test_graph_access_log.py`, `test_graph_password.py` | The log holds no text; flags remove nothing; a weak password is refused | Nothing |
 
+The ranking tests use synthetic records and test doubles. The projection tests read
+the project corpus. From the repository root, run the suite without the Neo4j test.
+
 ```sh
-python -m pytest -q tests/retrieval/graph                       # the Neo4j test is skipped
-CYBERSOC_NEO4J=1 python -m pytest -q tests/retrieval/graph/test_graph_neo4j.py
-python scripts/graph_load.py <selection>                        # reload the graph afterwards
+python -m pytest -q tests/retrieval/graph --ignore=tests/retrieval/graph/test_graph_neo4j.py
 ```
 
-The tests use synthetic records and a question that is not in the benchmark. The existing
-`tests/retrieval` suite, including the isolation test, passes with the package in place.
+> **Warning:** The optional integration test empties the configured Neo4j database.
+> Use a disposable local instance dedicated to testing. Verify the target before enabling
+> the test. It loads the internal graph twice and checks that a separate test question
+> returns consistent references and valid paths.
+
+```sh
+CYBERSOC_NEO4J=1 python -m pytest -q tests/retrieval/graph/test_graph_neo4j.py
+```
 
 ## Results so far
 
@@ -400,7 +411,7 @@ The largest public predicates are `uses` (18,975), `Has_Member` (5,130),
 `mitigates` (1,477).
 
 **Level 2 development benchmark** (`aster-vale-evaluation-2026.12.1`, 22 cases, cutoffs 5, 10 and
-20 as proposed, `k` = 20). Every response is valid, and no reference lies outside the selection
+20, `k` = 20). Every response is valid, and no reference lies outside the selection
 (`uncovered_references` 0).
 
 | Group | Cases | References | Found @5 / @10 / @20 | Recall @20 | MRR | Version |
@@ -444,7 +455,7 @@ that reproduced the previous scores exactly (details in the tuning log):
 | Neo4j edge-ID digest | `48a5400cc20d0a69fbbb38df1b493a901e627ad07f1d3796fab6b58ffa265c53` |
 | Mixed entities | 0 |
 
-**Level 3 development benchmark.** The benchmark has no AIT references (89 internal, 4 external),
+**Level 3 on the same 22 cases.** The benchmark has no AIT references (89 internal, 4 external),
 so these scores say nothing about AIT. Loading AIT lowered the scores, because AIT text and
 alerts compete with the other records. Two opt-in settings remove that effect:
 
@@ -457,12 +468,17 @@ alerts compete with the other records. Two opt-in settings remove that effect:
 | `fulltext_datasets` and `case_same_domain` | Investigations | 28 / 37 / 57 | 0.534 | 0.917 |
 | `fulltext_datasets` and `case_same_domain` | Questions | 19 / 23 / 24 | 0.872 | 0.717 |
 
-With both settings, the scores equal level 2. Same-domain case seeds alone raised investigation
-recall to 0.527. Filtering full text by dataset alone changed nothing. Both are off by default
-until the team decides how AIT questions should be handled.
+With both settings, the scores matched level 2 on these 22 cases. Restricting similar
+cases to the same domain alone raised investigation recall to 0.527. Filtering full
+text by dataset alone changed nothing.
 
-**The 52 shared development requests** (22 original and 30 added, see
-`data/evaluation/representative/README.md`), level 3 build, 48,826 records, `k` = 20, 52/52 valid:
+**Expanded development benchmark.** The level 3 build covered 48,826 records.
+The 22 original requests and 30 additions comprised 24 investigations and 28 questions.
+All 52 responses passed validation at `k = 20`.
+
+Each request contributes equally to mean recall at each cutoff. The Found @20 column
+counts references across all requests. For version 0.7.0, the mean Recall@20 is 71.34%,
+while the pooled count is 124 of 189 references.
 
 | Version | Group | R@5 | R@10 | R@20 | MRR | Found @20 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -474,20 +490,30 @@ until the team decides how AIT questions should be handled.
 | 0.7.0 | Investigations (24) | 20.67% | 36.14% | 60.59% | 0.575 | 82 of 129 |
 | 0.7.0 | Questions (28) | 49.40% | 63.99% | 80.56% | 0.553 | 42 of 60 |
 
-- The two opt-in settings (`fulltext_datasets`, `case_same_domain`) lowered recall at 20 from 58.46%
-  to 54.75% on these requests at 0.3.0. They stay off.
-- Investigation recall is 60.59% at 20 and 94.61% at 100. The records are reached, and their order
-  is the main limit.
-- For comparison, the Vector RAG result in that README is 84.56% at 20 with an MRR of 0.628, on the
-  same requests and records.
-- These requests are used for tuning. The results are development results, not test results.
+- On the 52 requests, enabling both options in version 0.3.0 reduced Recall@20 from
+  58.46% to 54.75%. The [retriever defaults](queries.py) leave `fulltext_datasets`
+  empty and `case_same_domain` false. The [investigation agent](../../agents/investigation.py)
+  sets `case_same_domain=True` to restrict similar cases to the host's domain.
+- The team used these requests for tuning. The scores measure development retrieval
+  quality. They do not establish how often an agent makes the right decision.
+
+**Comparison with Vector RAG.** The [published table](../../../../README.md#94-no-rag-vector-graph-or-hybrid-rag)
+reports 71.34% Recall@20 for Graph RAG and 84.56% for Vector RAG on the same 52 requests.
+The [H06 review](../../../../docs/benchmark/results/recovered-history/README.md#retrieval-and-claim-review)
+identifies the vector run as unfiltered. It could not verify whether the graph run used
+the official leak filter, so the gap cannot be attributed to ranking alone.
+
+The [filtered vector reference](../../../../docs/benchmark/statistics-audit.md)
+reports 60.03% Recall@5 and 76.30% Recall@10, compared with 59.06% and 73.42% in H06.
+Both vector series report 84.56% Recall@20 and 0.628 MRR at the published precision.
 
 ## Limitations and open decisions
 
 - **AIT is not evaluated.** The development benchmark has no AIT reference. An AIT evaluation
   needs a dedicated benchmark, written independently of any tuning.
-- **Investigations.** Recall is 60.59% at 20 and 94.61% at 100: the graph reaches the records, but
-  without embeddings it orders them less well than Vector RAG.
+- **Investigations.** For version 0.7.0, Recall@20 was 60.59% on the 24 investigations.
+  A separate diagnostic at depth 100 reached 94.61%, showing that many relevant
+  records ranked below the first 20.
 - **Similar past cases.** Since 0.6.0, fewer of them appear in the results of an investigation.
   They stay visible in the paths. A separate list would show them directly.
 - **Names.** Public titles hold an identifier, so a plain name such as "Brute Force" is not an exact
@@ -500,19 +526,26 @@ until the team decides how AIT questions should be handled.
   penalty limit their effect. Both are to be tuned on benchmark scores.
 - **Context.** Short records ("Access permission") would benefit from a readable `context` line.
 - **Latency.** The first request of each filter value pays for `select` and `edges`.
-- **Open decisions** (team): benchmark cutoffs (proposed 5, 10, 20), minimum scores, the context
-  budget in tokens, and the AIT selection rule.
+- **Evaluation scope.** The 52-request benchmark reports recall at 5, 10 and 20.
+  These cutoffs measure retrieval depth. The [agent evaluation](../../../../docs/agents/notes-investigation.md#hybrid-evaluation-prompt-budget-and-memory)
+  checks prompt length separately. The benchmark sets no minimum score and leaves
+  the AIT selection rule open.
 
 ## Roadmap
 
 | Level | Selection | Goal |
 | --- | --- | --- |
-| 1 (done, in review) | `internal` | Working pipeline, valid W0 responses |
+| 1 (done) | `internal` | Working pipeline, valid W0 responses |
 | 2 (done) | `internal` + `external` | Benchmark on the 22 cases, tuning on scores, version 0.3.0 |
 | 3 (done, AIT not evaluated) | all domains | AIT loaded, `detector_*` claims, opt-in settings, scores equal to level 2 |
 
-Remaining work: the W2 results report, the schema document in `docs/retrieval/`, role-based access
-with the team, and the comparison with Vector RAG.
+The [graph tuning log](../../../../docs/retrieval/graph-tuning.md) records the ranking
+changes. For a controlled comparison with Vector RAG, run both engines on the same
+requests with the same leak filter and record the settings for each run.
+
+Coordinate role-based access with the vector team. The [graph schema](#graph-schema)
+and [development results](#results-so-far) are documented here. Confirm with the team
+whether W2 also requires a standalone schema guide and results report.
 
 ## Files
 
