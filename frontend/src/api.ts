@@ -26,6 +26,13 @@ export interface CaseSummary {
     action_executed: boolean; // from the sandbox, so it is right even if the case failed
 }
 
+interface InitialEvidence {
+    source: string;
+    observed_at: string;
+    available_at: string;
+    observation: string;
+}
+
 export interface AlertSummary {
     alert_id: string;
     source: string;
@@ -33,6 +40,11 @@ export interface AlertSummary {
     host: string;
     severity: string;
     can_start: boolean;
+    detector: string;
+    detected_at: string;
+    category: string;
+    observation: string;
+    initial_evidence: InitialEvidence[];
 }
 
 export interface CaseDetail {
@@ -54,12 +66,7 @@ export interface CaseDetail {
             observation: string;
         };
         assessment_at: string;
-        initial_evidence: {
-            source: string;
-            observed_at: string;
-            available_at: string;
-            observation: string;
-        }[];
+        initial_evidence: InitialEvidence[];
     } | null;
     triage: {
         suspicious: boolean;
@@ -184,7 +191,8 @@ export interface Monitoring {
     prompts: { version: string; sha256: string; use: string }[];
 }
 
-export type Sandbox = Record<string, string[]>;
+/** The active controls: each list, such as `blocked_ips`, and its targets. */
+export type Controls = Record<string, string[]>;
 export type Choice = "approve" | "reject";
 
 /** An answer that is not a success. Status 0 means that no answer arrived. */
@@ -197,13 +205,26 @@ export class ApiError extends Error {
     }
 }
 
+/** Where the browser keeps the session, and the event that says that it ended. */
+export const TOKEN = "cybersoc-session";
+export const SIGNED_OUT = "signed-out";
+
+function withToken(options: RequestInit): RequestInit {
+    const token = localStorage.getItem(TOKEN);
+    return token ? { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } } : options;
+}
+
 async function request<T>(path: string, options: RequestInit): Promise<T> {
     let response: Response;
     try {
-        response = await fetch(path, { cache: "no-store", ...options });
+        response = await fetch(path, { cache: "no-store", ...withToken(options) });
         if (response.ok) return (await response.json()) as T;
     } catch {
         throw new ApiError(0);
+    }
+    if (response.status === 401) {
+        localStorage.removeItem(TOKEN);
+        window.dispatchEvent(new Event(SIGNED_OUT));
     }
     // The API writes each 409 for the user. Any other text may be internal, so it is never shown.
     const body = response.status === 409 ? await response.json().catch(() => null) : null;
@@ -221,7 +242,7 @@ export const getCase = (id: string) => get<CaseDetail>(`/cases/${encodeURICompon
 export const getTrace = (id: string) =>
     get<CaseTrace>(`/cases/${encodeURIComponent(id)}/trace`);
 export const listAlerts = () => get<AlertSummary[]>("/alerts");
-export const getSandbox = () => get<Sandbox>("/sandbox");
+export const getControls = () => get<Controls>("/sandbox");
 export const getMonitoring = () => get<Monitoring>("/monitoring");
 /** The first search also checks the whole graph, so it may take longer. */
 export const searchGraph = (name: string) =>
@@ -233,6 +254,24 @@ const post = <T>(path: string, body: unknown) =>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
     });
+
+export interface Session {
+    username: string;
+    token: string | null;
+}
+
+export const getSession = () => get<Session>("/session");
+export async function signIn(username: string, password: string): Promise<Session> {
+    const session = await post<Session>("/session", { username, password });
+    if (session.token) localStorage.setItem(TOKEN, session.token);
+    return session;
+}
+/** The browser forgets the session at once, even if the server does not answer. */
+export async function signOut(): Promise<void> {
+    const options = withToken({ method: "DELETE" });
+    localStorage.removeItem(TOKEN);
+    await fetch("/session", options).catch(() => undefined);
+}
 
 export const startCase = (alertId: string) => post<CaseSummary>("/cases", { alert_id: alertId });
 
@@ -259,7 +298,7 @@ export function loadError(error: unknown): string {
 export function graphError(error: unknown): string {
     const status = error instanceof ApiError ? error.status : 0;
     if (status === 503)
-        return "The knowledge graph is not available. Start Neo4j, then search again.";
+        return "The knowledge graph is not available. Check the graph service, then search again.";
     if (status === 429) return "Too many searches at once. Try again in a moment.";
     if (status === 422) return "Use 1 to 100 characters.";
     if (status === 500) return "The search failed. The server log says why.";
@@ -269,7 +308,8 @@ export function graphError(error: unknown): string {
 export function startError(error: unknown): string {
     const status = error instanceof ApiError ? error.status : 0;
     if (status === 404) return "This alert does not exist.";
-    if (status === 409) return "This alert already has a case. It was not started again.";
+    if (error instanceof ApiError && status === 409)
+        return error.detail ?? "This alert already has a case. It was not started again.";
     if (status === 422) return "The API did not accept this request. Nothing was started.";
     return COMMON[status] ?? "It may not have started. Check the list of cases before trying again.";
 }
@@ -283,3 +323,18 @@ export function decisionError(error: unknown): string {
     if (status === 422) return "The API did not accept this request. Nothing was executed.";
     return COMMON[status] ?? "The result is unknown. Check the case below before trying again.";
 }
+
+export interface ActivityEvent {
+    event_id: string;
+    at: string;
+    case_id: string;
+    kind: string;
+    outcome: string | null;
+}
+
+interface ActivityPage {
+    events: ActivityEvent[];
+    next_cursor: string | null;
+}
+
+export const getActivity = (params: URLSearchParams) => get<ActivityPage>(`/activity?${params}`);

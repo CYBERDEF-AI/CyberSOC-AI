@@ -1,6 +1,6 @@
 # Collect and verify public sources
 
-Use the [Python 3.11 setup](../../README.md#setup) from the repository root.
+Use the [Python 3.11 setup](../getting-started.md#python-environment) from the repository root.
 A clean checkout includes the internal release and public manifests. For each
 absent source run its download command once. Existing targets are protected.
 The downloads total approximately 158 MB and expand to about 3 GiB.

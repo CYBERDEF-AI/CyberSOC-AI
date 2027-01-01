@@ -18,9 +18,11 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       CYBERSOC_HOST: "0.0.0.0"
+      CYBERSOC_LOCAL_NO_LOGIN: "${CYBERSOC_LOCAL_NO_LOGIN:-0}"
       CYBERSOC_OLLAMA_URL: "http://ollama:11434/v1/"
       CYBERSOC_NEO4J_URI: "bolt://neo4j:7687"
       CYBERSOC_NEO4J_AUTH_FILE: /run/secrets/neo4j_auth
+      CYBERSOC_CONTROLS: /app/artifacts/controls/controls.json
     secrets: [neo4j_auth]
     volumes:
       - type: bind
@@ -37,6 +39,7 @@ services:
           create_host_path: false
       - app-state:/app/artifacts/agents
       - graph-artifacts:/app/artifacts/graph
+      - controls:/app/artifacts/controls
     depends_on:
       neo4j:
         condition: service_healthy
@@ -93,6 +96,64 @@ services:
       ollama:
         condition: service_healthy
 
+  # The company that the SOC protects, in its own networks. It gets the approved controls in one
+  # file, which it can only read, and it cannot reach the SOC, its cases or its model.
+  #   docker compose up -d --build portal      http://127.0.0.1:8080 and /monitor
+  #   docker compose run --rm attacker         password guessing from 185.12.3.4, until Ctrl+C
+  portal:
+    profiles: [company]
+    build: &portal_build
+      context: .
+      target: portal
+      args:
+        APP_UID: ${CYBERSOC_UID:-1000}
+        APP_GID: ${CYBERSOC_GID:-1000}
+    image: &portal_image cybersoc-ai:portal
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:${PORTAL_PORT:-8080}:8080"
+    environment:
+      PORTAL_PASSWORD: ${PORTAL_PASSWORD:-}
+    volumes:
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - controls:/app/artifacts/controls:ro
+    networks:
+      company: {}
+      outside:
+        ipv4_address: 185.12.3.2
+        aliases: [app-01.astervale.example]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/monitor', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 6
+
+  attacker:
+    profiles: [company]
+    build: *portal_build
+    image: *portal_image
+    command: ["python", "-m", "cybersoc.portal.attacker"]
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 128m
+    networks:
+      outside:
+        ipv4_address: 185.12.3.4
+
   data:
     profiles: [tools]
     build:
@@ -124,8 +185,18 @@ services:
     mem_limit: 1g
     restart: "no"
 
+networks:
+  company:
+  # Six addresses around the one in the brute-force alert. `internal`: nothing leaves this network.
+  outside:
+    internal: true
+    ipam:
+      config:
+        - subnet: 185.12.3.0/29
+
 volumes:
   app-state:
+  controls:
   graph-artifacts:
   neo4j-data:
   ollama-models:

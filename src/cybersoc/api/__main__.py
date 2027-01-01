@@ -45,7 +45,7 @@ def main(arguments: list[str]) -> None:
     serve(users, options.fake, options.config)
 
 
-def serve(users: dict[str, str], fake: bool, config: Path) -> None:
+def serve(users: dict[str, str], fake: bool, config: Path, *, local_no_login: bool = False) -> None:
     from cybersoc.api.app import create_app
     from cybersoc.api.fake import fake_lookup
     from cybersoc.api.neighbours import neo4j_lookup
@@ -64,7 +64,15 @@ def serve(users: dict[str, str], fake: bool, config: Path) -> None:
         nullcontext(fake_lookup()) if fake else neo4j_lookup(Path(".")) as graph,
     ):
         origins = [f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"]
-        app = create_app(workflow, workflow.sandbox, users, origins, DASHBOARD, graph)
+        app = create_app(
+            workflow,
+            workflow.sandbox,
+            users,
+            origins,
+            DASHBOARD,
+            graph,
+            local_no_login=local_no_login,
+        )
         print(f"Open http://{HOST}:{PORT}", "with FAKE DATA" if fake else "", flush=True)
         try:
             uvicorn.Server(uvicorn.Config(app)).run(sockets=[server])
@@ -82,7 +90,12 @@ def fake_cases():
     with (
         TemporaryDirectory(ignore_cleanup_errors=True) as folder,
         open_workflow(
-            Path(folder), FAKE_ALERTS, FakeModel(2), fake_investigator(), inventory, "fake"
+            Path(folder),
+            FAKE_ALERTS,
+            FakeModel(2),
+            fake_investigator(),
+            inventory,
+            "fake",
         ) as workflow,
     ):
         yield workflow
@@ -119,6 +132,7 @@ def real_cases(config: Path):
                 "graph",
                 lambda: check_model(settings),
                 code,
+                Path(file) if (file := os.getenv("CYBERSOC_CONTROLS")) else None,
             )
         )
         yield workflow

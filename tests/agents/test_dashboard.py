@@ -120,10 +120,11 @@ def test_page_is_served_with_browser_rules(client):
     assert response.headers["x-content-type-options"] == "nosniff"
 
 
-def test_page_needs_a_login_and_its_scripts_do_not(client):
+def test_page_can_show_the_sign_in_and_the_data_needs_a_login(client):
     client.auth = None
-    response = client.get("/")
-    assert (response.status_code, response.headers["www-authenticate"][:5]) == (401, "Basic")
+    assert client.get("/").text == "<p>the page</p>"
+    response = client.get("/cases")
+    assert (response.status_code, response.headers["www-authenticate"]) == (401, "Bearer")
     script = client.get("/assets/index-1.js")
     assert script.text == "run()" and "javascript" in script.headers["content-type"]
 
@@ -145,7 +146,7 @@ def test_missing_dashboard_explains_the_build_and_the_api_works(tmp_path):
         assert client.get("/assets/index-1.js").status_code == 404
         assert len(client.get("/cases").json()) == 4
         client.auth = None
-        assert client.get("/").status_code == 401
+        assert client.get("/cases").status_code == 401
 
 
 def test_dashboard_tests_use_the_real_answers_of_the_api(tmp_path):

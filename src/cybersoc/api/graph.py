@@ -34,10 +34,12 @@ from cybersoc.agents.interfaces import Investigator
 from cybersoc.agents.llm import LLM
 from cybersoc.agents.sandbox import Inventory, Sandbox
 from cybersoc.agents.state import CONTAINMENT, Approval, Case, ExecutionResult, proposed_action
+from cybersoc.api.activity import ActivityKind, activity
 from cybersoc.api.alerts import Alerts
 from cybersoc.api.investigation import NOT_SEARCHED
 from cybersoc.api.model import InstalledModel, ModelNotReady
 from cybersoc.api.models import (
+    ActivityPage,
     AlertSummary,
     CaseDetail,
     CaseStatus,
@@ -137,6 +139,11 @@ class GraphWorkflow:
                 host=alert.alert.host,
                 severity=alert.alert.initial_severity,
                 can_start=alert_id not in blocked,
+                detector=alert.alert.source,
+                detected_at=alert.alert.detected_at,
+                category=alert.alert.category,
+                observation=alert.alert.observation,
+                initial_evidence=tuple(alert.initial_evidence),
             )
             for alert_id, alert in self.alerts.items()
         ]
@@ -174,6 +181,11 @@ class GraphWorkflow:
 
     def trace(self, case_id: str) -> CaseTrace:
         return self.events.read(case_id, self.source, self.path.parent / AUDIT)
+
+    def activity(
+        self, kind: ActivityKind | None, case: str | None, before: str | None, limit: int
+    ) -> ActivityPage:
+        return activity(self.events.path, self.sandbox.path, kind, case, before, limit)
 
     def monitoring(self) -> Monitoring:
         cases = self._cases()
@@ -487,9 +499,10 @@ def open_workflow(
     source: Source,
     check: Callable[[], InstalledModel | None] = lambda: None,
     code: Versions | None = None,
+    controls: Path | None = None,
 ) -> Iterator[GraphWorkflow]:
     """Everything about the cases is in `folder`: delete all of it, or nothing."""
-    sandbox = Sandbox(folder / "sandbox.sqlite")
+    sandbox = Sandbox(folder / "sandbox.sqlite", controls=controls)
     cases = folder / "cases.sqlite"
     trace = Trace(cases, code)
     run_id = f"api-{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
