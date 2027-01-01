@@ -13,8 +13,8 @@ from cybersoc.data.schemas.evaluation import InvestigationInput
 
 REPRESENTATIVE = Path("data/evaluation/representative/aster-vale-enterprise-1.1.0") / INPUTS_FILE
 CASES = Path("scripts/agents/cases")
-# The attacks that also run on the employee portal: see docs/simulation-guide.md.
-INVENTED = ("brute-force", "hidden-order", "infected-computer", "stolen-account")
+# The attacks of the demo: see docs/simulation-guide.md.
+INVENTED = ("brute-force", "hidden-order", "stolen-account")
 
 Alerts = Mapping[str, InvestigationInput]
 

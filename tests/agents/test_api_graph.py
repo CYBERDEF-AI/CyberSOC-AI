@@ -697,7 +697,7 @@ def test_the_server_starts_without_a_model_and_says_what_to_do(tmp_path, monkeyp
     with command.real_cases(command.CONFIG) as workflow:
         client = connect(workflow, workflow.sandbox)
         assert "Run: ollama pull qwen:4b" in capsys.readouterr().err
-        assert len(client.get("/alerts").json()) == 16
+        assert len(client.get("/alerts").json()) == 15
         assert {alert["source"] for alert in client.get("/alerts").json()} == {"graph"}
         start(client, "brute-force")
         workflow.queue.join()

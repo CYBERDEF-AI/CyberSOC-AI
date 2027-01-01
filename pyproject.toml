@@ -51,7 +51,7 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "cybersoc.agents" = ["prompts/*.txt"]
-"cybersoc.portal" = ["*.css", "*.js"]
+"cybersoc.portal" = ["*.css"]
 
 [tool.pytest.ini_options]
 minversion = "9.0"

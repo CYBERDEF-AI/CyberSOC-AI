@@ -9,7 +9,6 @@
 !src/**/*.py
 !src/cybersoc/agents/prompts/*.txt
 !src/cybersoc/portal/portal.css
-!src/cybersoc/portal/network.js
 !configs/
 !configs/data.yaml
 !configs/agents-dev.yaml
@@ -20,7 +19,6 @@
 !scripts/agents/cases/
 !scripts/agents/cases/brute-force.json
 !scripts/agents/cases/hidden-order.json
-!scripts/agents/cases/infected-computer.json
 !scripts/agents/cases/stolen-account.json
 !frontend/
 !frontend/package.json
