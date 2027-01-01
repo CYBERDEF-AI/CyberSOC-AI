@@ -187,8 +187,8 @@ docker compose --profile company down
 
 ## 7. Take the three screenshots of the report
 
-The [report](../README.md) has a place ready for three images. Use a browser window of 1600×900 or 1920×1080 with the
-zoom at 100%, and capture the page only: no browser tabs, no password and no personal folder.
+The [report](../README.md) shows three images of the demo. To take them again, use a browser window of 1600×900 or
+1920×1080 with the zoom at 100%, and capture the page only: no browser tabs, no password and no personal folder.
 
 | Image | File in `docs/screenshots/` | Place in the report |
 | --- | --- | --- |
@@ -206,15 +206,14 @@ After your decision, capture the case with the evidence that contains the order,
 
 **Image 3, after the recording**
 
-1. Investigate one more alert and decide. Reject at least one of your cases.
+1. Finish the two tests, so that the page has two cases.
 2. Open **AI monitoring**, then the **Agents** tab, and press **Reload**.
 3. Capture the page with the time per step.
 
 **Put them in the report**
 
-1. Save the three files with the exact names above.
-2. In `README.md`, search for `DEMO SCREENSHOT`. For each one, delete the line that starts with `<!--` and the line that
-   starts with `end`. The image line between them stays.
+1. Save the three files with the exact names above. They replace the current images.
+2. Read the caption under each image, and change it if your image shows something else.
 3. Look at the page on GitHub before you merge.
 
 The two other images of a case are already in the report. If you take `case-investigation.png` or `case-trace.png` again,
