@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
+import type { CaseDetail, TraceRow } from "./api";
 import { App } from "./App";
+import { stages } from "./components/Progress";
 import fixtures from "./fixtures.json";
 import { exact } from "./text";
 import { RELOAD_MS } from "./useLoad";
@@ -9,17 +11,23 @@ import { RELOAD_MS } from "./useLoad";
 type Answer = { status?: number; body?: unknown } | "offline" | Promise<{ body: unknown }>;
 
 const WAITING = fixtures.waiting;
+/** A case that has just started: no step has an answer yet. */
+const STARTED = { ...WAITING, status: "running", triage: null, findings: [], verdict: null, proposed_action: null };
 const UNKNOWN = "constructor"; // also the name of something that every object has
 
 /** Answers each address from its list, and repeats the last answer. */
 function serve(routes: Record<string, Answer[]>) {
     const all: Record<string, Answer[]> = {
         "/sandbox": [{ body: fixtures.emptySandbox }],
+        "/cases": [{ body: [] }],
+        "/alerts": [{ body: [] }],
+        "/monitoring": [{ body: fixtures.monitoring }],
         [TRACE]: [{ body: { ...fixtures.trace, rows: [] } }],
         ...routes,
     };
-    const fake = vi.fn(async (path: string, _options?: RequestInit) => {
-        const answers = all[path];
+    const fake = vi.fn(async (path: string, options?: RequestInit) => {
+        // The list of cases and the start of a case have the same address.
+        const answers = all[path === "/cases" && options?.method === "POST" ? START : path];
         if (!answers) throw new Error(`unexpected request: ${path}`);
         const answer = await (answers.length > 1 ? answers.shift()! : answers[0]);
         if (answer === "offline") throw new TypeError("Failed to fetch");
@@ -30,6 +38,7 @@ function serve(routes: Record<string, Answer[]>) {
     return fake;
 }
 
+const START = "POST /cases";
 const CASE = "/cases/DEMO-001";
 const DECISION = `${CASE}/decision`;
 const TRACE = `${CASE}/trace`;
@@ -37,12 +46,14 @@ const count = (fake: ReturnType<typeof serve>, path: string) =>
     fake.mock.calls.filter(([called]) => called === path).length;
 
 function open(hash = "#/cases/DEMO-001") {
-    window.location.hash = hash;
+    window.history.replaceState(null, "", hash || "#/");
     return render(<App />);
 }
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
-const buttons = () => screen.queryAllByRole("button");
+const buttons = () => screen.queryAllByRole<HTMLButtonElement>("button").filter((item) =>
+    item.matches(".approve, .reject") || item.closest("dialog"),
+);
 
 async function choose(name: "Approve" | "Reject") {
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
@@ -60,41 +71,54 @@ async function reloads(times: number) {
 }
 
 describe("case list", () => {
-    test("shows the cases, the fake label and the sandbox", async () => {
-        serve({ "/cases": [{ body: fixtures.cases }], "/sandbox": [{ body: fixtures.sandbox }] });
-        open("");
+    test("shows the cases, and the label of test data", async () => {
+        serve({ "/cases": [{ body: fixtures.cases }] });
+        open("#/cases");
         const link = await screen.findByRole("link", { name: "DEMO-001" });
         expect(link.getAttribute("href")).toBe("#/cases/DEMO-001");
-        expect(screen.getAllByText("FAKE DATA")).toHaveLength(4);
-        expect(screen.getAllByText("High")).toHaveLength(4);
+        expect(screen.getAllByText("Test data")).toHaveLength(4);
+        expect(within(screen.getByRole("table")).getAllByText("High")).toHaveLength(4);
         expect(screen.getAllByText("2026-12-20 09:00 UTC")).toHaveLength(4);
-        expect(screen.queryByText("NOT SEARCHED")).toBeNull();
-        expect(await screen.findByText("192.0.2.98")).toBeTruthy();
-        expect(buttons().map((item) => item.textContent)).toEqual(["Start case"]);
+        expect(screen.queryByText("Not searched")).toBeNull();
+        expect(button("Start case")).toBeTruthy();
     });
 
     test("does not call real data fake", async () => {
         serve({ "/cases": [{ body: [{ ...fixtures.cases[0], case_id: "DEMO-001", source: "graph" }] }] });
-        open("");
+        open("#/cases");
         await screen.findByRole("link", { name: "DEMO-001" });
-        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        expect(screen.queryByText("Test data")).toBeNull();
     });
 
     test("says when there is no case", async () => {
         serve({ "/cases": [{ body: [] }] });
-        open("");
+        open("#/cases");
         expect(await screen.findByText(/There is no case yet/)).toBeTruthy();
+    });
+
+    test("filters the queue by case text and status without another API request", async () => {
+        const fake = serve({ "/cases": [{ body: fixtures.cases }] });
+        open("#/cases");
+        await screen.findByRole("link", { name: "DEMO-001" });
+        fireEvent.change(screen.getByRole("searchbox", { name: "Search cases" }), {
+            target: { value: "demo-001" },
+        });
+        expect(screen.getByRole("link", { name: "DEMO-001" })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "DEMO-002" })).toBeNull();
+        fireEvent.click(button(/^Investigation failed/));
+        expect(screen.getByText("No matching cases")).toBeTruthy();
+        expect(count(fake, "/cases")).toBe(1);
     });
 
     test("reloads while a case is running", async () => {
         vi.useFakeTimers();
         const running = [{ ...fixtures.cases[0], status: "running" }];
         const fake = serve({ "/cases": [{ body: running }, { body: fixtures.cases }] });
-        open("");
+        open("#/cases");
         await act(() => vi.advanceTimersByTimeAsync(0));
-        expect(screen.getByText("Running")).toBeTruthy();
-        await reloads(5);
-        expect(screen.queryByText("Running")).toBeNull();
+        expect(screen.getByText("Investigating", { selector: ".badge" })).toBeTruthy();
+        await act(() => vi.advanceTimersByTimeAsync(10000));
+        expect(screen.queryByText("Investigating", { selector: ".badge" })).toBeNull();
         expect(count(fake, "/cases")).toBe(2);
     });
 });
@@ -108,19 +132,20 @@ describe("knowledge graph", () => {
 
     test("opens from the header and shows the connections", async () => {
         serve({ "/cases": [{ body: [] }], [address("ws-01")]: [{ body: fixtures.graph }] });
-        open("");
+        open("#/cases");
         const link = screen.getByRole("link", { name: "Knowledge graph" });
         expect(link.getAttribute("href")).toBe("#/graph");
         await act(async () => {
-            window.location.hash = "#/graph";
+            window.history.replaceState(null, "", "#/graph");
             window.dispatchEvent(new HashChangeEvent("hashchange"));
         });
         search(" ws-01 ");
         expect(await screen.findByRole("heading", { name: /ws-01\.astervale\.example/ })).toBeTruthy();
+        fireEvent.click(button("Table view"));
         expect(screen.getAllByRole("row")).toHaveLength(fixtures.graph.rows.length + 1);
         expect(screen.getByText("nadia.benali")).toBeTruthy();
         expect(screen.getByText("2026-07-01 00:00 UTC")).toBeTruthy();
-        expect(screen.getByText("FAKE DATA")).toBeTruthy();
+        expect(screen.getByText("Test data")).toBeTruthy();
         expect(screen.queryByText(/More results exist/)).toBeNull();
     });
 
@@ -134,20 +159,20 @@ describe("knowledge graph", () => {
         fireEvent.click(await screen.findByRole("button", { name: "ws-01.astervale.example" }));
         expect(await screen.findByText(/More results exist/)).toBeTruthy();
         expect(screen.queryByText(/Several names/)).toBeNull();
-        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        expect(screen.queryByText("Test data")).toBeNull();
     });
 
     test("says when nothing is found, and sends no empty search", async () => {
         const fake = serve({ [address("ws-99")]: [{ body: fixtures.graphNothing }] });
         open("#/graph");
         search("  ");
-        expect(fake).not.toHaveBeenCalled();
+        expect(fake.mock.calls.filter(([path]) => path.startsWith("/graph"))).toHaveLength(0);
         search("ws-99");
         expect(await screen.findByText("No host or user has this name.")).toBeTruthy();
     });
 
     test.each([
-        [503, /Start Neo4j, then search again/],
+        [503, /Check the graph service, then search again/],
         [429, /Too many searches/],
         [500, /The search failed/],
         [401, /not logged in/],
@@ -159,7 +184,7 @@ describe("knowledge graph", () => {
         expect((await screen.findByRole("alert")).textContent).toMatch(message);
         expect(screen.queryByText(/secret/)).toBeNull();
         search("ws-01"); // the next search works
-        expect(await screen.findByText("nadia.benali")).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "Nadia Benali" })).toBeTruthy();
         expect(screen.queryByRole("alert")).toBeNull();
     });
 
@@ -170,9 +195,9 @@ describe("knowledge graph", () => {
         open("#/graph");
         search("old");
         search("new");
-        await screen.findByText("nadia.benali");
+        await screen.findByRole("button", { name: "Nadia Benali" });
         await act(async () => finish({ body: fixtures.graphNothing }));
-        expect(screen.getByText("nadia.benali")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Nadia Benali" })).toBeTruthy();
     });
 
     test("shows the text of a record as text", async () => {
@@ -182,19 +207,20 @@ describe("knowledge graph", () => {
         serve({ [address("x")]: [{ body }] });
         open("#/graph");
         search("x");
-        expect((await screen.findAllByText(evil)).length).toBe(5);
+        fireEvent.click(await screen.findByRole("button", { name: "Table view" }));
+        expect((await screen.findAllByText(evil)).length).toBe(7);
         expect(document.querySelectorAll("img")).toHaveLength(0);
     });
 });
 
 describe("statuses", () => {
     const labels = [
-        ["running", "Running"],
-        ["waiting", "Waiting"],
+        ["running", "Investigating"],
+        ["waiting", "Awaiting approval"],
         ["executed", "Executed"],
         ["rejected", "Rejected"],
-        ["refused", "Refused"],
-        ["failed", "Failed"],
+        ["refused", "Action refused"],
+        ["failed", "Investigation failed"],
         [UNKNOWN, UNKNOWN],
         ["<b>new</b>", "<b>new</b>"],
     ];
@@ -213,7 +239,7 @@ describe("statuses", () => {
     test("an unknown status or severity does not break the list", async () => {
         const item = { ...fixtures.cases[0], status: UNKNOWN, severity: "extreme" };
         serve({ "/cases": [{ body: [item] }] });
-        open("");
+        open("#/cases");
         expect((await screen.findByText(UNKNOWN)).className).toBe("badge unknown");
         expect(screen.getByText("extreme")).toBeTruthy();
     });
@@ -239,6 +265,7 @@ describe("trace", () => {
     async function cells(trace: object) {
         serve({ [CASE]: [{ body: fixtures.afterExecuted }], [TRACE]: [{ body: trace }] });
         open();
+        fireEvent.click(await screen.findByRole("button", { name: "Trace" }));
         const table = await screen.findByRole("table", { name: "Trace" });
         const rows = within(table).getAllByRole("row").slice(1);
         return rows.map((item) => [...item.children].slice(1).map((cell) => cell.textContent));
@@ -248,15 +275,15 @@ describe("trace", () => {
         const rows = await cells(fixtures.trace);
         expect(rows.map(([what]) => what)).toEqual([
             "Case started",
-            "Step: triage",
+            "Triage",
             "Model call",
-            "Step: investigation",
-            "Step: response",
+            "Investigation",
+            "Response",
             "Model call",
             "Waiting for a decision",
             "Decision",
-            "Step: approval",
-            "Step: execute",
+            "Approval",
+            "Execute",
         ]);
         expect(rows[7].slice(1, 3)).toEqual(["waited 23.4 s", "Approved"]);
         expect(rows[9][2]).toBe("Executed");
@@ -285,9 +312,9 @@ describe("trace", () => {
         const prompt = "Prompt rag-v2, hash 111111111111Model qwen, digest not recorded";
         expect(rows).toEqual([
             ["Graph search", "1.5 s", "20 results", "Corpus corpus-1Index graph-042d, retriever graph-0.7.0"],
-            ["Vector search", "1.5 s", "1 result", missing],
+            ["Document search", "1.5 s", "1 result", missing],
             ["Threat intelligence search", "1.5 s", "100 results", missing],
-            ["Vector search", "1.5 s", "ServiceUnavailable", missing],
+            ["Document search", "1.5 s", "ServiceUnavailable", missing],
             ["Model call", "1.5 s", "The answer was too long", prompt],
             ["Approval blocked", "–", "The alert does not name the target", ""],
             ["Model not ready", "–", "The case failed before its first step", ""],
@@ -306,6 +333,7 @@ describe("trace", () => {
     test("a trace that cannot load does not hide the case", async () => {
         serve({ [CASE]: [{ body: WAITING }], [TRACE]: [{ status: 503 }] });
         open();
+        fireEvent.click(await screen.findByRole("button", { name: "Trace" }));
         expect(await screen.findByText(/The trace is not available/)).toBeTruthy();
         expect(button(/Approve/)).toBeTruthy();
     });
@@ -316,6 +344,7 @@ describe("trace", () => {
             [DECISION]: [{ status: 409, body: { detail: "Approve is blocked" } }],
         });
         open();
+        fireEvent.click(await screen.findByRole("button", { name: "Trace" }));
         expect(await screen.findByText("Not recorded.")).toBeTruthy();
         expect(count(fake, TRACE)).toBe(1);
         await confirm("Approve");
@@ -331,7 +360,7 @@ describe("running case", () => {
         open();
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(count(fake, CASE)).toBe(1);
-        expect(buttons()).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull();
         await act(() => vi.advanceTimersByTimeAsync(RELOAD_MS));
         expect(count(fake, CASE)).toBe(2);
         await act(() => vi.advanceTimersByTimeAsync(RELOAD_MS)); // one failure does not stop it
@@ -372,8 +401,8 @@ describe("decision", () => {
         serve({ [CASE]: [{ body: WAITING }] });
         open();
         await choose("Reject");
-        expect(button(/✓ Approve/).className).toBe("approve");
-        expect(button(/✕ Reject/).className).toBe("reject");
+        expect(button("Approve").className).toBe("approve");
+        expect(button("Reject").className).toBe("reject");
         expect(button("Yes, reject").className).toBe("reject");
     });
 
@@ -453,7 +482,7 @@ describe("decision", () => {
             "Refused, nothing was changed: not a valid target for isolate_host. " +
                 "This case is closed. To try again, start the alert again.",
         );
-        expect(buttons()).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull();
         expect(screen.getByRole("heading", { name: "Result" })).toBeTruthy();
         expect(count(fake, DECISION)).toBe(1);
     });
@@ -549,11 +578,11 @@ describe("a failed case whose action ran", () => {
         });
         const cases = [item("A", "failed", true), item("B", "failed", false), item("C", "executed", true)];
         serve({ "/cases": [{ body: cases }] });
-        open("");
-        const label = await screen.findByText("ACTION EXECUTED"); // exactly one
+        open("#/cases");
+        const [label] = await screen.findAllByText("Action executed");
         const row = within(label.closest("tr")!);
         expect(row.getByRole("link", { name: "A" })).toBeTruthy();
-        expect(row.getByText("Failed")).toBeTruthy();
+        expect(row.getByText("Investigation failed")).toBeTruthy();
     });
 
     test.each([false, true])("says so without its record (damaged: %s)", async (damaged) => {
@@ -574,7 +603,7 @@ describe("the decision record and damaged cases", () => {
         serve({ [CASE]: [{ body: { ...fixtures.afterExecuted, decided } }] });
         open();
         const result = (await screen.findByRole("heading", { name: "Result" })).parentElement!;
-        expect(within(result).getByText("Reject")).toBeTruthy();
+        expect(within(result).getByText("Rejected")).toBeTruthy();
         expect(within(result).getByText("<b>sara</b>")).toBeTruthy();
         expect(within(result).getByText(comment)).toBeTruthy();
         expect(result.querySelectorAll("img, b")).toHaveLength(0);
@@ -617,14 +646,14 @@ describe("the decision record and damaged cases", () => {
         expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(title);
         expect(screen.getByText(/damaged, or does not fit/)).toBeTruthy();
         expect(screen.queryByText(/This case failed/)).toBeNull();
-        expect(buttons()).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull();
     });
 
     test("a damaged case does not break the list", async () => {
         const lost = { title: null, host: null, detected_at: null, severity: null };
         const damaged = { ...fixtures.cases[0], ...lost, case_id: "BAD-1", status: "failed" };
         serve({ "/cases": [{ body: [damaged, ...fixtures.cases] }] });
-        open("");
+        open("#/cases");
         expect(await screen.findByRole("link", { name: "BAD-1" })).toBeTruthy();
         expect(screen.getByText("This case cannot be read.")).toBeTruthy();
         expect(screen.getByRole("link", { name: "DEMO-001" })).toBeTruthy();
@@ -647,16 +676,16 @@ describe("what was searched, and what failed", () => {
             "/cases": [{ body: [{ ...fixtures.cases[0], ...real }] }],
             [CASE]: [{ body: { ...WAITING, ...real, findings: EMPTY } }],
         });
-        const list = open("");
-        expect(await screen.findByText("NOT SEARCHED")).toBeTruthy();
+        const list = open("#/cases");
+        expect(await screen.findByText("Not searched")).toBeTruthy();
         list.unmount();
         open();
-        expect(await screen.findByText("NOT SEARCHED")).toBeTruthy();
+        expect(await screen.findByText("Not searched")).toBeTruthy();
         expect(screen.getByText("Nothing was searched.").parentElement!.textContent).toContain(
             "uses only the alert and its initial evidence",
         );
         expect(screen.getAllByText(/^Not searched: this part/)).toHaveLength(3);
-        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        expect(screen.queryByText("Test data")).toBeNull();
         expect(button(/Approve/)).toBeTruthy();
     });
 
@@ -664,7 +693,7 @@ describe("what was searched, and what failed", () => {
         serve({ [CASE]: [{ body: { ...WAITING, source: "graph" } }] });
         open();
         await screen.findByRole("heading", { name: "Findings" });
-        expect(screen.queryByText("NOT SEARCHED")).toBeNull();
+        expect(screen.queryByText("Not searched")).toBeNull();
         expect(screen.queryByText("Nothing was searched.")).toBeNull();
     });
 
@@ -686,16 +715,15 @@ describe("what was searched, and what failed", () => {
         open();
         expect(await screen.findByText(new RegExp(message))).toBeTruthy();
         expect(screen.getByText("Fake triage, no model was called.")).toBeTruthy();
-        expect(buttons()).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull();
     });
 });
 
 describe("start a case", () => {
     const ALERTS = fixtures.alerts.map((item) => ({ ...item, can_start: item.alert_id !== "DEMO-002" }));
-    const LIST = { body: [] as unknown[] };
 
     async function openAlerts() {
-        open("");
+        open("#/cases");
         fireEvent.click(await screen.findByRole("button", { name: "Start case" }));
         await screen.findByRole("button", { name: "Start DEMO-001" });
     }
@@ -709,8 +737,8 @@ describe("start a case", () => {
         const slow = new Promise<{ body: unknown }>((resolve) => (answer = resolve));
         const fake = serve({
             "/alerts": [{ body: ALERTS }],
-            "/cases": [LIST, slow],
-            [CASE]: [{ body: { ...WAITING, status: "running" } }],
+            [START]: [slow],
+            [CASE]: [{ body: STARTED }],
         });
         await openAlerts();
         expect(screen.queryByRole("button", { name: "Start DEMO-002" })).toBeNull();
@@ -721,7 +749,7 @@ describe("start a case", () => {
         expect(button("Start DEMO-003").disabled).toBe(true);
         await act(async () => answer({ body: started }));
         await waitFor(() => expect(window.location.hash).toBe("#/cases/DEMO-001"));
-        expect(await screen.findByText(/The analysis is running/)).toBeTruthy();
+        expect(await screen.findByText(/Triage is running/)).toBeTruthy();
         expect(starts(fake)).toHaveLength(1);
         const [, options] = starts(fake)[0];
         expect(JSON.parse(options!.body as string)).toEqual({ alert_id: "DEMO-001" });
@@ -739,7 +767,7 @@ describe("start a case", () => {
     ] as const)("%s has a clear message and reloads the alerts", async (status, message) => {
         const fake = serve({
             "/alerts": [{ body: ALERTS }],
-            "/cases": [LIST, status === "offline" ? "offline" : { status }],
+            [START]: [status === "offline" ? "offline" : { status, body: status === 409 ? { detail: "This alert already has a case." } : {} }],
         });
         await openAlerts();
         fireEvent.click(button("Start DEMO-001"));
@@ -757,15 +785,15 @@ describe("monitoring", () => {
 
     test("opens from the header and shows every part", async () => {
         serve({ "/cases": [{ body: [] }], "/monitoring": [{ body: fixtures.monitoring }] });
-        open("");
-        expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("href")).toBe(PAGE);
+        open("#/cases");
+        expect(screen.getByRole("link", { name: "AI monitoring" }).getAttribute("href")).toBe(PAGE);
         await act(async () => {
-            window.location.hash = PAGE;
+            window.history.replaceState(null, "", PAGE);
             window.dispatchEvent(new HashChangeEvent("hashchange"));
         });
-        expect(await screen.findByText("FAKE DATA")).toBeTruthy();
+        expect(await screen.findByText("Test data")).toBeTruthy();
         const number = (name: string) => screen.getByText(name).closest("div")!.lastChild!.textContent;
-        expect(["Executed", "Rejected", "Refused", "Failed"].map((name) =>
+        expect(["Executed", "Rejected", "Action refused", "Investigation failed"].map((name) =>
             screen.getAllByText(name)[0].closest("div")!.lastChild!.textContent,
         )).toEqual(["1 of 4", "1 of 4", "1 of 4", "1 of 4"]);
         expect(number("Approved")).toBe("2 of 3");
@@ -774,13 +802,17 @@ describe("monitoring", () => {
             "#/cases/DEMO-004",
         );
         expect(failed.getByText("The model server gave an error")).toBeTruthy();
+        fireEvent.click(button("Agents"));
         expect(table("Time per step").getAllByText("23.4 s").length).toBeGreaterThan(1);
+        fireEvent.click(button("Models and versions"));
         expect(table("Model calls").getByText("triage-v2")).toBeTruthy();
         const cells = (name: string, first: string) =>
             [...table(name).getByText(first).closest("tr")!.cells].map((cell) => cell.textContent);
+        fireEvent.click(button("Quality and safety"));
         // The three fake answers cite nothing, and their alerts name the targets.
         expect(cells("Answer checks", "response-v2").slice(1)).toEqual(["0 of 3", "3 of 3", "0 of 3"]);
         expect(screen.getByText(/Zero does not mean/)).toBeTruthy();
+        fireEvent.click(button("Agents"));
         expect(cells("Errors per step", "Response").slice(1)).toEqual([
             "0 of 4",
             "0 of 4",
@@ -788,14 +820,17 @@ describe("monitoring", () => {
             "0 of 4",
         ]);
         expect(cells("Time per step", "Response")[1]).toBe("3 of 4");
+        fireEvent.click(button("Tools"));
         expect(cells("Tool calls", "Model call")).toEqual([
             "Model call",
             "1 of 8",
+            "12.5%",
             "23.4 s",
             "The model server gave an error: 1",
         ]);
         expect(screen.getByText(/Every case has a trace/)).toBeTruthy();
         expect(number("Tries to approve: blocked")).toBe("0 of 2");
+        fireEvent.click(button("Models and versions"));
         const row = table("Prompt files").getByText("triage-v2").closest("tr")!;
         expect(row.textContent).toBe("triage-v2In use333333333333");
         expect(table("Prompt files").getByText("Evaluation only")).toBeTruthy();
@@ -809,7 +844,7 @@ describe("monitoring", () => {
         expect(await screen.findByText("Not in the audit log")).toBeTruthy();
         expect(screen.getAllByText("No step has run yet.")).toHaveLength(2);
         expect(screen.getByText("No answer to check yet.")).toBeTruthy();
-        expect(screen.queryByText("FAKE DATA")).toBeNull();
+        expect(screen.queryByText("Test data")).toBeNull();
         fireEvent.click(button("Reload"));
         expect(await screen.findByText("No case failed.")).toBeTruthy();
     });
@@ -818,7 +853,7 @@ describe("monitoring", () => {
         const errors = { errors: 2, invalid: 1, cut: 1, api: 0, other: 0 };
         const steps = [{ step: "triage", runs: 2, ...errors, median_ms: null, longest_ms: null }];
         serve({ "/monitoring": [{ body: { ...fixtures.monitoring, steps } }] });
-        open(PAGE);
+        open(PAGE + "?tab=agents");
         await screen.findByText("Time per step");
         expect(table("Time per step").getAllByText("–")).toHaveLength(2);
     });
@@ -840,16 +875,17 @@ describe("monitoring", () => {
 
     test("tool calls have a total, a median and the types of error", async () => {
         serve({ "/monitoring": [{ body: { ...fixtures.monitoring, tool_calls: TOOL_CALLS } }] });
-        open(PAGE);
+        open(PAGE + "?tab=tools");
         await screen.findByText("Tool calls");
         const rows = table("Tool calls").getAllByRole("row").slice(1) as HTMLTableRowElement[];
         expect(rows.map((row) => [...row.cells].map((cell) => cell.textContent))).toEqual([
-            ["Vector search", "0 of 4", "10.2 s", "None"],
-            ["Graph search", "2 of 5", "7.5 s", "Bad[U+202E]Error: 2"],
-            ["Threat intelligence search", "none recorded", "–", "–"],
+            ["Document search", "0 of 4", "0.0%", "10.2 s", "None"],
+            ["Graph search", "2 of 5", "40.0%", "7.5 s", "Bad[U+202E]Error: 2"],
+            ["Threat intelligence search", "none recorded", "—", "–", "–"],
             [
                 "Model call",
                 "3 of 3",
+                "100.0%",
                 "–",
                 "The model server gave an error: 2; The answer was too long: 1",
             ],
@@ -870,7 +906,7 @@ describe("monitoring", () => {
         }));
         const old = { tools, cases: 3, not_traced: 3, not_ready: 0, approvals: 0, blocked: 0 };
         serve({ "/monitoring": [{ body: { ...fixtures.monitoring, tool_calls: old } }] });
-        open(PAGE);
+        open(PAGE + "?tab=tools");
         expect(await screen.findByText("3 of 3 cases have no trace.")).toBeTruthy();
         expect(table("Tool calls").getAllByText("none recorded")).toHaveLength(4);
         expect(table("Tool calls").queryByText(/^0/)).toBeNull();
@@ -882,7 +918,7 @@ describe("monitoring", () => {
         const row = { answers: 5, unknown_ids: 1, no_ids: 2, containments: 3, targets_not_in_alert: 1 };
         const checks = [{ prompt_version: null, ...row }];
         serve({ "/monitoring": [{ body: { ...fixtures.monitoring, checks } }] });
-        open(PAGE);
+        open(PAGE + "?tab=quality");
         const cell = await screen.findByText("Not in the audit log");
         expect([...cell.closest("tr")!.cells].map((item) => item.textContent).slice(1)).toEqual([
             "1 of 5",
@@ -949,9 +985,9 @@ describe("attacker text", () => {
         const clean = () => {
             expect(document.querySelectorAll("img, script, iframe")).toHaveLength(0);
             for (const link of document.querySelectorAll("a"))
-                expect(link.getAttribute("href")).toMatch(/^#\//);
+                expect(link.getAttribute("href")).toMatch(/^#(?:\/|workspace$)/);
         };
-        const list = open("");
+        const list = open("#/cases");
         expect((await screen.findAllByText(EVIL)).length).toBeGreaterThan(5);
         clean();
         fireEvent.click(button("Start case"));
@@ -982,4 +1018,165 @@ describe("attacker text", () => {
                 /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write/,
             );
     });
+});
+
+test("the overview links its counts, and shows what is in force", async () => {
+    serve({
+        "/cases": [{ body: [{ ...fixtures.cases[0], status: "waiting" }, ...fixtures.cases.slice(1)] }],
+        "/sandbox": [{ body: fixtures.sandbox }],
+        "/activity?limit=7": [{ body: { events: [], next_cursor: null } }],
+    });
+    open("#/overview");
+    const link = await screen.findByRole("link", { name: /^Awaiting approval/ });
+    expect(link.getAttribute("href")).toBe("#/cases?status=waiting");
+    const controls = within(screen.getByRole("region", { name: "Active controls" }));
+    expect(controls.getByRole("link", { name: "192.0.2.98" }).getAttribute("href")).toBe("#/response?target=192.0.2.98");
+    expect(controls.getByText("Blocked IP")).toBeTruthy();
+});
+
+describe("the steps of a case", () => {
+    const at = (seconds: number) => new Date(Date.parse("2026-12-26T12:00:00Z") + seconds * 1000).toISOString();
+    const row = (kind: string, name: string | null, start: number, seconds: number | null, more = {}) => ({
+        ...fixtures.trace.rows[0], kind, name, started_at: at(start),
+        duration_ms: seconds === null ? null : seconds * 1000, results: null, error: null, outcome: null, ...more,
+    });
+    const TRIAGE = [row("case", null, 0, null), row("step", "triage", 0, 87)];
+    const WHOLE = [...TRIAGE, row("step", "investigation", 87, 103), row("step", "response", 190, 122)];
+    const states = (item: object, rows: object[]) =>
+        stages(item as CaseDetail, rows as TraceRow[]).map((stage) => stage.state);
+
+    test.each([
+        ["a started case", STARTED, TRIAGE.slice(0, 1), ["active", "pending", "pending", "pending", "pending"]],
+        ["a case after triage", STARTED, TRIAGE, ["done", "active", "pending", "pending", "pending"]],
+        ["a case that failed after triage", { ...STARTED, status: "failed" }, TRIAGE, ["done", "failed", "pending", "pending", "pending"]],
+        ["a waiting case", WAITING, WHOLE, ["done", "done", "done", "waiting", "pending"]],
+    ])("%s", (_, item, rows, expected) => {
+        expect(states(item, rows)).toEqual(expected);
+    });
+
+    test("a rejected or refused action never looks executed", () => {
+        for (const [item, status] of [[fixtures.rejected, "rejected"], [fixtures.refused, "refused"]] as const) {
+            const shown = states({ ...WAITING, status, action_executed: false, execution_result: item }, WHOLE);
+            expect(shown[3]).toBe(status === "rejected" ? "declined" : "done");
+            expect(shown[4]).toBe(status === "rejected" ? "skipped" : "failed");
+        }
+        expect(states(fixtures.afterExecuted, WHOLE)[4]).toBe("done");
+    });
+
+    test("a running case names its step, and the searches as they end", async () => {
+        const rows = [...TRIAGE, row("search", "graph", 87, 8.1, { results: 20 })];
+        serve({
+            "/cases": [{ body: [{ ...fixtures.cases[0], case_id: "DEMO-001", status: "running" }] }],
+            [CASE]: [{ body: { ...STARTED, triage: WAITING.triage } }],
+            [TRACE]: [{ body: { ...fixtures.trace, rows } }],
+        });
+        open();
+        expect(await screen.findByText(/^Investigation is running/)).toBeTruthy();
+        expect(screen.getByText("8.1 s")).toBeTruthy();
+        expect(screen.getAllByText("Appears when the response step ends.")).toHaveLength(2);
+    });
+});
+
+describe("where the result of an action shows", () => {
+    const executed = fixtures.afterExecuted;
+
+    test("the case reads the list of controls before it says verified", async () => {
+        serve({ [CASE]: [{ body: executed }], "/sandbox": [{ body: fixtures.sandbox }] });
+        open();
+        expect(await screen.findByText("192.0.2.98 is blocked")).toBeTruthy();
+        expect(await screen.findByText("Verified: it is now in the list of blocked IPs.")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "See all active controls" }).getAttribute("href")).toBe(
+            "#/response?target=192.0.2.98",
+        );
+    });
+
+    test.each([
+        ["missing from the list", { body: fixtures.emptySandbox }, /^Not verified: it is not in the list/],
+        ["not readable", { status: 503 }, /is not available, so this is not verified yet/],
+    ])("an action that is %s is never called verified", async (_, answer, message) => {
+        serve({ [CASE]: [{ body: executed }], "/sandbox": [answer] });
+        open();
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.queryByText(/^Verified/)).toBeNull();
+    });
+
+    test("the response page shows what waits and what is in force", async () => {
+        const list = (case_id: string, status: string) => ({ ...fixtures.cases[0], case_id, status });
+        serve({
+            "/cases": [{ body: [list("DEMO-002", "waiting"), list("DEMO-001", "executed")] }],
+            "/cases/DEMO-002": [{ body: { ...WAITING, case_id: "DEMO-002" } }],
+            [CASE]: [{ body: executed }],
+            "/sandbox": [{ body: fixtures.sandbox }],
+        });
+        open("#/response?target=192.0.2.98");
+        const table = within(await screen.findByRole("table", { name: "Active controls" }));
+        const shown = table.getByText("192.0.2.98").closest("tr")!;
+        expect(shown.textContent).toContain("Blocked IP");
+        expect(shown.textContent).toContain("anas");
+        expect(screen.getByRole("link", { name: /Review/ }).getAttribute("href")).toBe("#/cases/DEMO-002");
+        expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull(); // only with the evidence
+    });
+});
+
+test("closing the box gives the focus back to its button", async () => {
+    serve({ [CASE]: [{ body: WAITING }] });
+    open();
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    approve.focus();
+    await choose("Approve");
+    fireEvent.click(button("Cancel"));
+    expect(document.activeElement).toBe(approve);
+});
+
+test("grouped citations focus recorded evidence and mark missing references", async () => {
+    serve({ [CASE]: [{ body: {
+        ...WAITING, verdict: { ...WAITING.verdict, explanation: "Observed in [E1, F99]." },
+    } }] });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "[E1]" }));
+    const evidence = document.getElementById("evidence-E1");
+    expect(document.activeElement).toBe(evidence);
+    expect(evidence?.dataset.highlighted).toBe("true");
+    expect(screen.getByText(/F99.*unresolved/)).toBeTruthy();
+});
+
+test("activity links receipts back to their investigation", async () => {
+    serve({ "/activity?": [{ body: {
+        events: [{ event_id: "s1", at: "2026-12-20T09:00:00Z", case_id: "DEMO-001", kind: "result", outcome: "executed" }],
+        next_cursor: null,
+    } }] });
+    open("#/activity");
+    expect(await screen.findByText("Action result")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "DEMO-001" }).getAttribute("href")).toBe("#/cases/DEMO-001");
+});
+
+
+test("the alert queue works when the cases cannot load, supports keyboard selection and reconciles a start conflict", async () => {
+    const alerts = fixtures.alerts.slice(0, 2).map((alert, index) => ({
+        ...alert,
+        source: "graph",
+        can_start: true,
+        detector: index ? "Network sensor" : "Endpoint agent",
+        detected_at: `2026-12-2${index}T09:00:00Z`,
+        category: "authentication_anomaly",
+        observation: `Observation ${index + 1}`,
+        initial_evidence: WAITING.input.initial_evidence,
+    }));
+    serve({
+        "/alerts": [{ body: alerts }, { body: [{ ...alerts[0], can_start: false }, alerts[1]] }],
+        "/cases": ["offline"],
+        [START]: [{ status: 409, body: { detail: "A case already exists for this alert." } }],
+    });
+    open("#/");
+    const table = await screen.findByRole("table", { name: "Alerts" });
+    const [latest, earlier] = within(table).getAllByRole("button");
+    fireEvent.keyDown(latest, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(earlier);
+    expect(screen.getByText("Observation 1")).toBeTruthy();
+    fireEvent.click(button("Start investigation"));
+    expect((await screen.findByRole("alert")).textContent).toContain("A case already exists");
+    await screen.findByRole("link", { name: "View cases" });
+    expect(screen.queryByRole("button", { name: "Start investigation" })).toBeNull();
+    fireEvent.click(within(screen.getByRole("complementary", { name: "Detectors" })).getByRole("button", { name: /Network sensor/ }));
+    expect(within(table).getAllByRole("button")).toHaveLength(1);
 });

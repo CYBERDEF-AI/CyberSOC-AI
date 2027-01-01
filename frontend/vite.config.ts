@@ -24,10 +24,12 @@ export default defineConfig({
         strictPort: true,
         proxy: {
             "/alerts": proxy,
+            "/activity": proxy,
             "/cases": proxy,
             "/graph": proxy,
             "/monitoring": proxy,
             "/sandbox": proxy,
+            "/session": proxy,
         },
     },
     test: { environment: "jsdom", setupFiles: "src/setup.ts", restoreMocks: true },

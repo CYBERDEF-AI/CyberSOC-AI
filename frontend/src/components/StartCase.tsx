@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { listAlerts, loadError, startCase, startError } from "../api";
+import { useCases } from "../cases";
+import { casePage } from "../navigation";
+import { useDialog } from "../useDialog";
 import { useLoad } from "../useLoad";
-import { FakeLabel, Severity } from "./Badge";
+import { Severity, TestLabel } from "./Badge";
 
 /** A button that opens the list of alerts. After a start, the page of the new case opens. */
 export function StartCase() {
@@ -19,18 +22,22 @@ export function StartCase() {
 
 function Alerts({ close }: { close: () => void }) {
     const { data, error, reload } = useLoad(listAlerts);
+    const cases = useCases();
     const [starting, setStarting] = useState<string | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
-    const dialog = useRef<HTMLDialogElement>(null);
-
-    useEffect(() => dialog.current?.showModal(), []);
+    const [search, setSearch] = useState("");
+    const alerts = data?.filter((item) => [item.title, item.host, item.alert_id].some((value) =>
+        value.toLowerCase().includes(search.trim().toLowerCase()),
+    ));
+    const dialog = useDialog();
 
     async function start(alertId: string) {
         setStarting(alertId);
         setProblem(null);
         try {
             const started = await startCase(alertId);
-            window.location.hash = `#/cases/${encodeURIComponent(started.case_id)}`;
+            window.location.hash = casePage(started.case_id);
+            void cases.reload();
         } catch (failure) {
             setProblem(startError(failure));
             await reload();
@@ -41,7 +48,7 @@ function Alerts({ close }: { close: () => void }) {
     return (
         <dialog
             ref={dialog}
-            className="wide"
+            className="wide drawer"
             aria-labelledby="start"
             onCancel={(event) => {
                 event.preventDefault(); // Escape
@@ -49,25 +56,29 @@ function Alerts({ close }: { close: () => void }) {
             }}
         >
             <h2 id="start">Start a case</h2>
-            <p className="quiet">
-                The agents read the alert and propose one action. Nothing is executed before you
-                approve it. Cases run one at a time.
-            </p>
+            <p className="quiet">Choose an alert to investigate. No action runs without your approval.</p>
             {(problem || error !== undefined) && (
                 <p className="notice error" role="alert">
                     {problem ?? loadError(error)}
                 </p>
             )}
             {!data && error === undefined && <p className="quiet">Loading…</p>}
+            <label>
+                Search alerts
+                <input type="search" placeholder="Title, host or ID" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+            {alerts?.length === 0 && <p className="quiet">No alerts match your search.</p>}
             <ul className="alerts">
-                {data?.map((alert) => (
+                {alerts?.map((alert) => (
                     <li key={alert.alert_id}>
                         <div>
                             <strong>{alert.title}</strong>
-                            <div className="quiet">
-                                {alert.alert_id} · {alert.host}
+                            <div className="alert-line">
+                                <Severity value={alert.severity} />
+                                <code>{alert.host}</code>
+                                <code>{alert.alert_id}</code>
+                                <TestLabel source={alert.source} />
                             </div>
-                            <Severity value={alert.severity} /> <FakeLabel source={alert.source} />
                         </div>
                         {alert.can_start ? (
                             <button
@@ -83,7 +94,7 @@ function Alerts({ close }: { close: () => void }) {
                     </li>
                 ))}
             </ul>
-            <div className="buttons">
+            <div className="buttons end">
                 <button autoFocus disabled={starting !== null} onClick={close}>
                     Close
                 </button>

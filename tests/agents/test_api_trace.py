@@ -544,3 +544,22 @@ def test_code_version(tmp_path):
     assert len(clean.commit) == 40 and clean.files_changed is False
     (tmp_path / "file").write_text("two")
     assert code_version(tmp_path) == clean.model_copy(update={"files_changed": True})
+
+
+def test_activity_is_authenticated_filtered_and_uses_sandbox_receipts(tmp_path):
+    with server(tmp_path) as (workflow, api):
+        run(workflow, api)
+        assert api.get("/activity", auth=("wrong", "wrong")).status_code == 401
+        assert api.get("/activity", params={"kind": "result"}).json()["events"] == []
+        assert decide(api, comment="private analyst comment").json()["status"] == "executed"
+
+        first = api.get("/activity", params={"limit": 1}).json()
+        assert first["events"][0]["kind"] == "result"
+        assert first["events"][0]["outcome"] == "executed"
+        second = api.get("/activity", params={"before": first["next_cursor"]}).json()
+        assert {row["kind"] for row in second["events"]} == {"started", "waiting", "decision"}
+        filtered = api.get("/activity", params={"kind": "decision", "case": "demo-001"}).json()
+        assert len(filtered["events"]) == 1
+        assert filtered["events"][0]["outcome"] == "approve"
+        assert api.get("/activity", params={"case": "unknown"}).json()["events"] == []
+        assert "private analyst comment" not in str(first) + str(second)
