@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aster Vale: one way in for administrators</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1040px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">CyberSOC-AI</p>
+    <h1>Aster Vale: one way in for administrators</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1040 564" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aster-vale-network-title aster-vale-network-desc">
+<title id="aster-vale-network-title">Aster Vale: one way in for administrators</title>
+<desc id="aster-vale-network-desc">Eight workstations sit in the Corporate network and two in Management. Only the Management workstations administer the four servers. Engineers can only read.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker></defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="24" y="24" width="484" height="156" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="40" y="44" fill="#5a6580" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.08em">CORPORATE  10.10.10.0/24</text>
+<rect x="552" y="24" width="464" height="156" rx="8" fill="rgba(45,49,66,0.02)" stroke="#bf4520" stroke-width="0.8"/>
+<text x="568" y="44" fill="#bf4520" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.08em">MANAGEMENT  10.10.30.0/24</text>
+<rect x="24" y="324" width="992" height="176" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="40" y="486" fill="#5a6580" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.08em">SERVERS  10.10.20.0/24</text>
+<text x="1000" y="486" fill="#5a6580" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.08em">SURICATA SEES ONLY THIS NETWORK</text>
+<path d="M344,164 L344,228 Q344,236 336,236 L148,236 Q140,236 140,244 L140,358" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M396,260 a8,8 0 0,1 0,16" fill="none" stroke="#4f5d75" stroke-width="1.2"/>
+<path d="M396,164 V260 M396,276 L396,358" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M608,164 L608,260 Q608,268 600,268 L188,268 Q180,268 180,276 L180,358" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+<path d="M632,164 L632,284 Q632,292 624,292 L436,292 Q428,292 428,300 L428,358" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+<path d="M668,164 L668,358" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+<path d="M884,164 L884,358" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+<rect x="211" y="214" width="62" height="14" rx="2" fill="#f5f5f5"/>
+<text x="242" y="225" fill="#5a6580" font-size="11" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">READ ONLY</text>
+<rect x="403" y="205" width="62" height="14" rx="2" fill="#f5f5f5"/>
+<text x="434" y="216" fill="#5a6580" font-size="11" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">READ ONLY</text>
+<rect x="678" y="217" width="76" height="14" rx="2" fill="#f5f5f5"/>
+<text x="716" y="228" fill="#bf4520" font-size="11" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ADMINISTERS</text>
+<rect x="894" y="217" width="76" height="14" rx="2" fill="#f5f5f5"/>
+<text x="932" y="228" fill="#bf4520" font-size="11" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ADMINISTERS</text>
+<rect x="44" y="60" width="204" height="104" rx="6" fill="#f5f5f5"/><rect x="44" y="60" width="204" height="104" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(134,83) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" /> <path d="M7 20h10" /> <path d="M9 16v4" /> <path d="M15 16v4" /></g>
+<text x="146" y="124" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">5 office PCs</text>
+<text x="146" y="139" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Windows 11</text>
+<rect x="284" y="60" width="204" height="104" rx="6" fill="#f5f5f5"/><rect x="284" y="60" width="204" height="104" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(374,83) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" /> <path d="M7 20h10" /> <path d="M9 16v4" /> <path d="M15 16v4" /></g>
+<text x="386" y="124" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">3 developer PCs</text>
+<text x="386" y="139" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Ubuntu</text>
+<rect x="572" y="60" width="200" height="104" rx="6" fill="#f5f5f5"/><rect x="572" y="60" width="200" height="104" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(660,83) scale(1)" fill="none" stroke="#bf4520" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21v-2a4 4 0 0 1 4 -4h2" /> <path d="M22 16c0 4 -2.5 6 -3.5 6s-3.5 -2 -3.5 -6c1 0 2.5 -.5 3.5 -1.5c1 1 2.5 1.5 3.5 1.5" /> <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /></g>
+<text x="672" y="124" fill="#bf4520" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">admin-07</text>
+<text x="672" y="139" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Youssef Berrada</text>
+<rect x="796" y="60" width="200" height="104" rx="6" fill="#f5f5f5"/><rect x="796" y="60" width="200" height="104" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(884,83) scale(1)" fill="none" stroke="#bf4520" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21v-2a4 4 0 0 1 4 -4h2" /> <path d="M22 16c0 4 -2.5 6 -3.5 6s-3.5 -2 -3.5 -6c1 0 2.5 -.5 3.5 -1.5c1 1 2.5 1.5 3.5 1.5" /> <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /></g>
+<text x="896" y="124" fill="#bf4520" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">admin-08</text>
+<text x="896" y="139" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Sara Chraibi</text>
+<rect x="48" y="360" width="212" height="96" rx="6" fill="#f5f5f5"/><rect x="48" y="360" width="212" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(142,379) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3" /> <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2" /> <path d="M7 8l0 .01" /> <path d="M7 16l0 .01" /></g>
+<text x="154" y="420" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">app-01</text>
+<text x="154" y="435" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Nginx, Python</text>
+<rect x="292" y="360" width="212" height="96" rx="6" fill="#f5f5f5"/><rect x="292" y="360" width="212" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(386,379) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" /></g>
+<text x="398" y="420" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">db-01</text>
+<text x="398" y="435" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PostgreSQL 17.8</text>
+<rect x="536" y="360" width="212" height="96" rx="6" fill="#f5f5f5"/><rect x="536" y="360" width="212" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(630,379) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></g>
+<text x="642" y="420" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">dc-01</text>
+<text x="642" y="435" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Active Directory</text>
+<rect x="780" y="360" width="212" height="96" rx="6" fill="#f5f5f5"/><rect x="780" y="360" width="212" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<g aria-hidden="true" transform="translate(874,379) scale(1)" fill="none" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></g>
+<text x="886" y="420" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">soc-01</text>
+<text x="886" y="435" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Wazuh + Suricata</text>
+<text x="24" y="536" fill="#4f5d75" font-size="12.5" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">A Wazuh agent on the 10 workstations and on app-01, db-01 and dc-01 reports to soc-01.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
