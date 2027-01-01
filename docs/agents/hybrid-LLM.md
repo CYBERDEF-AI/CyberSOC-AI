@@ -1,78 +1,54 @@
-# One hybrid GPU run for PR 24
+# Historical GPU run for PR 24 • hybrid-1
 
-Run the new search once on the GPU machine used for the previous benchmark.
-Use the same Ollama settings and local model. Do not rerun `gpu_run.py`.
-The historical 15/30 is a comparison point. Check that the earlier inputs, prompts and model
-match before attributing a difference to search.
+[Test 8](results.md#test-8-the-agents-with-the-hybrid-search) evaluated hybrid search
+on 30 development alerts at commit [`91e1fc2`](https://github.com/CYBERDEF-AI/CyberSOC-AI/commit/91e1fc256b03a527273287fe497cc8883599f5a8).
+The agents answered 16 of 30 alerts correctly, compared with 15 of 30 for the
+[first search](gpu-run/README.md). Each setup ran once on the same GPU machine.
+RAG, graph filtering and threat intelligence changed together. The one-alert
+difference cannot establish a reliable gain or isolate the effect of one helper.
 
-## Prepare the machine
+**For a new evaluation**, follow the [benchmark guide](benchmark-guide.md#4-run-and-score-on-dev)
+and choose a fresh `--run-id`. The historical wrapper fixes the ID to `hybrid-1`
+and refuses to overwrite an existing run. Keep the original outputs intact.
 
-From a clean checkout with the existing local corpus, vector indexes, virtual environment
-and Neo4j graph, update the branch. Run these commands from the repository root.
+## Recorded setup
 
-```bash
-git switch agents/improve
-git pull --ff-only origin agents/improve
-source .venv/bin/activate
-git log -1 --oneline
-python -B scripts/agents/run_hybrid_LLM.py --check
-```
+| Setting | Value |
+| --- | --- |
+| Input | 30 official `dev/agents` alerts with the evaluation leak filter |
+| Model | `qwen3.5:4b-q4_K_M` on local Ollama, 4,096-token context |
+| Configuration | `configs/agents-dev.yaml`, `--mode multi --search both --runs 1` |
+| Prompts | `triage-v2`, `rag-v2` when passages qualified, `response-v4` |
+| Search | Vector retrieval and one shared internal Neo4j lookup per alert, with conditional public lookups |
+| Fusion | Weighted reciprocal rank fusion, 65% vector and 35% graph, rank constant 60 |
 
-Check that the output says `30 dev/agents alerts` and `Run directory already exists: False`.
-If the directory exists, keep it and read its content before running anything else.
-The offline check validates the input and filter fingerprints, prompt selection and RRF
-weights. It opens neither the model nor the search engines.
+The evaluation opened both retrievers in the main process. The later
+[D01 model comparison](../benchmark/results/roles-v3-dev-hybrid-20270101-1/README.md)
+used isolated retrieval. The two experiments followed different memory schedules.
 
-Start the existing local Neo4j service with the prepared graph. Wait until it is ready
-on `localhost:7687`. Start Ollama as in the previous GPU run. Use a 4,096-token context
-and only the Qwen model configured in `configs/agents-dev.yaml`. Check the GPU and Ollama.
+## How the run was recorded
 
-```bash
-nvidia-smi
-ollama list
-ollama ps
-```
+The [historical wrapper](../../scripts/agents/run_hybrid_LLM.py) used three stages.
 
-## Run once
+1. `--check` verified the input and filter fingerprints, alert count, prompts and
+   fusion settings offline. It also checked any existing case export against the
+   official inputs.
+2. `--run` used the prepared corpus, vector indexes and local Neo4j graph. It
+   requested the Neo4j password through a hidden prompt and called `evaluate.py`
+   with the settings above. After the first successful model call, Ollama reported
+   51.4% of the model allocated to GPU memory. This observation measures neither
+   peak memory nor GPU utilization.
+3. `--score` scored the saved outputs with the official `dev/alerts` scorer without
+   calling the model again. All 30 alerts counted, including one failed answer.
 
-```bash
-python -B scripts/agents/run_hybrid_LLM.py --run
-```
+## Published evidence
 
-Enter the Neo4j password at the hidden prompt. Do not put it in a command or a file.
-Allow time for the local indexes to load. The estimate of 15–20 minutes depends on the GPU.
-If the run stops, note the short error and the commit ID. Keep the partial directory
-for diagnosis and avoid starting a second run.
+- [Run summary](hybrid-results/hybrid-1/summary.json) records the commit, model
+  digest, context, GPU allocation, timings and prompt peaks. Peaks cover calls
+  that reported token usage.
+- [Aggregate scores](hybrid-results/hybrid-1/scores-aggregate.json) include accuracy,
+  macro F1 and action metrics. These totals cannot identify which alerts changed.
 
-The wrapper exports the 30 official `dev/agents` cases through the project's export function.
-It reuses an existing `artifacts/agents/cases/dev.jsonl` only if it matches those inputs.
-It calls `scripts/agents/evaluate.py` with the following arguments.
-
-```text
-run --cases artifacts/agents/cases/dev.jsonl --mode multi --search both
-    --config configs/agents-dev.yaml --run-id hybrid-1 --runs 1
-```
-
-This is the standard in-process search path, with the official leak filter, triage v2,
-hybrid RAG v2 when passages qualify, KG, conditional threat intelligence and response v4.
-It does not benchmark isolated retrieval. The wrapper prompts for the Neo4j credential and
-checks the GPU allocation and context after the first successful model call. The reported
-percentage is the share of the model in GPU memory at that moment, not peak GPU utilization.
-
-## Hand off the results
-
-The run directory is `artifacts/agents/eval/hybrid-1/`. Share only `summary.json` for the
-technical review. Keep settings, predictions, prompts, audit logs and checkpoints private.
-Do not commit the run directory or copy its raw contents into the repository.
-
-Score the completed run in the same checkout with this command, and share only
-`scores-aggregate.json`. It does not run the model again.
-
-```bash
-python -B scripts/agents/run_hybrid_LLM.py --score
-```
-
-The official `dev/alerts` scorer keeps all 30 alerts in the denominator. Compare the correct
-count, macro-F1, missed attacks, action metrics and failure count alongside the mean active
-time per alert. Prompt peaks cover calls with usage in the audit. An API error may have no
-token count. The aggregate files cannot identify individual alerts that gained or lost.
+Keep the local run directory `artifacts/agents/eval/hybrid-1/` private. Publish only
+the two aggregate reports. Keep predictions, prompts, audit logs, settings and
+checkpoints out of source control.
