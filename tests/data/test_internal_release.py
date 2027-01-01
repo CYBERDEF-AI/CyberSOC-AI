@@ -34,6 +34,8 @@ from cybersoc.data.validators.operations import RELEASE as OPERATIONS_RELEASE
 from cybersoc.data.validators.soc import REVIEW_CUTOFF, REVIEW_RELEASE, ingest_soc_history
 from cybersoc.data.validators.source_authority import ACTIVE_SOC_HISTORY
 
+pytestmark = pytest.mark.release
+
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -34,7 +34,7 @@ ormsgpack==1.13.1
 packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.0
-pytest==9.0.2
+pytest==9.0.3
 requests==2.34.2
 requests-toolbelt==1.0.0
 ruff==0.15.0

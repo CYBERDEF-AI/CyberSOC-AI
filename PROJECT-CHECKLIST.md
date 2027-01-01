@@ -565,7 +565,8 @@ latency, quality, hallucination and tool-call failures. **State: 🟡** Details:
 - [ ] Merge the pull request with the trace of each case.
 - [ ] After several cases, open the Monitoring page and check that the numbers are there.
 
-📷 **S18** GitHub Actions: a green run on `main`, with the two jobs `verify` and `dashboard`.
+📷 **S18** GitHub Actions: a green run on `main`, with the four jobs `code`, `dashboard`, `security` and
+`container`.
 <!-- ![S18 CI](docs/screenshots/s18-ci.png) -->
 
 The other screenshots of this part are S27 to S29, in section 13.
