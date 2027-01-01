@@ -2,7 +2,7 @@
 
 This directory connects the experiments already performed with the remaining measurements.
 The root [report](../../README.md#9-experiments) presents the main findings. Existing reports
-stay at their original paths; there is no second copy of their results here.
+stay at their original paths. A derived aggregate table links back to those sources.
 
 Preparation baseline: main at `18ffcc9`. This documentation change runs no model, retrieval
 benchmark, security evaluation or final test. Existing results are reused with their original
@@ -14,7 +14,9 @@ scope and limitations. The unsaved v3 trials are excluded from published results
    and which questions genuinely need another measurement.
 2. [Methodology](methodology.md): comparison settings, split rules and metric definitions.
 3. [Measurement checklist](measurements.md): current instrumentation and preparation work.
-4. [Result conventions](results/README.md): how to store future authorized experiments.
+4. [Recovered historical metrics](results/recovered-history/README.md): 18 configurations and
+   301 metric rows recovered offline, including precision/recall and saved model timings.
+5. [Result conventions](results/README.md): how to store future authorized experiments.
 
 ## Reuse before rerunning
 

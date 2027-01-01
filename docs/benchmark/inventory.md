@@ -22,6 +22,15 @@ H01 used the `hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M` model (digest prefix
 `d31742299266`); H04 used `qwen3.5:4b-q4_K_M` (`d8b0f5e9760c`). Do not
 collapse them into one bit-identical model because both names say Qwen/Q4_K_M.
 
+## Offline recovery completed
+
+[Recovered history](results/recovered-history/README.md) consolidates H01–H07 into 18
+configurations and 301 metric rows. H01/H02 use saved aggregate confusion matrices;
+H03–H05 use complete dev predictions. H06 preserves rounded published retrieval values;
+H07 summarizes existing claim grades. H08 remains linked at its original location.
+No models were rerun, no reserved check/final files opened, and no deleted v3 scores registered.
+Agent TTFT and peak workload RAM remain unavailable; H01 TTFT and throughput were recovered.
+
 ## Candidate with local artifacts
 
 The roles-v3 candidate is `qwen-soc-roles-v3:4b-q4_K_M`, digest

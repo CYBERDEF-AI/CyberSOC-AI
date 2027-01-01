@@ -26,14 +26,16 @@ Definitions and split rules are in [methodology.md](methodology.md).
 - [x] Report sections distinguish training setup from measured adapter evaluation.
 - [x] Recoverable H04 base settings and retrieval fingerprints are pinned in [reference-settings.json](reference-settings.json), without new inference or raw case publication.
 - [x] Deleted informal v3 trials are excluded from registered report results.
-- [x] No model run, new scores, figures or final/check inspection is part of this change.
+- [x] No model run, figures or reserved final/check inspection is part of this change.
+  Additional precision/recall metrics are derived offline from existing results.
 
 ## Stage 2: required before selecting a new run
 
-- [ ] Locate the private settings, responses and performance summaries for the selected
-  historical control; check their hashes and completeness without exposing raw SOC data.
-- [ ] Recover available TTFT, throughput and classification metrics from that saved evidence.
-  Historical TTFT averages may treat nulls as zero; check per-request coverage before reuse.
+- [x] Locate historical settings, responses and performance summaries; record source hashes
+  and verify complete 30-alert dev predictions without exporting raw SOC data.
+- [x] Recover available TTFT, throughput and classification metrics in the
+  [historical tables](results/recovered-history/README.md). Historical TTFT is summary-only;
+  per-request null coverage was not re-audited and remains a qualification.
 - [ ] Record the exact candidate identity, adapter/base lineage and tokenizer/template hash.
 - [ ] Freeze cases/order/hash, prompt hashes, retrieval versions, output validation and decoding
   settings in a copy of the settings template. Do not leave template values in measured output.

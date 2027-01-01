@@ -576,12 +576,16 @@ Twenty alerts, one prompt, one run per model, on a laptop with an RTX 3050 GPU o
 | Missed attacks | 2/6 | **0/6** |
 | Valid JSON at the first try | 8/20 | **20/20** |
 | Average time per alert | **3.79 s** | 7.84 s |
-| Tokens per second | **25.8** | 15.2 |
+| Tokens per second (end to end) | **25.8** | 15.2 |
+| Average first-token time | **0.427 s** | 0.971 s |
+| Average decode tokens per second | **28.89** | 17.33 |
 | Peak GPU memory | **2,781 MiB** | 3,053 MiB |
 
 We chose Qwen. It needs twice the time, but it is right twice as often, missed no attack and always respected the answer
 format. Its weak point is doubt: it recognized none of the four `undetermined` alerts and gave a confident answer instead.
-[Model benchmark](docs/slm/results.md)
+[Model benchmark](docs/slm/results.md). The first-token and decode-speed rows were recovered from the saved
+aggregate, without rerunning either model; per-request timing coverage was not re-audited.
+[Recovered metrics and provenance](docs/benchmark/results/recovered-history/README.md).
 
 <!-- OWNER: OUSSAMA | 9.3 Fine-tuning setup
 TO DO

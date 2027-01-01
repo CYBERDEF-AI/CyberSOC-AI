@@ -1,8 +1,8 @@
 # Result storage conventions
 
-There are no new experiment results in this directory. Historical runs remain at the
-locations in the [inventory](../inventory.md). Do not duplicate or move their files just to
-populate this directory.
+The [recovered history](recovered-history/README.md) contains derived aggregate metrics and
+source hashes from existing runs. No new inference was performed. Original historical files
+remain at the locations in the [inventory](../inventory.md); raw files were not duplicated or moved.
 
 For a later authorized recorded experiment:
 

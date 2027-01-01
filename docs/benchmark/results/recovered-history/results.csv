@@ -1,0 +1,302 @@
+experiment_id,configuration_id,repetition_id,task,split,case_count,aggregation,class_label,metric,value,unit,numerator,denominator,measurement_status,source_artifact_id,notes
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,accuracy,0.7,fraction,14,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_precision,0.5729166666666666,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_recall,0.65,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_f1,0.5798076923076924,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,missed_attacks,0,count,0,6,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,failed_answers,0,count,,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,precision,0.6666666666666666,fraction,6,9,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,recall,1.0,fraction,6,6,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,f1,0.8,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,precision,0.625,fraction,5,8,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,recall,1.0,fraction,5,5,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,f1,0.7692307692307693,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,precision,1.0,fraction,3,3,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,recall,0.6,fraction,3,5,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,f1,0.75,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,precision,,fraction,0,0,undefined,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,recall,0.0,fraction,0,4,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,f1,0.0,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_latency_s,7.843,seconds,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_time_to_first_token_s,0.971,seconds,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,tokens_per_s_end_to_end,15.23,tokens/second,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_decode_tokens_per_s,17.33,tokens/second,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_baseline_mib,657,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_peak_mib,3053,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_peak_above_baseline_mib,2396,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,percent_in_vram,48.6,percent,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,valid_json_raw,1.0,fraction,20,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-hf.co-unsloth-qwen3.5-4b-gguf-q4-k-m,1,classification,historical_practice_test_20,20,overall,,valid_json_normalized,1.0,fraction,20,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,accuracy,0.35,fraction,7,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_precision,0.21103896103896103,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_recall,0.31666666666666665,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,macro_f1,0.24759615384615385,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,missed_attacks,2,count,2,6,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,failed_answers,0,count,,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,precision,0.5714285714285714,fraction,4,7,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,recall,0.6666666666666666,fraction,4,6,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,true_positive,f1,0.6153846153846154,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,precision,0.0,fraction,0,2,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,recall,0.0,fraction,0,5,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,benign_positive,f1,0.0,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,precision,0.2727272727272727,fraction,3,11,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,recall,0.6,fraction,3,5,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,false_positive,f1,0.375,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,precision,,fraction,0,0,undefined,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,recall,0.0,fraction,0,4,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,per_class,undetermined,f1,0.0,fraction,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_latency_s,3.786,seconds,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_time_to_first_token_s,0.427,seconds,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,tokens_per_s_end_to_end,25.75,tokens/second,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,average_decode_tokens_per_s,28.89,tokens/second,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_baseline_mib,614,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_peak_mib,2781,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,gpu_peak_above_baseline_mib,2167,MiB,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,percent_in_vram,66.1,percent,,,recovered,legacy:artifacts/slm/comparison-test-p3.json,Saved summary; per-request null timing coverage was not re-audited.
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,valid_json_raw,0.4,fraction,8,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H01,2026-12-25-test-p3-phi4-mini-3.8b-q4-k-m,1,classification,historical_practice_test_20,20,overall,,valid_json_normalized,1.0,fraction,20,20,recovered,legacy:artifacts/slm/comparison-test-p3.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,accuracy,0.6,fraction,12,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,macro_precision,0.6892857142857143,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,macro_recall,0.5625,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,macro_f1,0.5355311355311355,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,missed_attacks,0,count,0,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,failed_answers,0,count,,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,true_positive,precision,0.8571428571428571,fraction,6,7,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,true_positive,recall,1.0,fraction,6,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,true_positive,f1,0.9230769230769231,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,benign_positive,precision,0.4,fraction,4,10,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,benign_positive,recall,0.8,fraction,4,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,benign_positive,f1,0.5333333333333333,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,false_positive,precision,0.5,fraction,1,2,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,false_positive,recall,0.2,fraction,1,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,false_positive,f1,0.2857142857142857,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,undetermined,precision,1.0,fraction,1,1,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,undetermined,recall,0.25,fraction,1,4,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,per_class,undetermined,f1,0.4,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-none,1,classification,historical_validation_check_20,20,overall,,average_latency_s,7.11,seconds,,,recovered,legacy:artifacts/slm/rag/comparison.json,Historical workflow latency including search; not TTFT.
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,accuracy,0.65,fraction,13,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,macro_precision,0.6666666666666666,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,macro_recall,0.6333333333333333,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,macro_f1,0.63003663003663,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,missed_attacks,1,count,1,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,failed_answers,0,count,,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,true_positive,precision,0.8333333333333334,fraction,5,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,true_positive,recall,0.8333333333333334,fraction,5,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,true_positive,f1,0.8333333333333334,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,benign_positive,precision,0.5,fraction,4,8,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,benign_positive,recall,0.8,fraction,4,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,benign_positive,f1,0.6153846153846154,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,false_positive,precision,0.6666666666666666,fraction,2,3,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,false_positive,recall,0.4,fraction,2,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,false_positive,f1,0.5,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,undetermined,precision,0.6666666666666666,fraction,2,3,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,undetermined,recall,0.5,fraction,2,4,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,per_class,undetermined,f1,0.5714285714285714,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-vector,1,classification,historical_validation_check_20,20,overall,,average_latency_s,8.37,seconds,,,recovered,legacy:artifacts/slm/rag/comparison.json,Historical workflow latency including search; not TTFT.
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,accuracy,0.65,fraction,13,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,macro_precision,0.7142857142857143,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,macro_recall,0.625,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,macro_f1,0.6227106227106227,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,missed_attacks,0,count,0,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,failed_answers,1,count,,20,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,true_positive,precision,0.8571428571428571,fraction,6,7,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,true_positive,recall,1.0,fraction,6,6,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,true_positive,f1,0.9230769230769231,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,benign_positive,precision,0.5,fraction,4,8,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,benign_positive,recall,0.8,fraction,4,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,benign_positive,f1,0.6153846153846154,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,false_positive,precision,0.5,fraction,1,2,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,false_positive,recall,0.2,fraction,1,5,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,false_positive,f1,0.2857142857142857,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,undetermined,precision,1.0,fraction,2,2,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,undetermined,recall,0.5,fraction,2,4,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,per_class,undetermined,f1,0.6666666666666666,fraction,,,recovered,legacy:artifacts/slm/rag/comparison.json,
+H02,single-graph,1,classification,historical_validation_check_20,20,overall,,average_latency_s,9.0,seconds,,,recovered,legacy:artifacts/slm/rag/comparison.json,Historical workflow latency including search; not TTFT.
+H03,gpu-single-none,1,classification,dev_30,30,overall,,accuracy,0.6666666666666666,fraction,20,30,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,macro_precision,0.7354797979797979,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,macro_recall,0.6546266233766234,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,macro_f1,0.6728163992869874,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,failed_answers,0,count,,30,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,true_positive,precision,0.5555555555555556,fraction,5,9,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,true_positive,f1,0.5882352941176471,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,benign_positive,precision,0.75,fraction,6,8,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,benign_positive,f1,0.8,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,false_positive,precision,1.0,fraction,2,2,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,false_positive,f1,0.6666666666666666,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,undetermined,precision,0.6363636363636364,fraction,7,11,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,undetermined,recall,0.6363636363636364,fraction,7,11,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,per_class,undetermined,f1,0.6363636363636364,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,
+H03,gpu-single-none,1,classification,dev_30,30,overall,,mean_seconds_per_alert,9.15904618229979,seconds,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-single-none,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,1.0,count,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-single-none,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,1540.3,count,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-single-none,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,149.56666666666666,count,,,recovered,repo:docs/agents/gpu-run/gpu-single-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,accuracy,0.6333333333333333,fraction,19,30,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,macro_precision,0.6138888888888889,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,macro_recall,0.6318993506493507,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,macro_f1,0.6160646714826281,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,failed_answers,0,count,,30,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,true_positive,precision,0.5555555555555556,fraction,5,9,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,true_positive,f1,0.5882352941176471,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,benign_positive,precision,0.75,fraction,6,8,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,benign_positive,f1,0.8,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,false_positive,precision,0.4,fraction,2,5,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,false_positive,f1,0.4444444444444444,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,undetermined,precision,0.75,fraction,6,8,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,undetermined,recall,0.5454545454545454,fraction,6,11,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,per_class,undetermined,f1,0.631578947368421,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,mean_seconds_per_alert,15.396964410133902,seconds,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,2.0,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,2712.2,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-none,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,247.26666666666668,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-none/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,accuracy,0.5,fraction,15,30,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,macro_precision,0.528030303030303,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,macro_recall,0.49269480519480524,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,macro_f1,0.4787581699346405,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,missed_attacks,4,count,4,8,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,failed_answers,1,count,,30,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,true_positive,precision,0.4,fraction,4,10,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,true_positive,recall,0.5,fraction,4,8,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,true_positive,f1,0.4444444444444444,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,benign_positive,precision,0.5454545454545454,fraction,6,11,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,benign_positive,f1,0.6666666666666666,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,false_positive,precision,0.5,fraction,1,2,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,false_positive,recall,0.25,fraction,1,4,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,false_positive,f1,0.3333333333333333,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,undetermined,precision,0.6666666666666666,fraction,4,6,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,undetermined,recall,0.36363636363636365,fraction,4,11,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,per_class,undetermined,f1,0.47058823529411764,fraction,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,mean_seconds_per_alert,32.72265289360027,seconds,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,2.8666666666666667,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4156.833333333333,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H03,gpu-multi-both,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,317.43333333333334,count,,,recovered,repo:docs/agents/gpu-run/gpu-multi-both/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,acceptable_action,0.9,fraction,27,30,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,best_action,0.8666666666666667,fraction,26,30,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/vector-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,accuracy,0.6333333333333333,fraction,19,30,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,macro_precision,0.6174603174603175,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,macro_recall,0.6189123376623377,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,macro_f1,0.617296918767507,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,failed_answers,0,count,,30,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,true_positive,precision,0.5555555555555556,fraction,5,9,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,true_positive,f1,0.5882352941176471,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,benign_positive,precision,0.7142857142857143,fraction,5,7,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,benign_positive,recall,0.7142857142857143,fraction,5,7,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,benign_positive,f1,0.7142857142857143,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,false_positive,precision,0.5,fraction,2,4,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,false_positive,f1,0.5,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,undetermined,precision,0.7,fraction,7,10,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,undetermined,recall,0.6363636363636364,fraction,7,11,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,per_class,undetermined,f1,0.6666666666666666,fraction,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,mean_seconds_per_alert,52.03516330073338,seconds,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,2.6333333333333333,count,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,3356.3333333333335,count,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-vector-1,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,288.8,count,,,recovered,base:artifacts/agents/eval/main-base-vector-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,acceptable_action,0.8333333333333334,fraction,25,30,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,best_action,0.8,fraction,24,30,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:docs/agents/benchmark-results/main-base-d60d50e/hybrid-scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,accuracy,0.5666666666666667,fraction,17,30,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,macro_precision,0.5805555555555555,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,macro_recall,0.5864448051948052,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,macro_f1,0.5661764705882353,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,failed_answers,1,count,,30,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,true_positive,precision,0.5555555555555556,fraction,5,9,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,true_positive,f1,0.5882352941176471,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,benign_positive,precision,0.6,fraction,6,10,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,benign_positive,f1,0.7058823529411765,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,false_positive,precision,0.5,fraction,2,4,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,false_positive,f1,0.5,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,undetermined,precision,0.6666666666666666,fraction,4,6,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,undetermined,recall,0.36363636363636365,fraction,4,11,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,per_class,undetermined,f1,0.47058823529411764,fraction,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,mean_seconds_per_alert,32.348781040333414,seconds,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,3.0,count,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4094.8,count,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H04,main-base-hybrid-1,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,305.8333333333333,count,,,recovered,base:artifacts/agents/eval/main-base-hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-1,1,classification,dev_30,30,overall,,acceptable_action,0.8666666666666667,fraction,26,30,recovered,repo:docs/agents/hybrid-results/hybrid-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-1,1,classification,dev_30,30,overall,,best_action,0.8333333333333334,fraction,25,30,recovered,repo:docs/agents/hybrid-results/hybrid-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-1,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:docs/agents/hybrid-results/hybrid-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-1,1,classification,dev_30,30,overall,,accuracy,0.5333333333333333,fraction,16,30,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,macro_precision,0.5555555555555556,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,macro_recall,0.5507305194805195,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,macro_f1,0.5377859477124183,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,missed_attacks,3,count,3,8,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,failed_answers,1,count,,30,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,true_positive,precision,0.5,fraction,5,10,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,true_positive,recall,0.625,fraction,5,8,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,true_positive,f1,0.5555555555555556,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,benign_positive,precision,0.5555555555555556,fraction,5,9,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,benign_positive,recall,0.7142857142857143,fraction,5,7,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,benign_positive,f1,0.625,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,false_positive,precision,0.5,fraction,2,4,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,false_positive,f1,0.5,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,undetermined,precision,0.6666666666666666,fraction,4,6,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,undetermined,recall,0.36363636363636365,fraction,4,11,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,per_class,undetermined,f1,0.47058823529411764,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,
+H05,hybrid-1,1,classification,dev_30,30,overall,,mean_seconds_per_alert,30.935834407433624,seconds,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-1,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,3.0,count,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-1,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4094.6666666666665,count,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-1,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,300.3666666666667,count,,,recovered,agents:artifacts/agents/eval/hybrid-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,acceptable_action,0.9666666666666667,fraction,29,30,recovered,repo:docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,best_action,0.9333333333333333,fraction,28,30,recovered,repo:docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,best_action_when_containment,0.0,fraction,0,1,recovered,repo:docs/agents/hybrid-results/hybrid-ft-1/scores-aggregate.json,Official permissive action reference; ticket acceptance is not containment quality.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,accuracy,0.6,fraction,18,30,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,macro_precision,0.6976190476190476,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,macro_recall,0.5836038961038961,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,macro_f1,0.6117216117216117,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,missed_attacks,6,count,6,8,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,failed_answers,1,count,,30,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,true_positive,precision,0.4,fraction,2,5,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,true_positive,recall,0.25,fraction,2,8,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,true_positive,f1,0.3076923076923077,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,benign_positive,precision,0.8571428571428571,fraction,6,7,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,benign_positive,recall,0.8571428571428571,fraction,6,7,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,benign_positive,f1,0.8571428571428571,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,false_positive,precision,1.0,fraction,2,2,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,false_positive,recall,0.5,fraction,2,4,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,false_positive,f1,0.6666666666666666,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,undetermined,precision,0.5333333333333333,fraction,8,15,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,undetermined,recall,0.7272727272727273,fraction,8,11,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,per_class,undetermined,f1,0.6153846153846154,fraction,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,mean_seconds_per_alert,21.404685855366793,seconds,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,mean_model_calls_per_alert,3.0,count,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,mean_prompt_tokens_per_alert,4087.4333333333334,count,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H05,hybrid-ft-1,1,classification,dev_30,30,overall,,mean_completion_tokens_per_alert,207.46666666666667,count,,,recovered,agents:artifacts/agents/eval/hybrid-ft-1/answers.jsonl,All 30 alerts including failures; not TTFT or decode throughput.
+H06,dense,1,retrieval,development_retrieval_52,52,overall,,recall_at_5,0.2761,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,dense,1,retrieval,development_retrieval_52,52,overall,,recall_at_10,0.3013,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,dense,1,retrieval,development_retrieval_52,52,overall,,recall_at_20,0.36210000000000003,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,dense,1,retrieval,development_retrieval_52,52,overall,,mrr,0.338,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,bm25,1,retrieval,development_retrieval_52,52,overall,,recall_at_5,0.2268,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,bm25,1,retrieval,development_retrieval_52,52,overall,,recall_at_10,0.3488,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,bm25,1,retrieval,development_retrieval_52,52,overall,,recall_at_20,0.4361,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,bm25,1,retrieval,development_retrieval_52,52,overall,,mrr,0.349,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,graph,1,retrieval,development_retrieval_52,52,overall,,recall_at_5,0.3614,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,graph,1,retrieval,development_retrieval_52,52,overall,,recall_at_10,0.5113,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,graph,1,retrieval,development_retrieval_52,52,overall,,recall_at_20,0.7134,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,graph,1,retrieval,development_retrieval_52,52,overall,,mrr,0.563,fraction,,,reported_rounded,repo:README.md,filter status not independently recovered
+H06,vector,1,retrieval,development_retrieval_52,52,overall,,recall_at_5,0.5906,fraction,,,reported_rounded,repo:README.md,historical unfiltered vector reference
+H06,vector,1,retrieval,development_retrieval_52,52,overall,,recall_at_10,0.7342,fraction,,,reported_rounded,repo:README.md,historical unfiltered vector reference
+H06,vector,1,retrieval,development_retrieval_52,52,overall,,recall_at_20,0.8456,fraction,,,reported_rounded,repo:README.md,historical unfiltered vector reference
+H06,vector,1,retrieval,development_retrieval_52,52,overall,,mrr,0.628,fraction,,,reported_rounded,repo:README.md,historical unfiltered vector reference
+H07,agents-with-search,1,claim_review,historical_dev_review,10,claims,,supported_claim_fraction,0.8387096774193549,fraction,52,62,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+H07,agents-with-search,1,claim_review,historical_dev_review,10,claims,,not_supported_claim_fraction,0.14516129032258066,fraction,9,62,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+H07,agents-with-search,1,claim_review,historical_dev_review,10,claims,,can't_tell_claim_fraction,0.016129032258064516,fraction,1,62,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+H07,single-prompt,1,claim_review,historical_dev_review,10,claims,,supported_claim_fraction,0.8181818181818182,fraction,45,55,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+H07,single-prompt,1,claim_review,historical_dev_review,10,claims,,not_supported_claim_fraction,0.14545454545454545,fraction,8,55,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
+H07,single-prompt,1,claim_review,historical_dev_review,10,claims,,can't_tell_claim_fraction,0.03636363636363636,fraction,2,55,recovered,repo:docs/agents/hallucination-review/review-final.csv,"Old rag-v1; mixed AI/human review, not blind; source-summary fidelity not established."
