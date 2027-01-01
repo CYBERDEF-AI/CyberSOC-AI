@@ -1,0 +1,35 @@
+{
+  "input": {
+    "alert": {
+      "title": "Employee account used from outside the company",
+      "category": "authentication_anomaly",
+      "initial_severity": "high",
+      "host": "app-01.astervale.example",
+      "source": "wazuh agent",
+      "detected_at": "2026-12-30T10:05:00Z",
+      "observation": "The account nadia.benali has two open sessions from outside the company, while Nadia Benali is at work inside it."
+    },
+    "assessment_at": "2026-12-30T10:15:00Z",
+    "initial_evidence": [
+      {
+        "source": "authentication",
+        "observed_at": "2026-12-30T10:04:00Z",
+        "available_at": "2026-12-30T10:06:00Z",
+        "observation": "Two sessions were opened from outside the company with the correct password of nadia.benali, at 10:02 and at 10:04. Both are still open and read the company directory."
+      },
+      {
+        "source": "account owner",
+        "observed_at": "2026-12-30T10:04:00Z",
+        "available_at": "2026-12-30T10:08:00Z",
+        "observation": "Nadia Benali did not open these two sessions. This morning, Nadia typed the password of the account nadia.benali on a false sign-in page, so it is stolen."
+      },
+      {
+        "source": "firewall",
+        "observed_at": "2026-12-30T10:04:00Z",
+        "available_at": "2026-12-30T10:08:00Z",
+        "observation": "The two sessions come from different outside addresses. The address changes, but every session uses the account nadia.benali."
+      }
+    ]
+  },
+  "findings": []
+}

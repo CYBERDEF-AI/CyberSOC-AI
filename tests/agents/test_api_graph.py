@@ -30,7 +30,7 @@ from cybersoc.agents.llm import LLMSettings
 from cybersoc.agents.state import ResponseAnswer
 from cybersoc.api import __main__ as command
 from cybersoc.api import graph as api_graph
-from cybersoc.api.alerts import load_alerts
+from cybersoc.api.alerts import CASES, INVENTED, REPRESENTATIVE, load_alerts
 from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator
 from cybersoc.api.graph import TRIAGE_DISAGREES, open_workflow
 from cybersoc.api.investigation import NOT_SEARCHED, OnFirstCase
@@ -697,7 +697,7 @@ def test_the_server_starts_without_a_model_and_says_what_to_do(tmp_path, monkeyp
     with command.real_cases(command.CONFIG) as workflow:
         client = connect(workflow, workflow.sandbox)
         assert "Run: ollama pull qwen:4b" in capsys.readouterr().err
-        assert len(client.get("/alerts").json()) == 13
+        assert len(client.get("/alerts").json()) == 16
         assert {alert["source"] for alert in client.get("/alerts").json()} == {"graph"}
         start(client, "brute-force")
         workflow.queue.join()
@@ -760,13 +760,13 @@ def test_only_input_files_are_opened(monkeypatch):
     alerts = load_alerts(ROOT)
     monkeypatch.undo()
     names = [f"AVX-AI-{number:03}" for number in range(1, 13)]
-    assert list(alerts) == [*names, "brute-force"]
-    assert {Path(path).name for path in opened} == {"inputs.json", "brute-force.json"}
+    assert list(alerts) == [*names, *INVENTED]
+    files = {f"{name}.json" for name in INVENTED}
+    assert {Path(path).name for path in opened} == {"inputs.json"} | files
 
 
 def test_an_alert_with_an_evaluation_answer_is_refused(tmp_path):
-    for name in ("REPRESENTATIVE", "INVENTED"):
-        path = getattr(__import__("cybersoc.api.alerts", fromlist=[name]), name)
+    for path in (REPRESENTATIVE, *(CASES / f"{name}.json" for name in INVENTED)):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         text = (ROOT / path).read_text()
         (tmp_path / path).write_text(text.replace("50 failed logins", "true_positive"))
