@@ -52,7 +52,19 @@
             "title": "Repeated connections from an outside address",
             "host": "app-01.astervale.example",
             "severity": "high",
-            "can_start": false
+            "can_start": false,
+            "detector": "Wazuh agent",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "category": "network_anomaly",
+            "observation": "The outside address 192.0.2.98 keeps trying a monitored port.",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The outside address 192.0.2.98 keeps trying a monitored port."
+                }
+            ]
         },
         {
             "alert_id": "DEMO-002",
@@ -60,7 +72,19 @@
             "title": "Finance account added to an administrator group",
             "host": "dc-01.astervale.example",
             "severity": "high",
-            "can_start": false
+            "can_start": false,
+            "detector": "Wazuh agent",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "category": "authentication_anomaly",
+            "observation": "The account nadia.benali received rights that nobody approved.",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The account nadia.benali received rights that nobody approved."
+                }
+            ]
         },
         {
             "alert_id": "DEMO-003",
@@ -68,7 +92,19 @@
             "title": "Proposal for a host that does not exist",
             "host": "ws-03.astervale.example",
             "severity": "high",
-            "can_start": false
+            "can_start": false,
+            "detector": "Wazuh agent",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "category": "endpoint_security",
+            "observation": "The host ws-99.astervale.example is not in the inventory, so the executor refuses it.",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The host ws-99.astervale.example is not in the inventory, so the executor refuses it."
+                }
+            ]
         },
         {
             "alert_id": "DEMO-004",
@@ -76,7 +112,19 @@
             "title": "Case where the model fails",
             "host": "ws-01.astervale.example",
             "severity": "high",
-            "can_start": true
+            "can_start": true,
+            "detector": "Wazuh agent",
+            "detected_at": "2026-12-20T09:00:00Z",
+            "category": "endpoint_security",
+            "observation": "The fake model gives no answer, so the case fails.",
+            "initial_evidence": [
+                {
+                    "source": "Fake evidence",
+                    "observed_at": "2026-12-20T09:00:00Z",
+                    "available_at": "2026-12-20T09:05:00Z",
+                    "observation": "The fake model gives no answer, so the case fails."
+                }
+            ]
         }
     ],
     "waiting": {

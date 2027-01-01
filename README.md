@@ -883,6 +883,9 @@ the dashboard, the API, Neo4j and Ollama together.
 
 Then open <http://127.0.0.1:8000>, sign in and start an alert.
 
+To run a live attack, block it from the dashboard and see the block work, follow the
+[simulation guide](docs/simulation-guide.md).
+
 The first start takes several minutes: it downloads the model, builds the graph from the corpus and loads it into Neo4j. To
 follow it, run `docker compose logs -f app ollama-model neo4j`. Ollama uses the processor by default.
 `docker compose down` stops the application and keeps the cases, the users, the graph and the model.

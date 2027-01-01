@@ -1,6 +1,7 @@
 """Initialize the persistent Compose graph before serving the real application."""
 
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -38,7 +39,9 @@ def prepare_graph(root: Path) -> None:
 def main() -> None:
     if not (DASHBOARD / "index.html").is_file():
         raise SystemExit("The application image is missing the built dashboard.")
-    if not (users := load_users(USERS)):
+    local_no_login = os.getenv("CYBERSOC_LOCAL_NO_LOGIN") == "1"
+    users = {} if local_no_login else load_users(USERS)
+    if not local_no_login and not users:
         raise SystemExit(
             "Create a dashboard user first: docker compose run --rm --no-deps --build "
             "app python -m cybersoc.api add-user analyst"
@@ -48,7 +51,7 @@ def main() -> None:
         prepare_graph(Path.cwd())
     except (ModelNotReady, OSError, RuntimeError, ValueError) as problem:
         raise SystemExit(f"Cannot initialize CyberSOC-AI: {problem}") from problem
-    serve(users, False, CONFIG)
+    serve(users, False, CONFIG, local_no_login=local_no_login)
 
 
 if __name__ == "__main__":

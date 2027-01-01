@@ -3,7 +3,15 @@
 from typing import Protocol
 
 from cybersoc.agents.state import Approval, ExecutionResult
-from cybersoc.api.models import AlertSummary, CaseDetail, CaseSummary, CaseTrace, Monitoring
+from cybersoc.api.activity import ActivityKind
+from cybersoc.api.models import (
+    ActivityPage,
+    AlertSummary,
+    CaseDetail,
+    CaseSummary,
+    CaseTrace,
+    Monitoring,
+)
 
 
 class Conflict(Exception):
@@ -18,6 +26,10 @@ class Workflow(Protocol):
     def get_case(self, case_id: str) -> CaseDetail | None: ...
 
     def trace(self, case_id: str) -> CaseTrace: ...
+
+    def activity(
+        self, kind: ActivityKind | None, case: str | None, before: str | None, limit: int
+    ) -> ActivityPage: ...
 
     def monitoring(self) -> Monitoring: ...
 

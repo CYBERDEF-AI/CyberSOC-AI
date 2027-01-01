@@ -13,7 +13,14 @@ from fastapi.testclient import TestClient
 from cybersoc.agents.sandbox import Inventory
 from cybersoc.api import __main__ as command
 from cybersoc.api.app import create_app
-from cybersoc.api.auth import add_user, check_password, hash_password, load_users
+from cybersoc.api.auth import (
+    SESSION_SECONDS,
+    Sessions,
+    add_user,
+    check_password,
+    hash_password,
+    load_users,
+)
 from cybersoc.api.fake import FAKE_ALERTS, FakeModel, fake_investigator, fake_lookup
 from cybersoc.api.graph import open_workflow
 
@@ -66,7 +73,8 @@ def sandbox(workflow):
 def connect(workflow, sandbox, users=USERS, auth=("anas", PASSWORD), graph=None):
     graph = graph or fake_lookup()
     client = TestClient(
-        create_app(workflow, sandbox, users, [SITE], Path("no-dashboard"), graph), base_url=SITE
+        create_app(workflow, sandbox, users, [SITE], Path("no-dashboard"), graph),
+        base_url=SITE,
     )
     client.auth = auth
     return client
@@ -84,6 +92,29 @@ def send(client, method, path):
 def approvals(sandbox):
     with closing(sqlite3.connect(sandbox.path)) as db:
         return [json.loads(row[0]) for row in db.execute("SELECT approval FROM attempts")]
+
+
+def test_alert_queue_projects_only_prepared_inputs_without_case_history(tmp_path):
+    with open_fake(tmp_path) as workflow, connect(workflow, workflow.sandbox) as client:
+        assert client.get("/cases").json() == []
+        alerts = client.get("/alerts").json()
+        assert len(alerts) == len(FAKE_ALERTS)
+        for row in alerts:
+            prepared = FAKE_ALERTS[row["alert_id"]].model_dump(mode="json")
+            alert = prepared["alert"]
+            assert row == {
+                "alert_id": row["alert_id"],
+                "source": "fake",
+                "title": alert["title"],
+                "host": alert["host"],
+                "severity": alert["initial_severity"],
+                "can_start": True,
+                "detector": alert["source"],
+                "detected_at": alert["detected_at"],
+                "category": alert["category"],
+                "observation": alert["observation"],
+                "initial_evidence": prepared["initial_evidence"],
+            }
 
 
 def test_list_marks_every_case_as_fake(client):
@@ -105,7 +136,11 @@ def test_list_marks_every_case_as_fake(client):
 
 def test_detail_shows_the_case_and_marks_it_as_fake(client):
     case = client.get("/cases/DEMO-001").json()
-    assert (case["source"], case["status"], case["execution_result"]) == ("fake", "waiting", None)
+    assert (case["source"], case["status"], case["execution_result"]) == (
+        "fake",
+        "waiting",
+        None,
+    )
     assert case["proposed_action"]["target"] == "192.0.2.98"
     assert case.keys() >= {"input", "triage", "findings", "verdict"}
 
@@ -128,10 +163,17 @@ def test_reject_changes_nothing(client):
 
 
 def test_refused_case_is_final(client):
-    body = {"action": "isolate_host", "target": "ws-99.astervale.example", "decision": "approve"}
+    body = {
+        "action": "isolate_host",
+        "target": "ws-99.astervale.example",
+        "decision": "approve",
+    }
     assert client.post("/cases/DEMO-003/decision", json=body).json()["status"] == "refused"
     case = client.get("/cases/DEMO-003").json()
-    assert (case["status"], case["execution_result"]["status"]) == ("refused", "refused")
+    assert (case["status"], case["execution_result"]["status"]) == (
+        "refused",
+        "refused",
+    )
     assert client.post("/cases/DEMO-003/decision", json=body).status_code == 409
 
 
@@ -144,7 +186,12 @@ def test_decision_about_another_target_is_a_conflict(client, sandbox):
 
 @pytest.mark.parametrize(
     "extra",
-    [{"decided_by": "admin"}, {"case_id": "DEMO-002"}, {"decision": "yes"}, {"comment": " "}],
+    [
+        {"decided_by": "admin"},
+        {"case_id": "DEMO-002"},
+        {"decision": "yes"},
+        {"comment": " "},
+    ],
 )
 def test_forged_or_malformed_body_is_an_error(client, sandbox, extra):
     assert client.post(DECISION, json=BLOCK | extra).status_code == 422
@@ -173,12 +220,60 @@ def test_every_endpoint_needs_a_login(client, sandbox, method, path):
 @pytest.mark.parametrize(("method", "path"), LOGINS)
 def test_unknown_user_and_wrong_password_look_the_same(client, method, path):
     answers = []
-    for auth in [("anas", WRONG), ("nobody", WRONG), ("nobody", ""), ("nobody", PASSWORD)]:
+    for auth in [
+        ("anas", WRONG),
+        ("nobody", WRONG),
+        ("nobody", ""),
+        ("nobody", PASSWORD),
+    ]:
         client.auth = auth
         response = send(client, method, path)
         answers.append((response.status_code, response.content, dict(response.headers)))
     assert answers[0][0] == 401
     assert all(answer == answers[0] for answer in answers)
+
+
+def test_a_session_opens_works_and_ends(client, sandbox):
+    client.auth = None
+    answer = client.post("/session", json={"username": "anas", "password": PASSWORD})
+    token = answer.json()["token"]
+    assert (answer.status_code, answer.json()["username"]) == (200, "anas")
+    assert "set-cookie" not in answer.headers  # the employee portal would receive a cookie
+    client.headers["Authorization"] = f"Bearer {token}"
+    assert client.get("/session").json() == {"username": "anas", "token": None}
+    assert client.post(DECISION, json=BLOCK).status_code == 200
+    assert client.get("/cases/DEMO-001").json()["decided"]["decided_by"] == "anas"
+    assert client.delete("/session").status_code == 204
+    assert {send(client, *endpoint).status_code for endpoint in LOGINS} == {401}
+
+
+def test_a_wrong_sign_in_does_not_say_what_is_wrong(client):
+    client.auth = None
+    answers = [
+        client.post("/session", json={"username": name, "password": password})
+        for name, password in [("anas", WRONG), ("nobody", PASSWORD), ("", "")]
+    ]
+    assert {answer.status_code for answer in answers} == {401}
+    assert len({answer.content for answer in answers}) == 1
+    assert client.get("/session").status_code == 401
+
+
+def test_another_site_cannot_sign_in(client):
+    body = {"username": "anas", "password": PASSWORD}
+    answer = client.post("/session", json=body, headers={"Origin": "http://evil.example"})
+    assert answer.status_code == 403
+
+
+def test_a_session_ends_after_twelve_hours():
+    now = 0.0
+    sessions = Sessions(lambda: now)
+    token = sessions.open("anas")
+    now = SESSION_SECONDS - 1
+    assert sessions.user(token) == "anas" and sessions.user("x") is None
+    now = SESSION_SECONDS
+    assert sessions.user(token) is None
+    sessions.open("sara")
+    assert len(sessions._open) == 1
 
 
 def test_there_is_no_default_user(workflow, tmp_path, monkeypatch):
@@ -290,9 +385,29 @@ def test_user_file_is_private_and_holds_no_password(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("name", "password"), [("a:b", PASSWORD), ("", PASSWORD), ("anas", "short"), ("anas", "é" * 12)]
+    ("name", "password"),
+    [("a:b", PASSWORD), ("", PASSWORD), ("anas", "short"), ("anas", "é" * 12)],
 )
 def test_unusable_user_is_not_saved(tmp_path, name, password):
     with pytest.raises(ValueError):
         add_user(tmp_path / "users.json", name, password)
     assert not (tmp_path / "users.json").exists()
+
+
+def test_local_compose_accepts_local_requests_without_a_login(workflow, sandbox, tmp_path):
+    (tmp_path / "index.html").write_text("<h1>Dashboard</h1>")
+    (tmp_path / "assets").mkdir()
+    client = TestClient(
+        create_app(workflow, sandbox, {}, [SITE], tmp_path, fake_lookup(), local_no_login=True),
+        base_url=SITE,
+    )
+    assert client.get("/").status_code == 200
+    assert client.get("/cases").status_code == 200
+    assert client.get("/activity").status_code == 200
+    assert client.get("/cases", headers={"Host": "outside.example"}).status_code == 403
+    assert (
+        client.post(DECISION, json=BLOCK, headers={"Origin": "http://outside.example"}).status_code
+        == 403
+    )
+    assert client.post(DECISION, json=BLOCK, headers={"Origin": SITE}).status_code == 200
+    assert client.get("/cases/DEMO-001").json()["decided"]["decided_by"] == "local-analyst"

@@ -1,9 +1,7 @@
-import { type ReactNode, useCallback } from "react";
+import type { ReactNode } from "react";
 
 import type { CaseTrace, TraceRow } from "../api";
-import { getTrace } from "../api";
-import { ERRORS, TOOLS, exact, known, time, utc } from "../text";
-import { useLoad } from "../useLoad";
+import { ERRORS, TOOLS, clock, exact, known, time, utc, words } from "../text";
 
 const MISSING = "not recorded";
 const KINDS: Record<string, string> = {
@@ -29,10 +27,8 @@ const RESULTS: Record<string, string> = {
     interrupted: "The server stopped during the case. This is when it was noticed",
 };
 
-/** What happened in a case, in order. It loads once: the page mounts it again after a change. */
-export function Trace({ caseId }: { caseId: string }) {
-    const load = useCallback(() => getTrace(caseId), [caseId]);
-    const { data, error } = useLoad(load);
+/** Recorded activity for the current investigation. */
+export function Trace({ data, error }: { data?: CaseTrace; error?: unknown }) {
     if (data && data.rows.length > 0) return <Rows data={data} />;
     return (
         <section aria-labelledby="trace">
@@ -48,46 +44,64 @@ export function Trace({ caseId }: { caseId: string }) {
     );
 }
 
+/** The work of the agents only. The time that a person takes would hide it. */
+const isWork = (row: TraceRow) =>
+    ["step", "model", "search"].includes(row.kind) && !["approval", "execute"].includes(row.name ?? "");
+
 function Rows({ data }: { data: CaseTrace }) {
+    const spans = data.rows.filter(isWork).map((row) => {
+        const start = Date.parse(row.started_at);
+        return { start, end: start + (row.duration_ms ?? 0) };
+    });
+    const first = Math.min(...spans.map(({ start }) => start));
+    const length = Math.max(1, ...spans.map(({ end }) => end - first));
     return (
         <>
-            <div className="table">
-                <table>
-                    <caption>Trace</caption>
+            <div className="table trace">
+                <table aria-label="Trace">
                     <thead>
                         <tr>
-                            <th>Time</th>
+                            <th>Time (UTC)</th>
                             <th>What</th>
-                            <th className="number">Duration</th>
+                            <th>Duration</th>
                             <th>Result</th>
                             <th>Versions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {data.rows.map((row, index) => (
-                            <tr key={index}>
-                                <td className="time">{utc(row.started_at, true)}</td>
+                            <tr key={index} className={row.error ? "failed" : row.kind === "step" ? "step" : ""}>
+                                <td className="time" title={utc(row.started_at, true)}>{clock(row.started_at)}</td>
                                 <td>{title(row)}</td>
-                                <td className="number">{duration(row)}</td>
+                                <td className="duration">
+                                    {duration(row)}
+                                    {isWork(row) && row.duration_ms !== null && (
+                                        <span className="span" aria-hidden="true">
+                                            <i style={{
+                                                left: `${((Date.parse(row.started_at) - first) / length) * 100}%`,
+                                                width: `${(row.duration_ms / length) * 100}%`,
+                                            }} />
+                                        </span>
+                                    )}
+                                </td>
                                 <td>{result(row)}</td>
-                                <td>{versions(row)}</td>
+                                <td className="versions">{versions(row)}</td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
-            {!data.recorded && (
-                <p className="quiet">
-                    This case is older than the trace. Its searches, model calls, versions and
-                    interruptions are {MISSING}. The steps come from the audit log.
-                </p>
-            )}
+            <p className="quiet small table-note">
+                Recorded on {utc(data.rows[0].started_at).slice(0, 10)}. The bars show when each step of the agents ran.
+                {!data.recorded && ` This case is older than the trace. Its searches, model calls, versions and
+                    interruptions are ${MISSING}. The steps come from the audit log.`}
+            </p>
         </>
     );
 }
 
 function title(row: TraceRow): string {
-    if (row.kind === "step") return `Step: ${row.name}`;
+    if (row.kind === "step") return words(row.name ?? "Step");
     if (row.kind === "search") return known(TOOLS, row.name ?? "Search");
     return known(KINDS, row.kind);
 }

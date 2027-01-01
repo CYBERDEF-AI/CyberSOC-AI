@@ -2,11 +2,13 @@
 
 from typing import Literal
 
+from pydantic import Field
+
 from cybersoc.agents.audit import Step
 from cybersoc.agents.graph import CaseStatus
 from cybersoc.agents.state import ExecutionResult, Finding, ProposedAction, Triage
 from cybersoc.data.schemas.contracts import Contract, Identifier, Sha256, Text, Timestamp
-from cybersoc.data.schemas.evaluation import InvestigationInput
+from cybersoc.data.schemas.evaluation import InitialEvidence, InvestigationInput
 from cybersoc.data.schemas.soc import Classification, Confidence, Severity
 
 Source = Literal["fake", "graph"]  # invented data, or a run of the real workflow
@@ -29,6 +31,11 @@ class AlertSummary(Contract):
     host: Text
     severity: Severity
     can_start: bool
+    detector: Text
+    detected_at: Timestamp
+    category: Text
+    observation: Text
+    initial_evidence: tuple[InitialEvidence, ...]
 
 
 class StartRequest(Contract):
@@ -127,6 +134,16 @@ class CaseTrace(Contract):
     source: Source
     recorded: bool  # false for a case that is older than the trace: it has only its steps
     rows: tuple[TraceRow, ...]  # in the order of their start
+
+
+class SignInRequest(Contract):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=128)
+
+
+class Session(Contract):
+    username: str
+    token: str | None = None  # only in the answer to a sign-in
 
 
 class DecisionRequest(Contract):
@@ -244,3 +261,16 @@ class Monitoring(Contract):
     checks: tuple[AnswerChecks, ...]
     tool_calls: ToolCalls
     prompts: tuple[PromptFile, ...]
+
+
+class ActivityEvent(Contract):
+    event_id: str
+    at: Timestamp
+    case_id: Identifier
+    kind: str
+    outcome: str | None
+
+
+class ActivityPage(Contract):
+    events: tuple[ActivityEvent, ...]
+    next_cursor: str | None

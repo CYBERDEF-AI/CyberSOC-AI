@@ -10,5 +10,7 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    window.location.hash = "";
+    window.history.replaceState(null, "", "#/");
+    sessionStorage.clear();
+    localStorage.clear();
 });

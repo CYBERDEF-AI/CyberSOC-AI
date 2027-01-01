@@ -296,3 +296,10 @@ or prompt, run the [evaluation](../scripts/agents/README.md) on a GPU and compar
 - One damaged line of the log stops the Monitoring page and every trace, on purpose: numbers from half
   a log would be wrong. The cases still work.
 - There are no alarms, no history charts and no experiment tracking tool such as MLflow.
+
+### Activity log
+
+The Activity Log groups recorded milestones, analyst decisions, blocked approvals and sandbox
+receipts across cases. A recorded decision indicates an analyst choice. A sandbox receipt gives
+the verified outcome. Older cases may only have a sandbox receipt. The feed includes case IDs,
+event types, times and outcomes. Open the linked investigation for case details.
